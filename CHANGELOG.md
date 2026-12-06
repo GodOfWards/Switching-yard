@@ -2,6 +2,19 @@
 
 Newest first. One entry per version bump.
 
+## 0.22.0
+
+**Added**
+- Knock-on delays (#47): a departure leaves without the cars of its build
+  that aren't on it; each waits for the next train to its block, its
+  history says why, and the register counts them ("2 cars left for
+  1104"). A late departure's cause names the arrival the yard held that
+  brought its cars ("Build not ready, after 1101 held outside 40 min"). A
+  Retiro departure that would have had its path at its booked time and
+  then waits behind a through train counts the whole wait as the yard's
+  ("Lost its path behind 2401, build not ready"). The board says when a
+  build's arrival is held. Saves start fresh.
+
 ## 0.21.0
 
 **Added**
