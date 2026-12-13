@@ -177,7 +177,7 @@
       cutting: { text: `${name} · in, its loco cutting off` } }[r.status];
     const late = state.clock >= r.at;
     return {
-      waiting: { text: `${tt.number} · loco waits: ${WAIT_TEXT[r.why] || "build not ready"}`, warn: !!yard && state.clock >= readyBy(jobById(r.job) || { due: r.at }) },
+      waiting: { text: `${tt.number} · road loco waits: ${WAIT_TEXT[r.why] || "build not ready"}`, warn: !!yard && state.clock >= readyBy(jobById(r.job) || { due: r.at }) },
       shed: { text: `${tt.number} · road loco ${stopped ? "stopped: route not clear" : "off shed"}`, warn: stopped },
       hooking: { text: `${tt.number} · road crew hooking up` },
       check: { text: `${name} · station check, leaves ${clockText(r.at)}` },
@@ -185,7 +185,11 @@
       running: { text: `${name} · ${stopped ? "stopped: route not clear" : "leaving"}`, warn: stopped } }[r.status];
   }
   function renderMainChip() {
-    const r = state.through[0], tt = r && throughEntry(r.tt), road = state.road[0];
+    // The Retiro road train shown is the first waiting on the yard, if one
+    // is, so a train the player holds up isn't hidden behind one it
+    // queues for (#130).
+    const r = state.through[0], tt = r && throughEntry(r.tt);
+    const road = state.road.find(o => (roadChip(o) || {}).warn) || state.road[0];
     const calls = !r && state.road.find(o => o.why === "main");
     let html = "", warn = false;
     if (state.main.held) {
@@ -532,11 +536,41 @@
   // with the minutes of delay the yard caused, freight and passenger apart.
   // A departure's cars that missed it (#47): "2 cars left for 1104".
   const missedText = d => `${d.missed} car${d.missed === 1 ? "" : "s"} left${d.next ? ` for ${d.next}` : ""}`;
+  // The road trains past their time and not yet run, for the register
+  // (#130): those held outside for Track 3, and Retiro's held at La
+  // Oriental or not yet gone, each with how late it is so far and the
+  // part the yard caused, counted as the register will count it once it
+  // runs. None is in the register until then.
+  function waitingTrains() {
+    const out = [], track = `Track ${YARD_TRACKS[ARRIVAL_TRACK].number} not clear`;
+    for (const run of state.held) {
+      const late = state.clock - run.at;
+      if (late >= ON_TIME_SECONDS) out.push({ name: trainName(timetableEntry(run.tt)), booked: run.at, what: "held outside", late, yardLate: late, cause: track });
+    }
+    for (const r of state.road) {
+      const late = state.clock - r.at;
+      if (late < ON_TIME_SECONDS || (r.kind === "departure" && r.status === "running")) continue;
+      const wait = { ...r.wait };
+      if (r.why) wait[r.why] = (wait[r.why] || 0) + Math.max(0, state.clock - r.checkedAt);
+      const d = roadDelay({ ...r, wait }, late);
+      const what = r.kind === "departure" ? "not left yet" : r.status === "refused" ? "held at La Oriental" : "on its way in";
+      out.push({ name: roadName(r), booked: r.at, what, late, yardLate: d.yardLate, cause: d.yardLate >= ON_TIME_SECONDS ? d.cause : null });
+    }
+    return out.sort((a, b) => a.booked - b.booked);
+  }
   function registerHtml() {
     let h = `<div class="grab"></div><header><button data-act="board" aria-label="All jobs">‹</button>` +
       `<h2>Train register</h2><button data-act="close" aria-label="Close">✕&#xFE0E;</button></header>`;
-    const lines = [...state.register].sort((a, b) => b.actual - a.actual);
-    if (!lines.length) return h + `<p class="remarks">No train has run yet.</p>`;
+    const lines = [...state.register].sort((a, b) => b.actual - a.actual), waiting = waitingTrains();
+    if (waiting.length) {
+      const caused = waiting.reduce((t, l) => t + (l.cause ? l.yardLate : 0), 0);
+      h += `<h3><span>Waiting now</span><span>${waiting.length} train${waiting.length === 1 ? "" : "s"}</span></h3>` +
+        `<p class="remarks"><span>Delay caused by the yard so far:</span> freight ${caused >= ON_TIME_SECONDS ? lateText(caused) : "0 min"}.</p>`;
+      for (const l of waiting) h += `<div class="line train"><div><b>${l.name}</b><small>Booked ${clockText(l.booked)} · ${l.what}</small>` +
+        `${l.cause ? `<small class="warn">${l.cause}</small>` : ""}</div>` +
+        `<div class="where"><span class="warn">${lateText(l.late)} late so far</span></div></div>`;
+    }
+    if (!lines.length) return h + (waiting.length ? "" : `<p class="remarks">No train has run yet.</p>`);
     const verb = { arrival: "arrived", departure: "left", through: "passed" };
     const shifts = [];
     for (const l of lines) {

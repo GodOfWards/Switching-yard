@@ -474,9 +474,11 @@
   // `type`. A loco's cab faces the head unless it has `flip: -1`.
   // Each yard track's cut is listed from the buffer end. The arrival track,
   // 3, starts empty for the first arrival. Cars not laid out here start
-  // away, off the map, and come in on the arrivals.
+  // away, off the map, and come in on the arrivals. The yard engine starts
+  // on the head-shunt, past X1, clear of every road train's route (#130),
+  // cab toward the ladder. Implementation choice, retunable.
   const START_TRAINS = [
-    { segment: "lead_3", s: 30, dir: -1, vehicles: [{ id: "loco1", type: "rsd35" }] },
+    { segment: "lead_10", s: 50, dir: -1, vehicles: [{ id: "loco1", type: "rsd35" }] },
     { segment: "yard1_2", s: 430, dir: 1, vehicles: [{ id: "car1" }, { id: "car2" }] },
     { segment: "yard2_2", s: 370, dir: 1, vehicles: [{ id: "car9" }, { id: "car12" }, { id: "car6" }] },
     { segment: "yard4_2", s: 290, dir: 1, vehicles: [{ id: "car3" }, { id: "car7" }, { id: "car8" }, { id: "car15" }, { id: "car13" }] },
@@ -516,6 +518,10 @@
                segments: ["throat2_5", "throat2_4", "throat2_3", "throat2_2", "throat2_1"], block: "shed" },
   };
   const ARRIVAL_TRACK = "yard3";
+  // Where another crew clears a car off the arrival track to when its own
+  // block's track is blocked or full (#130), so the next arrival can come
+  // in; a later sort moves it on. Implementation choice, retunable.
+  const ARRIVAL_OVERFLOW = "storage";
   const PLACES = [
     { name: "the head-shunt", tracks: ["lead"] },
     { name: "the fan", tracks: ["fan1", "fan2", "fan3", "fan4", "fan5", "fan6", "fan7", "fan8", "turntableSpur",

@@ -381,6 +381,7 @@
       const lead = i === 0 && d > 0 ? "head" : i === last && d < 0 ? "tail" : null;
       const hit = lead && findObstacle(vehicleEnds(v)[lead], Math.abs(d), t.id);
       moved[id] = hit ? Math.sign(d) * hit.gap : d;
+      if (stepTravel) stepTravel[id] = (stepTravel[id] || 0) + Math.abs(moved[id]);
       moveVehicle(v, moved[id]);
       if (hit) hits.push({ v, lead, hit, other: hit.kind === "train" && endVehicle(state.trains[hit.train], hit.which) });
     });
@@ -401,6 +402,20 @@
       const X = trainOf(v), Y = trainOf(other);
       if (X !== Y && (drivenBy(X) || drivenBy(Y))) { v.speed = 0; continue; }
       if (X !== Y) contact(X, endOf(X, v, lead), Y, endOf(Y, other, hit.which));
+    }
+  }
+
+  // How far each vehicle has moved in the step under way, by id; null
+  // between steps. A vehicle that hasn't moved at all in a whole step
+  // stands, whatever speed the last meeting left it (#131): a cut pressed
+  // against a braked loco by its own bunched buffers meets it again every
+  // substep, and each meeting hands both a sliver of speed that the brakes
+  // take off again the next, so neither ever moves but neither reads 0.
+  let stepTravel = null;
+  function settleStanding() {
+    for (const id in state.vehicles) {
+      const v = state.vehicles[id];
+      if (v.speed && !stepTravel[id] && !drivenBy(trainOf(v))) v.speed = 0;
     }
   }
 
@@ -429,7 +444,10 @@
     for (const id in state.trains) stepAir(state.trains[id], dt);
     const forces = {};
     for (const id in state.trains) vehicleForces(state.trains[id], forces);
+    stepTravel = {};
     for (let i = 0; i < SLACK_SUBSTEPS; i++) substep(forces, dt / SLACK_SUBSTEPS);
+    settleStanding();
+    stepTravel = null;
     stepWork();
     countMoves();
     stepThrough(dt);
