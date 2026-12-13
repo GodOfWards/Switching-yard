@@ -507,7 +507,7 @@
   // Retiro arrival (#78) refused by the yard was held at La Oriental; one
   // only stopped on sight on its way in was late in.
   function arrivalRoot(tt, delay, road) {
-    const refused = road && ["track", "route", "main"].some(c => road.wait[c] > 0);
+    const refused = road && ["track", "route", "loco", "main"].some(c => road.wait[c] > 0);
     const how = !road ? "held outside" : refused ? "held at La Oriental" : "late in";
     return `after ${tt.number} ${how} ${lateText(delay.yardLate)}`;
   }
@@ -611,14 +611,18 @@
 
   // Another crew does a job off-screen at `at`: each car not yet where it
   // belongs, standing and not in the loco's train, is set on a track of its
-  // block. Cars it can't set (the track blocked or full) stay put.
+  // block. A car on the arrival track whose block's tracks are blocked or
+  // full is set on ARRIVAL_OVERFLOW's instead, to clear the way for the
+  // next arrival (#130). Cars it can't set stay put.
   function doOffScreen(job, at) {
     const left = [];
     for (const id of job.cars) {
       if (dispositionMet(id)) continue;
-      const v = state.vehicles[id];
-      const track = v.speed === 0 && !inPlayerTrain(v) && !v.run && blockTracks(dispositionOf(id)).find(t => setOnTrack(t, id));
+      const v = state.vehicles[id], free = v.speed === 0 && !inPlayerTrain(v) && !v.run;
+      const track = free && blockTracks(dispositionOf(id)).find(t => setOnTrack(t, id));
+      const overflow = free && !track && trackAt(v) === ARRIVAL_TRACK && blockTracks(ARRIVAL_OVERFLOW).find(t => setOnTrack(t, id));
       if (track) logCar(id, `Set on ${YARD_TRACKS[track].name} by another crew`, at);
+      else if (overflow) { logCar(id, `Set on ${YARD_TRACKS[overflow].name} by another crew, to clear Track ${YARD_TRACKS[ARRIVAL_TRACK].number}`, at); left.push(id); }
       else left.push(id);
     }
     job.result = { by: "crew", at, left };
@@ -1026,9 +1030,13 @@
   // Why a run waits, by cause: the yard's, and the rest (a through train or
   // another road train due, which aren't). The register's cause for each.
   const ROAD_CAUSES = { track: `Refused: Track ${YARD_TRACKS[ARRIVAL_TRACK].number} not clear`, route: "Route not clear",
-                        build: "Build not ready", main: "Main held" };
+                        loco: "Yard loco on the route", build: "Build not ready", main: "Main held" };
   const WAIT_TEXT = { track: `Track ${YARD_TRACKS[ARRIVAL_TRACK].number} not clear`, route: "route not clear",
-                      build: "build not ready", main: "main held", through: "a through train is due", train: "another road train" };
+                      loco: "your loco is on its route", build: "build not ready", main: "main held",
+                      through: "a through train is due", train: "another road train" };
+  // The cause of a route found not clear by `hits` (legHits()): the yard
+  // loco, when it or its train is in the way (#130), else the route.
+  const routeCause = hits => hits.some(h => inPlayerTrain(state.vehicles[h.id])) ? "loco" : "route";
   // Whether a run holds the main: an arrival from acceptance until it
   // stands in clear, a departure from pulling out until it is gone. The
   // run that does, if one does.
@@ -1059,7 +1067,11 @@
   // since it was last checked to its last cause, and tells the player
   // when the cause changes.
   function noteWait(r, now, why) {
-    if (r.why) r.wait[r.why] = (r.wait[r.why] || 0) + Math.max(0, now - r.checkedAt);
+    // A skip can look at a run again at an earlier event's time; the clock
+    // it was last checked at never goes back, so no wait is counted twice
+    // (#130).
+    if (now < r.checkedAt) now = r.checkedAt;
+    if (r.why) r.wait[r.why] = (r.wait[r.why] || 0) + now - r.checkedAt;
     if (why === "through" && r.kind === "departure" && !r.behind) {
       const tt = throughDueTrain(now, ROAD_OUT_TIME);
       r.behind = tt ? tt.number : null;
@@ -1161,18 +1173,20 @@
     if (throughDue(now, OFFER_LEAD_SECONDS + ROAD_IN_TIME)) return "through";
     if (roadBusy(r, "in")) return "train";
     if (!trackClear(ARRIVAL_TRACK)) return "track";
-    if (legHits(ROAD_LEGS.in[0], 0, Infinity, r).length) return "route";
-    return null;
+    const hits = legHits(ROAD_LEGS.in[0], 0, Infinity, r);
+    return hits.length ? routeCause(hits) : null;
   }
   // Why a departure's loco can't come off shed, or null. With nothing on
   // Track 1 for it to take, it doesn't come: the departure is `light`.
   function shedBlock(r) {
     if (roadBusy(r, "shed")) return "train";
     const legs = ROAD_LEGS.shed, last = legs.length - 1;
-    for (let k = 0; k < last; k++)
-      if (legHits(legs[k], legs[k].checkFrom, legStop(legs[k], ROAD_LOCO_LENGTH) + ROAD_SIGHT_MARGIN, r).length) return "route";
+    for (let k = 0; k < last; k++) {
+      const hits = legHits(legs[k], legs[k].checkFrom, legStop(legs[k], ROAD_LOCO_LENGTH) + ROAD_SIGHT_MARGIN, r);
+      if (hits.length) return routeCause(hits);
+    }
     const cut = cutAhead(legs[last], legs[last].checkFrom, r);
-    if (cut === false) return "route";
+    if (cut === false) return routeCause(legHits(legs[last], legs[last].checkFrom, Infinity, r).slice(0, 1));
     r.light = cut === null;
     return null;
   }
@@ -1184,7 +1198,8 @@
     if (roadBusy(r, "out")) return "train";
     const leg = ROAD_LEGS.out[0], head = r.vehicles.length && roadHead(r);
     const from = head && leg.index[head.seg] ? alongOf(leg, head.seg, head.s) : trackFrom(leg);
-    return legHits(leg, from, Infinity, r).length ? "route" : null;
+    const hits = legHits(leg, from, Infinity, r);
+    return hits.length ? routeCause(hits) : null;
   }
   // The front end of a run's train, the way it is going.
   function roadHead(r) {
