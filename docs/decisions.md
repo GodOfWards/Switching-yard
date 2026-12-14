@@ -3,6 +3,16 @@
 Design calls Tom has made, newest first, with where they were made. The
 values these produced live in CONFIG and WORLD DATA in `index.html`.
 
+## 2026-12-14: Free hits (#134)
+
+Made in the project thread, from the v0.22.0 play-test. The rule is in
+[design/results.md](design/results.md).
+
+- **A buffer stop damages a car as any hit does:** met faster than the
+  damage speed, the car goes bad order.
+- **A dragged hand brake gets a notice and costs nothing.** Flat wheels
+  are not built.
+
 ## 2026-11-24: Knock-on delays (#47)
 
 Made in the project chat, from the RITO (amended to 1993; art. 215, 221,

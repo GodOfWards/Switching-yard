@@ -388,11 +388,14 @@
     for (let i = 0; i < last; i++) state.gaps[pairKey(ids[i], ids[i + 1])] += moved[ids[i]] - moved[ids[i + 1]];
     for (const { v, lead, hit, other } of hits) {
       if (hit.kind === "buffer") {
-        // A buffer stop: the vehicle stops against it. The map's edge stops
-        // the player's train the same way; a through train leaves the map
-        // there (stepThrough).
+        // A buffer stop: the vehicle stops against it, and a car meeting it
+        // faster than DAMAGE_SPEED is damaged as in any hit (#134). The
+        // map's edge stops the player's train the same way, with no
+        // damage; a through train leaves the map there (stepThrough).
+        const into = Math.abs(v.speed), kmh = (into * 3.6).toFixed(0);
         if (MAP_EDGES.includes(hit.node)) { if (!drivenBy(trainOf(v))) setNotice("The line runs on beyond the map"); }
-        else if (Math.abs(v.speed) > HARD_HIT_SPEED) setNotice(`Hit the buffers at ${(Math.abs(v.speed) * 3.6).toFixed(0)} km/h`);
+        else if (into > DAMAGE_SPEED && damageCar(v.id, into)) setNotice(`${carName(v.id)} damaged on the buffers at ${kmh} km/h: bad order`);
+        else if (into > HARD_HIT_SPEED) setNotice(`Hit the buffers at ${kmh} km/h`);
         v.speed = 0;
         continue;
       }
@@ -417,6 +420,17 @@
       const v = state.vehicles[id];
       if (v.speed && !stepTravel[id] && !drivenBy(trainOf(v))) v.speed = 0;
     }
+  }
+
+  // A car in the player's train moving with its hand brake on is being
+  // dragged (#134): a notice names it, kept up while it lasts, unless
+  // another notice is showing.
+  function noteDraggedBrakes() {
+    const names = trainOf(playerLoco()).vehicles.map(id => state.vehicles[id])
+      .filter(v => v.handBrake && Math.abs(v.speed) > HAND_BRAKE_DRAG_SPEED).map(v => carName(v.id));
+    if (!names.length) return;
+    const text = `Dragging ${names.join(", ")}: hand brake on`;
+    if (!state.notice || state.notice.text === text) setNotice(text);
   }
 
   // One substep: coupler forces, then speeds, then moves.
@@ -448,6 +462,7 @@
     for (let i = 0; i < SLACK_SUBSTEPS; i++) substep(forces, dt / SLACK_SUBSTEPS);
     settleStanding();
     stepTravel = null;
+    noteDraggedBrakes();
     stepWork();
     countMoves();
     stepThrough(dt);

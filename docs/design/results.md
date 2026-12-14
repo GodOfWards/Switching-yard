@@ -43,6 +43,10 @@ an economy or reward system.
 - **Rough handling is a consequence, not a score:** a coupling closing
   faster than the hard-hit speed (`HARD_HIT_SPEED`, 5 km/h) damages the
   car, which becomes bad order and needs the repair track. Retunable.
+  A car run into a buffer stop faster than that is damaged the same way,
+  and a car pulled or pushed in the loco's train with its hand brake on
+  gets a notice ("Dragging FA 71842: hand brake on") above 2 km/h, with no
+  other consequence (#134).
   Overheating the traction motors until they trip also counts as rough
   handling on the jobs being worked (Tom, 2026-11-24;
   [traction.md](traction.md)).

@@ -73,6 +73,7 @@
     // Each flow's share of cars that the starting ones don't fill join
     // now, already on their trips.
     for (const f in FLOWS) while (flowCars(f) < flowShare(f)) startTrip(newCar(FLOWS[f].type), f);
+    for (const side of new Set(TIMETABLE.filter(tt => tt.arrives).map(tt => tt.side))) dueForFirstArrival(side);
     runEvents();                          // the first shift's jobs open
     return st;
   }
