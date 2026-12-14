@@ -3,7 +3,7 @@
 Design calls Tom has made, newest first, with where they were made. The
 values these produced live in CONFIG and WORLD DATA in `index.html`.
 
-## 2026-12-13: Free hits (#134)
+## 2026-12-14: Free hits (#134)
 
 Made in the project thread, from the v0.22.0 play-test. The rule is in
 [design/results.md](design/results.md).
