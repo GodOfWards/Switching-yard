@@ -387,6 +387,22 @@
     Object.assign(c, { loaded: x === FLOWS[c.flow].to, waybill: x, away: back - DESTINATIONS[x].away,
                        trip: { at: x, back, pool: false } });
   }
+  // At the start, the first arrival from `side` has cars to bring (#135):
+  // of the cars at its stations, the ARRIVAL_CARS_MIN soonest due are due
+  // by now, as if they came back since a train before the game began.
+  // Flows keep their shares: no car is added.
+  function dueForFirstArrival(side) {
+    const ids = Object.keys(state.cars).filter(id => {
+      const t = state.cars[id].trip;
+      return t && !t.pool && !DESTINATIONS[t.at].westEnd && DESTINATIONS[t.at].block === side;
+    }).sort((a, b) => state.cars[a].trip.back - state.cars[b].trip.back).slice(0, ARRIVAL_CARS_MIN);
+    for (const id of ids) {
+      const c = state.cars[id];
+      if (c.trip.back <= state.clock) continue;
+      c.trip.back = state.clock;
+      c.away = state.clock - DESTINATIONS[c.trip.at].away;
+    }
+  }
   // Car `id`'s trip is over: at its station it was unloaded, if its load
   // was for there, or loaded, if it came empty to load there. Its history
   // has it halfway through the trip.

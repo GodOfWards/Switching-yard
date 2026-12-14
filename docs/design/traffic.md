@@ -53,6 +53,9 @@ exists independently of the player's jobs.
     Mendoza), give or take a quarter. It is unloaded or loaded there by
     the plan, and comes back on an arrival from that station's side,
     soonest due first, up to the train's cap of 12;
+  - a new yard's first arrival from each side brings cars: the 8 soonest
+    due back from its stations are due at the start, as if they came back
+    before the game began (#135). No car is added for it;
   - each flow keeps a share of cars: its loaded cars a day times its
     cycle, the round trips plus a day and a half at Junín each time
     through (about 370 cars in all);
