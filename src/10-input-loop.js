@@ -421,7 +421,7 @@
     for (const j of openJobs()) {
       const late = readyBy(j) <= state.clock ? ` · <span class="warn">late</span>` : "";
       const held = j.kind === "build" && heldFeeding(j.run);
-      h += `<div class="job" data-job="${j.id}"><div><b>${j.title}</b><small>${j.cars.length} cars · ${dueText(j)}` +
+      h += `<div class="job" data-job="${j.id}"><div><b>${j.title}</b><small>${j.cars.length} car${j.cars.length === 1 ? "" : "s"} · ${dueText(j)}` +
         `${j.taken ? " · taken" : ""}${late}</small>${held ? `<small class="warn">${held}</small>` : ""}</div>` + (j.taken
           ? `<button class="act primary" data-act="open" data-job="${j.id}">Open</button>`
           : `<button class="act" data-act="take" data-job="${j.id}">Take</button>`) + `</div>`;
@@ -521,7 +521,7 @@
     if (r.by === "crew") return `<div class="result"><b>Done by another crew</b><small>At ${shortTime(r.at)}</small>${train}` +
       `${r.left.length ? `<small class="warn">Left where they stood, the track blocked or full: ${r.left.map(carName).join(", ")}</small>` : ""}</div>`;
     const rows = [
-      `${r.met} of ${r.total} cars where they belong${r.inOrder === null || r.met < r.total ? "" : r.inOrder ? ", in block order" : ", out of block order"}`,
+      `${r.met} of ${r.total} car${r.total === 1 ? "" : "s"} where they belong${r.inOrder === null || r.met < r.total ? "" : r.inOrder ? ", in block order" : ", out of block order"}`,
       r.cut && !(r.cut.one && r.cut.clean) ? `<span class="warn">${!r.cut.one ? "Not one coupled cut" : "Another car in the cut"}</span>` : "",
       r.cut && r.cut.air === false ? `<span class="warn">Air not joined through the train</span>` : "",
       r.cut && r.cut.brakes === false ? `<span class="warn">A hand brake still on</span>` : "",
