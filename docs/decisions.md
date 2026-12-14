@@ -3,6 +3,13 @@
 Design calls Tom has made, newest first, with where they were made. The
 values these produced live in CONFIG and WORLD DATA in `index.html`.
 
+## 2026-12-14: Switch names in play (#139)
+
+Made in the project chat. The rule is in [design/view.md](design/view.md).
+
+- **Switch names show in play**, not only with the dev overlay, so the
+  job sheet's "run round via J5" can be followed.
+
 ## 2026-12-14: Run-rounds in par, and the shunter calls the loco up (#132, #133)
 
 Made in the project chat and thread, after the v0.22.0 play-test. The par

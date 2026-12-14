@@ -11,6 +11,12 @@ and the Big-map lab are linked there.
   the screen's edge points to it, with how far it is.
 - **Play zoom is set in pixels per metre**, not as a share of the map, so
   play looks the same however big the map grows.
+- **Switches show their names** (#139), so a job sheet's "run round via
+  J5" can be followed: each switch's id beside it, on the side away from
+  its diverging leg, in play and on the Map's two yard steps, where a dot
+  marks each switch. A name that would cover a switch, a track number, a
+  coupling, the arrows or another name is left out, so a crowded view
+  thins itself out; the switch a taken job runs round by is placed first.
 - **The Map is the overview**, separate from play zoom. A Map button opens
   it, and zooming out past play's widest level does too. The controls stay
   live while it is open. Nothing on it can be worked: no switches, no
