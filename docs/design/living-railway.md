@@ -11,7 +11,12 @@ switching puzzle. All of this is long-term.
   holds inside yard limits, the train passes, work resumes. That gives
   "can I finish this move before the train arrives?"
 - **Work the player doesn't take is done off-screen** for now; other crews
-  doing it visibly on the map is backlog.
+  doing it visibly on the map is backlog. A crew that can't put a car from
+  Track 3 on its own track (blocked or full) puts it on Storage instead,
+  so the next arrival can come in; a later sort moves it on
+  (implementation choice, retunable; #130).
+- **The yard engine starts on the head-shunt**, past X1, clear of every
+  road train's route (implementation choice, retunable; #130).
 
 - **The railway beyond the yard is a line graph**: stations, junctions,
   distances and shape, made from OpenStreetMap
@@ -99,7 +104,11 @@ station side ([traffic.md](traffic.md)).
 - **At its time it pulls out**, accepted as an arrival is, over the
   crossover, and leaves at the east edge.
 - **Lateness goes in the register** with the yard's cause: "Refused:
-  Track 3 not clear", "Route not clear", "Build not ready", "Main held".
+  Track 3 not clear", "Route not clear", "Yard loco on the route" (the
+  player's loco or its train in the way, #130), "Build not ready", "Main
+  held". A road train past its time and not yet run is listed under
+  **Waiting now** at the top of the register, with how late it is so far
+  and the yard's part, counted as it will be once it runs (#130).
   Waiting on a booked through train, or on another road train, is not
   the yard's delay, **unless the departure, leaving at its booked time,
   would have been accepted ahead of that through train** (#47): then the
