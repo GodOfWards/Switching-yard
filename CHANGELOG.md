@@ -2,6 +2,21 @@
 
 Newest first. One entry per version bump.
 
+## 0.22.1
+
+**Fixed**
+- Hook up and the reverser no longer refuse with "Stop before the shunter
+  goes in" while the loco stands braked against a cut (#131).
+- Road trains no longer jam for days (#130). The yard engine starts on the
+  head-shunt past X1, clear of Retiro's routes. A road train held up by
+  the player's loco says so ("your loco is on its route"; in the register
+  "Yard loco on the route"), and the main-line chip shows the train
+  waiting on the yard first. Another crew that can't put a car from
+  Track 3 on its own track puts it on Storage, so arrivals can come in.
+  The register lists trains past their time and not yet run under
+  "Waiting now", with the yard's delay so far. Waits were counted twice
+  over skips, which could hide the yard's part of a delay.
+
 ## 0.22.0
 
 **Added**
