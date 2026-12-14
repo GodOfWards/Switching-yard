@@ -2,6 +2,19 @@
 
 Newest first. One entry per version bump.
 
+## 0.22.2
+
+**Fixed**
+- A new yard's first trains bring cars (#135): 1101 came in empty on day 1
+  and its break-up vanished from the board. The 8 cars soonest due from
+  each side now come on its first arrival.
+- A car run into a buffer stop at over 5 km/h is damaged and goes bad
+  order, as in any hard hit, and moving a car in your train with its hand
+  brake on says so ("Dragging FA 71842: hand brake on") (#134).
+- The board reads "1 car" for one car; following the loco keeps it in the
+  middle of the screen instead of at the map's edge; the dev overlay's
+  labels keep clear of the north arrow (#136).
+
 ## 0.22.1
 
 **Fixed**
