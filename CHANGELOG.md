@@ -2,6 +2,13 @@
 
 Newest first. One entry per version bump.
 
+## 0.23.1
+
+**Added**
+- Switch names show in play and on the Map (#139), beside each switch, so
+  a job sheet's "run round via J5" can be followed. Where names would
+  crowd, some are left out; a taken job's run-round switch comes first.
+
 ## 0.23.0
 
 **Changed**
