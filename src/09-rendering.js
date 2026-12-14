@@ -193,7 +193,7 @@
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.lineCap = "round";
     if (camera.map) drawMap(); else drawYard();
-    if (dev.on) drawDevLabels();
+    if (dev.on) drawDevLabels(); else drawSwitchNames();
     placeCouplingMenu();
     placeCarCard();
     placeMainMenu();
@@ -518,13 +518,9 @@
     }
     // Panned away from the loco: an arrow at the screen's edge points to
     // it, with how far it is.
-    const lp = pointOn(playerLoco().seg, playerLoco().s), ls = view.toScreen(lp.x, lp.y);
-    const edge = { top: MAP_INSET.top + 8, right: 24, bottom: 24, left: MAP_INSET.left + 8 };
-    if (ls.x < 0 || ls.x > screenW || ls.y < 0 || ls.y > screenH) {
-      const cx = screenW / 2, cy = screenH / 2, dx = ls.x - cx, dy = ls.y - cy;
-      const t = Math.min((dx > 0 ? screenW - edge.right - cx : cx - edge.left) / Math.abs(dx || 1e-9),
-                         (dy > 0 ? screenH - edge.bottom - cy : cy - edge.top) / Math.abs(dy || 1e-9));
-      const ax = cx + dx * t, ay = cy + dy * t, ux = dx / Math.hypot(dx, dy), uy = dy / Math.hypot(dx, dy), size = 12;
+    const a = locoArrow();
+    if (a) {
+      const { ax, ay, ux, uy, size } = a;
       ctx.fillStyle = PALETTE.light;
       ctx.beginPath();
       ctx.moveTo(ax + ux * size, ay + uy * size);
@@ -532,9 +528,23 @@
       ctx.lineTo(ax - ux * size * 0.6 + uy * size * 0.7, ay - uy * size * 0.6 - ux * size * 0.7);
       ctx.fill();
       ctx.font = "600 12px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.fillText(`${Math.round(Math.hypot(lp.x - view.cx, lp.y - view.cy) / 10) * 10} m`, ax - ux * size * 2.6, ay - uy * size * 2.6);
+      ctx.fillText(a.text, a.tx, a.ty);
       ctx.textAlign = "start"; ctx.textBaseline = "alphabetic";
     }
+  }
+  // In play with the loco off the screen, where the arrow to it goes: its
+  // tip's base (ax, ay), its direction (ux, uy) and size, and the distance
+  // as text at (tx, ty); otherwise null.
+  function locoArrow() {
+    const lp = pointOn(playerLoco().seg, playerLoco().s), ls = view.toScreen(lp.x, lp.y);
+    if (camera.map || (ls.x >= 0 && ls.x <= screenW && ls.y >= 0 && ls.y <= screenH)) return null;
+    const edge = { top: MAP_INSET.top + 8, right: 24, bottom: 24, left: MAP_INSET.left + 8 };
+    const cx = screenW / 2, cy = screenH / 2, dx = ls.x - cx, dy = ls.y - cy;
+    const t = Math.min((dx > 0 ? screenW - edge.right - cx : cx - edge.left) / Math.abs(dx || 1e-9),
+                       (dy > 0 ? screenH - edge.bottom - cy : cy - edge.top) / Math.abs(dy || 1e-9));
+    const ax = cx + dx * t, ay = cy + dy * t, ux = dx / Math.hypot(dx, dy), uy = dy / Math.hypot(dx, dy), size = 12;
+    return { ax, ay, ux, uy, size, tx: ax - ux * size * 2.6, ty: ay - uy * size * 2.6,
+             text: `${Math.round(Math.hypot(lp.x - view.cx, lp.y - view.cy) / 10) * 10} m` };
   }
 
   // The Map (#53), to see where everything is; nothing on it can be worked.
@@ -605,6 +615,64 @@
     ctx.fillStyle = PALETTE.north; ctx.font = "600 12px system-ui, sans-serif";
     ctx.textAlign = "start"; ctx.textBaseline = "alphabetic";
     ctx.fillText(`${MAP_TITLES[step]} · ${step} of ${MAP_STEPS}`, 12, screenH - 14);
+  }
+
+  // Switch names (#139), so a job sheet's "run round via J5" can be
+  // followed: each switch's id beside its target, on the side away from
+  // its diverging leg, or else the other side. In play and on the Map's
+  // yard steps, where a dot marks each switch; the dev overlay shows its
+  // own. A name that would cover a switch target, a track disc, a padlock,
+  // a coupling, the north arrow, the arrow to the loco or another name,
+  // or sit under the clock, is left out, so a crowded view thins itself;
+  // a taken job's run-round switch is placed first, so it shows if it can.
+  function drawSwitchNames() {
+    if (camera.map === 3) return;
+    const k = view.k, onMap = camera.map > 0, px = onMap ? SWITCH_NAME_MAP_PX : SWITCH_NAME_PX, h = px + 2, used = [];
+    const free = b => b.x0 >= 0 && b.x1 <= screenW && b.y0 >= MAP_INSET.top && b.y1 <= screenH &&
+      !used.some(o => b.x0 < o.x1 && b.x1 > o.x0 && b.y0 < o.y1 && b.y1 > o.y0);
+    const keep = (c, r) => used.push({ x0: c.x - r, x1: c.x + r, y0: c.y - r, y1: c.y + r });
+    const r = onMap ? 4 : Math.max(6, k * 1.6) * 1.2, discR = onMap ? 9 : Math.max(8, Math.min(12, k * 2));
+    for (const id in SWITCHES) {
+      const c = view.toScreen(NODES[id].x, NODES[id].y);
+      keep(c, r);
+      if (onMap) { ctx.fillStyle = PALETTE.light; ctx.beginPath(); ctx.arc(c.x, c.y, 2, 0, Math.PI * 2); ctx.fill(); }
+      if (!onMap && ((MAIN_SWITCHES.includes(id) && !state.main.held) || roadLock(id))) keep({ x: c.x + r * 1.3, y: c.y - r * 1.3 }, Math.max(7, r * 0.9));
+    }
+    for (const id in YARD_TRACKS) { const at = trackPoint(id, TRACK_GEOM[id].fouling + 12); keep(view.toScreen(at.x, at.y), discR); }
+    { const A = NORTH_ARROW, ar = A.size * 2 + 8; used.push({ x0: screenW - A.right - ar, x1: screenW - A.right + ar, y0: A.top - ar, y1: A.top + ar }); }
+    const a = locoArrow();
+    if (a) { keep({ x: a.ax, y: a.ay }, a.size * 1.2); used.push({ x0: a.tx - 24, x1: a.tx + 24, y0: a.ty - 8, y1: a.ty + 8 }); }
+    if (!onMap) for (const cp of couplings()) keep(view.toScreen(cp.at.x, cp.at.y), Math.max(2.5, k * 0.5) * 2.4 + 2);
+    // Where a segment leaves switch `id`, as a screen unit vector: 6 m along
+    // it, or toward its far end on the Map's step 2, where it is one line.
+    const away = (id, seg) => {
+      const c = view.toScreen(NODES[id].x, NODES[id].y), len = segmentLength(seg), atA = SEGMENTS[seg].a === id;
+      const p = camera.map === 2 ? pointOn(seg, atA ? len : 0) : pointOn(seg, atA ? Math.min(6, len) : len - Math.min(6, len));
+      const q = view.toScreen(p.x, p.y), d = Math.hypot(q.x - c.x, q.y - c.y) || 1;
+      return { x: (q.x - c.x) / d, y: (q.y - c.y) / d };
+    };
+    const first = new Set(openJobs().filter(j => j.taken).map(jobRunRound).filter(Boolean));
+    const order = [...first, ...Object.keys(SWITCHES).filter(id => !first.has(id))];
+    ctx.font = `600 ${px}px system-ui, sans-serif`;
+    ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+    for (const id of order) {
+      const sw = SWITCHES[id], c = view.toScreen(NODES[id].x, NODES[id].y), w = ctx.measureText(id).width + 4;
+      // The legs' pull off the trunk's line points to the diverging leg.
+      const t = away(id, sw.trunk), l = sw.legs.map(seg => away(id, seg)), L = { x: l[0].x + l[1].x, y: l[0].y + l[1].y };
+      const dot = L.x * t.x + L.y * t.y, pl = { x: L.x - dot * t.x, y: L.y - dot * t.y }, pn = Math.hypot(pl.x, pl.y);
+      const n = pn > 1e-3 ? { x: -pl.x / pn, y: -pl.y / pn } : { x: -t.y, y: t.x };
+      for (const side of [1, -1]) {
+        const nx = n.x * side, ny = n.y * side, gap = r + 3;
+        const x = c.x + nx * (gap + w / 2), y = c.y + ny * (gap + h / 2);
+        const b = { x0: x - w / 2, x1: x + w / 2, y0: y - h / 2, y1: y + h / 2 };
+        if (!free(b)) continue;
+        used.push(b);
+        ctx.strokeStyle = PALETTE.bg; ctx.lineWidth = 3; ctx.strokeText(id, x, y + 0.5);
+        ctx.fillStyle = PALETTE.light; ctx.fillText(id, x, y + 0.5);
+        break;
+      }
+    }
+    ctx.textAlign = "start"; ctx.textBaseline = "alphabetic";
   }
 
   // The clock at the top: the time, then the day and the shift. Written
