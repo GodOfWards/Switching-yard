@@ -5,7 +5,8 @@ and the Big-map lab are linked there.
 
 ## Rules
 
-- **Play happens zoomed in, following the loco.** A drag pans away from
+- **Play happens zoomed in, following the loco**, which stays in the
+  middle of the screen wherever it stands (#136). A drag pans away from
   it; ◎ follows it again. While the loco is off the screen, an arrow at
   the screen's edge points to it, with how far it is.
 - **Play zoom is set in pixels per metre**, not as a share of the map, so

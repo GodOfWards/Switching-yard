@@ -1,7 +1,7 @@
   // ==================================================
   // CONFIG
   // ==================================================
-  const GAME_CONFIG = { VERSION: "0.22.1" };
+  const GAME_CONFIG = { VERSION: "0.22.2" };
   const STEP_SECONDS = 1 / 60;          // fixed simulation step
   const MAX_STEPS_PER_FRAME = 5;        // drop time rather than spiral after a stall
   const VIEW_MARGIN = 8;                // metres of ground kept around the yard
@@ -247,6 +247,9 @@
   const REGISTER_DAYS = 2;
   // A coupling closing faster than this damages the car: it goes bad order.
   const DAMAGE_SPEED = HARD_HIT_SPEED;  // retunable
+  // A car in the loco's train moving faster than this with its hand brake
+  // on is being dragged: a notice says so (#134).
+  const HAND_BRAKE_DRAG_SPEED = 2 / 3.6;  // m/s; retunable
   // A car stands clear of the ladder where its yard track is this far from
   // any other track, centre to centre: about a car's width. Each track's
   // fouling point is worked out from it. Tracks 4 and 5 run as little as
