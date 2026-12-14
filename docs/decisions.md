@@ -3,6 +3,24 @@
 Design calls Tom has made, newest first, with where they were made. The
 values these produced live in CONFIG and WORLD DATA in `index.html`.
 
+## 2026-12-14: Run-rounds in par, and the shunter calls the loco up (#132, #133)
+
+Made in the project chat and thread, after the v0.22.0 play-test. The par
+rules are in [design/results.md](design/results.md).
+
+- **The layout stays; par is fixed.** Tracks E and G follow the real yard,
+  and running round the cars to reach them is real switching, so the
+  run-around is the puzzle at the industries, not a fault to design out.
+- **Par allows for the run-around:** about 6 moves more for a job at the
+  elevator or the goods shed, set-out or pull, from a flag in world data.
+  Its job sheet says so: "run round via J5".
+- **A move goes to one job, not to every job taken.** Moves made light go
+  to the job last worked.
+- **Hook up calls the loco up.** With the loco standing within about
+  1.5 m of a standing cut, Hook up eases it onto the buffers, a few
+  seconds longer, as a shunter calls a loco up. Notch 1 stays as lively as
+  it is, and the hook's reach stays 15 cm.
+
 ## 2026-12-14: Free hits (#134)
 
 Made in the project thread, from the v0.22.0 play-test. The rule is in

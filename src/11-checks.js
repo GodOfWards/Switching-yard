@@ -47,6 +47,7 @@
       need(has(SWITCHES, t.switch), `${t.name}: switch ${t.switch} doesn't exist`);
       for (const seg of t.segments) need(has(SEGMENTS, seg), `${t.name}: segment ${seg} doesn't exist`);
       need(t.block === null || has(BLOCKS, t.block), `${t.name}: block ${t.block} doesn't exist`);
+      need(!t.runRound || has(SWITCHES, t.runRound), `${t.name}: run-round switch ${t.runRound} doesn't exist`);
     }
     need(has(YARD_TRACKS, ARRIVAL_TRACK), `arrival track ${ARRIVAL_TRACK} doesn't exist`);
     for (const p of PLACES) for (const name of p.tracks) need(trackHas(name), `${p.name}: track ${name} has no segments`);

@@ -54,7 +54,10 @@ can span the yard and the industries near it.
   4 local (cars for the goods shed wait here), 5 storage, 6 empties (empties
   for the elevator wait here), 7 repair (bad order). Off the lead in the
   east throat, Track E is the grain elevator's and Track G the goods
-  shed's (#84). The fan and turntable spur hold locos only; the lead and
+  shed's (#84). Both leave the lead away from the yard, so the loco comes
+  to them ahead of its cars and runs round them first, by the wye at J5;
+  a job there says so in its remarks ("run round via J5", #132), and its
+  par allows for it ([results.md](results.md)). The fan and turntable spur hold locos only; the lead and
   head-shunt are for switching, never a block.
 - **Stage 2 jobs** (#49), from the [road trains](traffic.md):
   - **Break up an arrival:** its cars to their block tracks, as stage 1;
