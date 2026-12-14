@@ -437,7 +437,7 @@
   // ==================================================
   // CONFIG
   // ==================================================
-  const GAME_CONFIG = { VERSION: "0.22.2" };
+  const GAME_CONFIG = { VERSION: "0.23.0" };
   const STEP_SECONDS = 1 / 60;          // fixed simulation step
   const MAX_STEPS_PER_FRAME = 5;        // drop time rather than spiral after a stall
   const VIEW_MARGIN = 8;                // metres of ground kept around the yard
@@ -572,6 +572,11 @@
   // reach of a slackened screw coupling, the gap closed as it tightens.
   const HOOK_UP_SECONDS = 10;           // s; "a few seconds" (Tom, 2026-11-24); retunable
   const HOOK_REACH = 0.15;              // m; estimated, retunable
+  // The shunter calls the loco up (#133; Tom, 2026-12-14): Hook up with the
+  // player's train standing up to CALL_UP_REACH from a standing cut eases
+  // it onto the buffers at EASE_SPEED first, then the hook-up's own time.
+  const CALL_UP_REACH = 1.5;            // m; retunable
+  const EASE_SPEED = 0.3;               // m/s, about 1 km/h; implementation choice, retunable
 
   // Slack. A screw coupling is tightened until the buffers touch, so it has
   // SCREW_FREE_PLAY; a two-axle car's chain link is left slack (RITO art.
@@ -676,6 +681,11 @@
   // and per block. A move is each change of direction of the player's
   // loco (#62), so stopping to throw a switch or uncouple isn't one.
   const PAR_PER_CAR_AND_BLOCK = 1.5;    // retunable
+  // A job at an industry whose track the loco reaches ahead of its cars
+  // (a yard track's `runRound`) has these moves more in its par, for
+  // running round them (#132; Tom, 2026-12-14): the set-out played
+  // through took 7 at the least, 9 in practice, against a par of 3.
+  const RUN_ROUND_MOVES = 6;            // retunable
   // The train register (#62, RITO art. 41): a train less than
   // ON_TIME_SECONDS late shows on time, and the register keeps
   // REGISTER_DAYS days, today's and yesterday's.
@@ -1203,7 +1213,10 @@
   // short tracks aren't used. Two east-throat tracks, off the lead, are
   // the industries' (INDUSTRIES): their real use is unknown, so giving
   // them to the elevator and the shed is the game's liberty (#84). Their
-  // `number` is the letter on their disc. PLACES names those for the player, by track
+  // `number` is the letter on their disc. Both leave T2 away from the yard,
+  // so the loco, which leaves a yard track at the lead end of its cars,
+  // reaches them ahead of its cars: `runRound` is the switch it runs round
+  // them by first, the wye's (#132). PLACES names those for the player, by track
   // name (a track's segments are `name` or `name_1`, `name_2`...); anything
   // else is the ladder.
   const YARD_TRACKS = {
@@ -1214,9 +1227,10 @@
     yard5: { name: "Track 5", number: 5, switch: "J9",  segments: ["yard5_1", "yard5_2"], block: "storage" },
     yard6: { name: "Track 6", number: 6, switch: "J8",  segments: ["yard6_1", "yard6_2"], block: "empties" },
     yard7: { name: "Track 7", number: 7, switch: "J11", segments: ["yard7_1", "yard7_2"], block: "repair" },
-    throat1: { name: "Track E", number: "E", switch: "T2", segments: ["throat1_1", "throat1_2", "throat1_3"], block: "elevator" },
+    throat1: { name: "Track E", number: "E", switch: "T2", segments: ["throat1_1", "throat1_2", "throat1_3"], block: "elevator",
+               runRound: "J5" },
     throat2: { name: "Track G", number: "G", switch: "T2",
-               segments: ["throat2_5", "throat2_4", "throat2_3", "throat2_2", "throat2_1"], block: "shed" },
+               segments: ["throat2_5", "throat2_4", "throat2_3", "throat2_2", "throat2_1"], block: "shed", runRound: "J5" },
   };
   const ARRIVAL_TRACK = "yard3";
   // Where another crew clears a car off the arrival track to when its own
@@ -1440,8 +1454,12 @@
     // `poolCount` counts those that joined and left since `poolSince`.
     // `industries` holds, by industry, its set-out job open or being
     // worked, when that work is done (`readyAt`), and its pull job. `jobs`
-    // holds the jobs open and the last JOBS_KEPT finished. `moves` counts the loco's changes of direction,
+    // holds the jobs open and the last JOBS_KEPT finished, each with its
+    // own `moves`. `moves` counts the loco's changes of direction,
     // `locoSense` the way it last moved (+1 cab first, −1 back, 0 not yet);
+    // `lastJob` is the job last worked, which the next moves made light go
+    // to, and `looseMoves` those made with jobs taken before any was worked
+    // (#132; countMoves());
     // `register` is Junín's train register (#62): a line for each road or
     // through train run in REGISTER_DAYS, with its booked and actual times,
     // how late, the yard's cause (naming its root, #47) and, for a
@@ -1460,7 +1478,7 @@
     // holds the main, and until when. `seed` drives the game's choices of
     // traffic.
     const st = { clock: START_CLOCK, switches: {}, vehicles: {}, trains: {}, air: {}, gaps: {}, work: {}, nextTrain: 1,
-                 cars: {}, jobs: [], nextJob: 1, moves: 0, locoSense: 0, register: [], nextShiftAt: START_CLOCK,
+                 cars: {}, jobs: [], nextJob: 1, moves: 0, locoSense: 0, lastJob: null, looseMoves: 0, register: [], nextShiftAt: START_CLOCK,
                  timetableAt: START_CLOCK, held: [], roadAt: START_CLOCK, road: [], throughAt: START_CLOCK, through: [], main: { held: false, until: null },
                  pool: {}, nextCar: 1, poolCount: { joined: 0, left: 0 }, poolSince: START_CLOCK, industries: {},
                  seed: Math.floor(Math.random() * 2 ** 31), notice: null };
@@ -2036,15 +2054,17 @@
 
   // Where two trains' ends meet, buffer to buffer or up to HOOK_REACH
   // apart, uncoupled: each with its pair key, the two end vehicles, their
-  // trains and ends, and the gap. A through train is never one of them.
+  // trains and ends, and the gap. The player's train meets a cut from up
+  // to CALL_UP_REACH, the shunter calling it up (#133). A through train is
+  // never one of them.
   function meetings() {
-    const out = [], seen = new Set();
+    const out = [], seen = new Set(), own = playerLoco().train;
     for (const id in state.trains) {
       const X = state.trains[id];
       if (drivenBy(X)) continue;
       const ends = trainEnds(X);
       for (const xEnd of ["head", "tail"]) {
-        const hit = findObstacle(ends[xEnd], HOOK_REACH, id);
+        const hit = findObstacle(ends[xEnd], id === own ? CALL_UP_REACH : HOOK_REACH, id);
         if (!hit || hit.kind !== "train") continue;
         const Y = state.trains[hit.train];
         if (drivenBy(Y)) continue;
@@ -2062,20 +2082,30 @@
   // meeting is gone. Hooking up closes the gap and joins the two trains;
   // uncoupling parts them, and the air with them. Skipping stands
   // everything, so work falls due during a skip as in play.
-  function stepWork() {
+  // A hook-up to the player's train first eases it onto the cut's buffers
+  // at EASE_SPEED (#133), the shunter calling it up: moved as it stands,
+  // its speed still 0, so it is no move and opening the throttle stops the
+  // work (implementation choice). `dt` is the step's time, 0 in a skip.
+  function stepWork(dt = 0) {
     for (const k in state.work) {
       const w = state.work[k], a = state.vehicles[w.a], b = state.vehicles[w.b];
       const what = w.kind === "hook" ? "Hook-up" : "Uncoupling";
       if (!a || !b) { delete state.work[k]; continue; }
       if (a.speed !== 0 || b.speed !== 0) { delete state.work[k]; setNotice(`${what} stopped: the cars moved`); continue; }
-      if (state.clock < w.done) continue;
-      delete state.work[k];
-      if (w.kind === "unhook") { splitBehind(w.a, w.b); continue; }
+      const due = state.clock >= w.done;
+      if (w.kind === "unhook") { if (due) { delete state.work[k]; splitBehind(w.a, w.b); } continue; }
       const m = meetings().find(m => m.key === k);
-      if (!m) { setNotice(`${what} stopped: the cars are apart`); continue; }
-      // The screw draws the two together until the buffers meet.
-      const sense = m.yEnd === "head" ? 1 : -1;
-      for (const id of m.Y.vehicles) moveVehicle(state.vehicles[id], sense * m.gap);
+      if (!m) { delete state.work[k]; setNotice(`${what} stopped: the cars are apart`); continue; }
+      // The player's train eases up; between two cuts, the screw draws
+      // them together at the end, until the buffers meet.
+      const own = playerLoco().train, mover = m.X.id === own ? "X" : m.Y.id === own ? "Y" : due ? "Y" : null;
+      const d = due ? m.gap : Math.min(m.gap, EASE_SPEED * dt);
+      if (mover && d > 0) {
+        const sense = m[mover === "X" ? "xEnd" : "yEnd"] === "head" ? 1 : -1;
+        for (const id of m[mover].vehicles) moveVehicle(state.vehicles[id], sense * d);
+      }
+      if (!due) continue;
+      delete state.work[k];
       couple(m.X, m.xEnd, m.Y, m.yEnd);
     }
   }
@@ -2172,7 +2202,7 @@
     settleStanding();
     stepTravel = null;
     noteDraggedBrakes();
-    stepWork();
+    stepWork(dt);
     countMoves();
     stepThrough(dt);
     stepRoad(dt);
@@ -2363,10 +2393,28 @@
   const formationValid = st => st.inOrder !== false && (!st.cut || (st.cut.one && st.cut.clean && st.cut.air && st.cut.brakes));
 
   // Each change of direction of the player's loco is a move (#62): the
-  // way it moves, cab end first or not, unlike the last way it moved.
+  // way it moves, cab end first or not, unlike the last way it moved. A
+  // move goes to one of the jobs taken, not to each (#132): the one with
+  // most of its cars in the loco's train, the job last worked where two
+  // have as many. With none of their cars in it, running light or with
+  // other cars, the move goes to the job last worked; before any is
+  // worked it waits, loose, for the first one that is (implementation
+  // choice, retunable).
   function countMoves() {
     const v = playerLoco(), sense = Math.sign(v.speed * v.flip);
-    if (sense && sense !== state.locoSense) { state.moves++; state.locoSense = sense; }
+    if (!sense || sense === state.locoSense) return;
+    state.moves++; state.locoSense = sense;
+    const taken = openJobs().filter(j => j.taken);
+    if (!taken.length) return;
+    const train = new Set(trainOf(v).vehicles);
+    let job = taken.find(j => j.id === state.lastJob) || null, most = 0;
+    for (const j of taken) {
+      const n = j.cars.filter(id => train.has(id)).length;
+      if (n > most || (n === most && n && j.id === state.lastJob)) { job = j; most = n; }
+    }
+    if (!job) { state.looseMoves++; return; }
+    job.moves += 1 + state.looseMoves;
+    Object.assign(state, { lastJob: job.id, looseMoves: 0 });
   }
 
   // Rough handling: a car hit harder than DAMAGE_SPEED goes bad order.
@@ -2559,7 +2607,7 @@
     const blockOrder = Object.keys(BLOCKS);
     job.cars.sort((a, b) => blockOrder.indexOf(dispositionOf(a)) - blockOrder.indexOf(dispositionOf(b)));
     const j = { id: "job" + state.nextJob++, blocks: new Set(job.cars.map(dispositionOf)).size,
-                taken: false, movesAtTake: 0, damaged: [], trainsHeld: [], overruns: [], overheats: [], result: null, ...job };
+                taken: false, moves: 0, damaged: [], trainsHeld: [], overruns: [], overheats: [], result: null, ...job };
     state.jobs.push(j);
     return j;
   }
@@ -2948,15 +2996,18 @@
     if (ids.length) state.vehicles[ids[0]].handBrake = true;
   }
 
-  // A job's moves since it was taken, and its par: PAR_PER_CAR_AND_BLOCK
-  // for each car and each block it handles.
-  const jobMoves = job => state.moves - job.movesAtTake;
-  const jobPar = job => PAR_PER_CAR_AND_BLOCK * (job.cars.length + job.blocks);
+  // The switch a job's cars are run round by first, or null: a set-out's
+  // or a pull's at an industry whose track has `runRound` (#132).
+  const jobRunRound = job => (job.industry && YARD_TRACKS[INDUSTRIES[job.industry].track].runRound) || null;
+  // A job's par: PAR_PER_CAR_AND_BLOCK for each car and each block it
+  // handles, and RUN_ROUND_MOVES where its cars are run round. Its moves
+  // are its own, `moves` (countMoves()).
+  const jobPar = job => PAR_PER_CAR_AND_BLOCK * (job.cars.length + job.blocks) + (jobRunRound(job) ? RUN_ROUND_MOVES : 0);
   // Assesses a job the player reports done at `at` (docs/design/results.md):
   // correctness, ordering, moves against par, timeliness, and the cars
   // damaged while it was worked.
   function assess(job, at) {
-    const st = jobStatus(job), moves = jobMoves(job), par = jobPar(job);
+    const st = jobStatus(job), moves = job.moves, par = jobPar(job);
     let outcome;
     if (st.met === st.lines.length) outcome = !formationValid(st) ? "Invalid formation" : moves > par ? "Valid but inefficient" : "Operationally valid";
     else outcome = st.met ? "Partially complete" : "Incomplete";
@@ -3808,16 +3859,22 @@
   // standing (#33; stepWork() finishes it). Hook up joins two trains whose
   // ends meet (meetings()), by the pair key of the meeting; Uncouple parts a
   // train behind its vehicle `vehicleId`.
-  function startWork(kind, a, b) {
+  function startWork(kind, a, b, first = 0) {
     const k = pairKey(a, b);
     if (state.work[k]) return false;
     if (state.vehicles[a].speed !== 0 || state.vehicles[b].speed !== 0) { setNotice("Stop before the shunter goes in"); return false; }
-    state.work[k] = { kind, a, b, done: state.clock + HOOK_UP_SECONDS };
+    state.work[k] = { kind, a, b, done: state.clock + first + HOOK_UP_SECONDS };
     return true;
   }
+  // Past HOOK_REACH, the shunter calls the loco up first (#133;
+  // stepWork()): the time to ease up to the buffers, then the hook-up's.
   function hookUp(key) {
     const m = meetings().find(m => m.key === key);
-    return !!m && startWork("hook", m.a, m.b);
+    if (!m) return false;
+    const called = m.gap > HOOK_REACH;
+    if (!startWork("hook", m.a, m.b, called ? m.gap / EASE_SPEED : 0)) return false;
+    if (called) setNotice("The shunter calls you up");
+    return true;
   }
   function uncouple(vehicleId) {
     const next = behind(vehicleId);
@@ -3927,7 +3984,8 @@
   function takeJob(jobId) {
     const j = jobById(jobId);
     if (!j || j.result || j.taken) return false;
-    Object.assign(j, { taken: true, movesAtTake: state.moves, damaged: [], trainsHeld: [], overruns: [], overheats: [] });
+    if (!openJobs().some(o => o.taken)) state.looseMoves = 0;   // moves made with no job taken are no job's
+    Object.assign(j, { taken: true, moves: 0, damaged: [], trainsHeld: [], overruns: [], overheats: [] });
     return true;
   }
   function handBack(jobId) {
@@ -3971,7 +4029,7 @@
   // The benchmark page (index.html?bench, CHECKS) saves under keys of its
   // own, never over the player's yard.
   const BENCH = new URLSearchParams(location.search).has("bench");
-  const SAVE_KEY = "switching-game.yard.15" + (BENCH ? ".bench" : "");
+  const SAVE_KEY = "switching-game.yard.16" + (BENCH ? ".bench" : "");
   const CARS_KEY = SAVE_KEY + ".cars";
   let saves = 0;
 
@@ -4010,6 +4068,7 @@
         && typeof w.a === "string" && typeof w.b === "string" && Number.isFinite(w.done))) return false;
     if (!sameKeys(st.switches, SWITCHES)) return false;
     if (!isObj(st.cars) || !isObj(st.pool) || !Array.isArray(st.jobs) || !Number.isInteger(st.nextJob) || !Number.isInteger(st.moves)
+        || !Number.isInteger(st.looseMoves) || (st.lastJob !== null && typeof st.lastJob !== "string")
         || !Number.isInteger(st.locoSense) || !Array.isArray(st.register)
         || !st.register.every(l => isObj(l) && typeof l.number === "string" && Number.isFinite(l.booked) && Number.isFinite(l.late))
         || !Number.isInteger(st.seed) || !Number.isFinite(st.nextShiftAt) || !Number.isFinite(st.timetableAt)) return false;
@@ -4046,7 +4105,7 @@
           && Number.isFinite(t.back) && typeof t.pool === "boolean")) return false;
     }
     for (const j of st.jobs) if (!isObj(j) || !Array.isArray(j.cars) || !j.cars.every(id => st.cars[id]) || !Number.isFinite(j.due)
-        || !Array.isArray(j.overheats)) return false;
+        || !Array.isArray(j.overheats) || !Number.isInteger(j.moves)) return false;
     for (const id in SWITCHES) if (!SWITCHES[id].legs.includes(st.switches[id].set)) return false;
     // Every loco, and every car not away, has a vehicle.
     const startIds = {};
@@ -4560,7 +4619,7 @@
         }
       }
       if (w) {
-        const done = 1 - Math.max(0, w.done - state.clock) / HOOK_UP_SECONDS;
+        const done = Math.max(0, 1 - Math.max(0, w.done - state.clock) / HOOK_UP_SECONDS);   // empty while the loco eases up
         ctx.strokeStyle = PALETTE.accent; ctx.lineWidth = Math.max(2, r * 0.6);
         ctx.beginPath(); ctx.arc(p.x, p.y, r * 2.4, -Math.PI / 2, -Math.PI / 2 + done * Math.PI * 2); ctx.stroke();
       }
@@ -4834,7 +4893,7 @@
       `${r.route} leg ${r.leg}${r.locks.length ? ` · locked ${r.locks.join(" ")}` : ""}${r.vehicles.length ? ` · ${(r.speed * 3.6).toFixed(1)} km/h` : ""}`,
       r.status === "refused" || r.blocked);
     for (const r of state.held) html += row("held", `${r.tt} · due ${at(r.at)}, outside`, true);
-    for (const j of openJobs()) html += row(j.id, `${j.short || j.title} · ${j.taken ? `taken · moves ${jobMoves(j)} of par ${+jobPar(j).toFixed(1)}` : "not taken"}` +
+    for (const j of openJobs()) html += row(j.id, `${j.short || j.title} · ${j.taken ? `taken · moves ${j.moves} of par ${+jobPar(j).toFixed(1)}` : "not taken"}` +
       ` · due ${at(j.due)}`, j.due <= state.clock);
     if (!openJobs().length) html += row("jobs", "none open");
     for (const id in state.industries) {
@@ -5084,7 +5143,7 @@
     const w = state.work[c.key];
     hookBtn.style.display = c.hooked ? "none" : "";
     airBtn.style.display = uncoupleBtn.style.display = c.hooked ? "" : "none";
-    hookBtn.textContent = w ? "Hooking up…" : "Hook up";
+    hookBtn.textContent = !w ? "Hook up" : c.gap > HOOK_REACH ? "Easing up…" : "Hooking up…";
     uncoupleBtn.textContent = w ? "Uncoupling…" : "Uncouple";
     airBtn.textContent = menuFor in state.air ? "Part air" : "Connect air";
   }
@@ -5313,6 +5372,9 @@
       : `Cars to ${INDUSTRIES[j.industry].name} on ${tracksText(YARD_TRACKS[INDUSTRIES[j.industry].track].block)}, each at its ` +
         `consignee's ${INDUSTRIES[j.industry].spot}, numbered from the buffer; worked ${INDUSTRIES[j.industry].workTime / HOUR} h after the set-out`);
     if (j.kind === "pull") remarks.push(`Cars worked at ${INDUSTRIES[j.industry].name}, to their blocks`);
+    // The loco comes to the industry's track ahead of its cars (#132).
+    if (jobRunRound(j)) remarks.push(`${j.kind === "pull" ? "the cars go into the yard" : `the cars go onto ${YARD_TRACKS[INDUSTRIES[j.industry].track].name}`} ` +
+      `ahead of the loco: run round via ${jobRunRound(j)}`);
     for (const b of Object.keys(BLOCKS)) if (BLOCKS[b].ordering === "block" && st.lines.some(l => l.block === b))
       remarks.push(`${BLOCKS[b].name} block in order from the ladder end: ${BLOCKS[b].groups.map(g => DESTINATIONS[g].name).join(", ")}`);
     if (remarks.length) h += `<p class="remarks"><span>Remarks:</span> ${remarks.join("; ")}.</p>`;
@@ -5583,6 +5645,7 @@
       need(has(SWITCHES, t.switch), `${t.name}: switch ${t.switch} doesn't exist`);
       for (const seg of t.segments) need(has(SEGMENTS, seg), `${t.name}: segment ${seg} doesn't exist`);
       need(t.block === null || has(BLOCKS, t.block), `${t.name}: block ${t.block} doesn't exist`);
+      need(!t.runRound || has(SWITCHES, t.runRound), `${t.name}: run-round switch ${t.runRound} doesn't exist`);
     }
     need(has(YARD_TRACKS, ARRIVAL_TRACK), `arrival track ${ARRIVAL_TRACK} doesn't exist`);
     for (const p of PLACES) for (const name of p.tracks) need(trackHas(name), `${p.name}: track ${name} has no segments`);

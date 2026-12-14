@@ -327,15 +327,17 @@
 
   // Where two trains' ends meet, buffer to buffer or up to HOOK_REACH
   // apart, uncoupled: each with its pair key, the two end vehicles, their
-  // trains and ends, and the gap. A through train is never one of them.
+  // trains and ends, and the gap. The player's train meets a cut from up
+  // to CALL_UP_REACH, the shunter calling it up (#133). A through train is
+  // never one of them.
   function meetings() {
-    const out = [], seen = new Set();
+    const out = [], seen = new Set(), own = playerLoco().train;
     for (const id in state.trains) {
       const X = state.trains[id];
       if (drivenBy(X)) continue;
       const ends = trainEnds(X);
       for (const xEnd of ["head", "tail"]) {
-        const hit = findObstacle(ends[xEnd], HOOK_REACH, id);
+        const hit = findObstacle(ends[xEnd], id === own ? CALL_UP_REACH : HOOK_REACH, id);
         if (!hit || hit.kind !== "train") continue;
         const Y = state.trains[hit.train];
         if (drivenBy(Y)) continue;
@@ -353,20 +355,30 @@
   // meeting is gone. Hooking up closes the gap and joins the two trains;
   // uncoupling parts them, and the air with them. Skipping stands
   // everything, so work falls due during a skip as in play.
-  function stepWork() {
+  // A hook-up to the player's train first eases it onto the cut's buffers
+  // at EASE_SPEED (#133), the shunter calling it up: moved as it stands,
+  // its speed still 0, so it is no move and opening the throttle stops the
+  // work (implementation choice). `dt` is the step's time, 0 in a skip.
+  function stepWork(dt = 0) {
     for (const k in state.work) {
       const w = state.work[k], a = state.vehicles[w.a], b = state.vehicles[w.b];
       const what = w.kind === "hook" ? "Hook-up" : "Uncoupling";
       if (!a || !b) { delete state.work[k]; continue; }
       if (a.speed !== 0 || b.speed !== 0) { delete state.work[k]; setNotice(`${what} stopped: the cars moved`); continue; }
-      if (state.clock < w.done) continue;
-      delete state.work[k];
-      if (w.kind === "unhook") { splitBehind(w.a, w.b); continue; }
+      const due = state.clock >= w.done;
+      if (w.kind === "unhook") { if (due) { delete state.work[k]; splitBehind(w.a, w.b); } continue; }
       const m = meetings().find(m => m.key === k);
-      if (!m) { setNotice(`${what} stopped: the cars are apart`); continue; }
-      // The screw draws the two together until the buffers meet.
-      const sense = m.yEnd === "head" ? 1 : -1;
-      for (const id of m.Y.vehicles) moveVehicle(state.vehicles[id], sense * m.gap);
+      if (!m) { delete state.work[k]; setNotice(`${what} stopped: the cars are apart`); continue; }
+      // The player's train eases up; between two cuts, the screw draws
+      // them together at the end, until the buffers meet.
+      const own = playerLoco().train, mover = m.X.id === own ? "X" : m.Y.id === own ? "Y" : due ? "Y" : null;
+      const d = due ? m.gap : Math.min(m.gap, EASE_SPEED * dt);
+      if (mover && d > 0) {
+        const sense = m[mover === "X" ? "xEnd" : "yEnd"] === "head" ? 1 : -1;
+        for (const id of m[mover].vehicles) moveVehicle(state.vehicles[id], sense * d);
+      }
+      if (!due) continue;
+      delete state.work[k];
       couple(m.X, m.xEnd, m.Y, m.yEnd);
     }
   }
@@ -463,7 +475,7 @@
     settleStanding();
     stepTravel = null;
     noteDraggedBrakes();
-    stepWork();
+    stepWork(dt);
     countMoves();
     stepThrough(dt);
     stepRoad(dt);
