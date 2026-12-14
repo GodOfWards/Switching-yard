@@ -49,8 +49,21 @@ an economy or reward system.
 - **Efficiency** is measured against a simple par, not the best possible
   solution: a job is "inefficient" when its moves exceed 1.5 × (cars
   handled + blocks). Retunable.
+- **Par allows for a run-around** (Tom, 2026-12-14, #132): a set-out or a
+  pull on a track the loco reaches ahead of its cars, Tracks E and G
+  ([jobs.md](jobs.md)), has 6 moves more in its par (`RUN_ROUND_MOVES`,
+  retunable). The set-out played through took 7 moves at the least and 9
+  in practice.
 - **A move is a change of direction** of the player's loco, so stopping to
   throw a switch, uncouple or set a brake isn't one (Tom, 2026-11-24, #62).
+- **A move goes to one job** (Tom, 2026-12-14, #132), however many are
+  taken: the one with cars in the loco's train. Moves made light, or with
+  no job's cars, go to the job last worked.
+  - Implementation choices, retunable: with cars of several jobs in the
+    train, the move goes to the job with most of them there, the job last
+    worked on a tie; moves made before any job taken is worked go to the
+    first one that is; the shunter easing the loco up for a hook-up isn't
+    a move.
 - **Timeliness sits beside the outcome, not in it.** The headline reads
   "Operationally valid · 25 min late"; late never lowers the outcome
   (#62).
@@ -65,5 +78,6 @@ an economy or reward system.
 
 ## Open
 
-- Whether the par of 1.5 still fits now that a move is a change of
-  direction (#62): to be checked in play.
+- Whether the par of 1.5 still fits the yard's own jobs now that a move
+  is a change of direction (#62): the v0.22.0 play-test only measured the
+  set-out at the elevator (#132). To be checked in play.

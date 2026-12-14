@@ -20,7 +20,7 @@
   // The benchmark page (index.html?bench, CHECKS) saves under keys of its
   // own, never over the player's yard.
   const BENCH = new URLSearchParams(location.search).has("bench");
-  const SAVE_KEY = "switching-game.yard.15" + (BENCH ? ".bench" : "");
+  const SAVE_KEY = "switching-game.yard.16" + (BENCH ? ".bench" : "");
   const CARS_KEY = SAVE_KEY + ".cars";
   let saves = 0;
 
@@ -59,6 +59,7 @@
         && typeof w.a === "string" && typeof w.b === "string" && Number.isFinite(w.done))) return false;
     if (!sameKeys(st.switches, SWITCHES)) return false;
     if (!isObj(st.cars) || !isObj(st.pool) || !Array.isArray(st.jobs) || !Number.isInteger(st.nextJob) || !Number.isInteger(st.moves)
+        || !Number.isInteger(st.looseMoves) || (st.lastJob !== null && typeof st.lastJob !== "string")
         || !Number.isInteger(st.locoSense) || !Array.isArray(st.register)
         || !st.register.every(l => isObj(l) && typeof l.number === "string" && Number.isFinite(l.booked) && Number.isFinite(l.late))
         || !Number.isInteger(st.seed) || !Number.isFinite(st.nextShiftAt) || !Number.isFinite(st.timetableAt)) return false;
@@ -95,7 +96,7 @@
           && Number.isFinite(t.back) && typeof t.pool === "boolean")) return false;
     }
     for (const j of st.jobs) if (!isObj(j) || !Array.isArray(j.cars) || !j.cars.every(id => st.cars[id]) || !Number.isFinite(j.due)
-        || !Array.isArray(j.overheats)) return false;
+        || !Array.isArray(j.overheats) || !Number.isInteger(j.moves)) return false;
     for (const id in SWITCHES) if (!SWITCHES[id].legs.includes(st.switches[id].set)) return false;
     // Every loco, and every car not away, has a vehicle.
     const startIds = {};

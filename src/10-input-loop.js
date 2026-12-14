@@ -237,7 +237,7 @@
     const w = state.work[c.key];
     hookBtn.style.display = c.hooked ? "none" : "";
     airBtn.style.display = uncoupleBtn.style.display = c.hooked ? "" : "none";
-    hookBtn.textContent = w ? "Hooking up…" : "Hook up";
+    hookBtn.textContent = !w ? "Hook up" : c.gap > HOOK_REACH ? "Easing up…" : "Hooking up…";
     uncoupleBtn.textContent = w ? "Uncoupling…" : "Uncouple";
     airBtn.textContent = menuFor in state.air ? "Part air" : "Connect air";
   }
@@ -466,6 +466,9 @@
       : `Cars to ${INDUSTRIES[j.industry].name} on ${tracksText(YARD_TRACKS[INDUSTRIES[j.industry].track].block)}, each at its ` +
         `consignee's ${INDUSTRIES[j.industry].spot}, numbered from the buffer; worked ${INDUSTRIES[j.industry].workTime / HOUR} h after the set-out`);
     if (j.kind === "pull") remarks.push(`Cars worked at ${INDUSTRIES[j.industry].name}, to their blocks`);
+    // The loco comes to the industry's track ahead of its cars (#132).
+    if (jobRunRound(j)) remarks.push(`${j.kind === "pull" ? "the cars go into the yard" : `the cars go onto ${YARD_TRACKS[INDUSTRIES[j.industry].track].name}`} ` +
+      `ahead of the loco: run round via ${jobRunRound(j)}`);
     for (const b of Object.keys(BLOCKS)) if (BLOCKS[b].ordering === "block" && st.lines.some(l => l.block === b))
       remarks.push(`${BLOCKS[b].name} block in order from the ladder end: ${BLOCKS[b].groups.map(g => DESTINATIONS[g].name).join(", ")}`);
     if (remarks.length) h += `<p class="remarks"><span>Remarks:</span> ${remarks.join("; ")}.</p>`;

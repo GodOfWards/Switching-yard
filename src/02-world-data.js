@@ -502,7 +502,10 @@
   // short tracks aren't used. Two east-throat tracks, off the lead, are
   // the industries' (INDUSTRIES): their real use is unknown, so giving
   // them to the elevator and the shed is the game's liberty (#84). Their
-  // `number` is the letter on their disc. PLACES names those for the player, by track
+  // `number` is the letter on their disc. Both leave T2 away from the yard,
+  // so the loco, which leaves a yard track at the lead end of its cars,
+  // reaches them ahead of its cars: `runRound` is the switch it runs round
+  // them by first, the wye's (#132). PLACES names those for the player, by track
   // name (a track's segments are `name` or `name_1`, `name_2`...); anything
   // else is the ladder.
   const YARD_TRACKS = {
@@ -513,9 +516,10 @@
     yard5: { name: "Track 5", number: 5, switch: "J9",  segments: ["yard5_1", "yard5_2"], block: "storage" },
     yard6: { name: "Track 6", number: 6, switch: "J8",  segments: ["yard6_1", "yard6_2"], block: "empties" },
     yard7: { name: "Track 7", number: 7, switch: "J11", segments: ["yard7_1", "yard7_2"], block: "repair" },
-    throat1: { name: "Track E", number: "E", switch: "T2", segments: ["throat1_1", "throat1_2", "throat1_3"], block: "elevator" },
+    throat1: { name: "Track E", number: "E", switch: "T2", segments: ["throat1_1", "throat1_2", "throat1_3"], block: "elevator",
+               runRound: "J5" },
     throat2: { name: "Track G", number: "G", switch: "T2",
-               segments: ["throat2_5", "throat2_4", "throat2_3", "throat2_2", "throat2_1"], block: "shed" },
+               segments: ["throat2_5", "throat2_4", "throat2_3", "throat2_2", "throat2_1"], block: "shed", runRound: "J5" },
   };
   const ARRIVAL_TRACK = "yard3";
   // Where another crew clears a car off the arrival track to when its own

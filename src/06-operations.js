@@ -118,10 +118,28 @@
   const formationValid = st => st.inOrder !== false && (!st.cut || (st.cut.one && st.cut.clean && st.cut.air && st.cut.brakes));
 
   // Each change of direction of the player's loco is a move (#62): the
-  // way it moves, cab end first or not, unlike the last way it moved.
+  // way it moves, cab end first or not, unlike the last way it moved. A
+  // move goes to one of the jobs taken, not to each (#132): the one with
+  // most of its cars in the loco's train, the job last worked where two
+  // have as many. With none of their cars in it, running light or with
+  // other cars, the move goes to the job last worked; before any is
+  // worked it waits, loose, for the first one that is (implementation
+  // choice, retunable).
   function countMoves() {
     const v = playerLoco(), sense = Math.sign(v.speed * v.flip);
-    if (sense && sense !== state.locoSense) { state.moves++; state.locoSense = sense; }
+    if (!sense || sense === state.locoSense) return;
+    state.moves++; state.locoSense = sense;
+    const taken = openJobs().filter(j => j.taken);
+    if (!taken.length) return;
+    const train = new Set(trainOf(v).vehicles);
+    let job = taken.find(j => j.id === state.lastJob) || null, most = 0;
+    for (const j of taken) {
+      const n = j.cars.filter(id => train.has(id)).length;
+      if (n > most || (n === most && n && j.id === state.lastJob)) { job = j; most = n; }
+    }
+    if (!job) { state.looseMoves++; return; }
+    job.moves += 1 + state.looseMoves;
+    Object.assign(state, { lastJob: job.id, looseMoves: 0 });
   }
 
   // Rough handling: a car hit harder than DAMAGE_SPEED goes bad order.
@@ -314,7 +332,7 @@
     const blockOrder = Object.keys(BLOCKS);
     job.cars.sort((a, b) => blockOrder.indexOf(dispositionOf(a)) - blockOrder.indexOf(dispositionOf(b)));
     const j = { id: "job" + state.nextJob++, blocks: new Set(job.cars.map(dispositionOf)).size,
-                taken: false, movesAtTake: 0, damaged: [], trainsHeld: [], overruns: [], overheats: [], result: null, ...job };
+                taken: false, moves: 0, damaged: [], trainsHeld: [], overruns: [], overheats: [], result: null, ...job };
     state.jobs.push(j);
     return j;
   }
@@ -687,15 +705,18 @@
     if (ids.length) state.vehicles[ids[0]].handBrake = true;
   }
 
-  // A job's moves since it was taken, and its par: PAR_PER_CAR_AND_BLOCK
-  // for each car and each block it handles.
-  const jobMoves = job => state.moves - job.movesAtTake;
-  const jobPar = job => PAR_PER_CAR_AND_BLOCK * (job.cars.length + job.blocks);
+  // The switch a job's cars are run round by first, or null: a set-out's
+  // or a pull's at an industry whose track has `runRound` (#132).
+  const jobRunRound = job => (job.industry && YARD_TRACKS[INDUSTRIES[job.industry].track].runRound) || null;
+  // A job's par: PAR_PER_CAR_AND_BLOCK for each car and each block it
+  // handles, and RUN_ROUND_MOVES where its cars are run round. Its moves
+  // are its own, `moves` (countMoves()).
+  const jobPar = job => PAR_PER_CAR_AND_BLOCK * (job.cars.length + job.blocks) + (jobRunRound(job) ? RUN_ROUND_MOVES : 0);
   // Assesses a job the player reports done at `at` (docs/design/results.md):
   // correctness, ordering, moves against par, timeliness, and the cars
   // damaged while it was worked.
   function assess(job, at) {
-    const st = jobStatus(job), moves = jobMoves(job), par = jobPar(job);
+    const st = jobStatus(job), moves = job.moves, par = jobPar(job);
     let outcome;
     if (st.met === st.lines.length) outcome = !formationValid(st) ? "Invalid formation" : moves > par ? "Valid but inefficient" : "Operationally valid";
     else outcome = st.met ? "Partially complete" : "Incomplete";

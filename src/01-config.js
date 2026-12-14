@@ -136,6 +136,11 @@
   // reach of a slackened screw coupling, the gap closed as it tightens.
   const HOOK_UP_SECONDS = 10;           // s; "a few seconds" (Tom, 2026-11-24); retunable
   const HOOK_REACH = 0.15;              // m; estimated, retunable
+  // The shunter calls the loco up (#133; Tom, 2026-12-14): Hook up with the
+  // player's train standing up to CALL_UP_REACH from a standing cut eases
+  // it onto the buffers at EASE_SPEED first, then the hook-up's own time.
+  const CALL_UP_REACH = 1.5;            // m; retunable
+  const EASE_SPEED = 0.3;               // m/s, about 1 km/h; implementation choice, retunable
 
   // Slack. A screw coupling is tightened until the buffers touch, so it has
   // SCREW_FREE_PLAY; a two-axle car's chain link is left slack (RITO art.
@@ -240,6 +245,11 @@
   // and per block. A move is each change of direction of the player's
   // loco (#62), so stopping to throw a switch or uncouple isn't one.
   const PAR_PER_CAR_AND_BLOCK = 1.5;    // retunable
+  // A job at an industry whose track the loco reaches ahead of its cars
+  // (a yard track's `runRound`) has these moves more in its par, for
+  // running round them (#132; Tom, 2026-12-14): the set-out played
+  // through took 7 at the least, 9 in practice, against a par of 3.
+  const RUN_ROUND_MOVES = 6;            // retunable
   // The train register (#62, RITO art. 41): a train less than
   // ON_TIME_SECONDS late shows on time, and the register keeps
   // REGISTER_DAYS days, today's and yesterday's.
