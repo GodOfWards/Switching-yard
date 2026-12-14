@@ -2,6 +2,18 @@
 
 Newest first. One entry per version bump.
 
+## 0.23.0
+
+**Changed**
+- Par allows for the run-around at the industries (#132): a set-out or a
+  pull at the elevator or the goods shed has 6 moves more in its par, and
+  its job sheet says to run round via J5.
+- A move counts for one job, not for every job taken (#132): the one with
+  cars in the loco's train, or the job last worked when running light.
+- Hook up calls the loco up (#133): standing within 1.5 m of a standing
+  cut, the loco eases onto the buffers before the shunter hooks up, a few
+  seconds longer. Saved yards start fresh.
+
 ## 0.22.2
 
 **Fixed**
