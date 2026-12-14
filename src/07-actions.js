@@ -85,16 +85,22 @@
   // standing (#33; stepWork() finishes it). Hook up joins two trains whose
   // ends meet (meetings()), by the pair key of the meeting; Uncouple parts a
   // train behind its vehicle `vehicleId`.
-  function startWork(kind, a, b) {
+  function startWork(kind, a, b, first = 0) {
     const k = pairKey(a, b);
     if (state.work[k]) return false;
     if (state.vehicles[a].speed !== 0 || state.vehicles[b].speed !== 0) { setNotice("Stop before the shunter goes in"); return false; }
-    state.work[k] = { kind, a, b, done: state.clock + HOOK_UP_SECONDS };
+    state.work[k] = { kind, a, b, done: state.clock + first + HOOK_UP_SECONDS };
     return true;
   }
+  // Past HOOK_REACH, the shunter calls the loco up first (#133;
+  // stepWork()): the time to ease up to the buffers, then the hook-up's.
   function hookUp(key) {
     const m = meetings().find(m => m.key === key);
-    return !!m && startWork("hook", m.a, m.b);
+    if (!m) return false;
+    const called = m.gap > HOOK_REACH;
+    if (!startWork("hook", m.a, m.b, called ? m.gap / EASE_SPEED : 0)) return false;
+    if (called) setNotice("The shunter calls you up");
+    return true;
   }
   function uncouple(vehicleId) {
     const next = behind(vehicleId);
@@ -204,7 +210,8 @@
   function takeJob(jobId) {
     const j = jobById(jobId);
     if (!j || j.result || j.taken) return false;
-    Object.assign(j, { taken: true, movesAtTake: state.moves, damaged: [], trainsHeld: [], overruns: [], overheats: [] });
+    if (!openJobs().some(o => o.taken)) state.looseMoves = 0;   // moves made with no job taken are no job's
+    Object.assign(j, { taken: true, moves: 0, damaged: [], trainsHeld: [], overruns: [], overheats: [] });
     return true;
   }
   function handBack(jobId) {

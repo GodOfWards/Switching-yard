@@ -23,8 +23,12 @@
     // `poolCount` counts those that joined and left since `poolSince`.
     // `industries` holds, by industry, its set-out job open or being
     // worked, when that work is done (`readyAt`), and its pull job. `jobs`
-    // holds the jobs open and the last JOBS_KEPT finished. `moves` counts the loco's changes of direction,
+    // holds the jobs open and the last JOBS_KEPT finished, each with its
+    // own `moves`. `moves` counts the loco's changes of direction,
     // `locoSense` the way it last moved (+1 cab first, −1 back, 0 not yet);
+    // `lastJob` is the job last worked, which the next moves made light go
+    // to, and `looseMoves` those made with jobs taken before any was worked
+    // (#132; countMoves());
     // `register` is Junín's train register (#62): a line for each road or
     // through train run in REGISTER_DAYS, with its booked and actual times,
     // how late, the yard's cause (naming its root, #47) and, for a
@@ -43,7 +47,7 @@
     // holds the main, and until when. `seed` drives the game's choices of
     // traffic.
     const st = { clock: START_CLOCK, switches: {}, vehicles: {}, trains: {}, air: {}, gaps: {}, work: {}, nextTrain: 1,
-                 cars: {}, jobs: [], nextJob: 1, moves: 0, locoSense: 0, register: [], nextShiftAt: START_CLOCK,
+                 cars: {}, jobs: [], nextJob: 1, moves: 0, locoSense: 0, lastJob: null, looseMoves: 0, register: [], nextShiftAt: START_CLOCK,
                  timetableAt: START_CLOCK, held: [], roadAt: START_CLOCK, road: [], throughAt: START_CLOCK, through: [], main: { held: false, until: null },
                  pool: {}, nextCar: 1, poolCount: { joined: 0, left: 0 }, poolSince: START_CLOCK, industries: {},
                  seed: Math.floor(Math.random() * 2 ** 31), notice: null };

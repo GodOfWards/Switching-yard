@@ -446,7 +446,7 @@
         }
       }
       if (w) {
-        const done = 1 - Math.max(0, w.done - state.clock) / HOOK_UP_SECONDS;
+        const done = Math.max(0, 1 - Math.max(0, w.done - state.clock) / HOOK_UP_SECONDS);   // empty while the loco eases up
         ctx.strokeStyle = PALETTE.accent; ctx.lineWidth = Math.max(2, r * 0.6);
         ctx.beginPath(); ctx.arc(p.x, p.y, r * 2.4, -Math.PI / 2, -Math.PI / 2 + done * Math.PI * 2); ctx.stroke();
       }
@@ -716,7 +716,7 @@
       `${r.route} leg ${r.leg}${r.locks.length ? ` · locked ${r.locks.join(" ")}` : ""}${r.vehicles.length ? ` · ${(r.speed * 3.6).toFixed(1)} km/h` : ""}`,
       r.status === "refused" || r.blocked);
     for (const r of state.held) html += row("held", `${r.tt} · due ${at(r.at)}, outside`, true);
-    for (const j of openJobs()) html += row(j.id, `${j.short || j.title} · ${j.taken ? `taken · moves ${jobMoves(j)} of par ${+jobPar(j).toFixed(1)}` : "not taken"}` +
+    for (const j of openJobs()) html += row(j.id, `${j.short || j.title} · ${j.taken ? `taken · moves ${j.moves} of par ${+jobPar(j).toFixed(1)}` : "not taken"}` +
       ` · due ${at(j.due)}`, j.due <= state.clock);
     if (!openJobs().length) html += row("jobs", "none open");
     for (const id in state.industries) {
