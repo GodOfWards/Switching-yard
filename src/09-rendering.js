@@ -68,6 +68,9 @@
   // following the player's loco until a drag pans it to (cx, cy). `map` is
   // the Map's step out (#53), 1 to MAP_STEPS, or 0 in play.
   const camera = { zoom: START_ZOOM, follow: true, cx: 0, cy: 0, map: 0 };
+  // The north arrow, in the top right corner: its centre from the right
+  // and the top, and its size, in CSS px. The dev labels keep clear of it.
+  const NORTH_ARROW = { right: 26, top: 34, size: 10 };
 
   // A yard wider than it is tall, on a screen taller than it is wide, is
   // turned a quarter anticlockwise: +x runs up the screen and +y runs right.
@@ -77,15 +80,15 @@
   // The world↔screen mappings for a canvas of w×h CSS px: toScreen(x, y)
   // and its inverse toWorld(sx, sy).
   const makeView = (w, h) => camera.map ? makeMapView(w, h) : makePlayView(w, h);
-  // Play: the view centres on the camera's point, kept so the track never
-  // leaves the screen.
+  // Play: the view centres on the camera's point, which stays inside
+  // BOUNDS, so the track never leaves the screen. Following, that point is
+  // the loco, in the middle of the screen wherever it stands (#136).
   function makePlayView(w, h) {
     const turned = yardTurned(w, h), k = ZOOM_LEVELS[camera.zoom];
     let cx = camera.cx, cy = camera.cy;
     if (camera.follow) { const p = pointOn(playerLoco().seg, playerLoco().s); cx = p.x; cy = p.y; }
-    const fit = (c, lo, hi, seen) => hi - lo <= seen ? (lo + hi) / 2 : Math.max(lo + seen / 2, Math.min(hi - seen / 2, c));
-    cx = fit(cx, BOUNDS.minX, BOUNDS.maxX, (turned ? h : w) / k);
-    cy = fit(cy, BOUNDS.minY, BOUNDS.maxY, (turned ? w : h) / k);
+    cx = Math.max(BOUNDS.minX, Math.min(BOUNDS.maxX, cx));
+    cy = Math.max(BOUNDS.minY, Math.min(BOUNDS.maxY, cy));
     return {
       k, turned, cx, cy,
       toScreen: turned
@@ -199,7 +202,7 @@
     {
       const o = view.toScreen(0, 0), n = view.toScreen(NORTH.x, NORTH.y);
       const len = Math.hypot(n.x - o.x, n.y - o.y) || 1, ux = (n.x - o.x) / len, uy = (n.y - o.y) / len;
-      const cx = screenW - 26, cy = 34, size = 10;
+      const cx = screenW - NORTH_ARROW.right, cy = NORTH_ARROW.top, size = NORTH_ARROW.size;
       ctx.fillStyle = PALETTE.north;
       ctx.beginPath();
       ctx.moveTo(cx + ux * size, cy + uy * size);
@@ -652,6 +655,10 @@
     const keep = (x, y, r) => { const c = view.toScreen(x, y); used.push({ x0: c.x - r, x1: c.x + r, y0: c.y - r, y1: c.y + r }); };
     const swR = camera.map ? 4 : Math.max(6, k * 1.6) * 1.2, discR = camera.map ? 9 : Math.max(8, Math.min(12, k * 2));
     for (const id in SWITCHES) keep(NODES[id].x, NODES[id].y, swR);          // the switch targets and track discs, kept clear
+    { // the north arrow and its N, wherever it points (#136)
+      const A = NORTH_ARROW, r = A.size * 2 + 8;
+      used.push({ x0: screenW - A.right - r, x1: screenW - A.right + r, y0: A.top - r, y1: A.top + r });
+    }
     for (const id in YARD_TRACKS) { const at = trackPoint(id, TRACK_GEOM[id].fouling + 12); keep(at.x, at.y, discR); }
     if (!camera.map) {
       const cs = couplings(), ring = Math.max(2.5, k * 0.5) * 2.4 + 2;

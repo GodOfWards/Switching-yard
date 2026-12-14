@@ -683,6 +683,9 @@
   const REGISTER_DAYS = 2;
   // A coupling closing faster than this damages the car: it goes bad order.
   const DAMAGE_SPEED = HARD_HIT_SPEED;  // retunable
+  // A car in the loco's train moving faster than this with its hand brake
+  // on is being dragged: a notice says so (#134).
+  const HAND_BRAKE_DRAG_SPEED = 2 / 3.6;  // m/s; retunable
   // A car stands clear of the ladder where its yard track is this far from
   // any other track, centre to centre: about a car's width. Each track's
   // fouling point is worked out from it. Tracks 4 and 5 run as little as
@@ -1487,6 +1490,7 @@
     // Each flow's share of cars that the starting ones don't fill join
     // now, already on their trips.
     for (const f in FLOWS) while (flowCars(f) < flowShare(f)) startTrip(newCar(FLOWS[f].type), f);
+    for (const side of new Set(TIMETABLE.filter(tt => tt.arrives).map(tt => tt.side))) dueForFirstArrival(side);
     runEvents();                          // the first shift's jobs open
     return st;
   }
@@ -2093,11 +2097,14 @@
     for (let i = 0; i < last; i++) state.gaps[pairKey(ids[i], ids[i + 1])] += moved[ids[i]] - moved[ids[i + 1]];
     for (const { v, lead, hit, other } of hits) {
       if (hit.kind === "buffer") {
-        // A buffer stop: the vehicle stops against it. The map's edge stops
-        // the player's train the same way; a through train leaves the map
-        // there (stepThrough).
+        // A buffer stop: the vehicle stops against it, and a car meeting it
+        // faster than DAMAGE_SPEED is damaged as in any hit (#134). The
+        // map's edge stops the player's train the same way, with no
+        // damage; a through train leaves the map there (stepThrough).
+        const into = Math.abs(v.speed), kmh = (into * 3.6).toFixed(0);
         if (MAP_EDGES.includes(hit.node)) { if (!drivenBy(trainOf(v))) setNotice("The line runs on beyond the map"); }
-        else if (Math.abs(v.speed) > HARD_HIT_SPEED) setNotice(`Hit the buffers at ${(Math.abs(v.speed) * 3.6).toFixed(0)} km/h`);
+        else if (into > DAMAGE_SPEED && damageCar(v.id, into)) setNotice(`${carName(v.id)} damaged on the buffers at ${kmh} km/h: bad order`);
+        else if (into > HARD_HIT_SPEED) setNotice(`Hit the buffers at ${kmh} km/h`);
         v.speed = 0;
         continue;
       }
@@ -2122,6 +2129,17 @@
       const v = state.vehicles[id];
       if (v.speed && !stepTravel[id] && !drivenBy(trainOf(v))) v.speed = 0;
     }
+  }
+
+  // A car in the player's train moving with its hand brake on is being
+  // dragged (#134): a notice names it, kept up while it lasts, unless
+  // another notice is showing.
+  function noteDraggedBrakes() {
+    const names = trainOf(playerLoco()).vehicles.map(id => state.vehicles[id])
+      .filter(v => v.handBrake && Math.abs(v.speed) > HAND_BRAKE_DRAG_SPEED).map(v => carName(v.id));
+    if (!names.length) return;
+    const text = `Dragging ${names.join(", ")}: hand brake on`;
+    if (!state.notice || state.notice.text === text) setNotice(text);
   }
 
   // One substep: coupler forces, then speeds, then moves.
@@ -2153,6 +2171,7 @@
     for (let i = 0; i < SLACK_SUBSTEPS; i++) substep(forces, dt / SLACK_SUBSTEPS);
     settleStanding();
     stepTravel = null;
+    noteDraggedBrakes();
     stepWork();
     countMoves();
     stepThrough(dt);
@@ -2612,6 +2631,22 @@
     const back = state.clock + random() * DESTINATIONS[x].away;
     Object.assign(c, { loaded: x === FLOWS[c.flow].to, waybill: x, away: back - DESTINATIONS[x].away,
                        trip: { at: x, back, pool: false } });
+  }
+  // At the start, the first arrival from `side` has cars to bring (#135):
+  // of the cars at its stations, the ARRIVAL_CARS_MIN soonest due are due
+  // by now, as if they came back since a train before the game began.
+  // Flows keep their shares: no car is added.
+  function dueForFirstArrival(side) {
+    const ids = Object.keys(state.cars).filter(id => {
+      const t = state.cars[id].trip;
+      return t && !t.pool && !DESTINATIONS[t.at].westEnd && DESTINATIONS[t.at].block === side;
+    }).sort((a, b) => state.cars[a].trip.back - state.cars[b].trip.back).slice(0, ARRIVAL_CARS_MIN);
+    for (const id of ids) {
+      const c = state.cars[id];
+      if (c.trip.back <= state.clock) continue;
+      c.trip.back = state.clock;
+      c.away = state.clock - DESTINATIONS[c.trip.at].away;
+    }
   }
   // Car `id`'s trip is over: at its station it was unloaded, if its load
   // was for there, or loaded, if it came empty to load there. Its history
@@ -4144,6 +4179,9 @@
   // following the player's loco until a drag pans it to (cx, cy). `map` is
   // the Map's step out (#53), 1 to MAP_STEPS, or 0 in play.
   const camera = { zoom: START_ZOOM, follow: true, cx: 0, cy: 0, map: 0 };
+  // The north arrow, in the top right corner: its centre from the right
+  // and the top, and its size, in CSS px. The dev labels keep clear of it.
+  const NORTH_ARROW = { right: 26, top: 34, size: 10 };
 
   // A yard wider than it is tall, on a screen taller than it is wide, is
   // turned a quarter anticlockwise: +x runs up the screen and +y runs right.
@@ -4153,15 +4191,15 @@
   // The world↔screen mappings for a canvas of w×h CSS px: toScreen(x, y)
   // and its inverse toWorld(sx, sy).
   const makeView = (w, h) => camera.map ? makeMapView(w, h) : makePlayView(w, h);
-  // Play: the view centres on the camera's point, kept so the track never
-  // leaves the screen.
+  // Play: the view centres on the camera's point, which stays inside
+  // BOUNDS, so the track never leaves the screen. Following, that point is
+  // the loco, in the middle of the screen wherever it stands (#136).
   function makePlayView(w, h) {
     const turned = yardTurned(w, h), k = ZOOM_LEVELS[camera.zoom];
     let cx = camera.cx, cy = camera.cy;
     if (camera.follow) { const p = pointOn(playerLoco().seg, playerLoco().s); cx = p.x; cy = p.y; }
-    const fit = (c, lo, hi, seen) => hi - lo <= seen ? (lo + hi) / 2 : Math.max(lo + seen / 2, Math.min(hi - seen / 2, c));
-    cx = fit(cx, BOUNDS.minX, BOUNDS.maxX, (turned ? h : w) / k);
-    cy = fit(cy, BOUNDS.minY, BOUNDS.maxY, (turned ? w : h) / k);
+    cx = Math.max(BOUNDS.minX, Math.min(BOUNDS.maxX, cx));
+    cy = Math.max(BOUNDS.minY, Math.min(BOUNDS.maxY, cy));
     return {
       k, turned, cx, cy,
       toScreen: turned
@@ -4275,7 +4313,7 @@
     {
       const o = view.toScreen(0, 0), n = view.toScreen(NORTH.x, NORTH.y);
       const len = Math.hypot(n.x - o.x, n.y - o.y) || 1, ux = (n.x - o.x) / len, uy = (n.y - o.y) / len;
-      const cx = screenW - 26, cy = 34, size = 10;
+      const cx = screenW - NORTH_ARROW.right, cy = NORTH_ARROW.top, size = NORTH_ARROW.size;
       ctx.fillStyle = PALETTE.north;
       ctx.beginPath();
       ctx.moveTo(cx + ux * size, cy + uy * size);
@@ -4728,6 +4766,10 @@
     const keep = (x, y, r) => { const c = view.toScreen(x, y); used.push({ x0: c.x - r, x1: c.x + r, y0: c.y - r, y1: c.y + r }); };
     const swR = camera.map ? 4 : Math.max(6, k * 1.6) * 1.2, discR = camera.map ? 9 : Math.max(8, Math.min(12, k * 2));
     for (const id in SWITCHES) keep(NODES[id].x, NODES[id].y, swR);          // the switch targets and track discs, kept clear
+    { // the north arrow and its N, wherever it points (#136)
+      const A = NORTH_ARROW, r = A.size * 2 + 8;
+      used.push({ x0: screenW - A.right - r, x1: screenW - A.right + r, y0: A.top - r, y1: A.top + r });
+    }
     for (const id in YARD_TRACKS) { const at = trackPoint(id, TRACK_GEOM[id].fouling + 12); keep(at.x, at.y, discR); }
     if (!camera.map) {
       const cs = couplings(), ring = Math.max(2.5, k * 0.5) * 2.4 + 2;
@@ -5226,7 +5268,7 @@
     for (const j of openJobs()) {
       const late = readyBy(j) <= state.clock ? ` · <span class="warn">late</span>` : "";
       const held = j.kind === "build" && heldFeeding(j.run);
-      h += `<div class="job" data-job="${j.id}"><div><b>${j.title}</b><small>${j.cars.length} cars · ${dueText(j)}` +
+      h += `<div class="job" data-job="${j.id}"><div><b>${j.title}</b><small>${j.cars.length} car${j.cars.length === 1 ? "" : "s"} · ${dueText(j)}` +
         `${j.taken ? " · taken" : ""}${late}</small>${held ? `<small class="warn">${held}</small>` : ""}</div>` + (j.taken
           ? `<button class="act primary" data-act="open" data-job="${j.id}">Open</button>`
           : `<button class="act" data-act="take" data-job="${j.id}">Take</button>`) + `</div>`;
@@ -5323,7 +5365,7 @@
     if (r.by === "crew") return `<div class="result"><b>Done by another crew</b><small>At ${shortTime(r.at)}</small>${train}` +
       `${r.left.length ? `<small class="warn">Left where they stood, the track blocked or full: ${r.left.map(carName).join(", ")}</small>` : ""}</div>`;
     const rows = [
-      `${r.met} of ${r.total} cars where they belong${r.inOrder === null || r.met < r.total ? "" : r.inOrder ? ", in block order" : ", out of block order"}`,
+      `${r.met} of ${r.total} car${r.total === 1 ? "" : "s"} where they belong${r.inOrder === null || r.met < r.total ? "" : r.inOrder ? ", in block order" : ", out of block order"}`,
       r.cut && !(r.cut.one && r.cut.clean) ? `<span class="warn">${!r.cut.one ? "Not one coupled cut" : "Another car in the cut"}</span>` : "",
       r.cut && r.cut.air === false ? `<span class="warn">Air not joined through the train</span>` : "",
       r.cut && r.cut.brakes === false ? `<span class="warn">A hand brake still on</span>` : "",
