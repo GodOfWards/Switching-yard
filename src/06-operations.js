@@ -1048,13 +1048,14 @@
   // run out, the longest train from Track 1's switch until off the map; its
   // loco's run off shed, to a cut halfway down Track 1. A skip does them at
   // once, taking these times.
-  const ROAD_IN_TIME = nominalTime(ROAD_LEGS.in, 0, 0);
+  // A yard with no such trains (Rufino, for now) has no legs, and no times.
+  const ROAD_IN_TIME = ROAD_LEGS.in ? nominalTime(ROAD_LEGS.in, 0, 0) : 0;
   const LONGEST_DEPARTURE = ROAD_LOCO_LENGTH + DEPARTURE_MAX_CARS
     * Math.max(...Object.values(VEHICLE_TYPES).filter(t => !t.loco && !t.coach).map(t => t.length));
-  const ROAD_OUT_TIME = nominalTime(ROAD_LEGS.out, LONGEST_DEPARTURE, trackFrom(ROAD_LEGS.out[0]));
-  const shedLast = ROAD_LEGS.shed[ROAD_LEGS.shed.length - 1];
-  const LOCO_RUN_TIME = nominalTime(ROAD_LEGS.shed, ROAD_LOCO_LENGTH, SET_BACK + ROAD_LOCO_LENGTH,
-                                    trackFrom(shedLast) + TRACK_GEOM[legTrack(shedLast)].length / 2);
+  const ROAD_OUT_TIME = ROAD_LEGS.out ? nominalTime(ROAD_LEGS.out, LONGEST_DEPARTURE, trackFrom(ROAD_LEGS.out[0])) : 0;
+  const shedLast = ROAD_LEGS.shed && ROAD_LEGS.shed[ROAD_LEGS.shed.length - 1];
+  const LOCO_RUN_TIME = shedLast ? nominalTime(ROAD_LEGS.shed, ROAD_LOCO_LENGTH, SET_BACK + ROAD_LOCO_LENGTH,
+                                               trackFrom(shedLast) + TRACK_GEOM[legTrack(shedLast)].length / 2) : 0;
   // How far ahead of its time a Retiro road train starts: an arrival is
   // offered, a departure's loco is due off shed.
   const roadStartAt = (tt, at) => tt.arrives ? at - ROAD_IN_TIME - OFFER_LEAD_SECONDS : at - LOCO_OFF_SHED;

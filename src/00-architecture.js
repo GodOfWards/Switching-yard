@@ -15,7 +15,7 @@
   //                (#22), each holding, for its yard: track nodes,
   //                straight or curved segments between them, switches,
   //                the running tracks, and where track runs on beyond
-  //                the map; the fuel point, the cars with their
+  //                the map; the fuel point if it has one, the cars with their
   //                markings and loads, and where it all starts; the yard
   //                tracks' blocks, its industries, the
   //                destinations waybills name, the cars' traffic at the

@@ -3,10 +3,20 @@
 Design calls Tom has made, newest first, with where they were made. The
 values these produced live in CONFIG and WORLD DATA in `index.html`.
 
+## 2026-12-19: Rufino's track first, as free switching (#144)
+
+Made on the Rufino design thread, picking the next step of #144's order
+of work.
+
+- **Rufino's track is built next as free switching**: the track, the
+  yard engine and cars standing, with no trains, jobs or industries yet.
+  Those come in #144's next steps.
+
 ## 2026-12-14: Rufino, the next yard (#144, #142, #22, #143)
 
 Made in the project chat and on the Rufino design thread, from the
-research in the project files (`research/rufino/`). The design is #144;
+research in the project files (`research/rufino/`, now in
+`reference/rufino-*.md`). The design is #144;
 its rules go into design/ as each part is built.
 
 - **Rufino is the next yard, and its east end is played**: where SM-9
