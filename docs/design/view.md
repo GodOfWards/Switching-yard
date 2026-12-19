@@ -30,7 +30,11 @@ and the Big-map lab are linked there.
      line, with the main line in full.
   3. **The lines out of Junín**, north up, to their next junction
      ([rail-network-junin.md](../reference/rail-network-junin.md)), with
-     the yard at Junín. Closed lines are dashed.
+     the yard at Junín. Closed lines are dashed. A line closed by the
+     game's years, or another railway's, leaving on the way doesn't end
+     a line there: SM-C runs on past Alberdi to Rufino (#142). Each
+     line's name and where it goes stand beside its end, clear of the
+     others where the screen allows.
 - **A tap on the Map goes there.** On steps 1 and 2 play opens looking at
   the spot tapped, not following the loco. On step 3 a tap steps in to the
   yard.
