@@ -140,6 +140,10 @@ argentina.gob.ar/node/267687 (Trenes Argentinos Cargas, 2021).
    railway's line meets it (a `ref` not starting `SM-`, found on the
    branch's track or within 5 km beyond it). That takes SM-C past Alberdi
    and Diego de Alvear to Rufino.
+   A divide where the line's own track runs on but meets the way it came
+   again within the search (a loop at the station, as at Laboulaye on SM-C
+   out of Rufino) is a junction when another line leaves there (added
+   2026-12-19, #144; Junín's lines came out the same).
 4. A station is **on a line** when it's within 400 m of the track; one
    from another railway can show up where two lines pass close (Vedia has
    a Belgrano station beside the San Martín one).

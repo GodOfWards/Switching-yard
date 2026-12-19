@@ -80,6 +80,7 @@
     * tr.driven * vehicleMass(v) * G;
   // Whether loco `v` stands at the fuel point.
   function atFuelPoint(v) {
+    if (!FUEL_POINT) return false;
     const p = pointOn(v.seg, v.s), f = pointOn(FUEL_POINT.segment, FUEL_POINT.s);
     return v.speed === 0 && Math.hypot(p.x - f.x, p.y - f.y) <= FUEL_REACH;
   }
@@ -94,7 +95,7 @@
   function burnFuel(v, tr, litres, at) {
     const c = v.controls, before = c.fuel;
     c.fuel = Math.max(0, c.fuel - litres);
-    if (before >= FUEL_LOW * tr.tank && c.fuel < FUEL_LOW * tr.tank && c.fuel > 0) setNotice("Fuel low: fuel the loco by the turntable");
+    if (before >= FUEL_LOW * tr.tank && c.fuel < FUEL_LOW * tr.tank && c.fuel > 0) setNotice(FUEL_POINT ? `Fuel low: fuel the loco ${FUEL_POINT.where}` : "Fuel low: fuel is brought out when the tank runs dry");
     if (before > 0 && c.fuel === 0) {
       Object.assign(c, { emptyAt: at, load: 0, pull: 0, slip: false });
       setNotice(`Out of fuel: the engine stopped. Fuel comes out at ${clockText(at + FUEL_RESCUE_SECONDS)}`);

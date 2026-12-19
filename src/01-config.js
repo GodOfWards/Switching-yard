@@ -80,8 +80,9 @@
   // idles all shift (Assumed). Below FUEL_LOW of the tank a "Fuel the
   // loco" task appears; the loco fills, and its sand box with it, standing
   // with its middle within FUEL_REACH of the fuel point (WORLD DATA), at
-  // FUEL_FILL_RATE. Run dry, its engine stops, and the depot brings fuel
-  // out to it FUEL_RESCUE_SECONDS later. All Assumed, retunable.
+  // FUEL_FILL_RATE, in a yard that has one. Run dry, its engine stops, and
+  // the depot brings fuel out to it FUEL_RESCUE_SECONDS later. All
+  // Assumed, retunable.
   const NOTCH_FUEL = [55, 90, 179, 245, 309, 400, 538, 618].map(l => l / 618);
   const DIESEL_DENSITY = 0.84;          // kg/L
   const FUEL_LOW = 0.25;                // share of the tank

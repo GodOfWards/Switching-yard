@@ -44,6 +44,10 @@ game builds on them are in [../design/](../design/README.md).
 | [argentine-rolling-stock-naming.md](argentine-rolling-stock-naming.md) | Line initials, FA loco numbers, Spanish car type names, current operators |
 | [fa-freight-cars.md](fa-freight-cars.md) | FA freight cars: load limits and tares from FA's specifications, type codes, the marking panel, tare stencil, paint colours, couplers in brief, lengths of the grain hopper and box car, older broad-gauge cars from a 1910–1945 diagram book, two-axle cars |
 | [junin-yard.md](junin-yard.md) | Junín yard from OpenStreetMap, the depot fan section and how it became game track |
+| [rufino-yard.md](rufino-yard.md) | Rufino yard from OpenStreetMap: the junction, the yard, its industries, and how the east end became game track |
+| [rufino-history.md](rufino-history.md) | Rufino in the FA system: the inspection station, the depot and shop, staff, paperwork, town history, the line to Junín |
+| [rufino-traffic.md](rufino-traffic.md) | What moved through Rufino in the FA era: the Cuyo traffic's split, fuel oil for San Lorenzo, the trains |
+| [rail-network-rufino.md](rail-network-rufino.md) | The lines out of Rufino to their next junction, from OpenStreetMap |
 | [rail-network-junin.md](rail-network-junin.md) | The lines out of Junín to their next junction, from OpenStreetMap, and how they were extracted (`tools/rail_network.py`) |
 | [rail-network-fa-era.md](rail-network-fa-era.md) | Which lines around Junín were open in 1977, the second ring of lines, SM-B's real next junction, FA's ramal codes; `rail-network-fa-era.json` |
 | [next-yard.md](next-yard.md) | Candidates for the next yard after Junín (Rufino, Palmira, Caseros, Justo Daract, Chacabuco), ranked from OSM yard track and FA traffic |

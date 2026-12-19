@@ -359,8 +359,9 @@
     }
     // The east home signal, beside the main on the side away from the yard:
     // clear while a through train or a Retiro road train from the east runs
-    // in past it, at danger otherwise.
-    {
+    // in past it, at danger otherwise. A yard with no through trains yet
+    // (Rufino) has none.
+    if (THROUGH_EDGES.east) {
       const sig = homeSignal(), p = pointOn(sig.seg, sig.s), side = 3.5;
       const past = r => r.vehicles.some(id => pointOn(state.vehicles[id].seg, state.vehicles[id].s).x > p.x);
       const clear = state.through.some(r => r.status === "running" && throughEntry(r.tt).enters === "east" && past(r))
@@ -500,7 +501,7 @@
     }
     // The fuel point (#117): a tick across the track at either end of
     // where a loco's middle may stand to fuel, and "Fuel" beside it.
-    {
+    if (FUEL_POINT) {
       const f = pointOn(FUEL_POINT.segment, FUEL_POINT.s), h = GAUGE * 0.9;
       for (const d of [-FUEL_REACH, FUEL_REACH]) {
         const x = f.x + f.ux * d, y = f.y + f.uy * d;
@@ -555,7 +556,7 @@
   // Step 1 is the yard's own shape with the cars on it, step 2 every
   // stretch of track as a straight line, step 3 the lines out of Junín.
   // Steps 1 and 2 frame what play shows.
-  const MAP_TITLES = ["", "Map · the yard", "Map · the yard as lines", "Map · the lines out of Junín"];
+  const MAP_TITLES = ["", "Map · the yard", "Map · the yard as lines", `Map · the lines out of ${STATION.name}`];
   function drawMap() {
     const step = camera.map, S = (x, y) => view.toScreen(x, y);
     const path = (pts, colour, width) => {
@@ -577,22 +578,22 @@
       path(pts, RUNNING.has(id) ? PALETTE.mapRunning : PALETTE.trackFar, step === 3 ? 2.5 : 2);
     }
     if (step === 3) {
-      // The station is where the lines start; the main runs to it from the
-      // map's west end.
-      const station = NETWORK_LINES[0].points[0], west = NODES[MAP_EDGES[0]];
-      path([west, { x: station[0], y: station[1] }], PALETTE.mapRunning, 2.5);
+      // The lines leave from the station (STATION), each where it is
+      // walked from, just outside it.
+      const station = [STATION.x, STATION.y];
+      for (const l of NETWORK_LINES) path([{ x: STATION.x, y: STATION.y }, { x: l.points[0][0], y: l.points[0][1] }], PALETTE.mapRunning, 2.5);
       ctx.font = "600 12px system-ui, sans-serif"; ctx.textBaseline = "middle";
       // Each line's name and where it goes sit beside its end (above, below,
       // to a side or a corner), kept on the screen, whichever covers least of the
       // labels already placed and the ends' dots (#142: SM-C to
       // Rufino draws Junín's other lines close together).
       const j = S(station[0], station[1]);
-      // Junín's name, and the knot of lines leaving it, are kept clear.
+      // The station's name, and the knot of lines leaving it, are kept clear.
       const placed = [{ x0: j.x - 36, x1: j.x + 36, y0: j.y - 24, y1: j.y + 24, weight: 1 }];
       const ends = NETWORK_LINES.map(l => { const [ex, ey] = l.points[l.points.length - 1]; return S(ex, ey); });
       for (const c of ends) placed.push({ x0: c.x - 6, x1: c.x + 6, y0: c.y - 6, y1: c.y + 6, weight: 20 });
       // A box is slid back onto the screen, then scored by how much it covers:
-      // an end's dot most, a label less, the knot at Junín least.
+      // an end's dot most, a label less, the knot at the station least.
       const onScreen = b => { const dx = Math.max(0, 4 - b.x0) - Math.max(0, b.x1 - (screenW - 4));
         return { x0: b.x0 + dx, x1: b.x1 + dx, y0: b.y0, y1: b.y1 }; };
       const covers = b => placed.reduce((sum, o) =>
@@ -629,7 +630,7 @@
       }
       ctx.fillStyle = PALETTE.light; ctx.textAlign = "center";
       ctx.beginPath(); ctx.arc(j.x, j.y, 5, 0, Math.PI * 2); ctx.fill();
-      ctx.fillText("Junín", j.x, j.y + 16);
+      ctx.fillText(STATION.name, j.x, j.y + 16);
     } else {
       ctx.lineCap = "butt";
       for (const id in state.vehicles) {
