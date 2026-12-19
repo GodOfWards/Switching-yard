@@ -3,6 +3,30 @@
 Design calls Tom has made, newest first, with where they were made. The
 values these produced live in CONFIG and WORLD DATA in `index.html`.
 
+## 2026-12-14: Rufino, the next yard (#144, #142, #22, #143)
+
+Made in the project chat and on the Rufino design thread, from the
+research in the project files (`research/rufino/`). The design is #144;
+its rules go into design/ as each part is built.
+
+- **Rufino is the next yard, and its east end is played**: where SM-9
+  leaves for Venado Tuerto, so Mendoza's traffic splits between Buenos
+  Aires and the river ports, with grain sidings to work. Chosen over the
+  west end, whose turntable depot fan would play much like Junín's.
+- **On the Map, SM-C runs straight from Junín to Rufino**, Alberdi a
+  station on it, its branch closed in 1976 (#142). The walk also passes
+  Diego de Alvear, where the Mitre's Rosario–Puerto Belgrano line crosses
+  (found while building, 2026-12-19).
+- **The design's recommendations stand** (Tom, "agreed"): the map from
+  230 m west of the station to 1,450 m east; an invented grain store on
+  the old Gran Sud tracks; the track roles and timetable as proposed; the
+  fuel-oil trains run through; La Cesira loads hoppers; fuel is brought
+  out to the yard engine.
+- **One yard at a time, a save for each**, chosen on ↺; the made-up yard
+  of v0.2.2 is dropped for good (#22).
+- **SM-9 needs authority**, apart from the main's (#143). Whether through
+  freights stop to change crews is still open there.
+
 ## 2026-12-14: Switch names in play (#139)
 
 Made in the project chat. The rule is in [design/view.md](design/view.md).

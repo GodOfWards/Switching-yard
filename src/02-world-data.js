@@ -708,8 +708,8 @@
   // 200 m, in the yard's metres. `closed` lines had stopped by the
   // game's years. Don't edit by hand.
   const NETWORK_LINES = [
-    { id: "SM-C", to: "Juan Bautista Alberdi", km: 78.5,
-      points: [[-3500, -129], [-69069, -43257]] },
+    { id: "SM-C", to: "Rufino", km: 162.2,
+      points: [[-3500, -129], [-71883, -45127], [-138521, -89940]] },
     { id: "SM-7", to: "Arribeños", km: 64.3,
       points: [[-3499, -131], [-11751, -5687], [-4582, -19477], [-7105, -31761], [-9973, -37806], [-11818, -39068], [-16814, -41527], [-19478, -47364], [-20306, -50841], [-21219, -52156]] },
     { id: "SM-B", to: "Chacabuco", km: 42.6,

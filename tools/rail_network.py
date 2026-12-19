@@ -27,6 +27,15 @@ BRANCH_MIN_M = 5000         # a branch reaching less far than this is a spur, no
 STATION_SNAP_M = 400        # a station node this close to a line is on it
 SIMPLIFY_M = 50             # Douglas-Peucker tolerance for the size estimate
 KEEP = ("rail", "disused")
+# Lines closed by the game's years (1977 or later; docs/reference/rail-network-fa-era.md).
+# A walk passes the place where one leaves, as a station, not a junction (#142),
+# and the game draws them as closed.
+CLOSED = {"SM-5": 1977, "SM-8": 1976}
+# A walk along a San Martín line also passes where another railway's line
+# meets it (refs not starting SM-), as at Diego de Alvear, where the Mitre's
+# Rosario–Puerto Belgrano line (GM-68) crosses SM-C with a connecting track (#142).
+OWN_PREFIX = "SM-"
+REF_SEARCH_M = 5000         # how far along an unnamed track to look for the line it belongs to
 STATION_TAGS = ("station", "halt")
 
 
@@ -122,11 +131,42 @@ class Graph:
         return found
 
 
+def first_ref(g, a, b):
+    """The ref of the line track a->b belongs to: its own, or the first one met
+    within REF_SEARCH_M beyond it."""
+    ref = g.edge[frozenset((a, b))]["tags"].get("ref")
+    if ref:
+        return ref
+    dist, todo, seen = {b: 0.0}, [b], {a, b}
+    while todo:
+        n = todo.pop(0)
+        for m in g.adj[n]:
+            if m in seen:
+                continue
+            r = g.edge[frozenset((n, m))]["tags"].get("ref")
+            if r:
+                return r
+            d = dist[n] + g.length(n, m)
+            if d <= REF_SEARCH_M:
+                dist[m] = d; seen.add(m); todo.append(m)
+    return None
+
+
+def passes(g, cur, m, same):
+    """A branch a walk on line `same` goes past: a closed line, or another railway's."""
+    ref = first_ref(g, cur, m)
+    if ref == same or ref is None:
+        return False
+    return ref in CLOSED or (same or "").startswith(OWN_PREFIX) and not ref.startswith(OWN_PREFIX)
+
+
 def walk_line(g, prev, cur, area):
     """Follow a line from prev->cur until a real junction or its end."""
     path, seen = [prev, cur], {prev, cur} | area
     while True:
         nxt = [m for m in g.adj[cur] if m != prev]
+        same = g.edge[frozenset((prev, cur))]["tags"].get("ref")
+        nxt = [m for m in nxt if not passes(g, cur, m, same)] or nxt
         if not nxt:
             return path, "end"
         if len(nxt) == 1:
@@ -145,7 +185,6 @@ def walk_line(g, prev, cur, area):
             if not onward:
                 return path, "loop"
             best = max(onward, key=lambda i: gs[i][1])
-            same = g.edge[frozenset((prev, cur))]["tags"].get("ref")
             options = [m for m in gs[best][0] if m in nxt and m not in seen]
             if not options:
                 return path, "loop"
@@ -274,7 +313,6 @@ def walk(src, outdir):
 
 
 GAME_SIMPLIFY_M = 200      # Douglas-Peucker tolerance for the game's copy; retunable
-GAME_CLOSED = {"SM-5"}     # lines closed in the game's years (1977 or later): drawn as closed
 
 
 def game(src):
@@ -292,7 +330,7 @@ def game(src):
         pts = simplify(f["geometry"]["coordinates"], GAME_SIMPLIFY_M)
         xy = [project(lo, la) for lo, la in pts]
         xy = ", ".join(f"[{round(x - OFFSET[0])}, {round(y - OFFSET[1])}]" for x, y in xy)
-        closed = ", closed: true" if p["ref"] in GAME_CLOSED else ""
+        closed = ", closed: true" if p["ref"] in CLOSED else ""
         out.append(f'    {{ id: "{p["ref"]}", to: "{p["end_name"]}", km: {p["km"]}{closed},')
         out.append(f"      points: [{xy}] }},")
     out.append("  ];")

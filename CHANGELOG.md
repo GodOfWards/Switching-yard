@@ -2,6 +2,14 @@
 
 Newest first. One entry per version bump.
 
+## 0.23.2
+
+**Changed**
+- On the Map, SM-C runs from Junín to Rufino (#142), past Alberdi, whose
+  branch closed in 1976, and past Diego de Alvear, where the Mitre's
+  Rosario–Puerto Belgrano line crosses. The lines' names now sit clear of
+  each other.
+
 ## 0.23.1
 
 **Added**

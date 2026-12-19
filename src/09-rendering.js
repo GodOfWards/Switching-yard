@@ -102,11 +102,15 @@
   // The Map, kept clear of the buttons and the clock: MAP_INSET is the room
   // left at the top, right, bottom and left, in CSS px.
   const MAP_INSET = { top: 56, right: 16, bottom: 52, left: 52 };
+  // Step 3 leaves more room at the sides for the names at the lines' ends.
+  const MAP_LABEL_ROOM = 48;
   // Step 1 is the yard turned as play is, fitted, and widened across the
   // yard (k along it, ka across) so its tracks come apart. Steps 2 and up
   // are north up, fitted to their points (mapPoints()).
   function makeMapView(w, h) {
-    const M = MAP_INSET, aw = w - M.left - M.right, ah = h - M.top - M.bottom;
+    const side = camera.map === 3 ? MAP_LABEL_ROOM : 0;
+    const M = { ...MAP_INSET, left: MAP_INSET.left + side, right: MAP_INSET.right + side };
+    const aw = w - M.left - M.right, ah = h - M.top - M.bottom;
     if (camera.map === 1) {
       const B = YARD_BOUNDS, along = B.maxX - B.minX, across = B.maxY - B.minY, turned = yardTurned(w, h);
       const roomAlong = turned ? ah : aw, roomAcross = turned ? aw : ah;
@@ -578,17 +582,51 @@
       const station = NETWORK_LINES[0].points[0], west = NODES[MAP_EDGES[0]];
       path([west, { x: station[0], y: station[1] }], PALETTE.mapRunning, 2.5);
       ctx.font = "600 12px system-ui, sans-serif"; ctx.textBaseline = "middle";
+      // Each line's name and where it goes sit beside its end (above, below,
+      // to a side or a corner), kept on the screen, whichever covers least of the
+      // labels already placed and the ends' dots (#142: SM-C to
+      // Rufino draws Junín's other lines close together).
+      const j = S(station[0], station[1]);
+      // Junín's name, and the knot of lines leaving it, are kept clear.
+      const placed = [{ x0: j.x - 36, x1: j.x + 36, y0: j.y - 24, y1: j.y + 24, weight: 1 }];
+      const ends = NETWORK_LINES.map(l => { const [ex, ey] = l.points[l.points.length - 1]; return S(ex, ey); });
+      for (const c of ends) placed.push({ x0: c.x - 6, x1: c.x + 6, y0: c.y - 6, y1: c.y + 6, weight: 20 });
+      // A box is slid back onto the screen, then scored by how much it covers:
+      // an end's dot most, a label less, the knot at Junín least.
+      const onScreen = b => { const dx = Math.max(0, 4 - b.x0) - Math.max(0, b.x1 - (screenW - 4));
+        return { x0: b.x0 + dx, x1: b.x1 + dx, y0: b.y0, y1: b.y1 }; };
+      const covers = b => placed.reduce((sum, o) =>
+        sum + o.weight * Math.max(0, Math.min(b.x1, o.x1) - Math.max(b.x0, o.x0)) * Math.max(0, Math.min(b.y1, o.y1) - Math.max(b.y0, o.y0)), 0);
       for (const l of NETWORK_LINES) {
         ctx.setLineDash(l.closed ? [5, 5] : []);
         path(l.points.map(([x, y]) => ({ x, y })), l.closed ? PALETTE.mapClosed : PALETTE.trackFar, 2.5);
-        ctx.setLineDash([]);
-        const [ex, ey] = l.points[l.points.length - 1], c = S(ex, ey), right = c.x > screenW / 2, dx = right ? -7 : 7;
-        ctx.fillStyle = PALETTE.light; ctx.beginPath(); ctx.arc(c.x, c.y, 3.5, 0, Math.PI * 2); ctx.fill();
-        ctx.textAlign = right ? "right" : "left";
-        ctx.fillText(`${l.id}${l.closed ? " (closed)" : ""}`, c.x + dx, c.y - 8);
-        ctx.fillStyle = PALETTE.north; ctx.fillText(l.to, c.x + dx, c.y + 8);
       }
-      const j = S(station[0], station[1]);
+      ctx.setLineDash([]);
+      // The widest labels are placed first, while there is most room.
+      const labels = NETWORK_LINES.map((l, i) => {
+        const name = `${l.id}${l.closed ? " (closed)" : ""}`;
+        return { c: ends[i], name, to: l.to, w: Math.max(ctx.measureText(name).width, ctx.measureText(l.to).width) };
+      }).sort((p, q) => q.w - p.w);
+      for (const { c, name, to, w } of labels) {
+        const h = 30, box = (cx, top) => ({ x0: cx - w / 2, x1: cx + w / 2, y0: top, y1: top + h });
+        const near = [box(c.x, c.y - 8 - h), box(c.x, c.y + 8), box(c.x + 9 + w / 2, c.y - h / 2), box(c.x - 9 - w / 2, c.y - h / 2),
+                      box(c.x + 4 + w / 2, c.y - 4 - h), box(c.x - 4 - w / 2, c.y - 4 - h), box(c.x + 4 + w / 2, c.y + 4), box(c.x - 4 - w / 2, c.y + 4)];
+        // Failing those, further out, with a thin line back to the end.
+        const far = [box(c.x, c.y - 36 - h), box(c.x, c.y + 36), box(c.x + 20 + w / 2, c.y - 28 - h), box(c.x - 20 - w / 2, c.y - 28 - h),
+                     box(c.x + 20 + w / 2, c.y + 28), box(c.x - 20 - w / 2, c.y + 28)].map(t => ({ ...t, far: true }));
+        const score = t => covers(t) + (t.far ? 200 : 0);
+        const b = near.concat(far).map(t => ({ ...onScreen(t), far: t.far })).reduce((best, t) => score(t) < score(best) ? t : best);
+        placed.push({ ...b, weight: 5 });
+        if (b.far) {
+          const tx = Math.max(b.x0, Math.min(b.x1, c.x)), ty = c.y < b.y0 ? b.y0 : b.y1;
+          ctx.strokeStyle = PALETTE.north; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(tx, ty); ctx.stroke();
+        }
+        ctx.fillStyle = PALETTE.light; ctx.beginPath(); ctx.arc(c.x, c.y, 3.5, 0, Math.PI * 2); ctx.fill();
+        ctx.textAlign = "center";
+        ctx.fillText(name, (b.x0 + b.x1) / 2, b.y0 + 7);
+        ctx.fillStyle = PALETTE.north; ctx.fillText(to, (b.x0 + b.x1) / 2, b.y0 + 23);
+      }
       ctx.fillStyle = PALETTE.light; ctx.textAlign = "center";
       ctx.beginPath(); ctx.arc(j.x, j.y, 5, 0, Math.PI * 2); ctx.fill();
       ctx.fillText("Junín", j.x, j.y + 16);

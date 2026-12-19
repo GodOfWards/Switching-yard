@@ -22,6 +22,9 @@ to 200 m, into WORLD DATA as `NETWORK_LINES`.
 - **2026-10-08: The game is set in 1977 or later** (#66), so SM-5
   (Pergamino–Junín, stopped 1977) counts as closed. No exact year is
   fixed.
+- **2026-12-14: SM-C runs straight from Junín to Rufino** (#142), Alberdi
+  a station on it: a line closed by the game's years doesn't make a
+  junction.
 - **2026-10-08: The graph goes in WORLD DATA**, simplified, made by
   `tools/rail_network.py`, so the game stays one file. It goes in when the
   overview (#53) or main-line traffic (#56) needs it.
@@ -32,7 +35,7 @@ to 200 m, into WORLD DATA as `NETWORK_LINES`.
 
 | Line (OSM `ref`, `name`) | Out of Junín | To | Length | Track | Stations on it (OSM) | Status |
 |---|---|---|---|---|---|---|
-| SM-C, FC San Martín | West | Juan Bautista Alberdi, where disused SM-8 leaves | 78.5 km | In use | Saforcada, Las Parvas, Blandengues, Leandro N. Alem, Vedia, Edmundo Banbury Perkins, Juan Bautista Alberdi | Secondary |
+| SM-C, FC San Martín | West | **Rufino**, at its east throat, where SM-9 to Venado Tuerto leaves. Changed 2026-12-19 (#142): the first walk stopped at Juan Bautista Alberdi, where SM-8 leaves, closed in 1976 (below) | 162.2 km | In use | Saforcada, Las Parvas, Blandengues, Leandro N. Alem, Vedia, Edmundo Banbury Perkins, Juan Bautista Alberdi, Iriarte, Diego de Alvear, Castellanos, Coronel Roseti | Secondary |
 | SM-7, FC San Martín | West, then north-west at Saforcada | Arribeños, where disused SM-4 leaves | 64.3 km | In use | Saforcada, Agustina, Fortín Tiburcio, Arenales, Arribeños | Secondary |
 | SM-5, FC Mitre | East, then north | A junction with disused SM-4 in Rojas partido, 8 km past Rafael Obligado | 35.1 km | Disused | Agustín Roca, Rafael Obligado | Secondary |
 | SM-B, FC San Martín | East, towards Buenos Aires | Chacabuco, where SM-6 leaves. **Corrected 2026-11-24 (#107):** the first walk stopped at Membrillar, where SM-B becomes double track, and read that as SM-6 leaving ([rail-network-fa-era.md](rail-network-fa-era.md)) | 42.6 km | In use | La Oriental, O'Higgins, Membrillar, Chacabuco | Secondary |
@@ -49,6 +52,19 @@ Notes on the table:
   at Saforcada, 10 km out. They have no connection there in OSM, so in
   the graph they are two lines from Junín, not a junction at Saforcada.
   Secondary.
+- **Junín to Rufino** is 166.2 km by the station table (km 254.9 to
+  421.1 from Retiro; es.wikipedia "Ramal ferroviario Retiro-San
+  Luis-Mendoza", read 2026-12-14, Secondary). OSM's track measures
+  162.2 km because the walk starts at the edge of Junín's 3 km circle and
+  stops at Rufino's east throat, 0.6 km short of the station.
+- **Diego de Alvear: a crossing, not a junction for the graph**
+  (2026-12-19, #142). 6 km west of Diego de Alvear station a 1 km
+  connecting track, unnamed in OSM, leaves SM-C for the Rosario–Puerto
+  Belgrano line (OSM `ref=GM-68`, `name=FC Mitre`, operated today by
+  FEPSA), which crosses SM-C there. That line was the Mitre's in the FA
+  era, so the walk along a San Martín line passes it (OSM, read from the
+  2026-12-19 extract; Confirmed for today). Whether the connecting track
+  was down in the FA era is **not found**.
 - **No abandoned line** reaches Junín in OSM. Lines lifted before OSM
   mapped them may be missing altogether.
 
@@ -103,7 +119,7 @@ argentina.gob.ar/node/267687 (Trenes Argentinos Cargas, 2021).
    `railway=rail` or `railway=disused` with no `service` tag (yards,
    sidings, spurs and crossovers are yard detail) and not `usage=tourism`,
    in a box 3° by 2.5° either side of Junín, plus station and halt nodes,
-   disused ones included. A run takes about four minutes.
+   disused ones included. A run takes about three to four minutes.
 2. **`walk`** treats track within 3 km of Junín station as the station.
    Every track leaving that circle is followed outward. Exits whose track
    meets again outside are one line; of those, the one with the most track
@@ -118,6 +134,12 @@ argentina.gob.ar/node/267687 (Trenes Argentinos Cargas, 2021).
    The walk follows each track and keeps the nearer junction (added
    2026-11-24, #107; it found SM-6 leaving the southern track at
    Chacabuco).
+   The walk goes past two kinds of divide as if they were stations
+   (2026-12-19, #142): where a line closed by the game's years leaves
+   (`CLOSED`: SM-5, SM-8), and, on a San Martín line, where another
+   railway's line meets it (a `ref` not starting `SM-`, found on the
+   branch's track or within 5 km beyond it). That takes SM-C past Alberdi
+   and Diego de Alvear to Rufino.
 4. A station is **on a line** when it's within 400 m of the track; one
    from another railway can show up where two lines pass close (Vedia has
    a Belgrano station beside the San Martín one).
