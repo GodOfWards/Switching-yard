@@ -1,0 +1,4 @@
+# Search ignore (ripgrep and the tools built on it). Files stay readable by path.
+# index.html is built from src/: search src/ instead (#149).
+index.html
+docs/screenshots/
