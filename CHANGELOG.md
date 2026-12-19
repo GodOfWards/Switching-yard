@@ -2,6 +2,14 @@
 
 Newest first. One entry per version bump.
 
+## 0.24.0
+
+**Added**
+- A save for each yard, and the ↺ button opens a New yard sheet (#22):
+  each yard with its day and time, Go on or Start for the others, and
+  Start again for the one being played. The yard last played opens at
+  load. Junín's save is kept.
+
 ## 0.23.2
 
 **Changed**
