@@ -4,7 +4,7 @@
 Content tool for #44, not part of the game. Reads the saved OpenStreetMap
 export of Junín yard and prints JavaScript to paste into WORLD DATA in
 index.html, replacing everything from `const NODES` to the end of
-`const MAP_EDGES`. The method is in docs/reference/junin-yard.md.
+`const MAP_EDGES` in Junín's entry in YARDS. The method is in docs/reference/junin-yard.md.
 
 Needs only the standard library.
 
@@ -321,7 +321,8 @@ def main():
     out += ["  };",
             "  // Ends of track where the line runs on beyond the map: no buffer stop.",
             "  const MAP_EDGES = [" + ", ".join('"%s"' % n for n in edge_nodes) + "];"]
-    print("\n".join(out))
+    # Indented for Junín's entry in WORLD DATA's YARDS (#22).
+    print("\n".join("    " + l if l else l for l in out))
 
 
 if __name__ == "__main__":
