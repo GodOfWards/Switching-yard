@@ -9,6 +9,21 @@ dependencies. Open it in a browser to run it.
   `index.html` doesn't match `src/`. A branch that edited `index.html`
   directly is ported with `python tools/split.py`. → #113
 
+## Which thread is this?
+
+Work it out from Tom's message before reading anything, then read only
+what that kind needs up front. → #149
+
+- **Design**: how a feature should work; no code. Up front: the issue, the
+  area's `docs/design/` page, `docs/decisions.md`. Output: the issue body
+  as the spec (decided, open questions).
+- **Coding**: build one issue. Up front: that issue, the `ARCHITECTURE`
+  comment, the `src/` files it touches, the docs it names. Output: one pull
+  request, as in The wrap.
+- **Research**: a real-world fact the game needs. Up front: the issue,
+  `docs/reference/README.md`, the area's reference doc if there is one.
+  Output: the findings in `docs/reference/`.
+
 ## Rules that bind
 
 - **Mobile first, portrait first.** The target is a phone held upright;
@@ -53,6 +68,8 @@ dependencies. Open it in a browser to run it.
 ## The wrap
 
 Work lands through a pull request from a branch, never a commit to `main`.
+No stacked pull requests: every base is `main`. One that needs another
+waits until that one merges, then merges `main` in.
 
 **A version number is picked only when Tom marks the pull request ready
 for review**, so drafts open at once never claim the same one. Tom merges
