@@ -32,8 +32,9 @@ and the Big-map lab are linked there.
      junction ([rail-network-junin.md](../reference/rail-network-junin.md),
      [rail-network-rufino.md](../reference/rail-network-rufino.md)), each
      drawn from the station. Closed lines are dashed. A line closed by the
-     game's years, or another railway's, leaving on the way doesn't end
-     a line there: SM-C runs on past Alberdi to Rufino (#142). Each
+     game's years, or another railway's crossing it, on the way doesn't
+     end a line there: SM-C runs on past Alberdi to Rufino (#142). Another
+     railway's line ending at it does: SM-10 stops at Huinca Renancó. Each
      line's name and where it goes stand beside its end, clear of the
      others where the screen allows.
 - **A tap on the Map goes there.** On steps 1 and 2 play opens looking at

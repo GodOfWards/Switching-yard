@@ -137,9 +137,11 @@ argentina.gob.ar/node/267687 (Trenes Argentinos Cargas, 2021).
    The walk goes past two kinds of divide as if they were stations
    (2026-12-19, #142): where a line closed by the game's years leaves
    (`CLOSED`: SM-5, SM-8), and, on a San Martín line, where another
-   railway's line meets it (a `ref` not starting `SM-`, found on the
-   branch's track or within 5 km beyond it). That takes SM-C past Alberdi
-   and Diego de Alvear to Rufino.
+   railway's line crosses it (a `ref` not starting `SM-`, found on the
+   branch's track or within 5 km beyond it, whose track lies on both sides
+   of the line walked within 5 km; narrowed 2026-12-19, #144, so the
+   Sarmiento's line ending at Huinca Renancó makes a junction). That takes
+   SM-C past Alberdi and Diego de Alvear to Rufino.
    A divide where the line's own track runs on but meets the way it came
    again within the search (a loop at the station, as at Laboulaye on SM-C
    out of Rufino) is a junction when another line leaves there (added

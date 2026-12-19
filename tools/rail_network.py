@@ -43,10 +43,14 @@ KEEP = ("rail", "disused")
 # found (docs/reference/rufino-yard.md), so it has none (#144).
 CLOSED = {"SM-5": 1977, "SM-8": 1976, "SM-11": None}
 # A walk along a San Martín line also passes where another railway's line
-# meets it (refs not starting SM-), as at Diego de Alvear, where the Mitre's
-# Rosario–Puerto Belgrano line (GM-68) crosses SM-C with a connecting track (#142).
+# (a ref not starting SM-) crosses it, as at Diego de Alvear, where the
+# Mitre's Rosario–Puerto Belgrano line (GM-68) crosses SM-C with a connecting
+# track (#142); not where one ends at it, as the Sarmiento's at Huinca
+# Renancó on SM-10 (#144). It crosses when its track lies on both sides of
+# the line walked, read along the last CROSS_BACK_M of the walk.
 OWN_PREFIX = "SM-"
 REF_SEARCH_M = 5000         # how far along an unnamed track to look for the line it belongs to
+CROSS_BACK_M = 1000         # how far back along the walk its direction is read, for a crossing
 STATION_TAGS = ("station", "halt")
 
 
@@ -163,12 +167,38 @@ def first_ref(g, a, b):
     return None
 
 
-def passes(g, cur, m, same):
-    """A branch a walk on line `same` goes past: a closed line, or another railway's."""
+def crosses(g, path, ref):
+    """Whether line `ref`'s track lies on both sides of the walk near its end
+    (within REF_SEARCH_M): it crosses the line walked, rather than ending
+    at it."""
+    cur = g.pos[path[-1]]
+    back = next((g.pos[n] for n in reversed(path[:-1]) if metres(g.pos[n], cur) >= CROSS_BACK_M), g.pos[path[0]])
+    kx = 111320 * math.cos(math.radians(START["lat"]))
+    d = ((cur[0] - back[0]) * kx, (cur[1] - back[1]) * 110540)
+    sides = set()
+    for e, w in g.edge.items():
+        if w["tags"].get("ref") != ref:
+            continue
+        for n in e:
+            p = g.pos[n]
+            if metres(p, cur) <= REF_SEARCH_M:
+                v = ((p[0] - cur[0]) * kx, (p[1] - cur[1]) * 110540)
+                c = d[0] * v[1] - d[1] * v[0]
+                if abs(c) > 1e-6:
+                    sides.add(c > 0)
+    return len(sides) == 2
+
+
+def passes(g, path, m, same):
+    """A branch a walk on line `same` goes past: a closed line, or another
+    railway's line that crosses it (not one that ends there)."""
+    cur = path[-1]
     ref = first_ref(g, cur, m)
     if ref == same or ref is None:
         return False
-    return ref in CLOSED or (same or "").startswith(OWN_PREFIX) and not ref.startswith(OWN_PREFIX)
+    if ref in CLOSED:
+        return True
+    return (same or "").startswith(OWN_PREFIX) and not ref.startswith(OWN_PREFIX) and crosses(g, path, ref)
 
 
 def walk_line(g, prev, cur, area):
@@ -177,7 +207,7 @@ def walk_line(g, prev, cur, area):
     while True:
         nxt = [m for m in g.adj[cur] if m != prev]
         same = g.edge[frozenset((prev, cur))]["tags"].get("ref")
-        nxt = [m for m in nxt if not passes(g, cur, m, same)] or nxt
+        nxt = [m for m in nxt if not passes(g, path, m, same)] or nxt
         if not nxt:
             return path, "end"
         if len(nxt) == 1:

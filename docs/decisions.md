@@ -11,6 +11,9 @@ of work.
 - **Rufino's track is built next as free switching**: the track, the
   yard engine and cars standing, with no trains, jobs or industries yet.
   Those come in #144's next steps.
+- **On the Map, SM-10 stops at Huinca Renancó**, where the Sarmiento's
+  line ends, not at Cañada Verde: a line walked passes another railway's
+  line only where it crosses, as at Diego de Alvear.
 
 ## 2026-12-14: Rufino, the next yard (#144, #142, #22, #143)
 

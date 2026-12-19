@@ -12,6 +12,9 @@ as `NETWORK_LINES`.
 
 - **2026-12-14, on #144's summary: the Map's outermost step at Rufino is
   the lines out of it** to their next junction, SM-11 dashed as closed.
+- **2026-12-19: SM-10 stops at Huinca Renancó**, where the Sarmiento's
+  line ends: a walk passes another railway's line only where it crosses
+  (#144).
 
 ## The lines out of Rufino
 
@@ -22,7 +25,7 @@ as `NETWORK_LINES`.
 | SM-C, FC San Martín | East | **Junín**, the walk reaching Junín's own station area | 163.6 km | In use | Coronel Roseti, Castellanos, Diego de Alvear, Iriarte, Juan Bautista Alberdi, Edmundo Banbury Perkins, Vedia, Leandro N. Alem, Blandengues, Las Parvas, Saforcada | Secondary |
 | SM-C, FC San Martín | West, towards Mendoza | **Laboulaye**, where SM-13 (disused) leaves | 63.0 km | In use | Vivero, Leguizamón, Salas, Rosales, Apeadero km 474, Laboulaye | Secondary |
 | SM-9, FC Mitre | East, north side | 7 km short of **Venado Tuerto**, a junction | 81.9 km | In use | Tarragona, Sancti Spíritu, San Eduardo | Secondary |
-| SM-10, FC San Martín | West beside SM-C, then south-west | **Cañada Verde**, where SM-14 leaves; past Huinca Renancó (below) | 191.1 km | In use | Cañada Seca, Santa Regina, Coronel Charlone, Hipólito Bouchard, Burmeister, Onagoity, Italó, Pincen, Ranqueles, Huinca Renancó, Nazca, Cañada Verde | Secondary |
+| SM-10, FC San Martín | West beside SM-C, then south-west | **Huinca Renancó**, where the Sarmiento's line to Realicó and General Pico ends (below) | 169.4 km | In use | Cañada Seca, Santa Regina, Coronel Charlone, Hipólito Bouchard, Burmeister, Onagoity, Italó, Pincen, Ranqueles | Secondary |
 | SM-11, FC San Martín | North-west from the depot side | 8 km past Viamonte, where the disused track ends | 75.4 km | Disused | Laguna del Monte, La Cesira, Viamonte | Secondary for today; closed in the game's years **Unconfirmed** ([rufino-history.md](rufino-history.md)) |
 
 Source: the OpenStreetMap extract of Argentina from
@@ -39,13 +42,24 @@ Notes on the table:
   (disused, toward Jovita), because OSM's SM-C there loops back on itself
   within the search. The walk now takes that as a junction (2026-12-19,
   [rail-network-junin.md](rail-network-junin.md), step 3).
-- **SM-10 runs past Huinca Renancó.** The Sarmiento's line (OSM
-  `ref=S-17`, `name=FC Sarmiento`) ends at Huinca Renancó and joins SM-10
-  there. By the rule that a walk along a San Martín line passes another
-  railway's line (#142), SM-10 runs on to the next San Martín junction,
-  SM-14 at Cañada Verde (OSM, read 2026-12-19; Confirmed for today). The
-  design in #144 expected Huinca Renancó; stopping there instead would
-  need that rule narrowed to crossings.
+- **SM-10 ends at Huinca Renancó** (Tom, 2026-12-19). The Sarmiento's
+  line (OSM `ref=S-17`, `name=FC Sarmiento`) ends there and joins SM-10
+  (OSM, read 2026-12-19; Confirmed for today). The first walk ran on past
+  it to Cañada Verde (191.1 km, where SM-14 leaves), because a walk along
+  a San Martín line passed any other railway's line (#142). Now it passes
+  one only where it crosses, as at Diego de Alvear
+  ([rail-network-junin.md](rail-network-junin.md), step 3).
+- **The Sarmiento's line at Huinca Renancó in the game's years.** Built
+  by the Bahía Blanca and North Western, it reached Huinca Renancó in 1908
+  (en.wikipedia "Bahía Blanca and North Western Railway", read
+  2026-12-19; Secondary). The branch Huinca Renancó–General Pico–Catriló–
+  Darregueira is concessioned whole to Ferroexpreso Pampeano for freight,
+  and had passenger trains between Realicó and Catriló until 2015
+  (es.wikipedia "Ramal ferroviario Huinca Renancó-General Pico-Catriló-
+  Darregueira", read 2026-12-19; Secondary), and its track is down in OSM
+  today. No closure was found, so it is taken as open in 1977:
+  **Unconfirmed**. An FA timetable or working timetable of the 1970s would
+  confirm it.
 - **SM-11** is drawn dashed, as closed: the walk passes it as a station
   wherever it leaves (`CLOSED`), though no year is found for it.
 - **SM-C and SM-10 leave Rufino side by side** on separate tracks and part
