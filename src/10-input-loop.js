@@ -72,10 +72,10 @@
   onViewPress("followBtn", () => { camera.map = 0; camera.follow = true; });
   onViewPress("mapBtn", () => setMap(camera.map ? 0 : 1));
   onViewPress("pauseBtn", togglePause);
-  // New yard asks first: the yard as it stands can't be had back. A click,
-  // not a press, so the question doesn't open under a finger still down.
+  // New yard opens the yard chooser (#22), on the sheet. A click, not a
+  // press, so the sheet doesn't open under a finger still down.
   document.getElementById("newYardBtn").addEventListener("click", () => {
-    if (confirm("Start a new yard? The yard as it stands will be lost.")) { newYard(); menuFor = null; cardFor = null; sheet = null; closeSkipMenu(); }
+    sheet = sheet && sheet.yards ? null : { yards: true }; menuFor = null; cardFor = null; closeSkipMenu();
   });
   const VIEW_KEYS = { "+": () => zoomBy(1), "=": () => zoomBy(1), "-": () => zoomBy(-1), p: togglePause,
                       m: () => setMap(camera.map ? 0 : 1) };
@@ -385,7 +385,7 @@
     jobsBtn.classList.toggle("on", !!open.length || !!fuelTask());
     if (sheet && sheet.job && !jobById(sheet.job)) sheet = {};
     if (sheet) {
-      const html = sheet.register ? registerHtml() : sheet.consist ? consistHtml(jobById(sheet.job)) : sheet.job ? jobSheetHtml(jobById(sheet.job)) : boardHtml();
+      const html = sheet.yards ? yardsHtml() : sheet.register ? registerHtml() : sheet.consist ? consistHtml(jobById(sheet.job)) : sheet.job ? jobSheetHtml(jobById(sheet.job)) : boardHtml();
       if (html !== sheetHtml) sheetEl.innerHTML = sheetHtml = html;
     }
     sheetEl.classList.toggle("open", !!sheet);
@@ -619,11 +619,31 @@
       `<td>${r.load}</td><td>${r.gross}</td><td>${r.type.length}</td></tr>`;
     return h + `</tbody></table>`;
   }
+  // The yard chooser (#22): every yard, the one being played first, with
+  // where its save stands; another yard is gone on with or started, and the
+  // one being played can be started again, which asks first: the yard as
+  // it stands can't be had back.
+  function yardsHtml() {
+    const where = at => `Day ${dayOf(at)}, ${clockText(at)}`;
+    let h = `<div class="grab"></div><header><h2>New yard</h2><button data-act="close">Close ✕&#xFE0E;</button></header>`;
+    for (const id of [YARD_ID, ...Object.keys(YARDS).filter(id => id !== YARD_ID)]) {
+      const y = YARDS[id], at = id === YARD_ID ? state.clock : savedClock(id);
+      const status = id === YARD_ID ? `Playing · ${where(at)}` : at === null ? "Not started" : `Saved · ${where(at)}`;
+      h += `<div class="job"><div><b>${y.YARD_NAME}</b><small>${y.YARD_ABOUT}</small><small>${status}</small></div>` +
+        (id === YARD_ID ? "" : `<button class="act" data-act="yard" data-yard="${id}">${at === null ? "Start" : "Go on"}</button>`) + `</div>`;
+    }
+    return h + `<div class="job"><div><b>Start ${YARD_NAME} again</b><small>From the yard's first morning; its save is lost${Object.keys(YARDS).length > 1 ? ", the others' kept" : ""}</small></div>` +
+      `<button class="act" data-act="restart">Start again</button></div>`;
+  }
   sheetEl.addEventListener("click", e => {
     const b = e.target.closest("[data-act]"), line = e.target.closest("[data-car]"), row = e.target.closest(".job[data-job]");
     if (b) {
       const act = b.dataset.act, id = b.dataset.job;
       if (act === "close") sheet = null;
+      else if (act === "yard") switchYard(b.dataset.yard);
+      else if (act === "restart") {
+        if (confirm(`Start ${YARD_NAME} again? The yard as it stands will be lost.`)) { newYard(); menuFor = null; cardFor = null; sheet = null; }
+      }
       else if (act === "board") sheet = {};
       else if (act === "register") sheet = { register: true };
       else if (act === "open") sheet = { job: id };

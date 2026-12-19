@@ -9,18 +9,22 @@
   // touch one without the other.
   //
   //   CONFIG       version and every tunable game rule, as named constants.
-  //   WORLD DATA   the yard: track nodes, straight or curved segments between
-  //                them, switches, the running tracks, and where track runs
-  //                on beyond the map;
-  //                the kinds of rolling stock (a loco's with its traction
-  //                figures), the fuel point, the cars with their
+  //   WORLD DATA   what all yards share: the kinds of rolling stock (a
+  //                loco's with its traction figures), car numbers, codes
+  //                and paint. Then YARDS, a table of the yards by id
+  //                (#22), each holding, for its yard: track nodes,
+  //                straight or curved segments between them, switches,
+  //                the running tracks, and where track runs on beyond
+  //                the map; the fuel point, the cars with their
   //                markings and loads, and where it all starts; the yard
-  //                tracks' blocks, the industries at Junín, the
+  //                tracks' blocks, its industries, the
   //                destinations waybills name, the cars' traffic at the
   //                start, the traffic plan's flows and the numbers of cars
   //                that join, and the road trains' and through trains'
   //                timetables, and the routes Retiro's road trains run;
-  //                the lines out of Junín, for the Map.
+  //                the lines out of the yard, for the Map. YARD_ID is
+  //                the yard being played; the rest of the code reads
+  //                its names, unpacked from YARDS[YARD_ID].
   //                Content passes (a new siding, a new yard) touch only this.
   //   STATE        what changes while playing: the time of day, switch
   //                positions, vehicles, the trains they are coupled into,
@@ -62,8 +66,10 @@
   //                or report a job, ask for the main or report it clear),
   //                and the rules on
   //                when they may. They change STATE; they never draw.
-  //   PERSISTENCE  keeps STATE in localStorage between visits, and starts a
-  //                new yard: the cars apart from the rest, written only
+  //   PERSISTENCE  keeps STATE in localStorage between visits, a save for
+  //                each yard and which yard was played last, switches
+  //                yard, and starts a yard again: the cars apart from
+  //                the rest, written only
   //                when carsChanged() says they changed, and gives the
   //                save as a file, for a bug report. SAVE_KEY changes
   //                with every change to the saved shape.
