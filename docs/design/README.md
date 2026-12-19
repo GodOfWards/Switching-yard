@@ -37,3 +37,4 @@ here is the current form of those calls.
 | [living-railway.md](living-railway.md) | Other trains, the main line, authority to move |
 | [traction.md](traction.md) | The yard engine: throttle, pull, wheel slip and sand, motor heating, fuel |
 | [view.md](view.md) | What the screen shows: play zoom, following the loco, and the Map |
+| [yards.md](yards.md) | The yards to play, choosing one, and a save for each |

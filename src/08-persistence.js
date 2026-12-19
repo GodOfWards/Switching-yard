@@ -17,10 +17,14 @@
   // (or `all`, on leaving the page); the rest is small and written every
   // time. Both carry the same `saved` count, so a load never joins a rest
   // to cars from another save.
+  // Each yard has its own save (#22), named by its SAVE_NAME, so choosing
+  // one never touches another's; the yard last played is remembered under
+  // LAST_YARD_KEY (WORLD DATA reads it at start).
   // The benchmark page (index.html?bench, CHECKS) saves under keys of its
   // own, never over the player's yard.
   const BENCH = new URLSearchParams(location.search).has("bench");
-  const SAVE_KEY = "switching-game.yard.16" + (BENCH ? ".bench" : "");
+  const saveKeyOf = id => `switching-game.${YARDS[id].SAVE_NAME}.16` + (BENCH ? ".bench" : "");
+  const SAVE_KEY = saveKeyOf(YARD_ID);
   const CARS_KEY = SAVE_KEY + ".cars";
   let saves = 0;
 
@@ -138,8 +142,9 @@
   function loadYard() {
     try {
       // Saves of an older shape are never read again: free their space.
+      const current = new Set(Object.keys(YARDS).flatMap(id => [saveKeyOf(id), saveKeyOf(id) + ".cars"]));
       for (const k of Object.keys(localStorage))
-        if (/^switching-game\.yard\.\d+(\.cars)?$/.test(k) && k !== SAVE_KEY && k !== CARS_KEY) localStorage.removeItem(k);
+        if (/^switching-game\.[\w-]+\.\d+(\.cars)?$/.test(k) && !current.has(k)) localStorage.removeItem(k);
       const saved = JSON.parse(localStorage.getItem(SAVE_KEY)), cars = JSON.parse(localStorage.getItem(CARS_KEY));
       if (!saved || !cars || saved.saved !== cars.saved) return false;
       const st = { ...saved.state, cars: cars.cars, pool: cars.pool };
@@ -157,5 +162,20 @@
     saveYard(true);
   }
 
+  // Another yard's saved clock, for the chooser: null if it has no save.
+  function savedClock(id) {
+    try { const c = JSON.parse(localStorage.getItem(saveKeyOf(id))).state.clock; return Number.isFinite(c) ? c : null; }
+    catch (e) { return null; }
+  }
+  // Play another yard: this one is saved, that one becomes the yard last
+  // played, and the page starts again with it (WORLD DATA is unpacked for
+  // one yard at start).
+  function switchYard(id) {
+    saveYard(true);
+    try { localStorage.setItem(LAST_YARD_KEY, id); } catch (e) { return; }
+    location.reload();
+  }
+
   const restored = !BENCH && loadYard();
+  if (!BENCH) try { localStorage.setItem(LAST_YARD_KEY, YARD_ID); } catch (e) { /* storage blocked */ }
 
