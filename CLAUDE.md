@@ -11,8 +11,8 @@ dependencies. Open it in a browser to run it.
 
 ## Which thread is this?
 
-Work it out from Tom's message, or the coordinator's, before reading anything, then read only
-what that kind needs up front. → #149
+Work it out from Tom's message, or the coordinator's, before reading
+anything, then read only what that kind needs up front. → #149
 
 - **Design**: how a feature should work; no code. Up front: the issue, the
   area's `docs/design/` page, `docs/decisions.md`. Output: the issue body
@@ -105,10 +105,21 @@ Tom (2026-12-22): threads act without asking at each step. → #152
   needs. Something else found on the way is filed, not fixed in passing.
   If the work outgrows one issue, split the issue first.
 - **Checks green before it's done.** Run `python tools/build.py --check`
-  before every push. A game change is played in headless Chromium, portrait
-  and landscape, with no console errors. The pull request's Build and
-  Performance checks pass. A red check is fixed, never skipped, disabled or labelled
-  away (`perf-accepted` is Tom's to add).
+  before every push. The pull request's Build and Performance checks pass.
+  A red check is fixed, never skipped, disabled or labelled away
+  (`perf-accepted` is Tom's to add).
+- **A game change gets a browser check by a separate subagent** (Tom,
+  2026-12-22). When the work on a pull request that changes `index.html`
+  is done, the thread starts a subagent with the issue, what changed and
+  how to reach it. The subagent loads the built game headless in portrait
+  and landscape with `python tools/browser_check.py`, plays through the
+  changed feature (a `--steps` file against `window.switching`, or by
+  tapping), reads the console, takes screenshots, and reports what it saw.
+  It doesn't edit or push. Its findings are handled like review findings:
+  fixed, or answered in the pull request, and checked again after a fix
+  that changes the game. The report goes in the pull request's
+  **Validation** section before the thread tells the coordinator the draft
+  is ready for review.
 - **The changelog entry is drafted** in the pull request's **Changelog**
   section, with the bump type, as in The wrap.
 - **A draft is reviewed by a new thread** (Tom, 2026-12-22). This covers a
@@ -127,8 +138,8 @@ Tom (2026-12-22): threads act without asking at each step. → #152
   more findings comment. **Only when a round finds nothing left is the pull
   request approved**, and the owner tells Tom it's ready for him to mark
   ready for review.
-- **Never touch another thread's branch or pull request.** If the work needs
-  one, wait for it to merge, then merge `main` in.
+- **Never push to or edit another thread's branch or pull request.** If
+  the work needs one, wait for it to merge, then merge `main` in.
 - **End with a short report** in the thread, once the review is resolved:
   the pull request, the review's outcome, what changed in a sentence or
   two, the checks, the implementation choices made (marked retunable), what
