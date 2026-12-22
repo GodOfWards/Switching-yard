@@ -22,6 +22,8 @@
     label: "#252927",      // a yard track's number disc
     mapRunning: "#5c6264",  // the Map: the running tracks, darker than the yard's
     mapClosed: "#545859",   // the Map: a closed line, dashed
+    mapOther: "#3f4344",    // the Map: another yard's lines (#159), fainter than the yard's own
+    mapOtherLabel: "#7a827c",  // the Map: their destinations, dimmer than the yard's own labels
     mapFrameFill: "rgba(130, 156, 133, 0.13)",  // the Map: what play shows, the accent faintly
   };
   const canvas = document.getElementById("yard");
@@ -141,9 +143,11 @@
     };
   }
   // What a north-up step of the Map fits: step 2 the track, step 3 the lines
-  // out of Junín as well.
+  // out of the yard's station as well, and the other yards' (#159).
+  // The other yards as this yard's Map sees them (#159).
+  const NEIGHBOURS = NEIGHBOUR_LINES[YARD_ID] || [];
   const TRACK_ENDS = Object.keys(SEGMENTS).flatMap(id => [pointOn(id, 0), pointOn(id, segmentLength(id))]);
-  const NETWORK_POINTS = NETWORK_LINES.flatMap(l => l.points.map(([x, y]) => ({ x, y })));
+  const NETWORK_POINTS = NETWORK_LINES.concat(NEIGHBOURS.flatMap(n => n.lines)).flatMap(l => l.points.map(([x, y]) => ({ x, y })));
   const mapPoints = step => step === 2 ? TRACK_ENDS : TRACK_ENDS.concat(NETWORK_POINTS);
   let screenW = 1, screenH = 1, view = makeView(1, 1);
 
@@ -554,7 +558,8 @@
 
   // The Map (#53), to see where everything is; nothing on it can be worked.
   // Step 1 is the yard's own shape with the cars on it, step 2 every
-  // stretch of track as a straight line, step 3 the lines out of Junín.
+  // stretch of track as a straight line, step 3 the lines out of the yard's
+  // station, over the other yards' lines drawn faintly (#159).
   // Steps 1 and 2 frame what play shows.
   const MAP_TITLES = ["", "Map · the yard", "Map · the yard as lines", `Map · the lines out of ${STATION.name}`];
   function drawMap() {
@@ -581,6 +586,13 @@
       // The lines leave from the station (STATION), each where it is
       // walked from, just outside it.
       const station = [STATION.x, STATION.y];
+      // The other yards' lines first, thin and faint, so the yard's own lie
+      // over them; each leaves its own station as the yard's do.
+      for (const n of NEIGHBOURS) for (const l of n.lines) {
+        ctx.setLineDash(l.closed ? [4, 4] : []);
+        path([{ x: n.station.x, y: n.station.y }].concat(l.points.map(([x, y]) => ({ x, y }))), PALETTE.mapOther, 1.5);
+      }
+      ctx.setLineDash([]);
       for (const l of NETWORK_LINES) path([{ x: STATION.x, y: STATION.y }, { x: l.points[0][0], y: l.points[0][1] }], PALETTE.mapRunning, 2.5);
       ctx.font = "600 12px system-ui, sans-serif"; ctx.textBaseline = "middle";
       // Each line's name and where it goes sit beside its end (above, below,
@@ -591,7 +603,9 @@
       // The station's name, and the knot of lines leaving it, are kept clear.
       const placed = [{ x0: j.x - 36, x1: j.x + 36, y0: j.y - 24, y1: j.y + 24, weight: 1 }];
       const ends = NETWORK_LINES.map(l => { const [ex, ey] = l.points[l.points.length - 1]; return S(ex, ey); });
-      for (const c of ends) placed.push({ x0: c.x - 6, x1: c.x + 6, y0: c.y - 6, y1: c.y + 6, weight: 20 });
+      const otherLines = NEIGHBOURS.flatMap(n => n.lines);
+      const otherEnds = otherLines.map(l => { const [ex, ey] = l.points[l.points.length - 1]; return S(ex, ey); });
+      for (const c of ends.concat(otherEnds)) placed.push({ x0: c.x - 6, x1: c.x + 6, y0: c.y - 6, y1: c.y + 6, weight: 20 });
       // A box is slid back onto the screen, then scored by how much it covers:
       // an end's dot most, a label less, the knot at the station least.
       const onScreen = b => { const dx = Math.max(0, 4 - b.x0) - Math.max(0, b.x1 - (screenW - 4));
@@ -608,8 +622,10 @@
         const name = `${l.id}${l.closed ? " (closed)" : ""}`;
         return { c: ends[i], name, to: l.to, w: Math.max(ctx.measureText(name).width, ctx.measureText(l.to).width) };
       }).sort((p, q) => q.w - p.w);
-      for (const { c, name, to, w } of labels) {
-        const h = 30, box = (cx, top) => ({ x0: cx - w / 2, x1: cx + w / 2, y0: top, y1: top + h });
+      // Where a label w by h goes beside the end at c: the best place, put
+      // down in `placed`, with a thin line back to the end if it is far.
+      const spot = (c, w, h) => {
+        const box = (cx, top) => ({ x0: cx - w / 2, x1: cx + w / 2, y0: top, y1: top + h });
         const near = [box(c.x, c.y - 8 - h), box(c.x, c.y + 8), box(c.x + 9 + w / 2, c.y - h / 2), box(c.x - 9 - w / 2, c.y - h / 2),
                       box(c.x + 4 + w / 2, c.y - 4 - h), box(c.x - 4 - w / 2, c.y - 4 - h), box(c.x + 4 + w / 2, c.y + 4), box(c.x - 4 - w / 2, c.y + 4)];
         // Failing those, further out, with a thin line back to the end.
@@ -623,11 +639,26 @@
           ctx.strokeStyle = PALETTE.north; ctx.lineWidth = 1;
           ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(tx, ty); ctx.stroke();
         }
+        return b;
+      };
+      for (const { c, name, to, w } of labels) {
+        const b = spot(c, w, 30);
         ctx.fillStyle = PALETTE.light; ctx.beginPath(); ctx.arc(c.x, c.y, 3.5, 0, Math.PI * 2); ctx.fill();
         ctx.textAlign = "center";
         ctx.fillText(name, (b.x0 + b.x1) / 2, b.y0 + 7);
         ctx.fillStyle = PALETTE.north; ctx.fillText(to, (b.x0 + b.x1) / 2, b.y0 + 23);
       }
+      // The other yards' lines carry only where they go, small and dim,
+      // placed after the yard's own so they give way.
+      ctx.font = "500 10px system-ui, sans-serif";
+      const otherLabels = otherLines.map((l, i) => ({ c: otherEnds[i], to: l.to, w: ctx.measureText(l.to).width }))
+        .sort((p, q) => q.w - p.w);
+      for (const { c, to, w } of otherLabels) {
+        const b = spot(c, w, 14);
+        ctx.fillStyle = PALETTE.mapOtherLabel; ctx.beginPath(); ctx.arc(c.x, c.y, 2.5, 0, Math.PI * 2); ctx.fill();
+        ctx.textAlign = "center"; ctx.fillText(to, (b.x0 + b.x1) / 2, b.y0 + 7);
+      }
+      ctx.font = "600 12px system-ui, sans-serif";
       ctx.fillStyle = PALETTE.light; ctx.textAlign = "center";
       ctx.beginPath(); ctx.arc(j.x, j.y, 5, 0, Math.PI * 2); ctx.fill();
       ctx.fillText(STATION.name, j.x, j.y + 16);
