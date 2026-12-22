@@ -13,15 +13,17 @@ step that throws.
                                   [--out DIR] [--settle SECONDS]
 
 --steps is a JS file, the body of an async function run in the page, with
-`sw` bound to window.switching (the testing handle in CHECKS). It drives the feature under test; whatever it returns is printed. For
-example, to throw a switch and run the clock a minute:
+`sw` bound to window.switching (the testing handle in CHECKS). It drives
+the feature under test; whatever it returns is printed. For example, to
+throw a switch and run the clock a minute:
 
     sw.throwSwitch(Object.keys(sw.state.switches)[0]);
     for (let i = 0; i < 600; i++) sw.step(0.1);
     return sw.state.clock;
 
 --yard sets the yard by id, as the yard chooser would; without it the
-first yard in YARDS plays. Screenshots go to --out (default
+first yard in YARDS plays. An id the game doesn't know is a failure, not
+a silent fallback to the first yard. Screenshots go to --out (default
 /tmp/browser-check) as <name>-portrait.png and <name>-landscape.png. Copy
 the ones worth keeping into docs/screenshots/ under its naming rule.
 
@@ -64,6 +66,14 @@ def check(browser, orientation, args, steps):
     try:
         page.goto(GAME.as_uri(), wait_until="load")
         page.wait_for_function("() => window.switching && window.switching.state", timeout=START_TIMEOUT_S * 1000)
+    except Exception as e:
+        context.close()
+        return problems + [f"the game didn't start: {e}"], None
+    try:
+        # PERSISTENCE writes the yard actually played back under LAST_YARD_KEY.
+        played = page.evaluate(f"() => localStorage.getItem({LAST_YARD_KEY!r})")
+        if args.yard and played != args.yard:
+            problems.append(f"asked for yard {args.yard!r} but {played!r} is playing: is the id right?")
         if steps:
             try:
                 result = page.evaluate(f"async () => {{ const sw = window.switching;\n{steps}\n}}")
@@ -76,7 +86,7 @@ def check(browser, orientation, args, steps):
         problems += [f"check: {p}" for p in checks]
         print(f"{orientation}: screenshot {shot}")
     except Exception as e:
-        problems.append(f"the game didn't start: {e}")
+        problems.append(f"the check itself failed: {e}")
     finally:
         context.close()
     return problems, result
