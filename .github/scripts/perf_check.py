@@ -148,16 +148,18 @@ def load(browser, path, side, yard=None):
         return None
     finally:
         context.close()
-    if "error" in result:
-        fail(f"{side}: the benchmark failed: {result['error']}")
-        return None
     if yard is not None and result.get("yard") != yard:
         fail(f"{side}: the page played {result.get('yard')}, not {yard}")
+    # Reported before a failed run returns: a WORLD DATA problem is often
+    # what made the run fail.
     if side.startswith("head"):
         for line in console:
             fail(f"{side}: console error: {line}")
         for p in result.get("problems", []):
             fail(f"{side}: {p}")
+    if "error" in result:
+        fail(f"{side}: the benchmark failed: {result['error']}")
+        return None
     return result
 
 
@@ -206,6 +208,7 @@ def main():
         sides = {"head": head_path} if base_path is None else {"head": head_path, "base": base_path}
         results = {side: [] for side in sides}
         others = {}  # yard id: the head's one result for each other yard
+        tried = []   # every other yard loaded, whether it gave a result or not
         with sync_playwright() as p:
             browser = p.chromium.launch(executable_path=os.environ.get("PERF_CHROMIUM") or None,
                                         args=GC_FLAGS)
@@ -238,6 +241,7 @@ def main():
                     for yard in first.get("yards", []):
                         if yard == first.get("yard"):
                             continue
+                        tried.append(yard)
                         print(f"Checking the head's yard {yard}", flush=True)
                         r = load(browser, head_path, "head", yard)
                         if r is not None:
@@ -301,10 +305,12 @@ def main():
                      + ", ".join(f"{k} {v}" for k, v in r["scenario"].items()) + "; "
                      + ", ".join(f"{k} {ms(meds[k])}" for k in TIMINGS if k in meds) + ".")
     problems = [e for e in errors if e.startswith("head")]
-    yards = 1 + len(others)
+    yards = 1 + len(tried)
     lines += ["", f"Checks: {len(problems)} problem{'s' if len(problems) != 1 else ''} on the head, "
               f"over {yards} yard{'s' if yards != 1 else ''}."]
-    lines += [f"- {p[6:] if p.startswith('head: ') else p[5:]}" for p in problems]
+    def where(p):  # "head: x" → "x"; "head (rufino): x" → "rufino: x"
+        return p[6:] if p.startswith("head: ") else p[6:].replace("): ", ": ", 1)
+    lines += [f"- {where(p)}" for p in problems]
     lines += [""] + notes
     report = "\n".join(lines) + "\n"
     print(report)

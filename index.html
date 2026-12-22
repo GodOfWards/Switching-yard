@@ -6387,10 +6387,12 @@
   const BENCH_CHECK_EVERY = 20;
   // Where the aging yard's loco is parked, by yard: on a short track, clear
   // of the trains that run as the yard ages. At Junín, clear of Retiro's
-  // road trains' routes (#78). A yard not named here keeps its loco where
+  // road trains' routes (#78); at Rufino, off the SM-9 lead every train
+  // uses, on track 8's stub. A yard not named here keeps its loco where
   // it starts. The benchmark's own choice; retunable.
   const BENCH_PARKING = {
     junin: { segment: "stub2_7", s: 20, dir: -1 },
+    rufino: { segment: "yard8_1", s: 20, dir: 1 },
   };
   function runBench() {
     const out = { version: GAME_CONFIG.VERSION, yard: YARD_ID, yards: Object.keys(YARDS),
