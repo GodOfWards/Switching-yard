@@ -4838,6 +4838,10 @@
   const MAP_INSET = { top: 56, right: 16, bottom: 52, left: 52 };
   // Step 3 leaves more room at the sides for the names at the lines' ends.
   const MAP_LABEL_ROOM = 48;
+  // Step 3's labels keep off lines: what a px of line under a label costs,
+  // against a px² of another label (5) or the far places' 200 (#159;
+  // retunable).
+  const MAP_LABEL_ON_LINE = 8;
   // Step 1 is the yard turned as play is, fitted, and widened across the
   // yard (k along it, ka across) so its tracks come apart. Steps 2 and up
   // are north up, fitted to their points (mapPoints()).
@@ -5348,8 +5352,28 @@
       // an end's dot most, a label less, the knot at the station least.
       const onScreen = b => { const dx = Math.max(0, 4 - b.x0) - Math.max(0, b.x1 - (screenW - 4));
         return { x0: b.x0 + dx, x1: b.x1 + dx, y0: b.y0, y1: b.y1 }; };
+      // The lines on the screen, the yard's own and the other yards', each
+      // from its station, as pieces; a label is scored by the length of
+      // line it lies across too (#159), MAP_LABEL_ON_LINE for each px.
+      const pieces = [];
+      const addLine = (st, pts) => { let a = S(st.x, st.y);
+        for (const [x, y] of pts) { const q = S(x, y); pieces.push([a, q]); a = q; } };
+      for (const l of NETWORK_LINES) addLine(STATION, l.points);
+      for (const n of NEIGHBOURS) for (const l of n.lines) addLine(n.station, l.points);
+      // The length of the piece a to q inside box b (Liang–Barsky clipping).
+      const inside = (a, q, b) => {
+        const dx = q.x - a.x, dy = q.y - a.y; let t0 = 0, t1 = 1;
+        for (const [p, r] of [[-dx, a.x - b.x0], [dx, b.x1 - a.x], [-dy, a.y - b.y0], [dy, b.y1 - a.y]]) {
+          if (p === 0) { if (r < 0) return 0; continue; }
+          const t = r / p;
+          if (p < 0) t0 = Math.max(t0, t); else t1 = Math.min(t1, t);
+          if (t0 >= t1) return 0;
+        }
+        return (t1 - t0) * Math.hypot(dx, dy);
+      };
       const covers = b => placed.reduce((sum, o) =>
-        sum + o.weight * Math.max(0, Math.min(b.x1, o.x1) - Math.max(b.x0, o.x0)) * Math.max(0, Math.min(b.y1, o.y1) - Math.max(b.y0, o.y0)), 0);
+        sum + o.weight * Math.max(0, Math.min(b.x1, o.x1) - Math.max(b.x0, o.x0)) * Math.max(0, Math.min(b.y1, o.y1) - Math.max(b.y0, o.y0)), 0)
+        + MAP_LABEL_ON_LINE * pieces.reduce((sum, [a, q]) => sum + inside(a, q, b), 0);
       for (const l of NETWORK_LINES) {
         ctx.setLineDash(l.closed ? [5, 5] : []);
         path(l.points.map(([x, y]) => ({ x, y })), l.closed ? PALETTE.mapClosed : PALETTE.trackFar, 2.5);
