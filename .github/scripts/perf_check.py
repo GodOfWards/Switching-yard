@@ -23,6 +23,12 @@ fail the job but a real slowdown still does (#128):
   benchmark that fails or never finishes. The `perf-accepted` label doesn't
   turn these into warnings.
 
+The timed page plays the first yard in YARDS. The head's page is then
+loaded once more for each other yard its result names (index.html?bench=<id>,
+#155), so every yard's checks run: a problem, console error or failed run
+there fails the job too. Their timings are reported and held to the budgets,
+but not compared, since a base page may not play that yard.
+
 A base with no benchmark page (one without the switchingBenchResults string)
 is not timed: the head is reported and checked against the budgets alone.
 
@@ -44,6 +50,7 @@ import statistics
 import subprocess
 import sys
 import tempfile
+import time
 
 from playwright.sync_api import sync_playwright
 
@@ -69,6 +76,10 @@ REGRESSION_FLOOR_MS = 0.5
 PAGE_LOADS = 3
 CONFIRM_LOADS = 6
 PAGE_TIMEOUT_S = 300
+# A page that throws before its result has likely died at start (a WORLD
+# DATA error can do that): it is given this long to finish anyway, then
+# reported, rather than waited on for PAGE_TIMEOUT_S.
+PAGE_ERROR_GRACE_S = 10
 # A phone held upright: the size the game is built for.
 VIEWPORT = {"width": 390, "height": 844}
 SCALE = 3
@@ -106,34 +117,49 @@ def base_page(base_sha, tmp):
     return path
 
 
-def load(browser, path, side):
+def load(browser, path, side, yard=None):
     """One page load's result, or None after reporting why there is none.
-    The head's console errors and checks' problems fail the job."""
+    `yard` plays that yard instead of the first. The head's console errors
+    and checks' problems fail the job."""
+    query = "?bench" if yard is None else f"?bench={yard}"
+    if yard is not None:
+        side = f"{side} ({yard})"
     context = browser.new_context(viewport=VIEWPORT, device_scale_factor=SCALE)
-    console = []
+    console, thrown = [], []
     try:
         page = context.new_page()
         page.on("console", lambda m: console.append(m.text) if m.type == "error" else None)
-        page.on("pageerror", lambda e: console.append(str(e)))
-        page.goto(path.resolve().as_uri() + "?bench", wait_until="commit", timeout=PAGE_TIMEOUT_S * 1000)
-        page.wait_for_function(f"window.{BENCH_MARKER} !== undefined", polling=1000,
-                               timeout=PAGE_TIMEOUT_S * 1000)
+        page.on("pageerror", lambda e: (console.append(str(e)), thrown.append(time.monotonic())))
+        page.goto(path.resolve().as_uri() + query, wait_until="commit", timeout=PAGE_TIMEOUT_S * 1000)
+        deadline = time.monotonic() + PAGE_TIMEOUT_S
+        while not page.evaluate(f"window.{BENCH_MARKER} !== undefined"):
+            now = time.monotonic()
+            if thrown and now > thrown[0] + PAGE_ERROR_GRACE_S:
+                raise RuntimeError(f"the page threw and gave no result {PAGE_ERROR_GRACE_S} s later")
+            if now > deadline:
+                raise TimeoutError(f"no result within {PAGE_TIMEOUT_S} s")
+            page.wait_for_timeout(1000)
         result = page.evaluate(f"window.{BENCH_MARKER}")
     except Exception as e:  # a timeout or a page that died
         for line in console:
             print(f"  console: {line}")
-        fail(f"{side}: no benchmark result within {PAGE_TIMEOUT_S} s ({e.__class__.__name__}: {e})")
+        first = f"; first console error: {console[0]}" if console else ""
+        fail(f"{side}: no benchmark result ({e.__class__.__name__}: {e}){first}")
         return None
     finally:
         context.close()
+    if yard is not None and result.get("yard") != yard:
+        fail(f"{side}: the page played {result.get('yard')}, not {yard}")
+    # Reported before a failed run returns: a WORLD DATA problem is often
+    # what made the run fail.
+    if side.startswith("head"):
+        for line in console:
+            fail(f"{side}: console error: {line}")
+        for p in result.get("problems", []):
+            fail(f"{side}: {p}")
     if "error" in result:
         fail(f"{side}: the benchmark failed: {result['error']}")
         return None
-    if side == "head":
-        for line in console:
-            fail(f"head: console error: {line}")
-        for p in result.get("problems", []):
-            fail(f"head: {p}")
     return result
 
 
@@ -181,6 +207,8 @@ def main():
         base_path = base_page(base_sha, tmp)
         sides = {"head": head_path} if base_path is None else {"head": head_path, "base": base_path}
         results = {side: [] for side in sides}
+        others = {}  # yard id: the head's one result for each other yard
+        tried = []   # every other yard loaded, whether it gave a result or not
         with sync_playwright() as p:
             browser = p.chromium.launch(executable_path=os.environ.get("PERF_CHROMIUM") or None,
                                         args=GC_FLAGS)
@@ -207,6 +235,17 @@ def main():
                     notes.append(f"{', '.join(TIMINGS[k] for k in suspect)} looked slower after "
                                  f"{PAGE_LOADS} loads a side, so {CONFIRM_LOADS} more were played "
                                  "and every timing judged on all of them.")
+                # Every other yard, on the head, checked once.
+                if results["head"]:
+                    first = results["head"][0]
+                    for yard in first.get("yards", []):
+                        if yard == first.get("yard"):
+                            continue
+                        tried.append(yard)
+                        print(f"Checking the head's yard {yard}", flush=True)
+                        r = load(browser, head_path, "head", yard)
+                        if r is not None:
+                            others[yard] = r
             finally:
                 browser.close()
     if not results["head"]:
@@ -257,9 +296,21 @@ def main():
         s = r["scenario"]
         lines.append(f"- **{side}** (v{r['version']}, {shas[side][:7] or 'working tree'}): "
                      + ", ".join(f"{k} {v}" for k, v in s.items()) + ".")
-    problems = [e for e in errors if e.startswith("head: ")]
-    lines += ["", f"Checks: {len(problems)} problem{'s' if len(problems) != 1 else ''} on the head."]
-    lines += [f"- {p[6:]}" for p in problems]
+    for yard, r in others.items():
+        meds = {k: statistics.median(v) for k, v in r["timings"].items() if v}
+        for key, budget in BUDGET_MS.items():
+            if key in meds and meds[key] > budget:
+                print(f"::warning::{yard}: {TIMINGS[key]}: {ms(meds[key])}, over its {budget} ms budget.")
+        lines.append(f"- **Head, {yard}** (one load, checked, not compared): "
+                     + ", ".join(f"{k} {v}" for k, v in r["scenario"].items()) + "; "
+                     + ", ".join(f"{k} {ms(meds[k])}" for k in TIMINGS if k in meds) + ".")
+    problems = [e for e in errors if e.startswith("head")]
+    yards = 1 + len(tried)
+    lines += ["", f"Checks: {len(problems)} problem{'s' if len(problems) != 1 else ''} on the head, "
+              f"over {yards} yard{'s' if yards != 1 else ''}."]
+    def where(p):  # "head: x" → "x"; "head (rufino): x" → "rufino: x"
+        return p[6:] if p.startswith("head: ") else p[6:].replace("): ", ": ", 1)
+    lines += [f"- {where(p)}" for p in problems]
     lines += [""] + notes
     report = "\n".join(lines) + "\n"
     print(report)

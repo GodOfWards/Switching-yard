@@ -1196,13 +1196,16 @@
   };
 
   // The yard being played: the one last chosen (#22), stored by PERSISTENCE
-  // under LAST_YARD_KEY, or the first in YARDS. The benchmark page
-  // (index.html?bench) always plays the first.
+  // under LAST_YARD_KEY, or the first in YARDS. The benchmark page plays
+  // the yard it names (index.html?bench=rufino), or the first (?bench),
+  // never the last chosen (#155).
   const LAST_YARD_KEY = "switching-game.last-yard";
   const YARD_ID = (() => {
     let id = null;
-    try { if (!new URLSearchParams(location.search).has("bench")) id = localStorage.getItem(LAST_YARD_KEY); } catch (e) { /* storage blocked */ }
-    return YARDS[id] ? id : Object.keys(YARDS)[0];
+    const params = new URLSearchParams(location.search);
+    if (params.has("bench")) id = params.get("bench");
+    else try { id = localStorage.getItem(LAST_YARD_KEY); } catch (e) { /* storage blocked */ }
+    return Object.prototype.hasOwnProperty.call(YARDS, id) ? id : Object.keys(YARDS)[0];
   })();
   const {
     NORTH, NODES, SEGMENTS, SWITCHES, MAP_EDGES, CARS, START_TRAINS, PLAYER_LOCO, FUEL_POINT,
