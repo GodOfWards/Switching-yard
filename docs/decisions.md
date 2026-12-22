@@ -573,6 +573,13 @@ Physics D, F and G below.
 - **Zoom buttons at the top left**; zoomed in, the view follows the loco
   and a drag pans.
 
+## 2026-10-08: Curves and a bigger yard (PR #6, v0.2.2)
+
+- **Turnouts at 25° and tracks 12 m apart**, against a real yard's ~7° and
+  ~5 m, so it reads on a phone. All curves 50 m radius. A 50 m headshunt
+  that fits the loco and two cars. The yard it shaped was replaced by
+  Junín's depot fan, and then the east end (#44), laid from OpenStreetMap.
+
 ## 2026-10-08: Setting and loco
 
 - **Setting is Argentina.** Locos, cars and naming stay within Argentine
@@ -580,13 +587,6 @@ Physics D, F and G below.
   [argentine-rolling-stock-naming.md](reference/argentine-rolling-stock-naming.md).
 - **The loco models a GM G12 / GR12**, over the Class 08 and SW1500
   (PR #5, v0.2.1). See [locomotives.md](reference/locomotives.md).
-
-## 2026-10-08: Curves and a bigger yard (PR #6, v0.2.2)
-
-- **Turnouts at 25° and tracks 12 m apart**, against a real yard's ~7° and
-  ~5 m, so it reads on a phone. All curves 50 m radius. A 50 m headshunt
-  that fits the loco and two cars. The yard it shaped was replaced by
-  Junín's depot fan, and then the east end (#44), laid from OpenStreetMap.
 
 ## 2026-10-08: Physics (PR #3, v0.2.0)
 
