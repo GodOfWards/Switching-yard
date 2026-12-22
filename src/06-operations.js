@@ -199,12 +199,17 @@
     const out = [];
     for (let day = Math.floor(from / DAY); day * DAY <= to; day++)
       for (const tt of table) {
+        if (tt.everyDays && day % tt.everyDays) continue;
         const at = day * DAY + tt.at;
         if (at >= from && at <= to) out.push({ id: `${tt.id}.${day}`, tt: tt.id, at });
       }
     return out.sort((a, b) => a.at - b.at);
   }
   const timetableEntry = id => TIMETABLE.find(t => t.id === id);
+  // The way an `east` road train runs (ROAD_WAYS), and the station a
+  // refused one is held at.
+  const roadWay = tt => ROAD_WAYS[tt.east];
+  const heldAt = tt => roadWay(tt).holdAt;
   const trainName = tt => `${tt.number} ${tt.arrives ? "from " + tt.from : "to " + tt.to}`;
 
   // At a shift change: jobs not taken that fall due are done off-screen;
@@ -234,13 +239,13 @@
         c.badOrder = null;
         logCar(id, `Repaired on ${YARD_TRACKS[trackAt(v)].name}`, at);
         rebill(id, at);
-      } else if (c.waybill === "junin" && c.loaded) {
+      } else if (c.waybill === HOME && c.loaded) {
         c.loaded = false;
-        logCar(id, "Unloaded at Junín", at);
+        logCar(id, `Unloaded at ${STATION.name}`, at);
         rebill(id, at);
       } else if (c.waybill === "forLoading" && !c.loaded) {
         c.loaded = true;
-        logCar(id, "Loaded at Junín", at);
+        logCar(id, `Loaded at ${STATION.name}`, at);
         rebill(id, at);
       } else if (block === "storage" && !c.flow && !c.loaded && (c.flow = pickFlow(c.type, { shortOnly: true }))) {
         rebill(id, at);
@@ -314,8 +319,8 @@
       const v = state.vehicles[id], n = c.spot.n;
       if (!c.badOrder && v.speed === 0 && dispositionMet(id)) {
         const f = FLOWS[c.flow], where = `at ${spec.name}${n ? `, ${spec.spot} ${n}` : ""}`;
-        if (f && c.loaded && f.to === "junin") { c.loaded = false; logCar(id, `Unloaded ${where}`, at); }
-        else if (f && !c.loaded && f.from === "junin") { c.loaded = true; logCar(id, `Loaded ${where}`, at); }
+        if (f && c.loaded && f.to === HOME) { c.loaded = false; logCar(id, `Unloaded ${where}`, at); }
+        else if (f && !c.loaded && f.from === HOME) { c.loaded = true; logCar(id, `Loaded ${where}`, at); }
         c.spot = null;
         rebill(id, at);
         worked.push(id);
@@ -343,19 +348,21 @@
   function rebill(id, at) {
     const c = state.cars[id];
     if (!c.flow && !c.loaded) c.flow = pickFlow(c.type, { shortOnly: true });
-    c.waybill = c.flow ? flowWaybill(id) : c.loaded ? "junin" : "stored";
+    c.waybill = c.flow ? flowWaybill(id) : c.loaded ? HOME : "stored";
     logCar(id, `Waybill: ${DESTINATIONS[c.waybill].name}`, at);
   }
 
   // The traffic plan (#50). A station of a flow is a DESTINATIONS id off
-  // the map, or "junin", which waybills name by what the car is there for.
-  // At Junín, a flow's industry, or else the placeholder's tracks.
-  const juninAs = (station, loaded, f) => station !== "junin" ? station : f.atJunin || (loaded ? "junin" : "forLoading");
+  // the map, or HOME, the yard itself, which waybills name by what the car
+  // is there for: a flow's industry, or else the placeholder's tracks.
+  const juninAs = (station, loaded, f) => station !== HOME ? station : f.atJunin || (loaded ? HOME : "forLoading");
   function flowWaybill(id) {
     const c = state.cars[id], f = FLOWS[c.flow];
     return c.loaded ? juninAs(f.to, true, f) : juninAs(f.from, false, f);
   }
-  const offMapEnds = f => [FLOWS[f].from, FLOWS[f].to].filter(s => s !== "junin");
+  // The side a station's cars come back from: its `side`, or its block.
+  const sideOf = x => DESTINATIONS[x].side || DESTINATIONS[x].block;
+  const offMapEnds = f => [FLOWS[f].from, FLOWS[f].to].filter(s => s !== HOME);
   // The cars a flow keeps: its loaded cars a day times its cycle, the
   // round trip to each station off the map and a pass through Junín each.
   function flowShare(f) {
@@ -370,7 +377,7 @@
   // any; picked by rate. Null when none fits.
   function pickFlow(type, { side = null, shortOnly = false } = {}) {
     const fits = Object.keys(FLOWS).filter(f => (!type || FLOWS[f].type === type)
-      && (!side || offMapEnds(f).some(e => DESTINATIONS[e].block === side)));
+      && (!side || offMapEnds(f).some(e => sideOf(e) === side)));
     const short = fits.filter(f => flowCars(f) < flowShare(f));
     const from = short.length ? short : shortOnly ? [] : fits;
     let r = random() * from.reduce((t, f) => t + FLOWS[f].perWeek, 0);
@@ -412,7 +419,7 @@
   function dueForFirstArrival(side) {
     const ids = Object.keys(state.cars).filter(id => {
       const t = state.cars[id].trip;
-      return t && !t.pool && !DESTINATIONS[t.at].westEnd && DESTINATIONS[t.at].block === side;
+      return t && !t.pool && !DESTINATIONS[t.at].westEnd && sideOf(t.at) === side;
     }).sort((a, b) => state.cars[a].trip.back - state.cars[b].trip.back).slice(0, ARRIVAL_CARS_MIN);
     for (const id of ids) {
       const c = state.cars[id];
@@ -462,7 +469,7 @@
     let id = Object.keys(state.pool).find(p => state.pool[p].type === type);
     if (id) { state.cars[id] = state.pool[id]; delete state.pool[id]; }
     else id = newCar(type);
-    const c = state.cars[id], x = offMapEnds(f).find(e => DESTINATIONS[e].block === side);
+    const c = state.cars[id], x = offMapEnds(f).find(e => sideOf(e) === side);
     Object.assign(c, { flow: f, loaded: x === FLOWS[f].to, waybill: x, away: at, trip: { at: x, back: at, pool: false } });
     logCar(id, "Joined from the San Martín's cars elsewhere on the line", at);
     state.poolCount.joined++;
@@ -492,7 +499,7 @@
     const coming = new Set(state.road.flatMap(r => r.cars));
     const ids = Object.keys(state.cars).filter(id => {
       const t = state.cars[id].trip;
-      return t && !t.pool && t.back <= at && !coming.has(id) && (DESTINATIONS[t.at].westEnd || DESTINATIONS[t.at].block === tt.side);
+      return t && !t.pool && t.back <= at && !coming.has(id) && (DESTINATIONS[t.at].westEnd || sideOf(t.at) === tt.side);
     }).sort((a, b) => state.cars[a].trip.back - state.cars[b].trip.back).slice(0, ARRIVAL_CARS_MAX);
     for (let id; ids.length < ARRIVAL_CARS_MIN && (id = joinFromPool(tt.side, at));) ids.push(id);
     return ids;
@@ -542,7 +549,7 @@
   // only stopped on sight on its way in was late in.
   function arrivalRoot(tt, delay, road) {
     const refused = road && ["track", "route", "loco", "main"].some(c => road.wait[c] > 0);
-    const how = !road ? "held outside" : refused ? "held at La Oriental" : "late in";
+    const how = !road ? "held outside" : refused ? `held at ${heldAt(tt)}` : "late in";
     return `after ${tt.number} ${how} ${lateText(delay.yardLate)}`;
   }
   // The root of build `cars`' lateness for departure `run`: the latest
@@ -558,7 +565,7 @@
   // in yet"; null when none is.
   function heldFeeding(runId) {
     const held = [...state.held.map(run => ({ run, where: "outside" })),
-                  ...state.road.filter(r => r.kind === "arrival" && r.status === "refused").map(run => ({ run, where: "at La Oriental" }))];
+                  ...state.road.filter(r => r.kind === "arrival" && r.status === "refused").map(run => ({ run, where: `at ${heldAt(timetableEntry(run.tt))}` }))];
     const h = held.find(h => feeds(h.run).some(n => n.id === runId));
     return h ? `${timetableEntry(h.run.tt).number} held ${h.where}: its cars aren't in yet` : null;
   }
@@ -1044,22 +1051,30 @@
   // far along the leg its switch is.
   const legTrack = leg => Object.keys(YARD_TRACKS).find(t => TRACK_GEOM[t].end === (MAP_EDGES.includes(leg.end) ? leg.from : leg.end));
   const trackFrom = leg => leg.nodes[YARD_TRACKS[legTrack(leg)].switch];
-  // An arrival's run in, from the edge to Track 3's buffer; a departure's
-  // run out, the longest train from Track 1's switch until off the map; its
-  // loco's run off shed, to a cut halfway down Track 1. A skip does them at
-  // once, taking these times.
-  // A yard with no such trains (Rufino, for now) has no legs, and no times.
-  const ROAD_IN_TIME = ROAD_LEGS.in ? nominalTime(ROAD_LEGS.in, 0, 0) : 0;
+  // By way (ROAD_WAYS): an arrival's run in, from the edge to the arrival
+  // track's buffer; a departure's run out, the longest train from its
+  // track's switch until off the map; its loco's run off shed, to a cut
+  // halfway down its track. A skip does them at once, taking these times.
   const LONGEST_DEPARTURE = ROAD_LOCO_LENGTH + DEPARTURE_MAX_CARS
     * Math.max(...Object.values(VEHICLE_TYPES).filter(t => !t.loco && !t.coach).map(t => t.length));
-  const ROAD_OUT_TIME = ROAD_LEGS.out ? nominalTime(ROAD_LEGS.out, LONGEST_DEPARTURE, trackFrom(ROAD_LEGS.out[0])) : 0;
-  const shedLast = ROAD_LEGS.shed && ROAD_LEGS.shed[ROAD_LEGS.shed.length - 1];
-  const LOCO_RUN_TIME = shedLast ? nominalTime(ROAD_LEGS.shed, ROAD_LOCO_LENGTH, SET_BACK + ROAD_LOCO_LENGTH,
-                                               trackFrom(shedLast) + TRACK_GEOM[legTrack(shedLast)].length / 2) : 0;
-  // How far ahead of its time a Retiro road train starts: an arrival is
-  // offered, a departure's loco is due off shed.
-  const roadStartAt = (tt, at) => tt.arrives ? at - ROAD_IN_TIME - OFFER_LEAD_SECONDS : at - LOCO_OFF_SHED;
-  const ROAD_LEAD = Math.max(ROAD_IN_TIME + OFFER_LEAD_SECONDS, LOCO_OFF_SHED);
+  const ROAD_IN_TIME = {}, ROAD_OUT_TIME = {}, LOCO_RUN_TIME = {};
+  for (const w in ROAD_WAYS) {
+    const legs = id => ROAD_LEGS[ROAD_WAYS[w][id]], shed = legs("shed"), shedLast = shed[shed.length - 1];
+    ROAD_IN_TIME[w] = nominalTime(legs("in"), 0, 0);
+    ROAD_OUT_TIME[w] = nominalTime(legs("out"), LONGEST_DEPARTURE, trackFrom(legs("out")[0]));
+    LOCO_RUN_TIME[w] = nominalTime(shed, ROAD_LOCO_LENGTH, SET_BACK + ROAD_LOCO_LENGTH,
+                                   trackFrom(shedLast) + TRACK_GEOM[legTrack(shedLast)].length / 2);
+  }
+  // A run's way, its route of kind `kind` (in, out or shed) and its legs,
+  // and its run in.
+  const runWay = r => timetableEntry(r.tt).east;
+  const routeOf = (r, kind) => ROAD_WAYS[runWay(r)][kind];
+  const legsOf = (r, kind) => ROAD_LEGS[routeOf(r, kind)];
+  const inTime = r => ROAD_IN_TIME[runWay(r)];
+  // How far ahead of its time a road train at the east end starts: an
+  // arrival is offered, a departure's loco is due off shed.
+  const roadStartAt = (tt, at) => tt.arrives ? at - ROAD_IN_TIME[tt.east] - OFFER_LEAD_SECONDS : at - LOCO_OFF_SHED;
+  const ROAD_LEAD = Math.max(LOCO_OFF_SHED, ...Object.values(ROAD_IN_TIME).map(t => t + OFFER_LEAD_SECONDS));
   // The next Retiro road train still to start, with when it starts.
   function nextRoadRun() {
     const run = runsBetween(state.roadAt, state.clock + ROAD_LEAD).find(r => timetableEntry(r.tt).east);
@@ -1078,7 +1093,10 @@
   // Whether a run holds the main: an arrival from acceptance until it
   // stands in clear, a departure from pulling out until it is gone. The
   // run that does, if one does.
-  const holdsMain = r => r.kind === "arrival" ? r.status === "accepted" || r.status === "running" : r.status === "running";
+  // A departure's loco off shed by a route on the main (Rufino's) holds it
+  // too, until it stands on its train.
+  const holdsMain = r => r.kind === "arrival" ? r.status === "accepted" || r.status === "running"
+    : r.status === "running" || (r.status === "shed" && ROAD_LEGS[r.route].some(l => l.main.length));
   const roadOnMain = () => state.road.find(holdsMain) || null;
 
   // A Retiro road train's time `run` has come, at `at`: an arrival is
@@ -1088,7 +1106,7 @@
     state.roadAt = run.at + 1;
     const tt = timetableEntry(run.tt);
     const r = { id: run.id, tt: run.tt, at: run.at, kind: tt.arrives ? "arrival" : "departure", status: tt.arrives ? "refused" : "waiting",
-                route: tt.arrives ? "in" : "shed", leg: 0, legSet: false, locks: [], speed: 0, vehicles: [], cars: [], blocked: false,
+                route: roadWay(tt)[tt.arrives ? "in" : "shed"], leg: 0, legSet: false, locks: [], speed: 0, vehicles: [], cars: [], blocked: false,
                 enters: null, until: null, job: null, notional: false, light: false, why: null, wait: {}, checkedAt: at,
                 path: null, behind: null };
     if (!tt.arrives) r.job = (state.jobs.find(j => j.run === run.id) || openBuild(run, at)).id;
@@ -1098,7 +1116,7 @@
   // The time a run moves on by itself, if it does, for a skip: an
   // arrival accepted is in, a departure's check is done or its time comes.
   function roadWake(r) {
-    if (r.kind === "arrival") return r.status === "accepted" ? r.enters + ROAD_IN_TIME : null;
+    if (r.kind === "arrival") return r.status === "accepted" ? r.enters + inTime(r) : null;
     return r.status === "check" ? r.until : r.status === "ready" ? r.at : null;
   }
   // Notes why run `r` is waiting at `now` (null: it isn't), adding the time
@@ -1111,7 +1129,7 @@
     if (now < r.checkedAt) now = r.checkedAt;
     if (r.why) r.wait[r.why] = (r.wait[r.why] || 0) + now - r.checkedAt;
     if (why === "through" && r.kind === "departure" && !r.behind) {
-      const tt = throughDueTrain(now, ROAD_OUT_TIME);
+      const tt = throughDueTrain(now, ROAD_OUT_TIME[runWay(r)]);
       r.behind = tt ? tt.number : null;
     }
     if (why && why !== r.why) setNotice(why === "main" ? `Clear the main for ${roadName(r)}`
@@ -1208,17 +1226,18 @@
   // not clear, its route not clear.
   function arrivalBlock(r, now) {
     if (state.main.held) return "main";
-    if (throughDue(now, OFFER_LEAD_SECONDS + ROAD_IN_TIME)) return "through";
-    if (roadBusy(r, "in")) return "train";
+    if (throughDue(now, OFFER_LEAD_SECONDS + inTime(r))) return "through";
+    if (roadBusy(r, routeOf(r, "in"))) return "train";
     if (!trackClear(ARRIVAL_TRACK)) return "track";
-    const hits = legHits(ROAD_LEGS.in[0], 0, Infinity, r);
+    const hits = legHits(legsOf(r, "in")[0], 0, Infinity, r);
     return hits.length ? routeCause(hits) : null;
   }
   // Why a departure's loco can't come off shed, or null. With nothing on
   // Track 1 for it to take, it doesn't come: the departure is `light`.
   function shedBlock(r) {
-    if (roadBusy(r, "shed")) return "train";
-    const legs = ROAD_LEGS.shed, last = legs.length - 1;
+    if (state.main.held && legsOf(r, "shed").some(l => l.main.length)) return "main";
+    if (roadBusy(r, routeOf(r, "shed"))) return "train";
+    const legs = legsOf(r, "shed"), last = legs.length - 1;
     for (let k = 0; k < last; k++) {
       const hits = legHits(legs[k], legs[k].checkFrom, legStop(legs[k], ROAD_LOCO_LENGTH) + ROAD_SIGHT_MARGIN, r);
       if (hits.length) return routeCause(hits);
@@ -1232,9 +1251,9 @@
   // its route from its head (or Track 1's switch, before its loco is on).
   function outBlock(r, now) {
     if (state.main.held) return "main";
-    if (throughDue(now, ROAD_OUT_TIME)) return "through";
-    if (roadBusy(r, "out")) return "train";
-    const leg = ROAD_LEGS.out[0], head = r.vehicles.length && roadHead(r);
+    if (throughDue(now, ROAD_OUT_TIME[runWay(r)])) return "through";
+    if (roadBusy(r, routeOf(r, "out"))) return "train";
+    const leg = legsOf(r, "out")[0], head = r.vehicles.length && roadHead(r);
     const from = head && leg.index[head.seg] ? alongOf(leg, head.seg, head.s) : trackFrom(leg);
     const hits = legHits(leg, from, Infinity, r);
     return hits.length ? routeCause(hits) : null;
@@ -1279,16 +1298,16 @@
       }
       if (r.status === "accepted") {
         if (!instant) { if (now >= r.enters) enterArrival(r, now); }
-        else if (now >= r.enters + ROAD_IN_TIME && trackClear(ARRIVAL_TRACK)) {
+        else if (now >= r.enters + inTime(r) && trackClear(ARRIVAL_TRACK)) {
           unlockRoute(r);
-          arrive(r, r.enters + ROAD_IN_TIME, r);
+          arrive(r, r.enters + inTime(r), r);
           r.status = "gone";
         }
       }
       if (r.status === "cutting" && (instant || now >= r.until)) cutOff(r);
     } else {
       const job = jobById(r.job);
-      if (r.path === null && now >= r.at) r.path = !bookedThroughDue(r.at, ROAD_OUT_TIME);
+      if (r.path === null && now >= r.at) r.path = !bookedThroughDue(r.at, ROAD_OUT_TIME[runWay(r)]);
       if (r.status === "waiting" && checkDue(r, now, instant)) {
         if (job && !job.result && !job.taken) doOffScreen(job, now);
         const why = !job || !job.result ? "build" : queued(r) ? "train" : shedBlock(r);
@@ -1309,21 +1328,21 @@
   // An arrival accepted at `now`: its route set and locked, it reaches the
   // map OFFER_LEAD_SECONDS later.
   function acceptArrival(r, now) {
-    lockRoute(r, "in");
+    lockRoute(r, routeOf(r, "in"));
     Object.assign(r, { status: "accepted", enters: now + OFFER_LEAD_SECONDS });
     if (r.wait.track || r.wait.route || r.wait.main || r.wait.through || r.wait.train)
-      setNotice(`${roadName(r)} leaves La Oriental, for Track ${YARD_TRACKS[ARRIVAL_TRACK].number}`);
+      setNotice(`${roadName(r)} leaves ${heldAt(timetableEntry(r.tt))}, for Track ${YARD_TRACKS[ARRIVAL_TRACK].number}`);
   }
   // An arrival reaches the map's east edge at `now`, at line speed, loco
   // first, with the cars due back by when it will stand on Track 3; with
   // none, it is only registered. It waits off the map while anything is
   // in the way at the edge.
   function enterArrival(r, now) {
-    const tt = timetableEntry(r.tt), leg = ROAD_LEGS.in[0];
-    const ids = arrivalCars(tt, now + ROAD_IN_TIME);
+    const tt = timetableEntry(r.tt), leg = legsOf(r, "in")[0];
+    const ids = arrivalCars(tt, now + inTime(r));
     if (!ids.length) {
       unlockRoute(r);
-      arrive(r, now + ROAD_IN_TIME, r);
+      arrive(r, now + inTime(r), r);
       r.status = "gone";
       return;
     }
@@ -1358,9 +1377,9 @@
   // nothing to take, none comes.
   function offShed(r, now, instant) {
     if (r.light) { r.status = "ready"; return; }
-    if (instant) { Object.assign(r, { status: "check", notional: true, until: now + LOCO_RUN_TIME + HOOK_UP_SECONDS + DEPARTURE_CHECK }); return; }
-    lockRoute(r, "shed");
-    const id = `${r.id}/loco`, head = pointAt(ROAD_LEGS.shed[0], SET_BACK + ROAD_LOCO_LENGTH);
+    if (instant) { Object.assign(r, { status: "check", notional: true, until: now + LOCO_RUN_TIME[runWay(r)] + HOOK_UP_SECONDS + DEPARTURE_CHECK }); return; }
+    lockRoute(r, routeOf(r, "shed"));
+    const id = `${r.id}/loco`, head = pointAt(legsOf(r, "shed")[0], SET_BACK + ROAD_LOCO_LENGTH);
     addVehicle(id, ROAD_LOCO);
     layTrain(head.seg, head.s, head.travel, [id]);
     state.vehicles[id].run = r.id;
@@ -1398,7 +1417,7 @@
   // its cut on Track 1. Without its cut there, the train leaves as before
   // #78, its cars going off the map at once.
   function placeLoco(r) {
-    const leg = ROAD_LEGS.shed[ROAD_LEGS.shed.length - 1], start = pointAt(leg, trackFrom(leg));
+    const shed = legsOf(r, "shed"), leg = shed[shed.length - 1], start = pointAt(leg, trackFrom(leg));
     const hit = findObstacle(start, TRACK_GEOM[legTrack(leg)].length, null);
     r.notional = false;
     const cut = hit && hit.kind === "train" && state.trains[hit.train];
@@ -1426,7 +1445,7 @@
       r.status = "gone";
       return;
     }
-    lockRoute(r, "out");
+    lockRoute(r, routeOf(r, "out"));
     depart(job, now, cars, delay);
     Object.assign(r, { status: "running", speed: 0 });
     setNotice(`${roadName(r)} leaves`);
@@ -1443,7 +1462,7 @@
         if (want && state.switches[id].set !== want && !nodeOccupied(id)) state.switches[id].set = want;
       }
       if (r.status !== "running" && r.status !== "shed") continue;
-      if (r.route === "out") {
+      if (r.route === routeOf(r, "out")) {
         for (;;) {
           const t = r.vehicles.length && trainOf(state.vehicles[r.vehicles[0]]), v = t && state.vehicles[t.vehicles[0]];
           if (!v) break;

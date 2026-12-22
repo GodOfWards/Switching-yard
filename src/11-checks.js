@@ -55,9 +55,11 @@
     for (const id in BLOCKS) for (const g of BLOCKS[id].groups || []) need(has(DESTINATIONS, g), `block ${id}: group ${g} isn't a destination`);
     for (const id in INDUSTRIES) need(has(YARD_TRACKS, INDUSTRIES[id].track), `industry ${id}: track ${INDUSTRIES[id].track} doesn't exist`);
     for (const id in DESTINATIONS) need(has(BLOCKS, DESTINATIONS[id].block), `destination ${id}: block ${DESTINATIONS[id].block} doesn't exist`);
+    for (const id in DESTINATIONS) need(!DESTINATIONS[id].side || TIMETABLE.some(tt => tt.arrives && tt.side === DESTINATIONS[id].side),
+      `destination ${id}: no arrival comes from side ${DESTINATIONS[id].side}`);
     for (const id in FLOWS) {
       const f = FLOWS[id];
-      for (const end of [f.from, f.to]) need(end === "junin" || (has(DESTINATIONS, end) && DESTINATIONS[end].away), `flow ${id}: ${end} isn't Junín or a station away`);
+      for (const end of [f.from, f.to]) need(end === HOME || (has(DESTINATIONS, end) && DESTINATIONS[end].away), `flow ${id}: ${end} isn't ${STATION.name} or a station away`);
       need(has(VEHICLE_TYPES, f.type), `flow ${id}: kind ${f.type} doesn't exist`);
       need(!f.atJunin || has(INDUSTRIES, f.atJunin), `flow ${id}: industry ${f.atJunin} doesn't exist`);
     }
@@ -68,6 +70,8 @@
       need(!t.waybill || has(DESTINATIONS, t.waybill), `starting traffic: ${id}'s waybill ${t.waybill} isn't a destination`);
     }
     for (const tt of TIMETABLE) need(has(BLOCKS, tt.arrives ? tt.side : tt.block), `train ${tt.number}: block ${tt.side || tt.block} doesn't exist`);
+    for (const tt of TIMETABLE) need(!tt.east || has(ROAD_WAYS, tt.east), `train ${tt.number}: way ${tt.east} isn't in ROAD_WAYS`);
+    for (const w in ROAD_WAYS) for (const k of ["in", "out", "shed"]) need(has(ROAD_ROUTES, ROAD_WAYS[w][k]), `road way ${w}: route ${ROAD_WAYS[w][k]} doesn't exist`);
     for (const tt of THROUGH_TIMETABLE) {
       need(has(THROUGH_EDGES, tt.enters), `through train ${tt.number}: edge ${tt.enters} doesn't exist`);
       need(has(THROUGH_CONSISTS, tt.consist), `through train ${tt.number}: make-up ${tt.consist} doesn't exist`);
