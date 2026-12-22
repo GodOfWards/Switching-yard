@@ -5397,9 +5397,8 @@
         const score = t => covers(t) + (t.far ? 200 : 0);
         const b = near.concat(far).map(t => ({ ...onScreen(t), far: t.far })).reduce((best, t) => score(t) < score(best) ? t : best);
         placed.push({ ...b, weight: 5 });
-        // A far label's line back is kept clear too, lightly, by its box.
-        if (b.far) { const t = leadTo(c, b);
-          placed.push({ x0: Math.min(c.x, t.x) - 2, x1: Math.max(c.x, t.x) + 2, y0: Math.min(c.y, t.y) - 2, y1: Math.max(c.y, t.y) + 2, weight: 2 }); }
+        // A far label's line back is kept clear too, as a line.
+        if (b.far) pieces.push([c, leadTo(c, b)]);
         return b;
       };
       // Where a far label's line back to its end at c meets its box b.
