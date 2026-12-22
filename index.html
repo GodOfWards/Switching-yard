@@ -4874,10 +4874,10 @@
       toWorld: (sx, sy) => { const e = e0 + (sx - ox) / k, n = n1 - (sy - oy) / k; return { x: e * E.x + n * NORTH.x, y: e * E.y + n * NORTH.y }; },
     };
   }
-  // What a north-up step of the Map fits: step 2 the track, step 3 the lines
-  // out of the yard's station as well, and the other yards' (#159).
   // The other yards as this yard's Map sees them (#159).
   const NEIGHBOURS = NEIGHBOUR_LINES[YARD_ID] || [];
+  // What a north-up step of the Map fits: step 2 the track, step 3 the lines
+  // out of the yard's station as well, and the other yards' (#159).
   const TRACK_ENDS = Object.keys(SEGMENTS).flatMap(id => [pointOn(id, 0), pointOn(id, segmentLength(id))]);
   const NETWORK_POINTS = NETWORK_LINES.concat(NEIGHBOURS.flatMap(n => n.lines)).flatMap(l => l.points.map(([x, y]) => ({ x, y })));
   const mapPoints = step => step === 2 ? TRACK_ENDS : TRACK_ENDS.concat(NETWORK_POINTS);
@@ -5339,6 +5339,11 @@
       const otherEnds = otherLines.map(l => { const [ex, ey] = l.points[l.points.length - 1]; return S(ex, ey); });
       const dot = c => placed.push({ x0: c.x - 6, x1: c.x + 6, y0: c.y - 6, y1: c.y + 6, weight: 20 });
       ends.forEach(dot);
+      // The other yards' stations, where their lines leave in a knot, are
+      // kept clear as lightly as the yard's own, so a label beside the
+      // yard's own line's end there moves off the knot when it has room.
+      for (const n of NEIGHBOURS) { const c = S(n.station.x, n.station.y);
+        placed.push({ x0: c.x - 16, x1: c.x + 16, y0: c.y - 16, y1: c.y + 16, weight: 1 }); }
       // A box is slid back onto the screen, then scored by how much it covers:
       // an end's dot most, a label less, the knot at the station least.
       const onScreen = b => { const dx = Math.max(0, 4 - b.x0) - Math.max(0, b.x1 - (screenW - 4));
@@ -5368,11 +5373,16 @@
         const score = t => covers(t) + (t.far ? 200 : 0);
         const b = near.concat(far).map(t => ({ ...onScreen(t), far: t.far })).reduce((best, t) => score(t) < score(best) ? t : best);
         placed.push({ ...b, weight: 5 });
+        // A far label's line back is kept clear too, lightly, by its box.
+        if (b.far) { const t = leadTo(c, b);
+          placed.push({ x0: Math.min(c.x, t.x) - 2, x1: Math.max(c.x, t.x) + 2, y0: Math.min(c.y, t.y) - 2, y1: Math.max(c.y, t.y) + 2, weight: 2 }); }
         return b;
       };
+      // Where a far label's line back to its end at c meets its box b.
+      const leadTo = (c, b) => ({ x: Math.max(b.x0, Math.min(b.x1, c.x)), y: c.y < b.y0 ? b.y0 : b.y1 });
       const leader = (c, b, lead) => {
         if (!b.far) return;
-        const tx = Math.max(b.x0, Math.min(b.x1, c.x)), ty = c.y < b.y0 ? b.y0 : b.y1;
+        const { x: tx, y: ty } = leadTo(c, b);
         ctx.strokeStyle = lead; ctx.lineWidth = 1;
         ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(tx, ty); ctx.stroke();
       };
@@ -5388,7 +5398,7 @@
         .sort((p, q) => q.w - p.w);
       for (const { c, to, w } of otherLabels) {
         const b = spot(c, w, 14);
-        leader(c, b, PALETTE.mapOther);
+        leader(c, b, PALETTE.mapOtherLabel);
         ctx.fillStyle = PALETTE.mapOtherLabel; ctx.beginPath(); ctx.arc(c.x, c.y, 2.5, 0, Math.PI * 2); ctx.fill();
         ctx.textAlign = "center"; ctx.fillText(to, (b.x0 + b.x1) / 2, b.y0 + 7);
       }
