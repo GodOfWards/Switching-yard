@@ -585,6 +585,13 @@ Physics D, F and G below.
 - **Zoom buttons at the top left**; zoomed in, the view follows the loco
   and a drag pans.
 
+## 2026-10-08: Curves and a bigger yard (PR #6, v0.2.2)
+
+- **Turnouts at 25° and tracks 12 m apart**, against a real yard's ~7° and
+  ~5 m, so it reads on a phone. All curves 50 m radius. A 50 m headshunt
+  that fits the loco and two cars. The yard it shaped was replaced by
+  Junín's depot fan, and then the east end (#44), laid from OpenStreetMap.
+
 ## 2026-10-08: Setting and loco
 
 - **Setting is Argentina.** Locos, cars and naming stay within Argentine
@@ -609,17 +616,7 @@ Physics D, F and G below.
 - **H. Train brake** builds up over a few seconds.
 - Out of scope for now: slack between cars, gradients, wheel slip.
 
-## Proposed, not yet merged
-
-- **Curves and a bigger yard (PR #6).** Turnouts at 25° and tracks 12 m
-  apart, against a real yard's ~7° and ~5 m, so it reads on a phone. All
-  curves 50 m radius. A 50 m headshunt that fits the loco and two cars.
-
 ## Open questions
 
-Pending work and open designs are GitHub Issues ([issues.md](issues.md)):
-saving #13, derailment #14, hand brakes #15, curve drag #16, switching
-without air #17, freight cars #18, phone playtest #19, Junín turntable #21,
-yard choice #22, close switches #23. Not yet filed:
-
-- Realistic drag once the yard is big enough?
+Pending work and open designs are GitHub Issues ([issues.md](issues.md)),
+not kept here.

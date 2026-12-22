@@ -2,6 +2,13 @@
 
 Newest first. One entry per version bump.
 
+## 0.25.1
+
+**Changed**
+- The benchmark page plays any yard, `index.html?bench=rufino`, and the
+  Performance check runs the checks on every yard, so a Rufino data error
+  fails a pull request (#155).
+
 ## 0.25.0
 
 **Added**

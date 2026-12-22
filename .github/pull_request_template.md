@@ -22,6 +22,6 @@ Closes #
 <!-- How the change was checked. -->
 
 - [ ] `python tools/build.py --check` passes
-- [ ] Game change: played in headless Chromium, portrait and landscape, no console errors
+- [ ] Game change: browser check by a separate subagent (`tools/browser_check.py`, portrait and landscape, the changed feature played, no console errors), its report below and its findings fixed or answered
 - [ ] Build and Performance checks green on this pull request
 - [ ] Reviewed by a separate thread, every finding fixed or answered
