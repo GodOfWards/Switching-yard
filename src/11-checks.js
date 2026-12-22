@@ -40,8 +40,8 @@
     need(laid.has(PLAYER_LOCO), `player loco ${PLAYER_LOCO} isn't laid out`);
     const playerType = START_TRAINS.flatMap(t => t.vehicles).find(v => v.id === PLAYER_LOCO);
     need(!playerType || (has(VEHICLE_TYPES, playerType.type) && !!VEHICLE_TYPES[playerType.type].traction), `player loco ${PLAYER_LOCO}: its kind has no traction figures`);
-    need(has(SEGMENTS, FUEL_POINT.segment) && FUEL_POINT.s >= 0 && FUEL_POINT.s <= segmentLength(FUEL_POINT.segment),
-      `fuel point: ${FUEL_POINT.s} m along ${FUEL_POINT.segment} isn't on track`);
+    need(!FUEL_POINT || (has(SEGMENTS, FUEL_POINT.segment) && FUEL_POINT.s >= 0 && FUEL_POINT.s <= segmentLength(FUEL_POINT.segment)),
+      `fuel point: ${FUEL_POINT && FUEL_POINT.s} m along ${FUEL_POINT && FUEL_POINT.segment} isn't on track`);
     for (const id in YARD_TRACKS) {
       const t = YARD_TRACKS[id];
       need(has(SWITCHES, t.switch), `${t.name}: switch ${t.switch} doesn't exist`);

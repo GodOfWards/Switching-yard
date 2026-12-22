@@ -416,8 +416,8 @@
       `<button data-act="close">Close ✕&#xFE0E;</button></header>`;
     const fuel = fuelTask();
     if (fuel) h += `<div class="job"><div><b>Fuel the loco</b><small${fuel.share < FUEL_LOW ? ` class="warn"` : ""}>` +
-      `${fuel.text} · at the fuel point by the turntable</small></div>` +
-      `<button class="act" data-act="fuelpoint">Show</button></div>`;
+      `${fuel.text} · ${FUEL_POINT ? `at the fuel point ${FUEL_POINT.where}` : "brought out when the tank runs dry"}</small></div>` +
+      (FUEL_POINT ? `<button class="act" data-act="fuelpoint">Show</button>` : "") + `</div>`;
     for (const j of openJobs()) {
       const late = readyBy(j) <= state.clock ? ` · <span class="warn">late</span>` : "";
       const held = j.kind === "build" && heldFeeding(j.run);
@@ -648,7 +648,7 @@
       else if (act === "register") sheet = { register: true };
       else if (act === "open") sheet = { job: id };
       else if (act === "consist") sheet = { job: id, consist: true };
-      else if (act === "fuelpoint") {                 // show the fuel point
+      else if (act === "fuelpoint" && FUEL_POINT) {   // show the fuel point
         const p = pointOn(FUEL_POINT.segment, FUEL_POINT.s);
         Object.assign(camera, { map: 0, follow: false, cx: p.x, cy: p.y, zoom: Math.max(camera.zoom, START_ZOOM) });
         sheet = null;

@@ -5,21 +5,30 @@ Research tool for #52, not part of the game. Reads an OSM extract (.osm.pbf),
 keeps the network-level track (railway=rail or railway=disused, without a
 `service` tag, not tourism), and walks every line out of the start station
 until it meets a real junction or ends. Writes GeoJSON, a summary table and a
-map picture. The method is in docs/reference/rail-network-junin.md.
+map picture. The method is in docs/reference/rail-network-junin.md; Rufino's
+lines are in docs/reference/rail-network-rufino.md.
 
 Needs: pip install osmium matplotlib
 
   python3 tools/rail_network.py extract argentina.osm.pbf network.json
   python3 tools/rail_network.py walk network.json out/        # Junín by default
   python3 tools/rail_network.py game docs/reference/rail-network-junin.geojson > network.js
+  python3 tools/rail_network.py --yard rufino extract argentina.osm.pbf rufino.json   # and so on
 
-`game` writes the NETWORK_LINES block for Junín's entry in WORLD DATA's YARDS: the lines in
-the yard's own metres (tools/junin_east.py's frame), simplified, with the
-lines closed by the game's year marked. It needs nothing beyond the stdlib.
+`game` writes the NETWORK_LINES block for the yard's entry in WORLD DATA's YARDS: the lines in
+the yard's own metres (its track tool's frame: tools/junin_east.py or
+tools/rufino_east.py), simplified, with the lines closed by the game's year
+marked. It needs nothing beyond the stdlib.
 """
 import argparse, collections, json, math, os, sys
 
-START = {"name": "Junín", "lon": -60.9498, "lat": -34.5842}
+# The yards' stations (#144): each walk starts at one, and `game` writes its
+# lines in that yard's own frame, from its track tool.
+STARTS = {
+    "junin": {"name": "Junín", "lon": -60.9498, "lat": -34.5842, "frame": "junin_east"},
+    "rufino": {"name": "Rufino", "lon": -62.7108153, "lat": -34.2607679, "frame": "rufino_east"},
+}
+START = dict(STARTS["junin"])
 BOX_DEG = (3.0, 2.5)        # half-width, half-height of the box kept by `extract`
 STATION_AREA_M = 3000       # track inside this radius of the start is the station itself
 BRANCH_SEARCH_M = 20000     # how far along the track a branch is followed when judging a junction
@@ -30,17 +39,23 @@ KEEP = ("rail", "disused")
 # Lines closed by the game's years (1977 or later; docs/reference/rail-network-fa-era.md).
 # A walk passes the place where one leaves, as a station, not a junction (#142),
 # and the game draws them as closed.
-CLOSED = {"SM-5": 1977, "SM-8": 1976}
+# SM-11, Rufino to Villa María, is probably closed by then; its year isn't
+# found (docs/reference/rufino-yard.md), so it has none (#144).
+CLOSED = {"SM-5": 1977, "SM-8": 1976, "SM-11": None}
 # A walk along a San Martín line also passes where another railway's line
-# meets it (refs not starting SM-), as at Diego de Alvear, where the Mitre's
-# Rosario–Puerto Belgrano line (GM-68) crosses SM-C with a connecting track (#142).
+# (a ref not starting SM-) crosses it, as at Diego de Alvear, where the
+# Mitre's Rosario–Puerto Belgrano line (GM-68) crosses SM-C with a connecting
+# track (#142); not where one ends at it, as the Sarmiento's at Huinca
+# Renancó on SM-10 (#144). It crosses when its track lies on both sides of
+# the line walked, read along the last CROSS_BACK_M of the walk.
 OWN_PREFIX = "SM-"
 REF_SEARCH_M = 5000         # how far along an unnamed track to look for the line it belongs to
+CROSS_BACK_M = 1000         # how far back along the walk its direction is read, for a crossing
 STATION_TAGS = ("station", "halt")
 
 
-def metres(a, b, lat0=START["lat"]):
-    kx = 111320 * math.cos(math.radians(lat0))
+def metres(a, b, lat0=None):
+    kx = 111320 * math.cos(math.radians(START["lat"] if lat0 is None else lat0))
     return math.hypot((a[0] - b[0]) * kx, (a[1] - b[1]) * 110540)
 
 
@@ -152,12 +167,38 @@ def first_ref(g, a, b):
     return None
 
 
-def passes(g, cur, m, same):
-    """A branch a walk on line `same` goes past: a closed line, or another railway's."""
+def crosses(g, path, ref):
+    """Whether line `ref`'s track lies on both sides of the walk near its end
+    (within REF_SEARCH_M): it crosses the line walked, rather than ending
+    at it."""
+    cur = g.pos[path[-1]]
+    back = next((g.pos[n] for n in reversed(path[:-1]) if metres(g.pos[n], cur) >= CROSS_BACK_M), g.pos[path[0]])
+    kx = 111320 * math.cos(math.radians(START["lat"]))
+    d = ((cur[0] - back[0]) * kx, (cur[1] - back[1]) * 110540)
+    sides = set()
+    for e, w in g.edge.items():
+        if w["tags"].get("ref") != ref:
+            continue
+        for n in e:
+            p = g.pos[n]
+            if metres(p, cur) <= REF_SEARCH_M:
+                v = ((p[0] - cur[0]) * kx, (p[1] - cur[1]) * 110540)
+                c = d[0] * v[1] - d[1] * v[0]
+                if abs(c) > 1e-6:
+                    sides.add(c > 0)
+    return len(sides) == 2
+
+
+def passes(g, path, m, same):
+    """A branch a walk on line `same` goes past: a closed line, or another
+    railway's line that crosses it (not one that ends there)."""
+    cur = path[-1]
     ref = first_ref(g, cur, m)
     if ref == same or ref is None:
         return False
-    return ref in CLOSED or (same or "").startswith(OWN_PREFIX) and not ref.startswith(OWN_PREFIX)
+    if ref in CLOSED:
+        return True
+    return (same or "").startswith(OWN_PREFIX) and not ref.startswith(OWN_PREFIX) and crosses(g, path, ref)
 
 
 def walk_line(g, prev, cur, area):
@@ -166,7 +207,7 @@ def walk_line(g, prev, cur, area):
     while True:
         nxt = [m for m in g.adj[cur] if m != prev]
         same = g.edge[frozenset((prev, cur))]["tags"].get("ref")
-        nxt = [m for m in nxt if not passes(g, cur, m, same)] or nxt
+        nxt = [m for m in nxt if not passes(g, path, m, same)] or nxt
         if not nxt:
             return path, "end"
         if len(nxt) == 1:
@@ -179,6 +220,12 @@ def walk_line(g, prev, cur, area):
                   if prev in f or not nodes & area]
             incoming = next(i for i, (f, _) in enumerate(gs) if prev in f)
             lines = [i for i, (f, far) in enumerate(gs) if i != incoming and far >= BRANCH_MIN_M]
+            # The line runs on but meets its own track again behind us (a loop
+            # at the station, as at Laboulaye): a line leaving here is a junction.
+            through = [m for m in gs[incoming][0] if m != prev and m in nxt
+                       and g.edge[frozenset((cur, m))]["tags"].get("ref") == same]
+            if through and same and lines:
+                return path, "junction"
             if len(lines) >= 2:
                 return double_track(g, path, seen, [m for i in lines for m in gs[i][0] if m in nxt and m not in seen])
             onward = [i for i in range(len(gs)) if i != incoming]
@@ -318,10 +365,11 @@ GAME_SIMPLIFY_M = 200      # Douglas-Peucker tolerance for the game's copy; retu
 def game(src):
     """The lines as a WORLD DATA block, in the game's metres."""
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-    from junin_east import project, OFFSET
-    out = ["      // The lines out of Junín to their next junction (#52), for the Map's",
+    frame = __import__(START["frame"])
+    project, OFFSET = frame.project, frame.OFFSET
+    out = [f"      // The lines out of {START['name']} to their next junction (#52), for the Map's",
            "      // outermost step (#53). Generated by tools/rail_network.py game from",
-           "      // docs/reference/rail-network-junin.geojson: OSM, simplified to",
+           f"      // docs/reference/{os.path.basename(src)}: OSM, simplified to",
            f"      // {GAME_SIMPLIFY_M} m, in the yard's metres. `closed` lines had stopped by the",
            "      // game's years. Don't edit by hand.",
            "      const NETWORK_LINES = ["]
@@ -360,7 +408,7 @@ def picture(g, feats, box, out):
     ys = [y for f in feats for _, y in f["geometry"]["coordinates"]]
     ax.set_xlim(min(xs) - 0.3, max(xs) + 0.3); ax.set_ylim(min(ys) - 0.3, max(ys) + 0.3)
     ax.legend(loc="lower left", fontsize=7)
-    ax.set_title("Lines out of Junín to their next junction · OSM rail (solid) and disused (dotted)\n© OpenStreetMap contributors, ODbL", fontsize=9)
+    ax.set_title(f"Lines out of {START['name']} to their next junction · OSM rail (solid) and disused (dotted)\n© OpenStreetMap contributors, ODbL", fontsize=9)
     fig.tight_layout(); fig.savefig(out)
 
 
@@ -370,7 +418,9 @@ if __name__ == "__main__":
     e = sub.add_parser("extract"); e.add_argument("pbf"); e.add_argument("out")
     w = sub.add_parser("walk"); w.add_argument("network"); w.add_argument("outdir")
     gm = sub.add_parser("game"); gm.add_argument("geojson")
+    ap.add_argument("--yard", choices=STARTS, default="junin", help="the station to start from (default junin)")
     a = ap.parse_args()
+    START.clear(); START.update(STARTS[a.yard])
     if a.cmd == "extract": extract(a.pbf, a.out)
     elif a.cmd == "walk": walk(a.network, a.outdir)
     else: game(a.geojson)

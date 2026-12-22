@@ -2,6 +2,16 @@
 
 Newest first. One entry per version bump.
 
+## 0.25.0
+
+**Added**
+- Rufino's east end, a second yard to play (#144), for now free
+  switching: seven yard tracks laddering into the SM-9 siding, a
+  crossover to the main toward Junín, the run-round on tracks 6 and 7, La
+  Cesira's spur, and the Gran Sud tracks out on the Venado Tuerto line.
+  Choose it on ↺. On the Map, its outermost step shows the lines out of
+  Rufino, SM-10 to Huinca Renancó.
+
 ## 0.24.0
 
 **Added**
