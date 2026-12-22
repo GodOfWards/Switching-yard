@@ -1918,13 +1918,16 @@
   };
 
   // The yard being played: the one last chosen (#22), stored by PERSISTENCE
-  // under LAST_YARD_KEY, or the first in YARDS. The benchmark page
-  // (index.html?bench) always plays the first.
+  // under LAST_YARD_KEY, or the first in YARDS. The benchmark page plays
+  // the yard it names (index.html?bench=rufino), or the first (?bench),
+  // never the last chosen (#155).
   const LAST_YARD_KEY = "switching-game.last-yard";
   const YARD_ID = (() => {
     let id = null;
-    try { if (!new URLSearchParams(location.search).has("bench")) id = localStorage.getItem(LAST_YARD_KEY); } catch (e) { /* storage blocked */ }
-    return YARDS[id] ? id : Object.keys(YARDS)[0];
+    const params = new URLSearchParams(location.search);
+    if (params.has("bench")) id = params.get("bench");
+    else try { id = localStorage.getItem(LAST_YARD_KEY); } catch (e) { /* storage blocked */ }
+    return Object.prototype.hasOwnProperty.call(YARDS, id) ? id : Object.keys(YARDS)[0];
   })();
   const {
     NORTH, NODES, SEGMENTS, SWITCHES, MAP_EDGES, CARS, START_TRAINS, PLAYER_LOCO, FUEL_POINT,
@@ -6368,19 +6371,30 @@
 
   if (WORLD_PROBLEMS.length) setNotice(`World data has ${WORLD_PROBLEMS.length} problem${WORLD_PROBLEMS.length > 1 ? "s" : ""}: see the console`);
 
-  // The benchmark (index.html?bench): fixed scenarios, timed, on a yard of
-  // its own. It plays a fresh yard standing and with the loco under power,
+  // The benchmark (index.html?bench, or ?bench=<yard id> for a yard other
+  // than the first: #155): fixed scenarios, timed, on a yard of its own.
+  // It plays a fresh yard standing and with the loco under power,
   // then ages a fresh yard BENCH_DAYS by skipping from event to event,
   // checking after each skip that the saved cars match STATE (a change
   // that forgot carsChanged() shows here) and every BENCH_CHECK_EVERY
   // skips that STATE has no problems, and times the aged yard. Its
   // result is left on window.switchingBenchResults for
   // .github/scripts/perf_check.py, which holds the budgets and tolerances.
-  // Each timing is a list of runs in ms; a step's is per step.
+  // Each timing is a list of runs in ms; a step's is per step. The result
+  // names the yard played and every yard in YARDS, so the check can load
+  // the page again for each of the others.
   const BENCH_DAYS = 30;                // about when the cars' histories are full
   const BENCH_CHECK_EVERY = 20;
+  // Where the aging yard's loco is parked, by yard: on a short track, clear
+  // of the trains that run as the yard ages. At Junín, clear of Retiro's
+  // road trains' routes (#78). A yard not named here keeps its loco where
+  // it starts. The benchmark's own choice; retunable.
+  const BENCH_PARKING = {
+    junin: { segment: "stub2_7", s: 20, dir: -1 },
+  };
   function runBench() {
-    const out = { version: GAME_CONFIG.VERSION, problems: worldProblems(), timings: {}, scenario: {} };
+    const out = { version: GAME_CONFIG.VERSION, yard: YARD_ID, yards: Object.keys(YARDS),
+                  problems: worldProblems(), timings: {}, scenario: {} };
     const gc = () => { if (window.gc) window.gc(); };
     const timed = (f, runs, per = 1) => {
       const out = [];
@@ -6403,9 +6417,9 @@
       if (!playerLoco().speed) out.problems.push("the loco didn't move under power");
 
       freshYard();
-      // The loco parked on a short track, clear of Retiro's road trains'
-      // routes (#78), so they run as the yard ages.
-      layTrain("stub2_7", 20, -1, (detach(PLAYER_LOCO), [PLAYER_LOCO]));
+      const park = BENCH_PARKING[YARD_ID];
+      if (park && !Object.prototype.hasOwnProperty.call(SEGMENTS, park.segment)) out.problems.push(`aging: parking segment ${park.segment} doesn't exist`);
+      else if (park) layTrain(park.segment, park.s, park.dir, (detach(PLAYER_LOCO), [PLAYER_LOCO]));
       const start = state.clock;
       let skips = 0, skipMs = 0;
       while (state.clock < start + BENCH_DAYS * DAY) {
@@ -6435,7 +6449,7 @@
     const med = a => [...a].sort((x, y) => x - y)[a.length >> 1];
     const pre = document.createElement("pre");
     pre.style.cssText = "position:fixed;inset:0;margin:0;padding:16px;overflow:auto;white-space:pre-wrap;background:#000d;color:#ecebe7;font:12px/1.4 monospace;z-index:9";
-    pre.textContent = [`Benchmark, v${out.version}`, out.error ? `Failed: ${out.error}` : "",
+    pre.textContent = [`Benchmark, v${out.version}, ${YARD_NAME}`, out.error ? `Failed: ${out.error}` : "",
       ...Object.entries(out.timings).map(([k, v]) => `${k.padEnd(12)} ${med(v).toFixed(3)} ms (median of ${v.length})`),
       `scenario     ${JSON.stringify(out.scenario)}`, `problems     ${out.problems.length}`, ...out.problems].join("\n");
     document.body.appendChild(pre);
