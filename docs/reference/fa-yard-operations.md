@@ -8,8 +8,8 @@ for the main line (#56, #57). FA's bad-order labels, Junín's place among the
 San Martín's repair points and Molinos Tassara added 2026-11-23 (#45).
 Articles 64 d and 65, on passenger trains at night, added 2026-11-24 (#104).
 Articles on late trains (215, 221, 224 to 226, 246, 278) added 2026-11-24 (#47).
-How switches were worked and asked for (art. 26, 154 b, 156, 160, 179 d,
-372 c) added 2026-12-22 (#23).
+How switches were worked and asked for (art. 26, 154 b, 159, 160, 179 d
+and e, 371, 372 c, 375) added 2026-12-22 (#23).
 
 **Decided (Tom):**
 - **Traffic sources** (2026-10-09): the era stays FA, 1977 or later.
@@ -119,11 +119,14 @@ Read 2026-12-22 for #23, how the player picks a switch to throw.
 | **Two kinds of switch**: a *cambio a mano* (hand switch) is any switch not worked from a signal cabin or a central lever frame (*marco central de palancas*). Hand switches are thrown at the switch, by its lever (*palanca*) or weighted lever (*marmita*) | art. 26, 372 c | Confirmed |
 | Thrown by hand, the switchman checks that the points answered the lever and are closed | art. 372 c | Confirmed |
 | A switch worked from a lever frame lies normal when its lever is normal; whoever pulls a lever checks, where he can, that the switch moved | art. 154 b, 160 | Confirmed |
-| **Where a cabin works the switches, a route is set only at the last moment needed**, so it needn't be changed for an unforeseen move | art. 156 | Confirmed |
-| **Asking for switches by track, not by switch**: where switches are worked from a lever frame, the driver whistles (all short blasts) first the number of the track the loco stands on, then a pause, then the track it wants: main to main 1–1, main to second track 1–2, second to main 2–1, main to third 1–3, and so on. Single-track stations call the loop track 2, double-track stations track 3; other tracks are 4, 5 and on; sidings off a track count as that track. A station's own code in the Appendix overrides this | art. 179 d | Confirmed |
+| **Where a cabin works the switches, a route is set only at the last moment needed**, so it needn't be changed for an unforeseen move | art. 159 | Confirmed |
+| **Switching over cabin-worked switches**: the señalero is told all the moves first. A light engine with no cambista asks him by whistle to move a switch, after making sure it isn't standing on the points; he moves no switch near a loco or cut until asked by whistle or by the cambista's signal, then authorises the move by fixed signal or a steady green flag or light | art. 371 a, c, e, f | Confirmed |
+| **The cambista travels between switches**: when a move needs him at another point to throw switches, couple or uncouple, he rides any loco or cut going that way | art. 375 | Confirmed |
+| **Asking for switches by track, not by switch**: where switches are worked from a lever frame, the driver whistles (all short blasts) first the number of the track the loco stands on, then a pause, then the track it wants: main to main 1–1, main to second track 1–2, second to main 2–1, main to third 1–3, and so on. Single-track stations call the loop track 2, double-track stations track 3; other tracks are 4, 5 and on. *Desvíos ala*, *brete* and *muertos* that continue track 2 count as track 2, and those of track 3 as track 3. A station's own code in the Appendix overrides this | art. 179 d | Confirmed |
 | Three long blasts ask for the switches into the loco shed; two long say a loco is ready to leave it | art. 179 e | Confirmed |
-| Whether **Junín's or Rufino's yard ladders** were hand switches or worked from a cabin in the FA era: not found. Rufino had an east and a west cabin ([rufino-yard.md](rufino-yard.md)), and the RITO's own model is a cambista at each yard switch (art. 365, 372), so the game's hand-thrown ladders are **Assumed** | — | Unconfirmed |
-| How cambistas told switches apart on a long ladder (plates, numbers on the levers): not found. Lever frames number their levers; no FA source on yard switch numbering was read | — | Unconfirmed |
+| Whether **Junín's or Rufino's yard ladders** were hand switches or worked from a cabin in the FA era: not found. Rufino had an east and a west cabin ([rufino-yard.md](rufino-yard.md)). The RITO provides for both, art. 371 (cabin) and 372 (hand) | — | Unconfirmed |
+| **The game's yard ladders are hand switches**, thrown by the player as the cambista. Rests on the RITO's hand-switch rules (art. 26, 372) and the cambista travelling between switches (art. 375); replaced if a source shows Junín's or Rufino's ladders were cabin-worked | — | Assumed |
+| How cambistas told switches apart on a long ladder, and whether FA's lever frames numbered their levers: not found. No FA source on switch or lever numbering was read | — | Unconfirmed |
 
 ## Who did what
 
