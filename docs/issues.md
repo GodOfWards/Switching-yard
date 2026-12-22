@@ -45,9 +45,9 @@ scope reopens. There are no priority or size labels: the bump type
   description to hand; a rough one is fine if it needs looking into. Only
   then is it worked on, as its own task. Don't start investigating it or
   open a thread for it just because it came up.
-- **Claude files and edits issues without asking.** This is the one
-  exception to "propose and wait". Don't file an issue to record what was
-  shipped.
+- **Claude files, edits and comments on issues without asking**, as with
+  the rest of the work (CLAUDE.md, Working on your own). Closing one by hand
+  is asked first. Don't file an issue to record what was shipped.
 - **An issue closes through the pull request that fulfils it** (`Closes #NN`).
   An idea Tom drops for good is closed by hand as not planned, with a comment
   naming the decision.
