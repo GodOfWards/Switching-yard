@@ -23,16 +23,21 @@ what that kind needs up front. → #149
 - **Research**: a real-world fact the game needs. Up front: the issue,
   `docs/reference/README.md`, the area's reference doc if there is one.
   Output: the findings in `docs/reference/`.
+- **Review**: check another thread's draft pull request (Working on your
+  own). Up front: the pull request, its issue, the `src/` files and docs it
+  touches. Output: one comment of findings on the pull request; no pushes.
 
 ## Rules that bind
 
 - **Mobile first, portrait first.** The target is a phone held upright;
   landscape and desktop must still work. Touch targets are thumb-sized.
-- **Nothing is edited, committed or pushed without being asked.** A question
-  is a question: propose and wait. GitHub Issues are the exception: file and
-  edit them as work surfaces. → `docs/issues.md`
+- **Threads work on their own, inside the limits in Working on your own.**
+  Tom doesn't approve each step. A question from Tom still gets an answer
+  first; work it turns up is filed, then done.
 - **Design decisions are Tom's; implementation choices are made and named.**
-  When unsure which it is, ask. Flag judgment calls as retunable.
+  When unsure which it is, treat it as design: put the question to Tom on
+  the issue and carry on with what doesn't depend on it. Flag judgment calls
+  as retunable.
 - **Section layout lives in the `ARCHITECTURE` comment** at the top of the
   script. No document restates it.
 - **Content, mechanics and rendering stay separate.** A new siding or yard
@@ -64,6 +69,54 @@ what that kind needs up front. → #149
   <327781701+GodOfWards@users.noreply.github.com>"`. The GitHub tool adds a
   footer to every body it posts; `strip-attribution-footer.yml` removes it,
   so don't fight it by hand. → #147
+
+## Working on your own
+
+Tom (2026-12-22): threads act without asking at each step. → #152
+
+- **Done without asking:** branch, commit, push to the thread's own branch,
+  open a draft pull request, merge `main` into it, run the checks, file and
+  comment on issues, and write in `docs/` and the project files.
+- **Asked first, every time:** merging to `main` (Tom merges), deleting a
+  branch, file or data, force-pushing or rewriting pushed history, closing
+  an issue by hand, and anything that changes the game's design direction.
+  One ask covers one action.
+- **Check before starting.** List the open pull requests and their changed
+  files, the remote branches, and the claims on open issues. If one is
+  already working the same issue, or changes the same `src/` file for other
+  work, don't start: tell the coordinator which one and wait.
+- **One thread per area of code.** An area is a `src/` file, an
+  `ARCHITECTURE` section. Two exceptions: new CONFIG constants, and
+  different yards' entries in WORLD DATA. Docs and research don't block
+  code.
+- **Claim before working.** Comment on the issue with the branch and the
+  area, and push the branch early, so the next thread's check finds both.
+- **Small pull requests.** One issue each, touching only what that issue
+  needs. Something else found on the way is filed, not fixed in passing.
+  If the work outgrows one issue, split the issue first.
+- **Checks green before it's done.** Run `python tools/build.py --check`
+  before every push. A game change is played in headless Chromium, portrait
+  first, with no console errors. The pull request's Build and Performance
+  checks pass. A red check is fixed, never skipped, disabled or labelled
+  away (`perf-accepted` is Tom's to add).
+- **The changelog entry is drafted** in the pull request's **Changelog**
+  section, with the bump type, as in The wrap.
+- **A draft is reviewed by a new thread** (Tom, 2026-12-22). The draft
+  pull request is opened when the work is done. The thread that owns it
+  subscribes to its activity and, once its checks are green, tells the
+  coordinator; the coordinator starts a separate thread to review it. The
+  review thread reads the issue, the diff and the docs it names, plays any
+  game change, and posts its findings as one comment on the pull request.
+  It never pushes to the branch. The owner fixes each finding or answers
+  why not, and the review thread checks again. **Only then is the pull
+  request approved**, and the owner tells Tom it's ready for him to mark
+  ready for review.
+- **Never touch another thread's branch or pull request.** If the work needs
+  one, wait for it to merge, then merge `main` in.
+- **End with a short report** in the thread, once the review is resolved:
+  the pull request, the review's outcome, what changed in a sentence or
+  two, the checks, the implementation choices made (marked retunable), what
+  was filed, and what Tom needs to decide.
 
 ## The wrap
 

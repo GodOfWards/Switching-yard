@@ -2,6 +2,8 @@
 
 <!-- One or two sentences: the pass's intent. -->
 
+**Area:** <!-- The src/ files or docs this changes, for the next thread's overlap check. -->
+
 ## Issues
 
 Closes #
@@ -18,3 +20,8 @@ Closes #
 ## Validation
 
 <!-- How the change was checked. -->
+
+- [ ] `python tools/build.py --check` passes
+- [ ] Game change: played in headless Chromium, portrait and landscape, no console errors
+- [ ] Build and Performance checks green on this pull request
+- [ ] Reviewed by a separate thread, every finding fixed or answered
