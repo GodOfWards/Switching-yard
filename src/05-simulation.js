@@ -492,7 +492,7 @@
   }
   // The events ahead of the clock, soonest first, up to and including the
   // end of this shift: jobs falling due, road trains arriving and leaving
-  // (a departure with its build job), a Retiro road train offered or its
+  // (a departure with its build job), a road train at the east end offered or its
   // loco off shed (#78), through trains offered, an industry's work done,
   // the loco full at the fuel point or fuel brought out to it, and the
   // shift change, when the next jobs open.

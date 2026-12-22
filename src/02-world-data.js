@@ -1170,11 +1170,12 @@
       // Blocks, in the order the job sheet lists them, as at Junín. The ports
       // block stands in the order its train sets out (#144; the order is the
       // game's reading of the map, retunable): Venado Tuerto first, then Villa
-      // Constitución, on the Mitre's own line from there, then Rosario and San
-      // Lorenzo, by Melincué and Santa Teresa (docs/reference/rufino-traffic.md).
+      // Constitución, on the Mitre's own line from there, then Rosario, by
+      // Melincué and Santa Teresa (docs/reference/rufino-traffic.md). San
+      // Lorenzo takes only the fuel oil, which runs through (#143).
       const BLOCKS = {
         buenosAires: { name: "Buenos Aires", ordering: "none" },
-        ports:       { name: "Ports",        ordering: "block", groups: ["venadoTuerto", "villaConstitucion", "rosario", "sanLorenzo"] },
+        ports:       { name: "Ports",        ordering: "block", groups: ["venadoTuerto", "villaConstitucion", "rosario"] },
         mendoza:     { name: "Mendoza",      ordering: "none" },
         sanRafael:   { name: "San Rafael",   ordering: "none" },
         local:       { name: "Local",        ordering: "none" },
@@ -1188,8 +1189,8 @@
       // Where a waybill can send a car, as at Junín. `away` is on Junín's
       // scale (8 days near by, 12 to Retiro from Junín, 16 to Mendoza),
       // stretched by each station's distance from Rufino: Retiro 421 km,
-      // Mendoza about 640, Venado Tuerto 89, Villa Constitución, Rosario and
-      // San Lorenzo about 230 to 280, Huinca Renancó 169, San Rafael about
+      // Mendoza about 640, Venado Tuerto 89, Villa Constitución and Rosario
+      // about 230 to 270, Huinca Renancó 169, San Rafael about
       // 550 (docs/reference/rufino-history.md, rail-network-rufino.md;
       // the stretch is assumed, retunable). SM-10's stations are reached
       // from the west end, so their cars come back on the arrival from
@@ -1199,7 +1200,6 @@
         venadoTuerto:      { name: "Venado Tuerto",      block: "ports",       away: 9 * DAY },
         villaConstitucion: { name: "Villa Constitución", block: "ports",       away: 11 * DAY },
         rosario:           { name: "Rosario",            block: "ports",       away: 12 * DAY },
-        sanLorenzo:        { name: "San Lorenzo",        block: "ports",       away: 12 * DAY },
         mendoza:           { name: "Mendoza",            block: "mendoza",     away: 15 * DAY },
         huincaRenanco:     { name: "Huinca Renancó",     block: "sanRafael",   away: 10 * DAY, side: "mendoza" },
         sanRafael:         { name: "San Rafael",         block: "sanRafael",   away: 14 * DAY, side: "mendoza" },
@@ -1217,7 +1217,7 @@
       // Aires. Estimates from docs/reference/rufino-traffic.md, retunable.
       const FLOWS = {
         wineRosario:    { from: "mendoza",       to: "rosario",           type: "tanque",    load: "wine",                    perWeek: 10 },
-        cuyoSanLorenzo: { from: "mendoza",       to: "sanLorenzo",        type: "cubierto",  load: "fruit and wine in casks", perWeek: 6 },
+        cuyoPorts:      { from: "mendoza",       to: "villaConstitucion", type: "cubierto",  load: "fruit and wine in casks", perWeek: 6 },
         merchRosario:   { from: "rosario",       to: "mendoza",           type: "cubierto",  load: "merchandise",             perWeek: 10 },
         wineRetiro:     { from: "mendoza",       to: "retiro",            type: "tanque",    load: "wine",                    perWeek: 12 },
         merchMendoza:   { from: "retiro",        to: "mendoza",           type: "cubierto",  load: "merchandise",             perWeek: 12 },

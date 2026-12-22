@@ -50,7 +50,7 @@
     c.locoBrake = 0; c.trainBrake = 0; c.emergency = false;
   }
   // A switch with a vehicle over it cannot be thrown, nor one the station
-  // has locked for a Retiro road train (#78).
+  // has locked for a road train at the east end (#78).
   function throwSwitch(swId) {
     const lock = roadLock(swId);
     if (lock) { setNotice(`Locked for ${roadName(lock)}`); return false; }
@@ -125,15 +125,18 @@
   // The main (#57): the player asks the station for it for `minutes`. It's
   // granted, unlocking the crossover, when no through train is offered or
   // on the map and none will be offered in that time; otherwise refused,
-  // saying why. A Retiro road train (#78) is treated as a through train:
-  // one waiting to come in or to leave, or on the main, refuses it, as one
-  // offered or leaving in that time does.
+  // saying why. A road train at the east end (#78) is treated as a through
+  // train: one waiting to come in or to leave, or on the main, refuses it,
+  // as one offered or leaving in that time does. A departure whose road
+  // loco comes off shed along the main (Rufino's) counts from when its loco
+  // is due, LOCO_OFF_SHED before it leaves.
   function askForMain(minutes) {
     if (state.main.held || !MAIN_ASK_MINUTES.includes(minutes)) return false;
     const r = state.through[0];
     if (r) { setNotice(`Refused: ${throughName(throughEntry(r.tt))} is ${r.status === "offered" ? "offered" : r.status === "refused" ? "waiting" : "on the main"}`); return false; }
     const until = state.clock + minutes * 60;
-    const road = state.road.find(o => holdsMain(o) || (o.kind === "arrival" && o.status === "refused") || (o.kind === "departure" && o.at < until));
+    const road = state.road.find(o => holdsMain(o) || (o.kind === "arrival" && o.status === "refused") || (o.kind === "departure"
+      && (o.at < until || (o.status === "waiting" && shedOnMain(timetableEntry(o.tt))))));
     if (road) {
       const leaving = road.kind === "departure" && road.status !== "running";
       setNotice(`Refused: ${roadName(road)} ${leaving ? (road.at > state.clock ? `leaves at ${clockText(road.at)}` : "is due to leave")
@@ -142,7 +145,7 @@
     }
     const comes = runsBetween(state.roadAt, until + ROAD_LEAD).find(x => {
       const tt = timetableEntry(x.tt);
-      return tt.east && (tt.arrives ? roadStartAt(tt, x.at) : x.at) < until;
+      return tt.east && (tt.arrives || shedOnMain(tt) ? roadStartAt(tt, x.at) : x.at) < until;
     });
     if (comes) {
       const tt = timetableEntry(comes.tt);

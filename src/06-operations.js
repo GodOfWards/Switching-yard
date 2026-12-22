@@ -30,7 +30,7 @@
     if (h.length > HISTORY_KEPT) h.shift();
   }
   const jobById = id => state.jobs.find(j => j.id === id);
-  // When a job must be done: when due, or a Retiro build when its road
+  // When a job must be done: when due, or an east-end build when its road
   // loco comes off shed (#78). Another crew does one not taken then.
   const readyBy = j => j.ready || j.due;
   const openJobs = () => state.jobs.filter(j => !j.result);
@@ -153,10 +153,10 @@
   }
 
   // Acts, in time order, on every industry's work done, shift change,
-  // road train and Retiro road train's start the clock has reached, then
-  // lets in any arrival held outside whose track is clear, moves Retiro's
+  // road train and east-end road train's start the clock has reached, then
+  // lets in any arrival held outside whose track is clear, moves the east end's
   // road trains on (#78), and the main's through trains. `instant` while
-  // the clock skips: nothing moves then, so a Retiro road train's moves
+  // the clock skips: nothing moves then, so a road train at the east end's moves
   // are done at once, each at its time, and it is checked again after
   // every event in the skip.
   function runEvents(instant = false) {
@@ -477,7 +477,7 @@
   }
 
   // Lets in the arrivals held outside, first come first, while the arrival
-  // track stands clear and no Retiro arrival has its route set for it.
+  // track stands clear and no east-end arrival has its route set for it.
   function letInArrivals(at) {
     while (state.held.length && trackClear(ARRIVAL_TRACK) && !state.road.some(r => r.kind === "arrival" && r.status !== "refused"))
       arrive(state.held.shift(), at);
@@ -494,7 +494,7 @@
   // The cars a road train from `tt`'s side brings at `at`: those due back
   // by then from the stations on its side, soonest due first, up to
   // ARRIVAL_CARS_MAX, topped up from the pool toward ARRIVAL_CARS_MIN; none
-  // already on a Retiro road train coming in.
+  // already on a road train at the east end coming in.
   function arrivalCars(tt, at) {
     const coming = new Set(state.road.flatMap(r => r.cars));
     const ids = Object.keys(state.cars).filter(id => {
@@ -508,7 +508,7 @@
   // (arrivalCars()). Each is loaded or unloaded at its station by the plan,
   // and billed on. A job opens to break it up, due at the shift change, and
   // one to build each departure that follows it, up to the next arrival.
-  // A Retiro road train, `road` (#78), brings the cars it ran in with,
+  // A road train at the east end, `road` (#78), brings the cars it ran in with,
   // already standing on the track; or, done at once in a skip, its cars
   // are laid there as any arrival's. Its lateness and cause are its own.
   function arrive(run, at, road = null) {
@@ -545,7 +545,7 @@
   // Knock-on delays (#47; docs/design/results.md). An arrival the yard
   // made late is the root of a late departure it brought cars for: how
   // the departure's cause names it, "after 1101 held outside 40 min". A
-  // Retiro arrival (#78) refused by the yard was held at La Oriental; one
+  // east-end arrival (#78) refused by the yard was held at the station behind (heldAt); one
   // only stopped on sight on its way in was late in.
   function arrivalRoot(tt, delay, road) {
     const refused = road && ["track", "route", "loco", "main"].some(c => road.wait[c] > 0);
@@ -560,7 +560,7 @@
       .sort((a, b) => b.opens - a.opens)[0];
     return b ? b.root : null;
   }
-  // The arrival held, outside or at La Oriental, whose cars departure
+  // The arrival held, outside or at the station behind (heldAt), whose cars departure
   // `runId` waits on, for the board: "1101 held outside: its cars aren't
   // in yet"; null when none is.
   function heldFeeding(runId) {
@@ -577,7 +577,7 @@
     const onTrack = id => trackAt(state.vehicles[id]) === track ? 0 : 1;
     const cars = Object.keys(state.cars).filter(id => state.cars[id].away === null && dispositionOf(id) === tt.block)
       .sort((a, b) => onTrack(a) - onTrack(b)).slice(0, DEPARTURE_MAX_CARS);
-    // A Retiro departure's build must be ready for its road loco off shed.
+    // An east-end departure's build must be ready for its road loco off shed.
     return addJob({ kind: "build", title: `Build ${trainName(tt)}`, short: `Build ${tt.number}`, opens: at, due: run.at,
                     cars, run: run.id, block: tt.block, departed: null, root: buildRoot(run, cars), ...(tt.east ? { ready: run.at - LOCO_OFF_SHED } : {}) });
   }
@@ -596,7 +596,7 @@
   // off the map, on a trip to their waybills' stations; the rest wait for
   // the next train. A car whose flow has more than FLOW_SLACK cars over
   // its share will stay out in the pool once its trip is over.
-  // A Retiro departure (#78) gives the cars its road loco took, `taken`,
+  // An east-end departure (#78) gives the cars its road loco took, `taken`,
   // which leave on the map, and its own delay.
   // The train isn't held for the cars of its build that miss it (#47):
   // each still for its block, on the map, waits for the next train to it,
@@ -767,7 +767,7 @@
   const byDay = at => { const t = at % DAY; return t >= DAYLIGHT_FROM && t < DAYLIGHT_TO; };
   const waitsAt = tt => THROUGH_EDGES[tt.enters].station;
   const throughRun = id => state.through.find(r => r.id === id);
-  // The through train or Retiro road train a train belongs to, if it is
+  // The through train or east-end road train a train belongs to, if it is
   // one: the game drives it.
   function drivenBy(t) {
     const v = t && state.vehicles[t.vehicles[0]];
@@ -790,7 +790,7 @@
   const throughLength = tt => throughKinds(tt).reduce((sum, type) => sum + VEHICLE_TYPES[type].length, 0);
   // The main is clear for a train when no one holds it: the player gives it
   // back only with the crossover lying for the main and nothing of theirs on
-  // the running tracks (reportClear); a Retiro road train, once it is in
+  // the running tracks (reportClear); a road train at the east end, once it is in
   // clear on the yard's track or gone off the map.
   const mainClear = () => !state.main.held && !roadOnMain();
 
@@ -905,24 +905,26 @@
     return run ? { at: run.at - OFFER_LEAD_SECONDS, tt: throughEntry(run.tt) } : null;
   }
 
-  // Retiro's road trains (#78; docs/design/living-railway.md). An arrival
-  // is offered OFFER_LEAD_SECONDS before it reaches the map's east edge,
-  // ROAD_IN_TIME before it is due on Track 3. The station accepts it only
-  // with Track 3 and its route clear of vehicles and fouling, the main not
+  // Road trains at the east end (#78; docs/design/living-railway.md), each
+  // on its way's routes (ROAD_WAYS). An arrival is offered
+  // OFFER_LEAD_SECONDS before it reaches the map's edge, ROAD_IN_TIME before
+  // it is due on the arrival track. The station accepts it only with the
+  // arrival track and its route clear of vehicles and fouling, the main not
   // held, and no through train due on the main during its run in; otherwise
-  // it is refused, waits at La Oriental, and is offered again once all of
-  // that holds, still OFFER_LEAD_SECONDS out. A player holding the main is
-  // called off. Accepted, its route is set and locked, and it runs in,
-  // driven by the game, on sight, to Track 3's buffer; there the route is
-  // unlocked, the crossover padlocked for the main, and its loco cuts off
-  // and goes on west, off the map. A departure's road loco comes off the
-  // fan LOCO_OFF_SHED before it leaves, once the build is ready (another
-  // crew builds it then if it isn't taken) and the loco's route is clear;
-  // it couples to the east end of the block's cut, the station checks the
-  // train for DEPARTURE_CHECK, and at its time, accepted as an arrival is,
-  // it pulls out over the crossover. Each run keeps how long it waited, by
-  // cause: a wait on a through train or another road train isn't the
-  // yard's.
+  // it is refused, waits at the station behind (heldAt: La Oriental at
+  // Junín), and is offered again once all of that holds, still
+  // OFFER_LEAD_SECONDS out. A player holding the main is called off.
+  // Accepted, its route is set and locked, and it runs in, driven by the
+  // game, on sight, to the arrival track's buffer; there the route is
+  // unlocked, the main's switches padlocked for the main, and its loco cuts
+  // off and goes on west, off the map. A departure's road loco comes off
+  // shed (Junín's fan; Rufino's depot, along the main) LOCO_OFF_SHED before
+  // it leaves, once the build is ready (another crew builds it then if it
+  // isn't taken) and the loco's route is clear; it couples to the east end
+  // of the block's cut, the station checks the train for DEPARTURE_CHECK,
+  // and at its time, accepted as an arrival is, it pulls out on its way.
+  // Each run keeps how long it waited, by cause: a wait on a through train
+  // or another road train isn't the yard's.
   const roadRun = id => state.road.find(r => r.id === id);
   const roadName = r => trainName(timetableEntry(r.tt));
   const ROAD_LOCO_LENGTH = VEHICLE_TYPES[ROAD_LOCO].length;
@@ -1013,7 +1015,7 @@
     for (let k = r.leg - 1; k >= 0; k--) if (legs[k].set[swId]) return legs[k].set[swId];
     return null;
   }
-  // The Retiro road train holding switch `swId` locked, if one does.
+  // The road train at the east end holding switch `swId` locked, if one does.
   const roadLock = swId => state.road.find(r => r.locks.includes(swId)) || null;
 
   // The fastest a road train `len` long, its head `pos` along `leg`, may
@@ -1075,7 +1077,7 @@
   // arrival is offered, a departure's loco is due off shed.
   const roadStartAt = (tt, at) => tt.arrives ? at - ROAD_IN_TIME[tt.east] - OFFER_LEAD_SECONDS : at - LOCO_OFF_SHED;
   const ROAD_LEAD = Math.max(LOCO_OFF_SHED, ...Object.values(ROAD_IN_TIME).map(t => t + OFFER_LEAD_SECONDS));
-  // The next Retiro road train still to start, with when it starts.
+  // The next east-end road train still to start, with when it starts.
   function nextRoadRun() {
     const run = runsBetween(state.roadAt, state.clock + ROAD_LEAD).find(r => timetableEntry(r.tt).east);
     return run ? { ...run, start: roadStartAt(timetableEntry(run.tt), run.at) } : null;
@@ -1095,11 +1097,12 @@
   // run that does, if one does.
   // A departure's loco off shed by a route on the main (Rufino's) holds it
   // too, until it stands on its train.
+  const shedOnMain = tt => ROAD_LEGS[roadWay(tt).shed].some(l => l.main.length);
   const holdsMain = r => r.kind === "arrival" ? r.status === "accepted" || r.status === "running"
-    : r.status === "running" || (r.status === "shed" && ROAD_LEGS[r.route].some(l => l.main.length));
+    : r.status === "running" || (r.status === "shed" && shedOnMain(timetableEntry(r.tt)));
   const roadOnMain = () => state.road.find(holdsMain) || null;
 
-  // A Retiro road train's time `run` has come, at `at`: an arrival is
+  // A road train at the east end's time `run` has come, at `at`: an arrival is
   // offered; a departure's build job, opened now if its arrival hasn't
   // come, waits for its loco. advanceRoad() decides the rest.
   function startRoad(run, at) {
@@ -1222,7 +1225,7 @@
     return !hit.foul && takesFrom(r, trainOf(v), hit.id) ? hit.along : false;
   }
   // Why an arrival can't be accepted, or null: the main held, a through
-  // train due before it is in clear, another road train's route, Track 3
+  // train due before it is in clear, another road train's route, the arrival track
   // not clear, its route not clear.
   function arrivalBlock(r, now) {
     if (state.main.held) return "main";
@@ -1233,9 +1236,9 @@
     return hits.length ? routeCause(hits) : null;
   }
   // Why a departure's loco can't come off shed, or null. With nothing on
-  // Track 1 for it to take, it doesn't come: the departure is `light`.
+  // its track for it to take, it doesn't come: the departure is `light`.
   function shedBlock(r) {
-    if (state.main.held && legsOf(r, "shed").some(l => l.main.length)) return "main";
+    if (state.main.held && shedOnMain(timetableEntry(r.tt))) return "main";
     if (roadBusy(r, routeOf(r, "shed"))) return "train";
     const legs = legsOf(r, "shed"), last = legs.length - 1;
     for (let k = 0; k < last; k++) {
@@ -1248,7 +1251,7 @@
     return null;
   }
   // Why a departure can't pull out at `now`, or null: as an arrival, with
-  // its route from its head (or Track 1's switch, before its loco is on).
+  // its route from its head (or its track's switch, before its loco is on).
   function outBlock(r, now) {
     if (state.main.held) return "main";
     if (throughDue(now, ROAD_OUT_TIME[runWay(r)])) return "through";
@@ -1334,7 +1337,7 @@
       setNotice(`${roadName(r)} leaves ${heldAt(timetableEntry(r.tt))}, for Track ${YARD_TRACKS[ARRIVAL_TRACK].number}`);
   }
   // An arrival reaches the map's east edge at `now`, at line speed, loco
-  // first, with the cars due back by when it will stand on Track 3; with
+  // first, with the cars due back by when it will stand on the arrival track; with
   // none, it is only registered. It waits off the map while anything is
   // in the way at the edge.
   function enterArrival(r, now) {
@@ -1355,7 +1358,7 @@
     for (const id of [loco, ...ids]) state.vehicles[id].run = r.id;
     Object.assign(r, { status: "running", vehicles: [loco, ...ids], cars: ids, speed: roadCap(leg, len, len, Infinity) });
   }
-  // An arrival stands at Track 3's buffer at `now`: it has arrived; the
+  // An arrival stands at the arrival track's buffer at `now`: it has arrived; the
   // route is unlocked, the crossover padlocked, and its loco cuts off.
   function arrivedRoad(r, now) {
     unlockRoute(r);
@@ -1372,7 +1375,7 @@
     r.status = "gone";
   }
   // A departure's loco comes off shed at `now`, its route set and locked:
-  // onto fan track 8's end, light. In a skip it is coupled and checked by
+  // onto its route's first end of track, light. In a skip it is coupled and checked by
   // the time it would have been (`notional` until it is laid on). With
   // nothing to take, none comes.
   function offShed(r, now, instant) {
@@ -1414,7 +1417,7 @@
     r.vehicles = lt.vehicles.slice();
   }
   // After a skip, a loco coupled and checked meanwhile is laid on against
-  // its cut on Track 1. Without its cut there, the train leaves as before
+  // its cut on its track. Without its cut there, the train leaves as before
   // #78, its cars going off the map at once.
   function placeLoco(r) {
     const shed = legsOf(r, "shed"), leg = shed[shed.length - 1], start = pointAt(leg, trackFrom(leg));

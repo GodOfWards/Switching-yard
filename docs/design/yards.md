@@ -30,8 +30,8 @@ are #144's (Tom, 2026-12-14); the rest are implementation choices,
 retunable.
 
 - **Track roles:** 1 arrivals from every side; 2 Buenos Aires; 3 the
-  ports, in set-out order (Venado Tuerto, Villa Constitución, Rosario, San
-  Lorenzo); 4 Mendoza; 5 San Rafael; 6 local; 7 empties and storage; 8,
+  ports, in set-out order (Venado Tuerto, Villa Constitución, Rosario);
+  4 Mendoza; 5 San Rafael; 6 local; 7 empties and storage; 8,
   across the main, bad order. A car another crew clears off Track 1
   goes to 7.
 - **Road trains, one arrival a shift:** from Mendoza at 06:30, onto
