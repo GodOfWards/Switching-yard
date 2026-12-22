@@ -624,9 +624,9 @@
         return { c: ends[i], name, to: l.to, w: Math.max(ctx.measureText(name).width, ctx.measureText(l.to).width) };
       }).sort((p, q) => q.w - p.w);
       // Where a label w by h goes beside the end at c: the best place, put
-      // down in `placed`, with a thin line back to the end, in `lead`, if
-      // it is far.
-      const spot = (c, w, h, lead) => {
+      // down in `placed`; `leader` draws the thin line back to the end, in
+      // `lead`, if it is far.
+      const spot = (c, w, h) => {
         const box = (cx, top) => ({ x0: cx - w / 2, x1: cx + w / 2, y0: top, y1: top + h });
         const near = [box(c.x, c.y - 8 - h), box(c.x, c.y + 8), box(c.x + 9 + w / 2, c.y - h / 2), box(c.x - 9 - w / 2, c.y - h / 2),
                       box(c.x + 4 + w / 2, c.y - 4 - h), box(c.x - 4 - w / 2, c.y - 4 - h), box(c.x + 4 + w / 2, c.y + 4), box(c.x - 4 - w / 2, c.y + 4)];
@@ -636,34 +636,41 @@
         const score = t => covers(t) + (t.far ? 200 : 0);
         const b = near.concat(far).map(t => ({ ...onScreen(t), far: t.far })).reduce((best, t) => score(t) < score(best) ? t : best);
         placed.push({ ...b, weight: 5 });
-        if (b.far) {
-          const tx = Math.max(b.x0, Math.min(b.x1, c.x)), ty = c.y < b.y0 ? b.y0 : b.y1;
-          ctx.strokeStyle = lead; ctx.lineWidth = 1;
-          ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(tx, ty); ctx.stroke();
-        }
         return b;
       };
-      for (const { c, name, to, w } of labels) {
-        const b = spot(c, w, 30, PALETTE.north);
-        ctx.fillStyle = PALETTE.light; ctx.beginPath(); ctx.arc(c.x, c.y, 3.5, 0, Math.PI * 2); ctx.fill();
-        ctx.textAlign = "center";
-        ctx.fillText(name, (b.x0 + b.x1) / 2, b.y0 + 7);
-        ctx.fillStyle = PALETTE.north; ctx.fillText(to, (b.x0 + b.x1) / 2, b.y0 + 23);
-      }
+      const leader = (c, b, lead) => {
+        if (!b.far) return;
+        const tx = Math.max(b.x0, Math.min(b.x1, c.x)), ty = c.y < b.y0 ? b.y0 : b.y1;
+        ctx.strokeStyle = lead; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(tx, ty); ctx.stroke();
+      };
+      const own = labels.map(l => ({ ...l, b: spot(l.c, l.w, 30) }));
       // The other yards' lines carry only where they go, small and dim,
       // placed after the yard's own so they give way: their ends' dots are
       // only kept clear from here on, so the yard's own labels stand as
-      // they would without them.
+      // they would without them. They are drawn first, so the yard's own
+      // labels lie over them.
       otherEnds.forEach(dot);
       ctx.font = "500 10px system-ui, sans-serif";
       const otherLabels = otherLines.map((l, i) => ({ c: otherEnds[i], to: l.to, w: ctx.measureText(l.to).width }))
         .sort((p, q) => q.w - p.w);
       for (const { c, to, w } of otherLabels) {
-        const b = spot(c, w, 14, PALETTE.mapOther);
+        const b = spot(c, w, 14);
+        leader(c, b, PALETTE.mapOther);
         ctx.fillStyle = PALETTE.mapOtherLabel; ctx.beginPath(); ctx.arc(c.x, c.y, 2.5, 0, Math.PI * 2); ctx.fill();
         ctx.textAlign = "center"; ctx.fillText(to, (b.x0 + b.x1) / 2, b.y0 + 7);
       }
       ctx.font = "600 12px system-ui, sans-serif";
+      for (const { c, name, to, b } of own) {
+        leader(c, b, PALETTE.north);
+        ctx.fillStyle = PALETTE.light; ctx.beginPath(); ctx.arc(c.x, c.y, 3.5, 0, Math.PI * 2); ctx.fill();
+        // A halo in the background's colour keeps lines crossing it off the text.
+        const mx = (b.x0 + b.x1) / 2;
+        ctx.textAlign = "center"; ctx.strokeStyle = PALETTE.bg; ctx.lineWidth = 3; ctx.lineJoin = "round";
+        ctx.strokeText(name, mx, b.y0 + 7); ctx.strokeText(to, mx, b.y0 + 23);
+        ctx.fillText(name, mx, b.y0 + 7);
+        ctx.fillStyle = PALETTE.north; ctx.fillText(to, mx, b.y0 + 23);
+      }
       ctx.fillStyle = PALETTE.light; ctx.textAlign = "center";
       ctx.beginPath(); ctx.arc(j.x, j.y, 5, 0, Math.PI * 2); ctx.fill();
       ctx.fillText(STATION.name, j.x, j.y + 16);
