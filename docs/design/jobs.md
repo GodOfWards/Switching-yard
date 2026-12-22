@@ -93,7 +93,6 @@ can span the yard and the industries near it.
 
 ## Open
 
-- Stage 1 on the new basis: #48.
 - Which destinations make up the Retiro block, and their order. Stage 1
   uses O'Higgins, Membrillar, Retiro from the ladder end (content,
   retunable).
