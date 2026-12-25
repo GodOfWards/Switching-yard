@@ -778,7 +778,7 @@
     const text = `${id} ${normal ? "normal" : "reversed"}`, w = ctx.measureText(text).width + 12, bh = h + 6;
     // A spot is free when it is on the canvas, clear of what stands over
     // it (the strip under the clock, Skip and the north arrow, the column of
-    // buttons at the top left, and any chip open), and off every switch's
+    // buttons at the top left, the Jobs button, and any chip open), and off every switch's
     // target, its own too, so the flash never hides the switch a wrong
     // throw should have been. Failing that, the spot hidden least: a share of it
     // hidden costs ten times that share, a target covered one each.
@@ -788,7 +788,7 @@
     const cr = canvas.getBoundingClientRect(), rectOf = el => { const q = el.getBoundingClientRect(); return { x0: q.left - cr.left - 4, x1: q.right - cr.left + 4, y0: q.top - cr.top - 4, y1: q.bottom - cr.top + 4 }; };
     const over = [{ x0: -Infinity, x1: Infinity, y0: -Infinity, y1: MAP_INSET.top }, { x0: -Infinity, x1: 0, y0: -Infinity, y1: Infinity },
       { x0: screenW, x1: Infinity, y0: -Infinity, y1: Infinity }, { x0: -Infinity, x1: Infinity, y0: screenH, y1: Infinity },
-      rectOf(zoomEl), ...[jobChip, mainChip].filter(el => el.classList.contains("open")).map(rectOf)];
+      rectOf(zoomEl), rectOf(jobsBtn), ...[jobChip, mainChip].filter(el => el.classList.contains("open")).map(rectOf)];
     const hidden = b => over.reduce((a, o) => a + Math.max(0, Math.min(b.x1, o.x1) - Math.max(b.x0, o.x0)) * Math.max(0, Math.min(b.y1, o.y1) - Math.max(b.y0, o.y0)), 0) / ((b.x1 - b.x0) * (b.y1 - b.y0));
     // Beside it on each side, then the corners, then a step and two steps
     // farther out.
