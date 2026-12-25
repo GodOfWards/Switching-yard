@@ -5,8 +5,8 @@ The build is #22; the second yard is Rufino's east end (#144).
 ## Rules
 
 - **One yard is played at a time:** Junín's east end, or Rufino's east
-  end (#144). Rufino has its traffic, road trains and jobs as Junín does,
-  with no industries or through trains yet (below).
+  end (#144). Rufino has its traffic, road trains, jobs and industries as
+  Junín does, with no through trains yet (below).
 - **Each yard keeps its own save.** Choosing one never touches another's;
   the yard last played opens at load.
 - **The ↺ button opens the New yard sheet:** each yard with its day and
@@ -32,8 +32,8 @@ retunable.
 - **Track roles:** 1 arrivals from every side; 2 Buenos Aires; 3 the
   ports, in set-out order (Venado Tuerto, Villa Constitución, Rosario);
   4 Mendoza; 5 San Rafael; 6 local; 7 empties and storage; 8,
-  across the main, bad order. A car another crew clears off Track 1
-  goes to 7.
+  across the main, bad order; C, La Cesira's spur; S1, the Gran Sud
+  store's. A car another crew clears off Track 1 goes to 7.
 - **Road trains, one arrival a shift:** from Mendoza at 06:30, onto
   Track 1 at the west end; from Venado Tuerto at 14:30, in off SM-9 by
   the SM-9 siding; from Junín at 22:30, in over the crossover. Departures:
@@ -51,13 +51,18 @@ retunable.
 - **SM-10's stations** (Huinca Renancó, San Rafael) send their cars back
   on the arrival from Mendoza, since both come in at the west end; they
   go out on San Rafael's train.
-- **Rufino's own loads** (grain out, merchandise and materials in) are
-  loaded and unloaded by the shift-change placeholder, on Tracks 6 and 7,
-  until La Cesira and the Gran Sud tracks are built.
+- **Two industries load hoppers**, any hopper on any spot, as Junín's
+  elevator: **La Cesira's grain shed** on C, for Villa Constitución and
+  Retiro, and an **invented grain store on S1**, by the old Gran Sud
+  station, for Rosario. C leaves Track 7 at R4 facing west, so a set-out
+  runs round on 6 and 7 by R3. S1 faces east off the Venado Tuerto line:
+  a set-out goes out past R19 on the branch (the main held) and sets back
+  in. S2 is a free track. Their empties wait on Track 7.
+- **Rufino's other loads** (merchandise and materials in) are unloaded by
+  the shift-change placeholder, on Track 6.
 - **The yard engine starts on the ladder** between R5 and R7, off every
   yard track and every road route.
 
 ## Open
 
-- Rufino's industries, La Cesira and the Gran Sud tracks (#144), then
-  the branch's authority and the through trains (#143).
+- The branch's authority and the through trains (#143).

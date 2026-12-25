@@ -61,7 +61,7 @@
       const f = FLOWS[id];
       for (const end of [f.from, f.to]) need(end === HOME || (has(DESTINATIONS, end) && DESTINATIONS[end].away), `flow ${id}: ${end} isn't ${STATION.name} or a station away`);
       need(has(VEHICLE_TYPES, f.type), `flow ${id}: kind ${f.type} doesn't exist`);
-      need(!f.atJunin || has(INDUSTRIES, f.atJunin), `flow ${id}: industry ${f.atJunin} doesn't exist`);
+      need(!f.atHome || has(INDUSTRIES, f.atHome), `flow ${id}: industry ${f.atHome} doesn't exist`);
     }
     for (const id in START_TRAFFIC) {
       const t = START_TRAFFIC[id];
