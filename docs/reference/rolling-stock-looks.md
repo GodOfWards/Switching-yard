@@ -7,7 +7,7 @@ drawing them from above (#169). Researched 2026-12-25 (#170). Figures
 [locomotives.md](locomotives.md) and [aconcagua.md](aconcagua.md); this file
 covers the look.
 
-**Decided (Tom, 2026-12-25, #169, "agreed"):**
+**Decided (Tom, 2026-12-25, in the project thread: "Agreed, go ahead"; recorded on #169):**
 - **Locos: FA's photo scheme, one for both.** Hood and cab roofs dark,
   short hood and hood ends yellow, the red band as a thin line along each
   side, dark walkways, yellow and black chevrons on the end platforms. The
@@ -15,15 +15,19 @@ covers the look.
   yard. One red for the RSD-35 and the RSD-16.
 - **Coaches: grey roofs on all; the side colours mixed per coach**, grey
   with a red stripe or NEFA 450's white and blue, as both ran.
-- **Tanks: painted by what they carry**: fuel oil all black, wine grey
-  (NEFA 560), not the gasoil yellow band. **No grain triangles**: they're
+- **Tanks: painted by what they carry**: fuel oil all black, wine grey,
+  not the gasoil yellow band. Wine is NEFA 560's own row; fuel oil has
+  none, so its colour is derived from the petroleum and asphalt row. **No grain triangles**: they're
   on the sides only.
 - **Paint: clean, with a little wear**: base colours from the drawings, a
   slight fade or grime per car that stays the same, subtle enough that
   kinds still read apart.
 
-**Status:** the freight cars' and coaches' shapes and paint are
-**Confirmed** from FA's own drawings. The locos' paint is **Secondary**:
+**Status:** the freight cars' shapes and paint, and NEFA 450's white and
+blue coaches, are **Confirmed** from FA's own drawings; the fuel-oil tank
+colour is **derived** from NEFA 560's petroleum and asphalt row. The grey
+coach with a red stripe rests on photos ([aconcagua.md](aconcagua.md),
+480829 below), so it is **Secondary**. The locos' paint is **Secondary**:
 dated railfan colour photos agree with each other, but no FA drawing of
 loco paint is on CNRT's list. The view from above is **derived** from side
 and end views plus widths; no roof plan of a whole car or loco was found.
@@ -36,7 +40,7 @@ marking panel) shows at most as a thin edge.
 
 | Kind | Seen from above | Source |
 |---|---|---|
-| RSD-35, RSD-16 | Frame wider than the hoods, walkways down both sides; long hood and cab roofed in black (dark brown when faded); short hood top yellow; end platforms with chevrons | Photos below; ALCO DL-535 and DL-541 brochures; frame 2,915 mm wide |
+| RSD-35, RSD-16 | Frame wider than the hoods, walkways down both sides; long hood and cab roofed in black; short hood top yellow; end platforms with chevrons | Photos below; ALCO DL-535 and DL-541 brochures; frame 2,915 mm wide |
 | Box car (cubierto) | Grey roof with a running board along the middle | NEFA 543, 594 |
 | Grain hopper (tolva) | Grey roof with a row of hatches; sloped bays at each end | NEFA 546, 24.394, 37.004 |
 | Gondola (borde alto) | Ribbed side walls round an open top; the load or the floor inside | NEFA 544 |
@@ -48,7 +52,11 @@ marking panel) shows at most as a thin edge.
 
 From CNRT's [Planos NEFA](https://www.argentina.gob.ar/cnrt/planos-nefa),
 downloaded 2026-12-25. The unified marking drawings are clean side and end
-elevations of each kind.
+elevations of each kind. The images here are crops of those drawings:
+CNRT, argentina.gob.ar, licensed
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.es) (the
+site's footer), which is why they can be copied here and the photos and
+brochures below can't.
 
 ![Box car, NEFA 543](fa-box-car-nefa543.png)
 *Box car (cubierto), [NEFA 543](https://www.argentina.gob.ar/sites/default/files/subidos_tanda_3/NEFA_543.pdf): plank-panel sides, sliding door, roof with running board.*
@@ -93,13 +101,15 @@ linked, not copied):
   the RSD-35's model ([Wikipedia list of ALCO diesels](https://en.wikipedia.org/wiki/List_of_ALCO_diesel_locomotives)):
   dimensioned side views of the B and S units, photos of the hood, cab and
   striped pilot. B unit 13,818 mm over the body, 14,904 mm over the
-  couplers, 2,915 mm wide, 73.9 t. **The game's RSD-35 is 14 m, a
-  placeholder**; which unit FA's order matched isn't stated, so the length
-  is Unconfirmed for FA. Changing the game's figure is Tom's call.
+  couplers, 2,915 mm wide, 73.9 t (the S unit 83.9 t). **Both disagree
+  with the game**: its RSD-35 is 14 m (a placeholder) and 79 t. Which unit
+  FA's order matched isn't stated, so both are Unconfirmed for FA, and
+  changing the game's figures is Tom's call. Recorded in
+  [locomotives.md](locomotives.md)'s RSD-35 table.
 - [DL-541](https://steane.com/images/documents/ALCO/ALCO%20DL-543%202180%20-%202030%20CV%20DL-541%201980%20-%201825%20CV%20Diesel-Electric%20Locomotive.pdf),
-  the RSD-16's (DL-540's) successor: 16,612 mm over the body, 17,794 mm over
-  the couplers, 2,915 mm wide. The RSD-16 itself is 17.06 m
-  (locomotives.md).
+  a later RSD-16 specification (1960–68, per the same list; FA's RSD-16s
+  are DL-540s): 16,612 mm over the body, 17,794 mm over the couplers,
+  2,915 mm wide. FA's RSD-16 is 17.06 m ([locomotives.md](locomotives.md)).
 
 ## Railfan photos (Secondary)
 
@@ -139,13 +149,16 @@ Fixing these is #169's work.
 
 ## Open points
 
-- **Some wine tanks were privately owned, so blue.** Both kinds ran: the
-  World Bank's 1979 project bought FA 60 new wine tankers (grey, NEFA 560),
-  and wineries had their own, such as La Superiora's 25 on the San
+- **Were some wine tanks private, so blue?** Possibly. The World Bank's
+  1979 project bought FA 60 new wine tankers (grey, NEFA 560), and
+  wineries had their own, such as La Superiora's 25 on the San
   Martín with its name painted on ([fa-freight-traffic.md](fa-freight-traffic.md)).
-  NEFA 560 paints private owners' tanks blue 08-1-080. The share isn't
-  known; no photo of a blue wine tank was found yet. Whether the game
-  shows some blue ones is Tom's call.
+  NEFA 560 paints private owners' tanks blue 08-1-080, but its note 4
+  also lets a private tank on an FA frame carry the owner's own colours
+  and lettering, with FA's permission. fa-freight-traffic.md gives La
+  Superiora's fleet no date, so private wine tanks aren't dated to the
+  FA era. The share isn't known and no photo of a blue wine tank was
+  found. Whether the game shows some blue ones is Tom's call (#169).
 - **Screen colours for IRAM-DEF D 10-54 codes.** Not published online;
   the game's hex values are matched by eye. Would need the physical chart
   or a paint maker's table.
