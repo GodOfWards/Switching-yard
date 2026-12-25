@@ -11,6 +11,13 @@
   const MAP_WIDEN_MAX = 3;              // the Map's yard step widens across the yard up to this many times; retunable
   const DRAG_START_PX = 8;              // CSS px a press moves before it pans instead of tapping
   const TAP_RADIUS_PX = 32;             // CSS px from a switch or coupling that a tap counts; retunable (a fingertip)
+  // Close switches (#23): a tap with a second switch in reach, at most
+  // SWITCH_MENU_SLACK_PX farther than the nearest, opens a menu of them
+  // rather than throwing the nearest. After any throw the switch's name and
+  // new position show beside it for SWITCH_FLASH_SECONDS of screen time
+  // (Tom, 2026-12-24). Both retunable.
+  const SWITCH_MENU_SLACK_PX = 12;
+  const SWITCH_FLASH_SECONDS = 2;
   // The dev overlay (#42): a long press of DEV_PRESS_SECONDS on the version
   // number turns it on or off. Its labels are DEV_LABEL_PX high; the
   // panel's live stateProblems() runs every DEV_PROBLEMS_SECONDS, as it

@@ -62,7 +62,7 @@
   // Opening the Map closes the menus and the card: nothing on it is worked.
   function setMap(step) {
     camera.map = clampNotch(step, 0, MAP_STEPS);
-    if (camera.map) { menuFor = null; cardFor = null; askFor = null; }
+    if (camera.map) { menuFor = null; cardFor = null; askFor = null; switchMenu = null; }
   }
   const onViewPress = (id, fn) => document.getElementById(id).addEventListener("pointerdown", e => {
     e.preventDefault(); fn();
@@ -113,6 +113,9 @@
   // a coupling or buffers meeting (opens its menu) or a car's middle (opens its card). Any tap
   // closes an open menu or card. Opening a card only shows, so it works
   // while paused. A through train's couplings aren't the player's.
+  // When the nearest is a switch and another is in reach, not more than
+  // SWITCH_MENU_SLACK_PX farther, the tap is unsure: it opens the switch
+  // menu instead (#23). Couplings and cars keep nearest-wins.
   function tap(e) {
     const r = canvas.getBoundingClientRect();
     const tx = e.clientX - r.left, ty = e.clientY - r.top;
@@ -123,22 +126,72 @@
       else { const p = view.toWorld(tx, ty); Object.assign(camera, { map: 0, follow: false, cx: p.x, cy: p.y }); }
       return;
     }
-    let best = null, bestD = TAP_RADIUS_PX, bestShows = false;
-    const consider = (x, y, act, shows = false) => {
+    let best = null, bestD = TAP_RADIUS_PX, bestShows = false, bestSwitch = false;
+    const consider = (x, y, act, shows = false, isSwitch = false) => {
       const c = view.toScreen(x, y), d = Math.hypot(c.x - tx, c.y - ty);
-      if (d < bestD) { best = act; bestD = d; bestShows = shows; }
+      if (d < bestD) { best = act; bestD = d; bestShows = shows; bestSwitch = isSwitch; }
+      return d;
     };
-    for (const id in SWITCHES)
-      consider(NODES[id].x, NODES[id].y, () => MAIN_SWITCHES.includes(id) && !state.main.held && !roadLock(id) ? (askFor = id) : throwSwitch(id));
+    const reach = [];
+    for (const id in SWITCHES) {
+      const d = consider(NODES[id].x, NODES[id].y, () => tapSwitch(id), false, true);
+      if (d < TAP_RADIUS_PX) reach.push({ id, d });
+    }
     for (const c of couplings()) if (!state.vehicles[c.vehicle].run) consider(c.at.x, c.at.y, () => { menuFor = c.key; });
     for (const id in state.vehicles) {
       const v = state.vehicles[id];
       if (!v.controls) { const p = pointOn(v.seg, v.s); consider(p.x, p.y, () => { cardFor = id; }, true); }
     }
-    menuFor = null; cardFor = null; sheet = null; askFor = null;
+    if (bestSwitch) {
+      const unsure = reach.filter(o => o.d <= bestD + SWITCH_MENU_SLACK_PX);
+      if (unsure.length > 1) { const at = view.toWorld(tx, ty); best = () => openSwitchMenu(unsure.map(o => o.id), at); }
+    }
+    menuFor = null; cardFor = null; sheet = null; askFor = null; switchMenu = null;
     if (skipOpen) closeSkipMenu();
     if (best) (bestShows ? best : unlessPaused(best))();
   }
+  // A switch tapped, or chosen from the switch menu: thrown, its name
+  // flashing beside it; or, padlocked for the main, the menu to ask for it.
+  function tapSwitch(id) {
+    if (MAIN_SWITCHES.includes(id) && !state.main.held && !roadLock(id)) askFor = id;
+    else if (throwSwitch(id)) flashSwitch(id);
+  }
+
+  // The switch menu (#23): over the spot tapped (`switchMenu.at`, in world
+  // metres), a button per switch in reach, each its diagram and name, until
+  // a button or another tap closes it. The buttons stand as their switches
+  // do on screen: in a column top to bottom when the switches lie more up
+  // and down the screen than across (as along a portrait yard), else in a
+  // row left to right; the column opens beside the spot, the row above it.
+  const switchMenuEl = document.getElementById("switchMenu");
+  let switchMenu = null;
+  function openSwitchMenu(ids, at) {
+    const p = Object.fromEntries(ids.map(id => [id, view.toScreen(NODES[id].x, NODES[id].y)]));
+    const span = axis => Math.max(...ids.map(id => p[id][axis])) - Math.min(...ids.map(id => p[id][axis]));
+    const column = span("y") > span("x"), axis = column ? "y" : "x";
+    ids = [...ids].sort((a, b) => p[a][axis] - p[b][axis]);
+    switchMenu = { ids, at, column };
+    switchMenuEl.innerHTML = ids.map(id => `<button data-sw="${id}">${switchDiagram(id, 40)}<span>${id}</span></button>`).join("");
+    switchMenuEl.classList.toggle("column", column);
+  }
+  function placeSwitchMenu() {
+    switchMenuEl.classList.toggle("open", !!switchMenu);
+    if (!switchMenu) return;
+    const p = view.toScreen(switchMenu.at.x, switchMenu.at.y), w = switchMenuEl.offsetWidth, h = switchMenuEl.offsetHeight;
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    // Clear of the zoom buttons on the left; beside the spot, or above it
+    // (below near the top), so the switches stay in sight.
+    let x, y;
+    if (switchMenu.column) { x = p.x + 40 + w <= screenW - 8 ? p.x + 40 : p.x - 40 - w; y = p.y - h / 2; }
+    else { x = p.x - w / 2; y = p.y - 40 - h >= 8 ? p.y - 40 - h : p.y + 40; }
+    switchMenuEl.style.left = `${clamp(x, 52, screenW - w - 8)}px`;
+    switchMenuEl.style.top = `${clamp(y, 8, screenH - h - 8)}px`;
+  }
+  switchMenuEl.addEventListener("pointerdown", e => {
+    e.preventDefault(); e.stopPropagation();
+    const b = e.target.closest("button");
+    if (b) { unlessPaused(tapSwitch)(b.dataset.sw); switchMenu = null; }
+  });
 
   // Asking for the main (#57): the menu over the padlocked switch `askFor`
   // tapped, a button per time the player may ask for, until a button or
