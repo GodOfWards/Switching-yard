@@ -3,6 +3,35 @@
 Design calls Tom has made, newest first, with where they were made. The
 values these produced live in CONFIG and WORLD DATA in `index.html`.
 
+## 2026-12-24: Tapping close switches (#23)
+
+Made on the close-switches design thread, from the options in #23 and
+the FA rules on working switches in
+[reference/fa-yard-operations.md](reference/fa-yard-operations.md).
+
+- **A menu when a tap is unsure (option A)**: a tap squarely on one
+  switch throws it; one with a second switch in reach, not much farther
+  than the nearest, opens a menu of them. Each button shows a small
+  diagram of its switch, turned as the screen shows it, with the leg it
+  would be set to in the indicator colours, and its name. Chosen over
+  zooming in when unsure, setting a route by track (its own issue if
+  wanted) and leaving it.
+- **A name flash on each throw**: after any throw the switch's name and
+  new position show beside it for 2 seconds of screen time, so a wrong
+  throw is seen.
+
+## 2026-12-22: Crews at Rufino (#143)
+
+Made in the project chat ("go"), from the research in
+[reference/rufino-crew-changes.md](reference/rufino-crew-changes.md).
+
+- **Main-line freights run through Rufino** with no crew change: Junín
+  crews rested at Laboulaye, past Rufino.
+- **Only trains turning onto a branch change crews** there (the fuel oil
+  onto SM-9, *El Sanrafaelino* onto SM-10): Rufino was a relay point with
+  crews based in the town. The best fit for the evidence; no source
+  confirms it either way.
+
 ## 2026-12-19: Rufino's track first, as free switching (#144)
 
 Made on the Rufino design thread, picking the next step of #144's order

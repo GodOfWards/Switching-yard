@@ -67,6 +67,9 @@ move).
 
 ## Retiro road trains
 
+Junín's, as below. Rufino's run by the same rules on two ways at its
+east end, over the crossover and by the SM-9 siding: `yards.md`.
+
 Retiro's road trains (#78) run in from the east over the crossover, and
 out the same way, so every one crosses the head-shunt and the ladder, the
 player's working space. Mendoza's still come and go off the map at the

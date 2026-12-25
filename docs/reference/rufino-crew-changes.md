@@ -1,0 +1,134 @@
+# Did through freights change crews at Rufino? Reference
+
+Research for the open design call in issue #143 (To decide, item 1: a
+crew-change stop for through freights at Rufino, or straight through).
+Period: the FA era, about 1948–1993. Statuses follow
+`docs/reference/README.md` (Confirmed, Secondary, Unconfirmed, Assumed).
+Researched 2026-12-22. Tom's call on it is in
+[../decisions.md](../decisions.md) (2026-12-22): main-line freights run
+through; trains turning onto a branch change crews.
+
+## Answer
+
+**Not settled, and the evidence points two ways.**
+
+- **Rufino was a crew town.** Drivers, firemen and guards were based
+  there, and it was one of the San Martín's relay points (*puntos de
+  relevo*), with a union rest house. **Secondary**, several sources.
+- **But the one first-hand account of main-line crews has them running
+  through Rufino.** Retired Junín drivers say they rested at Laboulaye
+  (63 km west of Rufino) and "Mercedes", not at Rufino. So at least some
+  Junín crews worked Junín–Laboulaye, about 229 km, and passed Rufino
+  without changing. **Secondary** (one oral passage, undated, roughly
+  1950s–1970s).
+- **No working timetable, crew roster or list of crew districts** for the
+  San Martín was found, online or in the project files. Whether a
+  particular through freight changed crews at Rufino is **Unconfirmed**.
+
+Confidence: **low** either way for trains running straight along the main
+line (SM-C, Junín ↔ Laboulaye). Somewhat higher, but still
+**Unconfirmed**, that trains turning off at Rufino onto the branches
+(SM-9, SM-10) were crewed from Rufino, since that is where they left the
+Junín and Laboulaye crews' road and where crews were based.
+
+## Findings
+
+| # | Fact | Source | Status |
+|---|---|---|---|
+| 1 | **Rufino was a La Fraternidad section** (drivers' and firemen's union) **from 1917**, a delegation since about 1905. It opened a technical school for future drivers in **1918**; by 1937 its mutual-aid fund had **more than 200 members** | Union magazine *La Fraternidad*, 5 July 1937, no. 626, pp. 68–70, tabulated in a UBA doctoral thesis on the union's schools (2016), base.socioeco.org/docs/uba_ffyl_t_2016_30774.pdf, appendix entry 37 | Secondary (pre-FA; shows a large footplate base) |
+| 2 | **Rufino was a relay point.** A retired Junín driver: the union ran schools for firemen "acá en Junín, en Rufino, en Laboulaye, en todos los lugares donde había **puntos de relevo**". Relay points were union-run houses where drivers and firemen "residían luego de una jornada de viaje… hasta que les tocaba poner en marcha otra vez el tren para volver a Junín o trasladarse a otra estación" | Sagastume (2021), doctoral thesis, UNLP, PDF pp. 108 and 164; interview ENº12, retired La Fraternidad members, Junín, 14 Oct 2011. Copy: `research/junin/sagastume-2021-ferroviarios-junin.pdf` | Secondary (oral) |
+| 3 | **Junín crews rested at Laboulaye and "Mercedes"**: "cuando llegábamos a Mercedes, a Laboulaye, éramos veinte, veinticinco para comer". Rufino is not named here | Sagastume (2021), PDF p. 164, same interview ENº12 | Secondary (oral, undated, one passage) |
+| 4 | Rufino–Laboulaye is **63 km** and Junín–Rufino **166.2 km**, so a Junín–Laboulaye turn is about **229 km** and passes Rufino | `docs/reference/rail-network-rufino.md` (OSM walk; station table) | Secondary |
+| 5 | **Drivers and firemen lived in Rufino** in the 1960s, among about 1,000 railway workers. In 1961 the town's strikers met in the La Fraternidad building, whose upper floor held "la escuela de conductores". In 1959 a Rufino driver, Nerio De Napole, refused to take the train carrying arrested shop workers | Roizarena (2026), *Folia Histórica del Nordeste*, from the local paper *Noticias* and oral testimony. Copy: `research/rufino/roizarena-2026-huelga-1961-rufino.pdf` | Secondary |
+| 6 | **Guards were based at Rufino**: 26 guards arrested there in 1959 | Roizarena (2026), note 22 | Secondary |
+| 7 | **A steam depot and shop** at Rufino from 1890 to **1979** | notife.com, 11 May 2005; Roizarena (2026). Already in `rufino-history.md` §2 | Secondary |
+| 8 | Rufino is **not on the 1970s list of San Martín loco depots** (Retiro, Villa Mercedes, Mendoza) | Sagastume (2021), note 63. Already in `rufino-history.md` §1 | Secondary |
+| 9 | The FA rulebook has **relay stations as a category**: special-train notices go to stations "que deban intervenir en relevo de personal o cambio de locomotoras" (art. 218 b 1); a guard reports at "la estación terminal o de relevo" (art. 484 d). Drivers are also **told of reliefs on the way**, written on the line-clear ticket like a shortage of water ("falta de agua, relevos, etc.", art. 49). Nothing names stations | RITO, 1993 text, `research/fa-operations/rito-1993.pdf` | Confirmed (as rules) |
+| 10 | **After FA**, about 2005 under BAP/ALL: Rufino "a crew and loco base", about 15 freight trains a day | Plataforma14, "Último tren a La Picasa", via `rufino-traffic.md`. **Could not be found again today** | Secondary, post-FA |
+| 11 | A 1990s anecdote has a locomotive changed at Rufino on a passenger train (*El Cuyano*); no crew change mentioned | Crónica Ferroviaria blog, "El día que nos afanamos un tren", 11 Nov 2019 (a story, partly literary) | Unconfirmed |
+
+### On "Mercedes" in row 3
+
+The quote can mean **Mercedes, Buenos Aires** (on the San Martín east of
+Junín, about 155 km away) or **Villa Mercedes, San Luis** (about 440 km
+west). The 2026-12-14 notes read it as Villa Mercedes. By distance,
+Mercedes (Buenos Aires) is far likelier: a crew day each way from Junín,
+east to Mercedes and west to Laboulaye. Either reading has Junín crews
+reaching Laboulaye, so either way they passed Rufino. **Unconfirmed**
+which Mercedes.
+
+## What this means for trains through Rufino (inference)
+
+None of these is documented for Rufino. They are what the findings above
+fit.
+
+- **SM-C through freights, Junín ↔ west:** the only direct evidence (row
+  3) has Junín crews running past Rufino to Laboulaye. That leans
+  against a crew change at Rufino for these, at least for Junín-based
+  crews and at least in the steam and early diesel years. **Unconfirmed.**
+- **Then what did Rufino's crews work?** Something must have used a
+  200-member footplate section and a relay house. Likely candidates:
+  the branches out of Rufino (SM-9 to Venado Tuerto, SM-10 to Huinca
+  Renancó and San Rafael, SM-11 to La Carlota while open), trains
+  starting or ending at Rufino (571/572), the yard engine, and perhaps
+  main-line turns west to Villa Mercedes. **Assumed** from the map.
+- **Trains turning off at Rufino** (the fuel oil for San Lorenzo onto
+  SM-9, *El Sanrafaelino* onto SM-10) leave the Junín–Laboulaye road
+  there. A crew change at the junction, where crews were based, is the
+  natural fit, but no source says so. **Unconfirmed.**
+- **Steam to 1979:** a depot with water and coal makes a loco change or
+  servicing stop at Rufino likely for steam-hauled trains; the 1961
+  tank train switching at Rufino before heading west (`rufino-history.md`
+  §4) shows trains did stand there. Diesels (FA planned steam out of train
+  service by 1980, World Bank 1979 ¶2.25) made longer runs possible. **Unconfirmed.**
+- **Reliefs notified on the way** (row 9) suggest reliefs were also
+  arranged ad hoc, for example when a late train's crew ran out of hours,
+  not only at fixed relay towns. **Unconfirmed** reading of the rule.
+
+## Searched, not found (2026-12-22)
+
+- San Martín working timetables (*itinerarios* or *horarios de servicio*
+  for freight) with crew-relief notes.
+- Any list of San Martín crew districts or relay points.
+- Web searches in Spanish and English for Rufino with *relevo*,
+  *cambio de personal*, *dotación*, *tripulación*, crew change and depot;
+  for Laboulaye's and Mercedes's depots; for La Fraternidad's Rufino
+  section. Results were about the 2021 La Picasa reopening and the
+  2021–2022 passenger service, nothing on crews.
+- The World Bank reports and FA documents in the project files
+  (`research/fa-operations/`, `research/turnaround/sources/`): crews
+  appear only as cost lines.
+
+## What would settle it
+
+- A San Martín **working timetable** or the **RITO's San Martín zone
+  *Apéndice*** (a separate document), which name relay stations.
+- **Rosso (2009)**, oral histories of Rufino railway workers (UNR
+  seminar paper, not online), and the **Junta Regional de Historia de
+  Rufino**.
+- **Sagastume's 2016 book** on Junín's railway workers, or her interview
+  transcripts (ENº12, ENº13), which may say more about crew turns.
+- Ex-FA staff in enthusiast forums or groups for the San Martín, asked
+  directly: "did Junín–Laboulaye freights change crew at Rufino?"
+- The local paper *Noticias* (Rufino, 1952–2021).
+
+## Sources
+
+- Sagastume, G. (2021). Doctoral thesis on Junín's railway workers,
+  Universidad Nacional de La Plata. Project files:
+  `research/junin/sagastume-2021-ferroviarios-junin.pdf`.
+- Roizarena, S. (2026). "Conflicto y represión…", *Folia Histórica del
+  Nordeste*, Jan–Apr 2026,
+  revistas.unne.edu.ar/index.php/fhn/article/download/9203/9092. Project
+  files: `research/rufino/roizarena-2026-huelga-1961-rufino.pdf`.
+- UBA doctoral thesis on La Fraternidad's schools, 1887–1927 (2016),
+  base.socioeco.org/docs/uba_ffyl_t_2016_30774.pdf, appendix entry 37
+  (Rufino), quoting *La Fraternidad*, 5 July 1937.
+- Ferrocarriles Argentinos, *Reglamento Interno Técnico Operativo*
+  (RITO), 1993 text. Project files: `research/fa-operations/rito-1993.pdf`.
+- notife.com, "Reabrieron en Rufino un antiguo taller de reparación de
+  locomotoras", 11 May 2005.
+- Crónica Ferroviaria, "El día que nos afanamos un tren", 11 Nov 2019,
+  wwwcronicaferroviaria.blogspot.com/2019/11/el-dia-que-nos-afanamos-un-tren.html.
+- Repo: `docs/reference/rufino-history.md`, `rufino-traffic.md`,
+  `rail-network-rufino.md`.

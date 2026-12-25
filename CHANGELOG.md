@@ -2,6 +2,36 @@
 
 Newest first. One entry per version bump.
 
+## 0.26.1
+
+**Changed**
+- Close switches ask which (#23). A tap with a second switch in reach,
+  not much farther than the nearest, opens a menu over the spot: a button
+  per switch, with a small diagram of it turned as the screen shows it,
+  the leg it would be set to in its target's colours, and its name. A tap
+  squarely on one switch throws it as before. Choosing a padlocked main
+  switch opens the menu to ask for the main.
+- A padlocked switch's button shows its padlock.
+- Each throw flashes the switch's name and new position ("J15
+  reversed") beside it for 2 seconds, so a wrong throw is seen.
+
+## 0.26.0
+
+**Added**
+- Rufino has traffic, road trains and jobs (#144). Each track has a role:
+  arrivals, Buenos Aires, the ports (in set-out order: Venado Tuerto,
+  Villa Constitución, Rosario), Mendoza, San Rafael, local, empties and
+  storage, and bad order. Three arrivals and five departures a day.
+  Trains for and from Venado Tuerto run by the SM-9 siding, and those for
+  Retiro and from Junín run over the crossover. Mendoza's and San
+  Rafael's come and go at the west end, and San Rafael's leaves every
+  other day. A departure's road loco comes from the depot along the main,
+  reverses out on SM-9, and backs onto its train.
+
+**Changed**
+- A Rufino save from before this version starts a fresh yard, because
+  its cars have no waybills.
+
 ## 0.25.2
 
 **Changed**

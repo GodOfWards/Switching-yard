@@ -93,9 +93,11 @@
       && (c.spot === null || (isObj(c.spot) && !!INDUSTRIES[c.spot.industry]
           && (c.spot.n === null || (Number.isInteger(c.spot.n) && c.spot.n >= 1 && c.spot.n <= INDUSTRY_SPOTS))));
     for (const id in st.pool) { const c = st.pool[id]; if (!carFits(c) || c.flow !== null || c.trip !== null) return false; }
+    // A car on the map always has a waybill: Rufino's saves from before its
+    // traffic (v0.25) have none, and start a fresh yard.
     for (const id in st.cars) {
       const c = st.cars[id], t = c.trip;
-      if (!carFits(c)) return false;
+      if (!carFits(c) || (c.away === null && c.waybill === null)) return false;
       if (c.away !== null && !(isObj(t) && DESTINATIONS[t.at] && DESTINATIONS[t.at].away
           && Number.isFinite(t.back) && typeof t.pool === "boolean")) return false;
     }

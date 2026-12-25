@@ -239,8 +239,8 @@
     const tt = timetableEntry(r.tt), track = `Track ${YARD_TRACKS[ARRIVAL_TRACK].number}`, yard = r.why && ROAD_CAUSES[r.why];
     const stopped = r.blocked && r.speed === 0, name = trainName(tt);
     if (r.kind === "arrival") return {
-      refused: { text: `${name} · held at La Oriental: ${WAIT_TEXT[r.why] || "waiting"}`, warn: !!yard },
-      accepted: { text: `${name} · offered, for ${track} at ${clockText(r.enters + ROAD_IN_TIME)}` },
+      refused: { text: `${name} · held at ${heldAt(tt)}: ${WAIT_TEXT[r.why] || "waiting"}`, warn: !!yard },
+      accepted: { text: `${name} · offered, for ${track} at ${clockText(r.enters + inTime(r))}` },
       running: { text: `${name} · ${stopped ? "stopped: route not clear" : `coming in to ${track}`}`, warn: stopped },
       cutting: { text: `${name} · in, its loco cutting off` } }[r.status];
     const late = state.clock >= r.at;
@@ -379,9 +379,9 @@
       }
       const j = e.job && jobById(e.job), crew = j && !j.taken ? `<small class="warn">Not taken: another crew does it</small>` : "";
       const tt = e.tt && timetableEntry(e.tt), track = `Track ${YARD_TRACKS[ARRIVAL_TRACK].number}`;
-      const text = e.kind === "offer" ? `${trainName(tt)} offered<small>For ${track} over the crossover; keep its route clear</small>`
+      const text = e.kind === "offer" ? `${trainName(tt)} offered<small>For ${track} ${roadWay(tt).via}; keep its route clear</small>`
         : e.kind === "loco" ? `Road loco off shed for ${tt.number}<small>Its build must be ready</small>${crew}`
-        : tt ? (tt.arrives ? `${trainName(tt)} arrives<small>${tt.east ? `Over the crossover onto ${track}` : `Onto ${track}`}</small>`
+        : tt ? (tt.arrives ? `${trainName(tt)} arrives<small>${tt.east ? `${roadWay(tt).via.replace(/^./, c => c.toUpperCase())} onto ${track}` : `Onto ${track}`}</small>`
           : `${trainName(tt)} leaves${j ? (j.taken ? "<small>It waits for your build</small>" : crew) : ""}`)
         : j ? `${j.title} falls due${crew}` : e.industry ? `Work done at ${INDUSTRIES[e.industry].name}<small>A pull job opens</small>`
         : e.kind === "fuelled" ? `Loco fuelled<small>A full tank, and sand</small>`
@@ -506,7 +506,7 @@
     for (const r of state.held) h += `<div class="job later"><div><b>${trainName(timetableEntry(r.tt))} held outside</b>` +
       `<small class="warn">Due ${shortTime(r.at)}; Track ${YARD_TRACKS[ARRIVAL_TRACK].number} must be clear</small></div></div>`;
     for (const r of state.road) if (r.kind === "arrival" && r.status === "refused")
-      h += `<div class="job later"><div><b>${roadName(r)} held at La Oriental</b>` +
+      h += `<div class="job later"><div><b>${roadName(r)} held at ${heldAt(timetableEntry(r.tt))}</b>` +
         `<small class="warn">Due ${shortTime(r.at)}; refused: ${WAIT_TEXT[r.why] || "waiting"}</small></div></div>`;
     const done = state.jobs.filter(j => j.result).reverse();
     if (done.length) h += `<h3><span>Finished</span><span></span></h3>`;
@@ -527,7 +527,7 @@
     if (j.kind === "build") remarks.push(`Train ${tt.number} to ${tt.to}, built on ${tracksText(j.block)} as one coupled cut, ` +
       `left by the loco, nothing else coupled in, the air joined through and every hand brake off` +
       (j.ready ? `; its road loco comes off shed for it at ${clockText(j.ready)} ` +
-      `and couples on at the ladder end, and it leaves over the crossover` : ""));
+      `and couples on at the ladder end, and it leaves ${roadWay(tt).via}` : ""));
     if (j.kind === "setout") remarks.push(INDUSTRIES[j.industry].workTime === null
       ? `Empties to ${INDUSTRIES[j.industry].name} on ${tracksText(YARD_TRACKS[INDUSTRIES[j.industry].track].block)}, on any of its ` +
         `${INDUSTRY_SPOTS} spots from the buffer; loaded by the next shift change after the set-out`
@@ -624,7 +624,7 @@
       const wait = { ...r.wait };
       if (r.why) wait[r.why] = (wait[r.why] || 0) + Math.max(0, state.clock - r.checkedAt);
       const d = roadDelay({ ...r, wait }, late);
-      const what = r.kind === "departure" ? "not left yet" : r.status === "refused" ? "held at La Oriental" : "on its way in";
+      const what = r.kind === "departure" ? "not left yet" : r.status === "refused" ? `held at ${heldAt(timetableEntry(r.tt))}` : "on its way in";
       out.push({ name: roadName(r), booked: r.at, what, late, yardLate: d.yardLate, cause: d.yardLate >= ON_TIME_SECONDS ? d.cause : null });
     }
     return out.sort((a, b) => a.booked - b.booked);
