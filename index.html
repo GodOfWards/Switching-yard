@@ -5825,7 +5825,7 @@
   // Opening the Map closes the menus and the card: nothing on it is worked.
   function setMap(step) {
     camera.map = clampNotch(step, 0, MAP_STEPS);
-    if (camera.map) { menuFor = null; switchMenu = null; cardFor = null; askFor = null; switchMenu = null; }
+    if (camera.map) { menuFor = null; switchMenu = null; cardFor = null; askFor = null; }
   }
   const onViewPress = (id, fn) => document.getElementById(id).addEventListener("pointerdown", e => {
     e.preventDefault(); fn();
@@ -5909,7 +5909,7 @@
       const unsure = reach.filter(o => o.d <= bestD + SWITCH_MENU_SLACK_PX);
       if (unsure.length > 1) { const at = view.toWorld(tx, ty); best = () => openSwitchMenu(unsure.map(o => o.id), at); }
     }
-    menuFor = null; switchMenu = null; cardFor = null; sheet = null; askFor = null; switchMenu = null;
+    menuFor = null; switchMenu = null; cardFor = null; sheet = null; askFor = null;
     if (skipOpen) closeSkipMenu();
     if (best) (bestShows ? best : unlessPaused(best))();
   }
@@ -5949,10 +5949,10 @@
     if (!switchMenu.column && switchMenuEl.offsetWidth > screenW - 60) openSwitchMenu(switchMenu.ids, switchMenu.at, true);
     const p = view.toScreen(switchMenu.at.x, switchMenu.at.y), w = switchMenuEl.offsetWidth, h = switchMenuEl.offsetHeight;
     const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-    // Clear of the zoom buttons on the left and the clock, Skip and the
-    // north arrow at the top; beside the spot, or above it (below near the
-    // top), so the switches stay in sight.
-    const top = MAP_INSET.top;
+    // Clear of the zoom buttons on the left and the clock, Skip, the north
+    // arrow and any chip open under them at the top; beside the spot, or
+    // above it (below near the top), so the switches stay in sight.
+    const top = [jobChip, mainChip].filter(c => c.classList.contains("open")).reduce((t, c) => Math.max(t, c.offsetTop + c.offsetHeight + 6), MAP_INSET.top);
     let x, y;
     if (switchMenu.column) { x = p.x + 40 + w <= screenW - 8 ? p.x + 40 : p.x - 40 - w; y = p.y - h / 2; }
     else { x = p.x - w / 2; y = p.y - 40 - h >= top ? p.y - 40 - h : p.y + 40; }
