@@ -139,8 +139,13 @@ Fixing these is #169's work.
 
 ## Open points
 
-- **Were FA-era wine tanks privately owned?** If so they'd be blue
-  (NEFA 560, private owners). Not checked.
+- **Some wine tanks were privately owned, so blue.** Both kinds ran: the
+  World Bank's 1979 project bought FA 60 new wine tankers (grey, NEFA 560),
+  and wineries had their own, such as La Superiora's 25 on the San
+  Martín with its name painted on ([fa-freight-traffic.md](fa-freight-traffic.md)).
+  NEFA 560 paints private owners' tanks blue 08-1-080. The share isn't
+  known; no photo of a blue wine tank was found yet. Whether the game
+  shows some blue ones is Tom's call.
 - **Screen colours for IRAM-DEF D 10-54 codes.** Not published online;
   the game's hex values are matched by eye. Would need the physical chart
   or a paint maker's table.
