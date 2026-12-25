@@ -751,6 +751,12 @@
     return pn > 1e-3 ? { x: -pl.x / pn, y: -pl.y / pn } : { x: -t.y, y: t.x };
   }
 
+  // Where the yard is clear of what stands over its top: below the clock,
+  // Skip and the north arrow, and below the job and main-line chips while
+  // they're open. For what play puts near the top of the yard (#23).
+  const clearTop = () => [jobChip, mainChip].filter(c => c.classList.contains("open"))
+    .reduce((t, c) => Math.max(t, c.offsetTop + c.offsetHeight + 6), MAP_INSET.top);
+
   // The name flash (#23): after the player throws a switch, its name and new
   // position show beside it, in its target's colour, for
   // SWITCH_FLASH_SECONDS of screen time (not game time, so a skip or a
@@ -769,13 +775,13 @@
     const r = Math.max(6, view.k * 1.6) * 1.2, h = FLASH_PX + 2;
     const normal = state.switches[id].set === SWITCHES[id].normal;
     const text = `${id} ${normal ? "normal" : "reversed"}`, w = ctx.measureText(text).width + 12, bh = h + 6;
-    // On screen means clear of the buttons on the left and the clock and
-    // Skip at the top, as the names keep. Off the other switches' targets
+    // On screen means clear of the buttons on the left, and of the clock,
+    // Skip and any chip open under them at the top. Off the other switches' targets
     // too, so the flash never hides the
     // switch a wrong throw should have been; else as close to that as fits.
     const c = view.toScreen(NODES[id].x, NODES[id].y), n = nameSide(id), t = { x: -n.y, y: n.x };
     const targets = Object.keys(SWITCHES).map(o => view.toScreen(NODES[o].x, NODES[o].y));
-    let box = null, bestCost = Infinity;
+    let box = null, bestCost = Infinity, top = clearTop();
     // Beside it on each side, then the corners, then a step farther out.
     const dirs = [n, { x: -n.x, y: -n.y }, t, { x: -t.x, y: -t.y }];
     const diag = [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([a, b]) => ({ x: (n.x * a + t.x * b) * Math.SQRT1_2, y: (n.y * a + t.y * b) * Math.SQRT1_2 }));
@@ -783,7 +789,7 @@
     for (const { d, far } of spots) {
       const x = c.x + d.x * (r + 4 + w / 2 + far * (r * 2 + 8)), y = c.y + d.y * (r + 4 + bh / 2 + far * (r * 2 + 8));
       const b = { x0: x - w / 2, x1: x + w / 2, y0: y - bh / 2, y1: y + bh / 2 };
-      const cost = (b.x0 >= MAP_INSET.left && b.x1 <= screenW && b.y0 >= MAP_INSET.top && b.y1 <= screenH ? 0 : 10) +
+      const cost = (b.x0 >= MAP_INSET.left && b.x1 <= screenW && b.y0 >= top && b.y1 <= screenH ? 0 : 10) +
         targets.filter(q => q.x > b.x0 - r && q.x < b.x1 + r && q.y > b.y0 - r && q.y < b.y1 + r).length;
       if (cost < bestCost) { box = b; bestCost = cost; }
       if (!cost) break;

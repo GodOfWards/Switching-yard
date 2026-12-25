@@ -195,7 +195,7 @@
     // Clear of the zoom buttons on the left and the clock, Skip, the north
     // arrow and any chip open under them at the top; beside the spot, or
     // above it (below near the top), so the switches stay in sight.
-    const top = [jobChip, mainChip].filter(c => c.classList.contains("open")).reduce((t, c) => Math.max(t, c.offsetTop + c.offsetHeight + 6), MAP_INSET.top);
+    const top = clearTop();
     let x, y;
     if (switchMenu.column) { x = p.x + 40 + w <= screenW - 8 ? p.x + 40 : p.x - 40 - w; y = p.y - h / 2; }
     else { x = p.x - w / 2; y = p.y - 40 - h >= top ? p.y - 40 - h : p.y + 40; }
