@@ -67,7 +67,7 @@ burns fuel: [diesel-traction.md](diesel-traction.md).
 | | RSD-35 | Game | Status |
 |---|---|---|---|
 | Built | 110, 1961–63, ALCO/MLW; 70 San Martín, 40 Belgrano ([es.wikipedia](https://es.wikipedia.org/wiki/ALCO_RSD-35)) | | Secondary |
-| Weight | 79 t, C-C, all six axles driven | 79 t | Secondary |
+| Weight | 79 t, C-C, all six axles driven; ALCO's DL-535 brochure gives the B unit 73.9 t and the S unit 83.9 t ([rolling-stock-looks.md](rolling-stock-looks.md)) | 79 t | Secondary, conflict |
 | Engine | 6-cyl inline ALCO 251; 1,200 hp (es.wikipedia) or 1,300 hp (the 1961 order, Noticias con Enfoque) | 1,200 hp (895 kW) | Secondary, conflict |
 | Power at the rail | — | 716 kW: the engine less a fifth, as for the G12 | Assumed |
 | Starting pull | not found; Renfe 313 (its sister, 84 t) 193 kN, 23.5 % | 194 kN, 25 % of 79 t | Unconfirmed |
@@ -77,8 +77,8 @@ burns fuel: [diesel-traction.md](diesel-traction.md).
 | Fuel, N8 | 1,200 hp × the 251's 157.6 g/hp·h ÷ 0.84 kg/L | 225 L/h | Unconfirmed |
 | Fuel, idle | C425 scaled by cylinders, 7–9 L/h | 8 L/h | Assumed |
 | Tank | not found; the G12 carries 2,840 L | 2,500 L | Assumed |
-| Length | not found | 14 m, the G12's placeholder kept | Assumed |
-| Paint | not found for the RSD-35 | FA yellow-orange and red, as the RSD-16 | Unconfirmed |
+| Length | ALCO's DL-535 brochure: B unit 13,818 mm over the body, 14,904 mm over the couplers, 2,915 mm wide; which unit FA's order matched isn't stated ([rolling-stock-looks.md](rolling-stock-looks.md)) | 14 m, the G12's placeholder kept | Secondary for the DL-535, Unconfirmed for FA's; disagrees with the game |
+| Paint | FA scheme, from dated photos (Mendoza 1985, Monte Comán 1988): yellow upper body, orange-red lower band, black roof over the cab and long hood, yellow short-hood top, chevron pilots ([rolling-stock-looks.md](rolling-stock-looks.md)) | FA yellow-orange and red, as the RSD-16; no dark roof yet (#169) | Secondary |
 
 On the switcher duty cycle (diesel-traction.md) the game's figures burn
 about 26 L/h, 210 L a shift: a tank lasts about 4 days.
@@ -104,7 +104,7 @@ at the head of the *Aconcagua*. The game drives it; the player never does.
 | Engine | ALCo 251-B, ~1,950 hp | Secondary |
 | Top speed | 122 km/h | Secondary |
 | Gauge | 1,676 mm | Secondary |
-| FA livery | yellow-orange body, red lower band, dark roof, black and yellow chevrons on the pilot (one photo; see [aconcagua.md](aconcagua.md)) | Secondary |
+| FA livery | yellow-orange body, red lower band, black roof over the cab and long hood, black and yellow chevrons on the pilot (photos 1985–88; see [aconcagua.md](aconcagua.md) and [rolling-stock-looks.md](rolling-stock-looks.md)) | Secondary |
 
 The game draws it from above in yellow-orange with the red band showing
 along each side. Its mass and length matter only to its length on the
@@ -116,7 +116,8 @@ Argentine RSD-16's; 108 t is favoured over its 131.5 t (#116, third pass).
 
 ## Open points
 
-- **RSD-35 length, pull, gearing and tank.** None found; best lead an
+- **RSD-35 pull, gearing and tank.** None found for FA's order (its
+  length is now known for ALCO's DL-535, above); best lead an
   RSD-35 maintenance manual ("Mantenimiento Locomotora ALCO RSD-35",
   Scribd).
 - **Top speed.** The RSD-35 is geared for the road. The game caps it at
