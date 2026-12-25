@@ -5520,7 +5520,9 @@
     const r = Math.max(6, view.k * 1.6) * 1.2, h = FLASH_PX + 2;
     const normal = state.switches[id].set === SWITCHES[id].normal;
     const text = `${id} ${normal ? "normal" : "reversed"}`, w = ctx.measureText(text).width + 12, bh = h + 6;
-    // Off the other switches' targets too, so the flash never hides the
+    // On screen means clear of the buttons on the left and the clock and
+    // Skip at the top, as the names keep. Off the other switches' targets
+    // too, so the flash never hides the
     // switch a wrong throw should have been; else as close to that as fits.
     const c = view.toScreen(NODES[id].x, NODES[id].y), n = nameSide(id), t = { x: -n.y, y: n.x };
     const targets = Object.keys(SWITCHES).map(o => view.toScreen(NODES[o].x, NODES[o].y));
@@ -5532,7 +5534,7 @@
     for (const { d, far } of spots) {
       const x = c.x + d.x * (r + 4 + w / 2 + far * (r * 2 + 8)), y = c.y + d.y * (r + 4 + bh / 2 + far * (r * 2 + 8));
       const b = { x0: x - w / 2, x1: x + w / 2, y0: y - bh / 2, y1: y + bh / 2 };
-      const cost = (b.x0 >= 0 && b.x1 <= screenW && b.y0 >= 0 && b.y1 <= screenH ? 0 : 10) +
+      const cost = (b.x0 >= MAP_INSET.left && b.x1 <= screenW && b.y0 >= MAP_INSET.top && b.y1 <= screenH ? 0 : 10) +
         targets.filter(q => q.x > b.x0 - r && q.x < b.x1 + r && q.y > b.y0 - r && q.y < b.y1 + r).length;
       if (cost < bestCost) { box = b; bestCost = cost; }
       if (!cost) break;
@@ -5927,7 +5929,11 @@
   // and down the screen than across (as along a portrait yard), else in a
   // row left to right; the column opens beside the spot, the row above it.
   // A row too wide for the screen stands as a column instead. A padlocked
-  // switch's button shows the padlock its target does.
+  // switch's button shows the padlock its target does. The menu is built
+  // again when what it shows changes while it is open: the screen turned,
+  // or a switch listed set (a train trailing through it, the station
+  // putting it back) or padlocked differently, so a button always throws
+  // as it shows.
   const switchMenuEl = document.getElementById("switchMenu");
   let switchMenu = null;
   const LOCK_SVG = `<svg width="10" height="12" viewBox="0 0 10 12" aria-label="padlocked"><path d="M2.5 5.5V4a2.5 2.5 0 0 1 5 0v1.5" ` +
@@ -5938,14 +5944,16 @@
     if (column === null) column = span("y") > span("x");
     const axis = column ? "y" : "x";
     ids = [...ids].sort((a, b) => p[a][axis] - p[b][axis]);
-    switchMenu = { ids, at, column };
-    const locked = id => (MAIN_SWITCHES.includes(id) && !state.main.held) || roadLock(id);
-    switchMenuEl.innerHTML = ids.map(id => `<button data-sw="${id}">${switchDiagram(id, 40)}<span>${id}</span>${locked(id) ? LOCK_SVG : ""}</button>`).join("");
+    switchMenu = { ids, at, column, shown: switchMenuShown(ids) };
+    switchMenuEl.innerHTML = ids.map(id => `<button data-sw="${id}">${switchDiagram(id, 40)}<span>${id}</span>${switchLocked(id) ? LOCK_SVG : ""}</button>`).join("");
     switchMenuEl.classList.toggle("column", column);
   }
+  const switchLocked = id => !!((MAIN_SWITCHES.includes(id) && !state.main.held) || roadLock(id));
+  const switchMenuShown = ids => `${view.turned}|${ids.map(id => `${state.switches[id].set}:${switchLocked(id)}`).join("|")}`;
   function placeSwitchMenu() {
     switchMenuEl.classList.toggle("open", !!switchMenu);
     if (!switchMenu) return;
+    if (switchMenuShown(switchMenu.ids) !== switchMenu.shown) openSwitchMenu(switchMenu.ids, switchMenu.at);
     if (!switchMenu.column && switchMenuEl.offsetWidth > screenW - 60) openSwitchMenu(switchMenu.ids, switchMenu.at, true);
     const p = view.toScreen(switchMenu.at.x, switchMenu.at.y), w = switchMenuEl.offsetWidth, h = switchMenuEl.offsetHeight;
     const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));

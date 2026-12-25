@@ -769,7 +769,9 @@
     const r = Math.max(6, view.k * 1.6) * 1.2, h = FLASH_PX + 2;
     const normal = state.switches[id].set === SWITCHES[id].normal;
     const text = `${id} ${normal ? "normal" : "reversed"}`, w = ctx.measureText(text).width + 12, bh = h + 6;
-    // Off the other switches' targets too, so the flash never hides the
+    // On screen means clear of the buttons on the left and the clock and
+    // Skip at the top, as the names keep. Off the other switches' targets
+    // too, so the flash never hides the
     // switch a wrong throw should have been; else as close to that as fits.
     const c = view.toScreen(NODES[id].x, NODES[id].y), n = nameSide(id), t = { x: -n.y, y: n.x };
     const targets = Object.keys(SWITCHES).map(o => view.toScreen(NODES[o].x, NODES[o].y));
@@ -781,7 +783,7 @@
     for (const { d, far } of spots) {
       const x = c.x + d.x * (r + 4 + w / 2 + far * (r * 2 + 8)), y = c.y + d.y * (r + 4 + bh / 2 + far * (r * 2 + 8));
       const b = { x0: x - w / 2, x1: x + w / 2, y0: y - bh / 2, y1: y + bh / 2 };
-      const cost = (b.x0 >= 0 && b.x1 <= screenW && b.y0 >= 0 && b.y1 <= screenH ? 0 : 10) +
+      const cost = (b.x0 >= MAP_INSET.left && b.x1 <= screenW && b.y0 >= MAP_INSET.top && b.y1 <= screenH ? 0 : 10) +
         targets.filter(q => q.x > b.x0 - r && q.x < b.x1 + r && q.y > b.y0 - r && q.y < b.y1 + r).length;
       if (cost < bestCost) { box = b; bestCost = cost; }
       if (!cost) break;

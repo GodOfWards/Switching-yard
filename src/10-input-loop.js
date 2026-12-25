@@ -164,7 +164,11 @@
   // and down the screen than across (as along a portrait yard), else in a
   // row left to right; the column opens beside the spot, the row above it.
   // A row too wide for the screen stands as a column instead. A padlocked
-  // switch's button shows the padlock its target does.
+  // switch's button shows the padlock its target does. The menu is built
+  // again when what it shows changes while it is open: the screen turned,
+  // or a switch listed set (a train trailing through it, the station
+  // putting it back) or padlocked differently, so a button always throws
+  // as it shows.
   const switchMenuEl = document.getElementById("switchMenu");
   let switchMenu = null;
   const LOCK_SVG = `<svg width="10" height="12" viewBox="0 0 10 12" aria-label="padlocked"><path d="M2.5 5.5V4a2.5 2.5 0 0 1 5 0v1.5" ` +
@@ -175,14 +179,16 @@
     if (column === null) column = span("y") > span("x");
     const axis = column ? "y" : "x";
     ids = [...ids].sort((a, b) => p[a][axis] - p[b][axis]);
-    switchMenu = { ids, at, column };
-    const locked = id => (MAIN_SWITCHES.includes(id) && !state.main.held) || roadLock(id);
-    switchMenuEl.innerHTML = ids.map(id => `<button data-sw="${id}">${switchDiagram(id, 40)}<span>${id}</span>${locked(id) ? LOCK_SVG : ""}</button>`).join("");
+    switchMenu = { ids, at, column, shown: switchMenuShown(ids) };
+    switchMenuEl.innerHTML = ids.map(id => `<button data-sw="${id}">${switchDiagram(id, 40)}<span>${id}</span>${switchLocked(id) ? LOCK_SVG : ""}</button>`).join("");
     switchMenuEl.classList.toggle("column", column);
   }
+  const switchLocked = id => !!((MAIN_SWITCHES.includes(id) && !state.main.held) || roadLock(id));
+  const switchMenuShown = ids => `${view.turned}|${ids.map(id => `${state.switches[id].set}:${switchLocked(id)}`).join("|")}`;
   function placeSwitchMenu() {
     switchMenuEl.classList.toggle("open", !!switchMenu);
     if (!switchMenu) return;
+    if (switchMenuShown(switchMenu.ids) !== switchMenu.shown) openSwitchMenu(switchMenu.ids, switchMenu.at);
     if (!switchMenu.column && switchMenuEl.offsetWidth > screenW - 60) openSwitchMenu(switchMenu.ids, switchMenu.at, true);
     const p = view.toScreen(switchMenu.at.x, switchMenu.at.y), w = switchMenuEl.offsetWidth, h = switchMenuEl.offsetHeight;
     const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
