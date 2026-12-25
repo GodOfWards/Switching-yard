@@ -754,7 +754,7 @@
 
   // Where the yard is clear of what stands over its top: below the clock,
   // Skip and the north arrow, and below the job and main-line chips while
-  // they're open. For what play puts near the top of the yard (#23).
+  // they're open. The switch menu keeps below it (#23).
   const clearTop = () => [jobChip, mainChip].filter(c => c.classList.contains("open"))
     .reduce((t, c) => Math.max(t, c.offsetTop + c.offsetHeight + 6), MAP_INSET.top);
 
@@ -776,14 +776,20 @@
     const r = Math.max(6, view.k * 1.6) * 1.2, h = FLASH_PX + 2;
     const normal = state.switches[id].set === SWITCHES[id].normal;
     const text = `${id} ${normal ? "normal" : "reversed"}`, w = ctx.measureText(text).width + 12, bh = h + 6;
-    // On screen means clear of the column of buttons at the top left, and
-    // of the clock, Skip and any chip open under them at the top. Off the other switches' targets
-    // too, so the flash never hides the
-    // switch a wrong throw should have been; else as close to that as fits.
+    // A spot is free when it is on the canvas, clear of what stands over
+    // it (the strip under the clock, Skip and the north arrow, the column of
+    // buttons at the top left, and any chip open), and off the other
+    // switches' targets, so the flash never hides the switch a wrong throw
+    // should have been. Failing that, the spot hidden least: a share of it
+    // hidden costs ten times that share, a target covered one each.
     const c = view.toScreen(NODES[id].x, NODES[id].y), n = nameSide(id), t = { x: -n.y, y: n.x };
     const targets = Object.keys(SWITCHES).map(o => view.toScreen(NODES[o].x, NODES[o].y));
-    let box = null, bestCost = Infinity, top = clearTop();
-    const zb = { x1: zoomEl.offsetLeft + zoomEl.offsetWidth + 4, y1: zoomEl.offsetTop + zoomEl.offsetHeight + 4 };
+    let box = null, bestCost = Infinity;
+    const cr = canvas.getBoundingClientRect(), rectOf = el => { const q = el.getBoundingClientRect(); return { x0: q.left - cr.left - 4, x1: q.right - cr.left + 4, y0: q.top - cr.top - 4, y1: q.bottom - cr.top + 4 }; };
+    const over = [{ x0: -Infinity, x1: Infinity, y0: -Infinity, y1: MAP_INSET.top }, { x0: -Infinity, x1: 0, y0: -Infinity, y1: Infinity },
+      { x0: screenW, x1: Infinity, y0: -Infinity, y1: Infinity }, { x0: -Infinity, x1: Infinity, y0: screenH, y1: Infinity },
+      rectOf(zoomEl), ...[jobChip, mainChip].filter(el => el.classList.contains("open")).map(rectOf)];
+    const hidden = b => over.reduce((a, o) => a + Math.max(0, Math.min(b.x1, o.x1) - Math.max(b.x0, o.x0)) * Math.max(0, Math.min(b.y1, o.y1) - Math.max(b.y0, o.y0)), 0) / ((b.x1 - b.x0) * (b.y1 - b.y0));
     // Beside it on each side, then the corners, then a step farther out.
     const dirs = [n, { x: -n.x, y: -n.y }, t, { x: -t.x, y: -t.y }];
     const diag = [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([a, b]) => ({ x: (n.x * a + t.x * b) * Math.SQRT1_2, y: (n.y * a + t.y * b) * Math.SQRT1_2 }));
@@ -791,8 +797,7 @@
     for (const { d, far } of spots) {
       const x = c.x + d.x * (r + 4 + w / 2 + far * (r * 2 + 8)), y = c.y + d.y * (r + 4 + bh / 2 + far * (r * 2 + 8));
       const b = { x0: x - w / 2, x1: x + w / 2, y0: y - bh / 2, y1: y + bh / 2 };
-      const onScreen = b.x0 >= 0 && b.x1 <= screenW && b.y0 >= top && b.y1 <= screenH && !(b.x0 < zb.x1 && b.y0 < zb.y1);
-      const cost = (onScreen ? 0 : 10) +
+      const cost = 10 * Math.min(1, hidden(b)) +
         targets.filter(q => q.x > b.x0 - r && q.x < b.x1 + r && q.y > b.y0 - r && q.y < b.y1 + r).length;
       if (cost < bestCost) { box = b; bestCost = cost; }
       if (!cost) break;
