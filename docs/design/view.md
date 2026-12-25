@@ -37,6 +37,12 @@ and the Big-map lab are linked there.
      railway's line ending at it does: SM-10 stops at Huinca Renancó. Each
      line's name and where it goes stand beside its end, clear of the
      others where the screen allows.
+     The other yards' lines are drawn under the yard's own, thinner and
+     fainter, each from its own station, with only where it goes in small,
+     dim type beside its end; the other yard's line back to this one is
+     left out, as this yard's own runs there. The step is fitted to them
+     too, so Junín's Map shows where SM-C's traffic goes on from Rufino,
+     and Rufino's where it goes on from Junín (#159).
 - **A tap on the Map goes there.** On steps 1 and 2 play opens looking at
   the spot tapped, not following the loco. On step 3 a tap steps in to the
   yard.

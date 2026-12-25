@@ -22,7 +22,9 @@
   //                start, the traffic plan's flows and the numbers of cars
   //                that join, and the road trains' and through trains'
   //                timetables, and the routes Retiro's road trains run;
-  //                the lines out of the yard, for the Map. YARD_ID is
+  //                the lines out of the yard, for the Map. After YARDS,
+  //                NEIGHBOUR_LINES: each yard's view of the other yards'
+  //                stations and lines, for its Map (#159). YARD_ID is
   //                the yard being played; the rest of the code reads
   //                its names, unpacked from YARDS[YARD_ID].
   //                Content passes (a new siding, a new yard) touch only this.

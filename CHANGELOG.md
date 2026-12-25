@@ -2,6 +2,13 @@
 
 Newest first. One entry per version bump.
 
+## 0.25.2
+
+**Changed**
+- Each yard's Map shows the other yard's lines faintly on its last step,
+  with small destination names: Junín's shows where SM-C goes on from
+  Rufino, and Rufino's shows Junín's other lines (#159).
+
 ## 0.25.1
 
 **Changed**
