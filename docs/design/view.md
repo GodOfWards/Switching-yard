@@ -17,6 +17,18 @@ and the Big-map lab are linked there.
   marks each switch. A name that would cover a switch, a track number, a
   coupling, the arrows or another name is left out, so a crowded view
   thins itself out; the switch a taken job runs round by is placed first.
+- **Close switches ask which** (#23; Tom, 2026-12-24). A tap squarely on
+  one switch throws it. A tap with a second switch in reach, not much
+  farther than the nearest, opens a small menu over the spot instead, a
+  button per switch: a diagram of it, turned as the screen shows it, with
+  the leg it would be set to in its target's colours (green normal, yellow
+  reversed), and its name. The buttons stand as their switches do on
+  screen. Choosing a padlocked main switch opens the ask-for-the-main menu,
+  as a tap does. Couplings and cars keep nearest-wins.
+- **Each throw flashes the switch's name** (#23; Tom, 2026-12-24): after
+  any throw, by the menu or a plain tap, its name and new position show
+  beside it for a couple of seconds of screen time, not game time, so a
+  wrong throw is seen.
 - **The Map is the overview**, separate from play zoom. A Map button opens
   it, and zooming out past play's widest level does too. The controls stay
   live while it is open. Nothing on it can be worked: no switches, no
