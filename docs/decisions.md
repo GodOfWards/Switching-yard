@@ -21,6 +21,23 @@ Made in the project thread ("Agreed, go ahead"), from the references in
 - **Clean paint with a little fixed wear** per car, subtle enough that
   kinds read apart.
 
+## 2026-12-24: Tapping close switches (#23)
+
+Made on the close-switches design thread, from the options in #23 and
+the FA rules on working switches in
+[reference/fa-yard-operations.md](reference/fa-yard-operations.md).
+
+- **A menu when a tap is unsure (option A)**: a tap squarely on one
+  switch throws it; one with a second switch in reach, not much farther
+  than the nearest, opens a menu of them. Each button shows a small
+  diagram of its switch, turned as the screen shows it, with the leg it
+  would be set to in the indicator colours, and its name. Chosen over
+  zooming in when unsure, setting a route by track (its own issue if
+  wanted) and leaving it.
+- **A name flash on each throw**: after any throw the switch's name and
+  new position show beside it for 2 seconds of screen time, so a wrong
+  throw is seen.
+
 ## 2026-12-22: Crews at Rufino (#143)
 
 Made in the project chat ("go"), from the research in
