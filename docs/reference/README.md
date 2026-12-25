@@ -57,3 +57,4 @@ game builds on them are in [../design/](../design/README.md).
 | [fa-car-turnaround.md](fa-car-turnaround.md) | FA freight car turnaround by gauge 1977–1986, freight train speed, free time to load and unload, legal transit times, a cycle split by distance, how broad-gauge cars moved between lines |
 | [aconcagua.md](aconcagua.md) | The *Aconcagua* (FA trains 565/566): route, consist, Materfer coaches and their FA codes, livery from a photo, the RSD-16, what wasn't found |
 | [switch-indicators.md](switch-indicators.md) | How Argentine railways show a switch's position (RGF art. 100), and the track figures used to draw rails |
+| [rolling-stock-looks.md](rolling-stock-looks.md) | How FA's locos, freight cars and coaches looked in the 1970s–80s, for drawing them from above: FA's marking and paint drawings, ALCO builder diagrams, dated railfan photos; Tom's paint calls |

@@ -11,6 +11,41 @@ Made on the Rufino thread, on a decision card.
   S1**, about 6 a week for Rosario; **S2 stays a free track**. Chosen over
   loading on both tracks, and over a store that receives box cars.
 
+## 2026-12-25: Rolling stock paint (#169, #170)
+
+Made in the project thread ("Agreed, go ahead"), from the references in
+[reference/rolling-stock-looks.md](reference/rolling-stock-looks.md).
+
+- **Locos: FA's photo scheme, one for both.** Hood and cab roofs dark
+  charcoal (not black, so they read on the black yard), short hood and
+  hood ends yellow, the red band as a thin line along each side, dark
+  walkways, chevrons on the end platforms; one red for the RSD-35 and
+  the RSD-16.
+- **Coaches: grey roofs on all; side colours mixed per coach**, grey with
+  a red stripe or NEFA 450's white and blue.
+- **Tanks painted by what they carry**: fuel oil all black (derived from
+  NEFA 560's petroleum row), wine grey. No grain triangles, as they're on
+  the sides only.
+- **Clean paint with a little fixed wear** per car, subtle enough that
+  kinds read apart.
+
+## 2026-12-24: Tapping close switches (#23)
+
+Made on the close-switches design thread, from the options in #23 and
+the FA rules on working switches in
+[reference/fa-yard-operations.md](reference/fa-yard-operations.md).
+
+- **A menu when a tap is unsure (option A)**: a tap squarely on one
+  switch throws it; one with a second switch in reach, not much farther
+  than the nearest, opens a menu of them. Each button shows a small
+  diagram of its switch, turned as the screen shows it, with the leg it
+  would be set to in the indicator colours, and its name. Chosen over
+  zooming in when unsure, setting a route by track (its own issue if
+  wanted) and leaving it.
+- **A name flash on each throw**: after any throw the switch's name and
+  new position show beside it for 2 seconds of screen time, so a wrong
+  throw is seen.
+
 ## 2026-12-22: Crews at Rufino (#143)
 
 Made in the project chat ("go"), from the research in

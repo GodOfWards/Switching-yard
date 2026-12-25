@@ -2,6 +2,19 @@
 
 Newest first. One entry per version bump.
 
+## 0.26.1
+
+**Changed**
+- Close switches ask which (#23). A tap with a second switch in reach,
+  not much farther than the nearest, opens a menu over the spot: a button
+  per switch, with a small diagram of it turned as the screen shows it,
+  the leg it would be set to in its target's colours, and its name. A tap
+  squarely on one switch throws it as before. Choosing a padlocked main
+  switch opens the menu to ask for the main.
+- A padlocked switch's button shows its padlock.
+- Each throw flashes the switch's name and new position ("J15
+  reversed") beside it for 2 seconds, so a wrong throw is seen.
+
 ## 0.26.0
 
 **Added**

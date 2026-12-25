@@ -32,6 +32,7 @@
   const versionEl = document.getElementById("version");
   versionEl.textContent = `v${GAME_CONFIG.VERSION}`;
   const followBtn = document.getElementById("followBtn");
+  const zoomEl = document.getElementById("zoom");
   const mapBtn = document.getElementById("mapBtn");
   const pauseBtn = document.getElementById("pauseBtn");
   const levers = { rev: document.getElementById("revLever"), thr: document.getElementById("thrLever"), lb: document.getElementById("lbLever"),
@@ -206,7 +207,9 @@
     ctx.lineCap = "round";
     if (camera.map) drawMap(); else drawYard();
     if (dev.on) drawDevLabels(); else drawSwitchNames();
+    drawSwitchFlash();
     placeCouplingMenu();
+    placeSwitchMenu();
     placeCarCard();
     placeMainMenu();
 
@@ -732,6 +735,122 @@
     ctx.fillText(`${MAP_TITLES[step]} · ${step} of ${MAP_STEPS}`, 12, screenH - 14);
   }
 
+  // Where a segment leaves switch `id`, as a screen unit vector: 6 m along
+  // it, or toward its far end on the Map's step 2, where it is one line.
+  function switchLeaves(id, seg) {
+    const c = view.toScreen(NODES[id].x, NODES[id].y), len = segmentLength(seg), atA = SEGMENTS[seg].a === id;
+    const p = camera.map === 2 ? pointOn(seg, atA ? len : 0) : pointOn(seg, atA ? Math.min(6, len) : len - Math.min(6, len));
+    const q = view.toScreen(p.x, p.y), d = Math.hypot(q.x - c.x, q.y - c.y) || 1;
+    return { x: (q.x - c.x) / d, y: (q.y - c.y) / d };
+  }
+  // The side of switch `id` away from its diverging leg, as a screen unit
+  // vector: the legs' pull off the trunk's line points to the diverging leg.
+  function nameSide(id) {
+    const sw = SWITCHES[id], t = switchLeaves(id, sw.trunk), l = sw.legs.map(seg => switchLeaves(id, seg));
+    const L = { x: l[0].x + l[1].x, y: l[0].y + l[1].y };
+    const dot = L.x * t.x + L.y * t.y, pl = { x: L.x - dot * t.x, y: L.y - dot * t.y }, pn = Math.hypot(pl.x, pl.y);
+    return pn > 1e-3 ? { x: -pl.x / pn, y: -pl.y / pn } : { x: -t.y, y: t.x };
+  }
+
+  // Where the yard is clear of what stands over its top: below the clock,
+  // Skip and the north arrow, and below the job and main-line chips while
+  // they're open. The switch menu keeps below it (#23).
+  const clearTop = () => [jobChip, mainChip].filter(c => c.classList.contains("open"))
+    .reduce((t, c) => Math.max(t, c.offsetTop + c.offsetHeight + 6), MAP_INSET.top);
+
+  // The name flash (#23): after the player throws a switch, its name and new
+  // position show beside it, in its target's colour, for
+  // SWITCH_FLASH_SECONDS of screen time (not game time, so a skip or a
+  // pause doesn't cut it short), fading out over the last of it, so a wrong
+  // throw is seen. Display only: INPUT calls flashSwitch() after a throw.
+  const switchFlash = { id: null, until: 0 };
+  function flashSwitch(id) { switchFlash.id = id; switchFlash.until = performance.now() + SWITCH_FLASH_SECONDS * 1000; }
+  // Where the flash stands, beside the switch on its name's side, or the
+  // other side if that's off screen; null when none shows. Not on the Map.
+  // Sets the flash's font.
+  const FLASH_PX = SWITCH_NAME_PX + 1;
+  function switchFlashLabel() {
+    const left = (switchFlash.until - performance.now()) / 1000, id = switchFlash.id;
+    if (!id || left <= 0 || camera.map) return null;
+    ctx.font = `700 ${FLASH_PX}px system-ui, sans-serif`;
+    const r = Math.max(6, view.k * 1.6) * 1.2, h = FLASH_PX + 2;
+    const normal = state.switches[id].set === SWITCHES[id].normal;
+    const text = `${id} ${normal ? "normal" : "reversed"}`, w = ctx.measureText(text).width + 12, bh = h + 6;
+    // A spot is free when it is on the canvas, clear of what stands over
+    // it (the strip under the clock, Skip and the north arrow, the column of
+    // buttons at the top left, the Jobs button, and any chip open), and off every switch's
+    // target, its own too, so the flash never hides the switch a wrong
+    // throw should have been. Failing that, the spot hidden least: a share of it
+    // hidden costs ten times that share, a target covered one each.
+    const c = view.toScreen(NODES[id].x, NODES[id].y), n = nameSide(id), t = { x: -n.y, y: n.x };
+    const targets = Object.keys(SWITCHES).map(o => view.toScreen(NODES[o].x, NODES[o].y));
+    let box = null, bestCost = Infinity;
+    const cr = canvas.getBoundingClientRect(), rectOf = el => { const q = el.getBoundingClientRect(); return { x0: q.left - cr.left - 4, x1: q.right - cr.left + 4, y0: q.top - cr.top - 4, y1: q.bottom - cr.top + 4 }; };
+    const over = [{ x0: -Infinity, x1: Infinity, y0: -Infinity, y1: MAP_INSET.top }, { x0: -Infinity, x1: 0, y0: -Infinity, y1: Infinity },
+      { x0: screenW, x1: Infinity, y0: -Infinity, y1: Infinity }, { x0: -Infinity, x1: Infinity, y0: screenH, y1: Infinity },
+      rectOf(zoomEl), rectOf(jobsBtn), ...[jobChip, mainChip].filter(el => el.classList.contains("open")).map(rectOf)];
+    const hidden = b => over.reduce((a, o) => a + Math.max(0, Math.min(b.x1, o.x1) - Math.max(b.x0, o.x0)) * Math.max(0, Math.min(b.y1, o.y1) - Math.max(b.y0, o.y0)), 0) / ((b.x1 - b.x0) * (b.y1 - b.y0));
+    // Beside it on each side, then the corners, then a step and two steps
+    // farther out.
+    const dirs = [n, { x: -n.x, y: -n.y }, t, { x: -t.x, y: -t.y }];
+    const diag = [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([a, b]) => ({ x: (n.x * a + t.x * b) * Math.SQRT1_2, y: (n.y * a + t.y * b) * Math.SQRT1_2 }));
+    const spots = [0, 1, 2].flatMap(far => [...dirs, ...diag].map(d => ({ d, far })));
+    for (const { d, far } of spots) {
+      const x = c.x + d.x * (r + 4 + w / 2 + far * (r * 2 + 8)), y = c.y + d.y * (r + 4 + bh / 2 + far * (r * 2 + 8));
+      const b = { x0: x - w / 2, x1: x + w / 2, y0: y - bh / 2, y1: y + bh / 2 };
+      const cost = 10 * Math.min(1, hidden(b)) +
+        targets.filter(q => q.x > b.x0 - r && q.x < b.x1 + r && q.y > b.y0 - r && q.y < b.y1 + r).length;
+      if (cost < bestCost) { box = b; bestCost = cost; }
+      if (!cost) break;
+    }
+    return { id, text, box, color: normal ? PALETTE.switchNormal : PALETTE.switchReversed, alpha: Math.min(1, left / 0.4) };
+  }
+  function drawSwitchFlash() {
+    const f = switchFlashLabel();
+    if (!f) return;
+    const b = f.box;
+    ctx.globalAlpha = f.alpha;
+    ctx.fillStyle = PALETTE.bg; ctx.strokeStyle = f.color; ctx.lineWidth = 1.5;
+    ctx.beginPath(); (ctx.roundRect ? ctx.roundRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0, 6) : ctx.rect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0)); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = f.color; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(f.text, (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2 + 0.5);
+    ctx.globalAlpha = 1; ctx.textAlign = "start"; ctx.textBaseline = "alphabetic";
+  }
+
+  // A switch's button in the close-switches menu (#23): a small diagram of
+  // switch `id`, turned as the screen shows it, its trunk and both legs,
+  // with the leg a throw would set it to in its target's colours (a green
+  // disc for normal, a yellow triangle along it for reversed). The normal
+  // leg runs straight on from the trunk, pointing as it does DIAGRAM_LOOK
+  // metres out, and the reversed leg leaves it DIAGRAM_SPLAY to the side it
+  // lies on there, wider than the track's angle, so which way a switch
+  // diverges shows at a glance. SVG markup, `size` px square. Retunable.
+  const DIAGRAM_LOOK = 15, DIAGRAM_SPLAY = Math.PI / 5;
+  function switchDiagram(id, size) {
+    const sw = SWITCHES[id], to = sw.legs.find(seg => seg !== state.switches[id].set), normal = to === sw.normal;
+    const reversedLeg = sw.legs.find(seg => seg !== sw.normal), o = view.toScreen(NODES[id].x, NODES[id].y);
+    const out = seg => {
+      const atA = SEGMENTS[seg].a === id, w = walk(seg, atA ? 0 : segmentLength(seg), atA ? 1 : -1, DIAGRAM_LOOK), p = pointOn(w.seg, w.s);
+      const q = view.toScreen(p.x, p.y); return { x: q.x - o.x, y: q.y - o.y };
+    };
+    const n = out(sw.normal), r = out(reversedLeg), base = Math.atan2(n.y, n.x);
+    const side = Math.sign(n.x * r.y - n.y * r.x) || 1;
+    const len = size * 0.4, end = a => ({ x: Math.cos(a) * len, y: Math.sin(a) * len });
+    const ends = { trunk: end(base + Math.PI), normal: end(base), reversed: end(base + side * DIAGRAM_SPLAY) };
+    // Centred on the figure, not on the switch.
+    const xs = [0, ...Object.values(ends).map(e => e.x)], ys = [0, ...Object.values(ends).map(e => e.y)];
+    const dx = size / 2 - (Math.min(...xs) + Math.max(...xs)) / 2, dy = size / 2 - (Math.min(...ys) + Math.max(...ys)) / 2;
+    const P = q => `${(q.x + dx).toFixed(1)},${(q.y + dy).toFixed(1)}`, O = { x: 0, y: 0 };
+    const line = (q, colour, w) => `<path d="M${P(O)}L${P(q)}" stroke="${colour}" stroke-width="${w}" stroke-linecap="round"/>`;
+    const colour = normal ? PALETTE.switchNormal : PALETTE.switchReversed, toEnd = normal ? ends.normal : ends.reversed;
+    let svg = line(ends.trunk, PALETTE.rails, 3) + line(normal ? ends.reversed : ends.normal, PALETTE.trackFar, 2.5) + line(toEnd, colour, 4);
+    const m = size * 0.1, ux = toEnd.x / len, uy = toEnd.y / len, edge = `stroke="${PALETTE.switchEdge}" stroke-width="1.5"`;
+    svg += normal ? `<circle cx="${dx.toFixed(1)}" cy="${dy.toFixed(1)}" r="${(m * 0.9).toFixed(1)}" fill="${colour}" ${edge}/>`
+      : `<path d="M${P({ x: ux * m * 1.3, y: uy * m * 1.3 })}L${P({ x: -ux * m * 0.7 - uy * m, y: -uy * m * 0.7 + ux * m })}` +
+        `L${P({ x: -ux * m * 0.7 + uy * m, y: -uy * m * 0.7 - ux * m })}Z" fill="${colour}" ${edge}/>`;
+    return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" fill="none" aria-hidden="true">${svg}</svg>`;
+  }
+
   // Switch names (#139), so a job sheet's "run round via J5" can be
   // followed: each switch's id beside its target, on the side away from
   // its diverging leg, or else the other side. In play and on the Map's
@@ -758,24 +877,15 @@
     const a = locoArrow();
     if (a) { keep({ x: a.ax, y: a.ay }, a.size * 1.2); used.push({ x0: a.tx - 24, x1: a.tx + 24, y0: a.ty - 8, y1: a.ty + 8 }); }
     if (!onMap) for (const cp of couplings()) keep(view.toScreen(cp.at.x, cp.at.y), Math.max(2.5, k * 0.5) * 2.4 + 2);
-    // Where a segment leaves switch `id`, as a screen unit vector: 6 m along
-    // it, or toward its far end on the Map's step 2, where it is one line.
-    const away = (id, seg) => {
-      const c = view.toScreen(NODES[id].x, NODES[id].y), len = segmentLength(seg), atA = SEGMENTS[seg].a === id;
-      const p = camera.map === 2 ? pointOn(seg, atA ? len : 0) : pointOn(seg, atA ? Math.min(6, len) : len - Math.min(6, len));
-      const q = view.toScreen(p.x, p.y), d = Math.hypot(q.x - c.x, q.y - c.y) || 1;
-      return { x: (q.x - c.x) / d, y: (q.y - c.y) / d };
-    };
+    const flash = switchFlashLabel();
+    if (flash) used.push(flash.box);
     const first = new Set(openJobs().filter(j => j.taken).map(jobRunRound).filter(Boolean));
     const order = [...first, ...Object.keys(SWITCHES).filter(id => !first.has(id))];
     ctx.font = `600 ${px}px system-ui, sans-serif`;
     ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
     for (const id of order) {
-      const sw = SWITCHES[id], c = view.toScreen(NODES[id].x, NODES[id].y), w = ctx.measureText(id).width + 4;
-      // The legs' pull off the trunk's line points to the diverging leg.
-      const t = away(id, sw.trunk), l = sw.legs.map(seg => away(id, seg)), L = { x: l[0].x + l[1].x, y: l[0].y + l[1].y };
-      const dot = L.x * t.x + L.y * t.y, pl = { x: L.x - dot * t.x, y: L.y - dot * t.y }, pn = Math.hypot(pl.x, pl.y);
-      const n = pn > 1e-3 ? { x: -pl.x / pn, y: -pl.y / pn } : { x: -t.y, y: t.x };
+      if (flash && flash.id === id) continue;   // its flash stands in for its name
+      const c = view.toScreen(NODES[id].x, NODES[id].y), w = ctx.measureText(id).width + 4, n = nameSide(id);
       for (const side of [1, -1]) {
         const nx = n.x * side, ny = n.y * side, gap = r + 3;
         const x = c.x + nx * (gap + w / 2), y = c.y + ny * (gap + h / 2);

@@ -226,6 +226,17 @@
     background: var(--overlay); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
   #mainMenu span { padding: 0 4px 0 6px; color: var(--muted); font: 600 12px system-ui, sans-serif; white-space: nowrap; }
   #mainMenu button { min-width: 64px; }
+  /* The switch menu (#23): a button per close switch, its diagram and name,
+     in a row or, along a portrait yard, a column. */
+  #switchMenu { position: absolute; display: none; gap: 6px; padding: 6px; border-radius: 14px; border: 1px solid var(--line);
+    background: var(--overlay); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+  #switchMenu.open { display: flex; }
+  #switchMenu.column { flex-direction: column; }
+  #switchMenu button { display: flex; align-items: center; gap: 6px; min-width: 88px; min-height: 48px; padding: 4px 12px 4px 6px;
+    border-radius: 11px; border: 1px solid var(--line); background: var(--overlay); color: var(--fg); font: 600 14px system-ui, sans-serif;
+    touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  #switchMenu button:active { background: var(--button-down); }
+  #switchMenu button svg[aria-label] { margin-left: -2px; }
   /* The car card: what is stencilled on a tapped car, and its hand brake,
      next to the car. */
   #carCard { position: absolute; display: none; min-width: 180px; padding: 10px 12px; border-radius: 12px;
