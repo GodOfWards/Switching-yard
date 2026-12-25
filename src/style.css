@@ -236,6 +236,7 @@
     border-radius: 11px; border: 1px solid var(--line); background: var(--overlay); color: var(--fg); font: 600 14px system-ui, sans-serif;
     touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   #switchMenu button:active { background: var(--button-down); }
+  #switchMenu button svg[aria-label] { margin-left: -2px; }
   /* The car card: what is stencilled on a tapped car, and its hand brake,
      next to the car. */
   #carCard { position: absolute; display: none; min-width: 180px; padding: 10px 12px; border-radius: 12px;

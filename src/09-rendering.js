@@ -774,8 +774,12 @@
     const c = view.toScreen(NODES[id].x, NODES[id].y), n = nameSide(id), t = { x: -n.y, y: n.x };
     const targets = Object.keys(SWITCHES).map(o => view.toScreen(NODES[o].x, NODES[o].y));
     let box = null, bestCost = Infinity;
-    for (const d of [n, { x: -n.x, y: -n.y }, t, { x: -t.x, y: -t.y }]) {
-      const x = c.x + d.x * (r + 4 + w / 2), y = c.y + d.y * (r + 4 + bh / 2);
+    // Beside it on each side, then the corners, then a step farther out.
+    const dirs = [n, { x: -n.x, y: -n.y }, t, { x: -t.x, y: -t.y }];
+    const diag = [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([a, b]) => ({ x: (n.x * a + t.x * b) * Math.SQRT1_2, y: (n.y * a + t.y * b) * Math.SQRT1_2 }));
+    const spots = [...dirs, ...diag].map(d => ({ d, far: 0 })).concat([...dirs, ...diag].map(d => ({ d, far: 1 })));
+    for (const { d, far } of spots) {
+      const x = c.x + d.x * (r + 4 + w / 2 + far * (r * 2 + 8)), y = c.y + d.y * (r + 4 + bh / 2 + far * (r * 2 + 8));
       const b = { x0: x - w / 2, x1: x + w / 2, y0: y - bh / 2, y1: y + bh / 2 };
       const cost = (b.x0 >= 0 && b.x1 <= screenW && b.y0 >= 0 && b.y1 <= screenH ? 0 : 10) +
         targets.filter(q => q.x > b.x0 - r && q.x < b.x1 + r && q.y > b.y0 - r && q.y < b.y1 + r).length;

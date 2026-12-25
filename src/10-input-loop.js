@@ -62,7 +62,7 @@
   // Opening the Map closes the menus and the card: nothing on it is worked.
   function setMap(step) {
     camera.map = clampNotch(step, 0, MAP_STEPS);
-    if (camera.map) { menuFor = null; cardFor = null; askFor = null; switchMenu = null; }
+    if (camera.map) { menuFor = null; switchMenu = null; cardFor = null; askFor = null; switchMenu = null; }
   }
   const onViewPress = (id, fn) => document.getElementById(id).addEventListener("pointerdown", e => {
     e.preventDefault(); fn();
@@ -75,7 +75,7 @@
   // New yard opens the yard chooser (#22), on the sheet. A click, not a
   // press, so the sheet doesn't open under a finger still down.
   document.getElementById("newYardBtn").addEventListener("click", () => {
-    sheet = sheet && sheet.yards ? null : { yards: true }; menuFor = null; cardFor = null; closeSkipMenu();
+    sheet = sheet && sheet.yards ? null : { yards: true }; menuFor = null; switchMenu = null; cardFor = null; closeSkipMenu();
   });
   const VIEW_KEYS = { "+": () => zoomBy(1), "=": () => zoomBy(1), "-": () => zoomBy(-1), p: togglePause,
                       m: () => setMap(camera.map ? 0 : 1) };
@@ -146,7 +146,7 @@
       const unsure = reach.filter(o => o.d <= bestD + SWITCH_MENU_SLACK_PX);
       if (unsure.length > 1) { const at = view.toWorld(tx, ty); best = () => openSwitchMenu(unsure.map(o => o.id), at); }
     }
-    menuFor = null; cardFor = null; sheet = null; askFor = null; switchMenu = null;
+    menuFor = null; switchMenu = null; cardFor = null; sheet = null; askFor = null; switchMenu = null;
     if (skipOpen) closeSkipMenu();
     if (best) (bestShows ? best : unlessPaused(best))();
   }
@@ -163,29 +163,38 @@
   // do on screen: in a column top to bottom when the switches lie more up
   // and down the screen than across (as along a portrait yard), else in a
   // row left to right; the column opens beside the spot, the row above it.
+  // A row too wide for the screen stands as a column instead. A padlocked
+  // switch's button shows the padlock its target does.
   const switchMenuEl = document.getElementById("switchMenu");
   let switchMenu = null;
-  function openSwitchMenu(ids, at) {
+  const LOCK_SVG = `<svg width="10" height="12" viewBox="0 0 10 12" aria-label="padlocked"><path d="M2.5 5.5V4a2.5 2.5 0 0 1 5 0v1.5" ` +
+    `stroke="${PALETTE.light}" stroke-width="1.6" fill="none"/><rect x="1" y="5.5" width="8" height="6" rx="1" fill="${PALETTE.light}"/></svg>`;
+  function openSwitchMenu(ids, at, column = null) {
     const p = Object.fromEntries(ids.map(id => [id, view.toScreen(NODES[id].x, NODES[id].y)]));
     const span = axis => Math.max(...ids.map(id => p[id][axis])) - Math.min(...ids.map(id => p[id][axis]));
-    const column = span("y") > span("x"), axis = column ? "y" : "x";
+    if (column === null) column = span("y") > span("x");
+    const axis = column ? "y" : "x";
     ids = [...ids].sort((a, b) => p[a][axis] - p[b][axis]);
     switchMenu = { ids, at, column };
-    switchMenuEl.innerHTML = ids.map(id => `<button data-sw="${id}">${switchDiagram(id, 40)}<span>${id}</span></button>`).join("");
+    const locked = id => (MAIN_SWITCHES.includes(id) && !state.main.held) || roadLock(id);
+    switchMenuEl.innerHTML = ids.map(id => `<button data-sw="${id}">${switchDiagram(id, 40)}<span>${id}</span>${locked(id) ? LOCK_SVG : ""}</button>`).join("");
     switchMenuEl.classList.toggle("column", column);
   }
   function placeSwitchMenu() {
     switchMenuEl.classList.toggle("open", !!switchMenu);
     if (!switchMenu) return;
+    if (!switchMenu.column && switchMenuEl.offsetWidth > screenW - 60) openSwitchMenu(switchMenu.ids, switchMenu.at, true);
     const p = view.toScreen(switchMenu.at.x, switchMenu.at.y), w = switchMenuEl.offsetWidth, h = switchMenuEl.offsetHeight;
     const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-    // Clear of the zoom buttons on the left; beside the spot, or above it
-    // (below near the top), so the switches stay in sight.
+    // Clear of the zoom buttons on the left and the clock, Skip and the
+    // north arrow at the top; beside the spot, or above it (below near the
+    // top), so the switches stay in sight.
+    const top = MAP_INSET.top;
     let x, y;
     if (switchMenu.column) { x = p.x + 40 + w <= screenW - 8 ? p.x + 40 : p.x - 40 - w; y = p.y - h / 2; }
-    else { x = p.x - w / 2; y = p.y - 40 - h >= 8 ? p.y - 40 - h : p.y + 40; }
+    else { x = p.x - w / 2; y = p.y - 40 - h >= top ? p.y - 40 - h : p.y + 40; }
     switchMenuEl.style.left = `${clamp(x, 52, screenW - w - 8)}px`;
-    switchMenuEl.style.top = `${clamp(y, 8, screenH - h - 8)}px`;
+    switchMenuEl.style.top = `${clamp(y, top, screenH - h - 8)}px`;
   }
   switchMenuEl.addEventListener("pointerdown", e => {
     e.preventDefault(); e.stopPropagation();
@@ -391,7 +400,7 @@
   skipBtn.addEventListener("pointerdown", e => {
     e.preventDefault();
     unlessPaused(() => {
-      skipOpen = !skipOpen; marksShown = SKIP_MARKS_SHOWN; menuFor = null; cardFor = null; sheet = null;
+      skipOpen = !skipOpen; marksShown = SKIP_MARKS_SHOWN; menuFor = null; switchMenu = null; cardFor = null; sheet = null;
       placeSkipMenu();
     })();
   });
@@ -695,7 +704,7 @@
       if (act === "close") sheet = null;
       else if (act === "yard") switchYard(b.dataset.yard);
       else if (act === "restart") {
-        if (confirm(`Start ${YARD_NAME} again? The yard as it stands will be lost.`)) { newYard(); menuFor = null; cardFor = null; sheet = null; }
+        if (confirm(`Start ${YARD_NAME} again? The yard as it stands will be lost.`)) { newYard(); menuFor = null; switchMenu = null; cardFor = null; sheet = null; }
       }
       else if (act === "board") sheet = {};
       else if (act === "register") sheet = { register: true };
@@ -720,13 +729,13 @@
   });
   jobsBtn.addEventListener("pointerdown", e => {
     e.preventDefault();
-    sheet = sheet ? null : {}; menuFor = null; cardFor = null;
+    sheet = sheet ? null : {}; menuFor = null; switchMenu = null; cardFor = null;
     if (skipOpen) closeSkipMenu();
   });
   jobChip.addEventListener("pointerdown", e => {
     e.preventDefault();
     const j = openJobs().find(j => j.taken);
-    sheet = j ? { job: j.id } : null; menuFor = null; cardFor = null;
+    sheet = j ? { job: j.id } : null; menuFor = null; switchMenu = null; cardFor = null;
     if (skipOpen) closeSkipMenu();
   });
 
