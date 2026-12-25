@@ -537,6 +537,11 @@
     // The loco comes to the industry's track ahead of its cars (#132).
     if (jobRunRound(j)) remarks.push(`${j.kind === "pull" ? "the cars go into the yard" : `the cars go onto ${YARD_TRACKS[INDUSTRIES[j.industry].track].name}`} ` +
       `ahead of the loco: run round via ${jobRunRound(j)}`);
+    // One reached off a running track: out past that switch with the main,
+    // and set back in.
+    const setBack = (j.kind === "setout" || j.kind === "pull") && YARD_TRACKS[INDUSTRIES[j.industry].track].setBack;
+    if (setBack) remarks.push(`${YARD_TRACKS[INDUSTRIES[j.industry].track].name} is off the running line: ask for the main, ` +
+      `go out past ${setBack} and set back in`);
     for (const b of Object.keys(BLOCKS)) if (BLOCKS[b].ordering === "block" && st.lines.some(l => l.block === b))
       remarks.push(`${BLOCKS[b].name} block in order from the ladder end: ${BLOCKS[b].groups.map(g => DESTINATIONS[g].name).join(", ")}`);
     if (remarks.length) h += `<p class="remarks"><span>Remarks:</span> ${remarks.join("; ")}.</p>`;

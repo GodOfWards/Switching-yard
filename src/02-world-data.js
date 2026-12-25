@@ -1151,10 +1151,11 @@
         yard8: { name: "Track 8", number: 8, switch: "R8",  segments: ["yard8_5", "yard8_4", "yard8_3", "yard8_2", "yard8_1"], block: "repair" },
         // The industries' tracks (#144): C, La Cesira's spur, leaves Track 7
         // at R4 facing west, so a set-out runs round by R3 on 6 and 7; S1, out
-        // on the Venado Tuerto line, is reached past R19 and set back into.
+        // on the Venado Tuerto line, is reached past R19 and set back into
+        // (`setBack`: the switch on a running track it is set back in from).
         spurC: { name: "Track C", number: "C", switch: "R4", segments: ["spurC_1", "spurC_2", "spurC_3", "spurC_4", "spurC_5", "spurC_6"],
                  block: "laCesira", runRound: "R3" },
-        s1:    { name: "Track S1", number: "S1", switch: "R18", segments: ["s1_2", "s1_1"], block: "granSud" },
+        s1:    { name: "Track S1", number: "S1", switch: "R18", segments: ["s1_2", "s1_1"], block: "granSud", setBack: "R19" },
       };
       const ARRIVAL_TRACK = "yard1";
       // As at Junín: storage, Track 7. Implementation choice, retunable.
@@ -1194,8 +1195,8 @@
       // (real, its FA-era use Unconfirmed: docs/reference/rufino-traffic.md),
       // and on S1 a grain store by the old Gran Sud station, invented and
       // unnamed (Tom, 2026-12-14), to be replaced if research finds the real
-      // one. S2 stays a free track. Grain in and the rest of Rufino's loads
-      // in stay the shift-change placeholder, on the local track.
+      // one. S2 stays a free track. Rufino's loads in (merchandise and
+      // materials) stay the shift-change placeholder, on the local track.
       const INDUSTRIES = {
         laCesira: { name: "La Cesira's grain shed",   short: "La Cesira", track: "spurC", spot: "spot", workTime: null },
         granSud:  { name: "the Gran Sud grain store", short: "Gran Sud",  track: "s1",    spot: "spot", workTime: null },

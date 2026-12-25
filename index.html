@@ -1895,10 +1895,11 @@
         yard8: { name: "Track 8", number: 8, switch: "R8",  segments: ["yard8_5", "yard8_4", "yard8_3", "yard8_2", "yard8_1"], block: "repair" },
         // The industries' tracks (#144): C, La Cesira's spur, leaves Track 7
         // at R4 facing west, so a set-out runs round by R3 on 6 and 7; S1, out
-        // on the Venado Tuerto line, is reached past R19 and set back into.
+        // on the Venado Tuerto line, is reached past R19 and set back into
+        // (`setBack`: the switch on a running track it is set back in from).
         spurC: { name: "Track C", number: "C", switch: "R4", segments: ["spurC_1", "spurC_2", "spurC_3", "spurC_4", "spurC_5", "spurC_6"],
                  block: "laCesira", runRound: "R3" },
-        s1:    { name: "Track S1", number: "S1", switch: "R18", segments: ["s1_2", "s1_1"], block: "granSud" },
+        s1:    { name: "Track S1", number: "S1", switch: "R18", segments: ["s1_2", "s1_1"], block: "granSud", setBack: "R19" },
       };
       const ARRIVAL_TRACK = "yard1";
       // As at Junín: storage, Track 7. Implementation choice, retunable.
@@ -1938,8 +1939,8 @@
       // (real, its FA-era use Unconfirmed: docs/reference/rufino-traffic.md),
       // and on S1 a grain store by the old Gran Sud station, invented and
       // unnamed (Tom, 2026-12-14), to be replaced if research finds the real
-      // one. S2 stays a free track. Grain in and the rest of Rufino's loads
-      // in stay the shift-change placeholder, on the local track.
+      // one. S2 stays a free track. Rufino's loads in (merchandise and
+      // materials) stay the shift-change placeholder, on the local track.
       const INDUSTRIES = {
         laCesira: { name: "La Cesira's grain shed",   short: "La Cesira", track: "spurC", spot: "spot", workTime: null },
         granSud:  { name: "the Gran Sud grain store", short: "Gran Sud",  track: "s1",    spot: "spot", workTime: null },
@@ -6494,6 +6495,11 @@
     // The loco comes to the industry's track ahead of its cars (#132).
     if (jobRunRound(j)) remarks.push(`${j.kind === "pull" ? "the cars go into the yard" : `the cars go onto ${YARD_TRACKS[INDUSTRIES[j.industry].track].name}`} ` +
       `ahead of the loco: run round via ${jobRunRound(j)}`);
+    // One reached off a running track: out past that switch with the main,
+    // and set back in.
+    const setBack = (j.kind === "setout" || j.kind === "pull") && YARD_TRACKS[INDUSTRIES[j.industry].track].setBack;
+    if (setBack) remarks.push(`${YARD_TRACKS[INDUSTRIES[j.industry].track].name} is off the running line: ask for the main, ` +
+      `go out past ${setBack} and set back in`);
     for (const b of Object.keys(BLOCKS)) if (BLOCKS[b].ordering === "block" && st.lines.some(l => l.block === b))
       remarks.push(`${BLOCKS[b].name} block in order from the ladder end: ${BLOCKS[b].groups.map(g => DESTINATIONS[g].name).join(", ")}`);
     if (remarks.length) h += `<p class="remarks"><span>Remarks:</span> ${remarks.join("; ")}.</p>`;
@@ -6785,6 +6791,7 @@
       for (const seg of t.segments) need(has(SEGMENTS, seg), `${t.name}: segment ${seg} doesn't exist`);
       need(t.block === null || has(BLOCKS, t.block), `${t.name}: block ${t.block} doesn't exist`);
       need(!t.runRound || has(SWITCHES, t.runRound), `${t.name}: run-round switch ${t.runRound} doesn't exist`);
+      need(!t.setBack || has(SWITCHES, t.setBack), `${t.name}: set-back switch ${t.setBack} doesn't exist`);
     }
     need(has(YARD_TRACKS, ARRIVAL_TRACK), `arrival track ${ARRIVAL_TRACK} doesn't exist`);
     for (const p of PLACES) for (const name of p.tracks) need(trackHas(name), `${p.name}: track ${name} has no segments`);
