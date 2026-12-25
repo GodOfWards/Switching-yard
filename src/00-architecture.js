@@ -21,7 +21,8 @@
   //                destinations waybills name, the cars' traffic at the
   //                start, the traffic plan's flows and the numbers of cars
   //                that join, and the road trains' and through trains'
-  //                timetables, and the routes Retiro's road trains run;
+  //                timetables, and the ways and routes the road trains at
+  //                the east end run;
   //                the lines out of the yard, for the Map. After YARDS,
   //                NEIGHBOUR_LINES: each yard's view of the other yards'
   //                stations and lines, for its Map (#159). YARD_ID is
@@ -35,7 +36,7 @@
   //                motor heat, fuel), the cars' traffic (away off the
   //                map included) and the pool of cars elsewhere on the
   //                line, the industries' work, the jobs, the arrivals held
-  //                outside, Retiro's road trains under way,
+  //                outside, the road trains at the east end under way,
   //                the through trains offered, refused line clear
   //                or running, who holds the main, and the train register.
   //                Built from WORLD DATA by makeState(); never edits WORLD DATA.
@@ -56,9 +57,9 @@
   //                leaving, jobs opening with them and at shift changes,
   //                their lines checked against the yard, work done
   //                off-screen, rough handling, and results; through trains
-  //                offered, held or run past on the main; Retiro's road
-  //                trains offered, accepted on their locked routes and
-  //                driven on sight over the crossover; and the train
+  //                offered, held or run past on the main; the road trains
+  //                at the east end offered, accepted on their locked
+  //                routes and driven on sight; and the train
   //                register of every train run and how late, with the
   //                knock-on delays: a late build's root and the cars that
   //                missed their train.

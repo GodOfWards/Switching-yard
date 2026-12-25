@@ -3,6 +3,18 @@
 Design calls Tom has made, newest first, with where they were made. The
 values these produced live in CONFIG and WORLD DATA in `index.html`.
 
+## 2026-12-22: Crews at Rufino (#143)
+
+Made in the project chat ("go"), from the research in
+[reference/rufino-crew-changes.md](reference/rufino-crew-changes.md).
+
+- **Main-line freights run through Rufino** with no crew change: Junín
+  crews rested at Laboulaye, past Rufino.
+- **Only trains turning onto a branch change crews** there (the fuel oil
+  onto SM-9, *El Sanrafaelino* onto SM-10): Rufino was a relay point with
+  crews based in the town. The best fit for the evidence; no source
+  confirms it either way.
+
 ## 2026-12-19: Rufino's track first, as free switching (#144)
 
 Made on the Rufino design thread, picking the next step of #144's order

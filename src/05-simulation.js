@@ -492,7 +492,7 @@
   }
   // The events ahead of the clock, soonest first, up to and including the
   // end of this shift: jobs falling due, road trains arriving and leaving
-  // (a departure with its build job), a Retiro road train offered or its
+  // (a departure with its build job), a road train at the east end offered or its
   // loco off shed (#78), through trains offered, an industry's work done,
   // the loco full at the fuel point or fuel brought out to it, and the
   // shift change, when the next jobs open.
@@ -504,7 +504,7 @@
     };
     for (const j of state.jobs) if (!j.result && j.kind !== "build" && j.due > state.clock && j.due <= end) out.push({ at: j.due, kind: "due", job: j.id });
     for (const r of runsBetween(state.timetableAt, end)) if (!timetableEntry(r.tt).east) train(r.at, r.tt, r.id);
-    // Retiro's: those still to start, by when they start and their time;
+    // Those at the east end: those still to start, by when they start and their time;
     // those started, by when an arrival accepted is in or a departure leaves.
     for (const r of runsBetween(state.roadAt, end + ROAD_LEAD)) {
       const tt = timetableEntry(r.tt);
@@ -513,7 +513,7 @@
       train(r.at, r.tt, r.id);
     }
     for (const r of state.road) {
-      const at = r.kind === "arrival" ? (r.status === "accepted" ? r.enters + ROAD_IN_TIME : null) : r.at;
+      const at = r.kind === "arrival" ? (r.status === "accepted" ? r.enters + inTime(r) : null) : r.at;
       if (at !== null) train(at, r.tt, r.id);
     }
     for (const r of runsBetween(Math.max(state.throughAt, state.clock + 1) + OFFER_LEAD_SECONDS, end + OFFER_LEAD_SECONDS, THROUGH_TIMETABLE))
