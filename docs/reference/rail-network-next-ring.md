@@ -67,8 +67,11 @@ the map, in the GeoJSON as `fa_1977: closed`):
   station.
 - **SM-6 ends at Mayor J. Orellano**, its own end in FA's code list, as
   long as SM-8 beyond it had closed in 1976. That date conflicts with the
-  World Bank's San Martín total (above); if SM-8 proves open in 1977,
-  Orellano is a junction and SM-8 joins the ring.
+  World Bank's San Martín total (above). If SM-8 proves open in 1977,
+  Orellano is a junction and SM-8 joins the ring, and **Juan Bautista
+  Alberdi becomes a junction on SM-C** too: Tom's 2026-12-14 call (#142)
+  runs SM-C straight from Junín to Rufino because SM-8 had closed, so that
+  would be his to revisit. Filed as #208.
 - **La Carlota is a junction only if SM-11 was open.** It isn't settled
   ([rufino-history.md](rufino-history.md)); the game draws SM-11 closed,
   so GM-13 runs from Empalme Venado Tuerto to Río Cuarto in one line. If
@@ -122,7 +125,7 @@ step out. From OSM and the 1985 code list; **not dated**.
   [rufino-history.md](rufino-history.md). FA's 1985 list still gives it a
   code, which proves nothing (see [fa-line-dating.md](fa-line-dating.md)).
 - **SM-8's real closing date**, against the World Bank's 62 km for the
-  San Martín ([fa-line-dating.md](fa-line-dating.md)).
+  San Martín ([fa-line-dating.md](fa-line-dating.md)): #208.
 - **SM-12's and SM-6's last trains.** The book by María Julia García and
   Roberto Tarditi, *Historia de Adelia María y del ramal ferroviario
   Laboulaye-Sampacho 1925-1935* (reissued 2020), covers SM-12's start

@@ -155,7 +155,7 @@ design question for Tom (in Open below). Nothing here decides it.
 - **Map IBRD 13699** (World Bank 1979): every line's state in 1978.
 - **Why SM-8 (1976) and SM-5 (1977) add up to more than the San
   Martín's 62 km closed to July 1978** (Cases above). SM-8's date rests on
-  one cited line in its Wikipedia article.
+  one cited line in its Wikipedia article. Filed as #208.
 - **The 1977–79 closure decrees and their annexes.** Decree 547/77 is
   named in one search summary only ([rail-network-fa-era.md](rail-network-fa-era.md)).
 - **FA's 1985 rules** that set the branch codes, or any printed FA list.
