@@ -3,6 +3,30 @@
 Design calls Tom has made, newest first, with where they were made. The
 values these produced live in CONFIG and WORLD DATA in `index.html`.
 
+## 2026-12-26: The whole-network map (#179)
+
+Made in the "Argentina-scale map calls" project thread, on three decision
+cards. Rules and the scope in [design/network-scale.md](design/network-scale.md).
+
+- **How far: every station switchable is the goal**: every broad-gauge
+  line drivable at 1:1 and every station on it playable. Chosen over the
+  recommended Map now with a one-line trial later, the Map only, or
+  drivable lines only. Ends the two-tier rule of 2026-10-08 (#52) as the
+  stages arrive. The thread read it as the end point, built in the
+  scope's stage order (Map, then Junín–Rufino, then wider lines, then
+  stations); Tom didn't contest that, but it isn't his call. Making the
+  long runs fun is designed later (#187).
+- **One file**, everything parsed at start; past a measured limit
+  (retunable: `index.html` over about 5 MB or a 2 s load on Tom's phone),
+  regions are stored as text inside it and parsed when the player nears
+  them. Keeps the one-file rule of 2026-10-08. Chosen, as recommended,
+  over parsing everything always or separate region files.
+- **A station generated from OSM is playable as it comes**, with default
+  operations, and marked in the game as generated; research upgrades it.
+  Chosen, as recommended, over a light era check before it opens, or
+  scenery and timetable stops only. Asked in the thread first what
+  Junín's yard took to build.
+
 ## 2026-12-26: Open design calls: fuel, bad order, derailment, UI (#59, #60, #14, #29, #37, #21, #96, #176)
 
 Made in the design-calls project thread, all as recommended: the first
