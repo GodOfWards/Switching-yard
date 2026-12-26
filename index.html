@@ -5408,21 +5408,29 @@
              minY: Math.min(...ys) - VIEW_MARGIN, maxY: Math.max(...ys) + VIEW_MARGIN };
   }
   const BOUNDS = boundsOf(Object.keys(SEGMENTS));
-  // Each switch's legs, each walked to the next switch or buffer (#29):
-  // LEG_REACH[switch][leg] lists the segments a run off the points that way
-  // passes, once, from WORLD DATA.
+  // Each switch's legs, each walked to the next switch or buffer (#29),
+  // once, from WORLD DATA: LEG_REACH[switch][leg] is the stretch a run off
+  // the points that way passes, its segments in order, each with the end
+  // it is entered at, and how far of it the switch speaks for. A stretch
+  // that is a leg of the switch at its far end too (a crossover, a yard
+  // track with points at both ends) is shared: each switch speaks for the
+  // half nearer it.
   const LEG_REACH = {};
   for (const id in SWITCHES) {
     LEG_REACH[id] = {};
     for (const leg of SWITCHES[id].legs) {
-      const out = [];
-      for (let seg = leg, node = id; seg && !out.includes(seg);) {
-        out.push(seg);
-        node = SEGMENTS[seg].a === node ? SEGMENTS[seg].b : SEGMENTS[seg].a;
+      const segs = [];
+      let node = id, length = 0;
+      for (let seg = leg; seg && !segs.some(e => e.seg === seg);) {
+        const fromA = SEGMENTS[seg].a === node;
+        segs.push({ seg, fromA });
+        length += segmentLength(seg);
+        node = fromA ? SEGMENTS[seg].b : SEGMENTS[seg].a;
         if (SWITCHES[node] || SEGMENTS_AT[node].length !== 2) break;
         seg = SEGMENTS_AT[node].find(s => s !== seg);
       }
-      LEG_REACH[id][leg] = out;
+      const last = segs[segs.length - 1].seg, shared = node !== id && SWITCHES[node] && SWITCHES[node].legs.includes(last);
+      LEG_REACH[id][leg] = { segs, reach: shared ? length / 2 : length };
     }
   }
   const YARD_BOUNDS = boundsOf(Object.keys(SEGMENTS).filter(id => !RUNNING.has(id)));
@@ -5851,19 +5859,22 @@
     }
     // Zoomed out, each switch's legs are drawn to the next switch or buffer
     // (#29): the leg it is set to a bit brighter, the other greyed, so the
-    // lined routes read at a glance. A stretch that one switch sets and
-    // another doesn't (a crossover set at one end only) is greyed, since no
-    // route runs through it (retunable). The greyed go down first and the
-    // set last, so the set route draws over the others where legs overlap.
+    // lined routes read at a glance. On a stretch two switches share, each
+    // colours its own half (LEG_REACH), so a crossover lined at one end only
+    // reads half set (retunable). Plain track goes down first, then the
+    // greyed legs, then the set, which draw over the others where legs
+    // overlap at the points.
     if (!detailed) {
-      const lit = {};
-      for (const id in SWITCHES) for (const leg of SWITCHES[id].legs) {
-        const on = leg === state.switches[id].set;
-        for (const seg of LEG_REACH[id][leg]) if (!on) lit[seg] = PALETTE.trackUnset; else if (!lit[seg]) lit[seg] = PALETTE.trackSet;
+      for (const id in SEGMENTS) polyline(trackPoints(id, 0, segmentLength(id)), PALETTE.trackFar, trackWidth);
+      for (const on of [false, true]) for (const id in SWITCHES) for (const leg of SWITCHES[id].legs) {
+        if ((leg === state.switches[id].set) !== on) continue;
+        let left = LEG_REACH[id][leg].reach;
+        for (const { seg, fromA } of LEG_REACH[id][leg].segs) {
+          const len = segmentLength(seg), d = Math.min(len, left);
+          polyline(fromA ? trackPoints(seg, 0, d) : trackPoints(seg, len, len - d), on ? PALETTE.trackSet : PALETTE.trackUnset, trackWidth);
+          if ((left -= d) <= 0) break;
+        }
       }
-      const layers = { [PALETTE.trackUnset]: [], [PALETTE.trackFar]: [], [PALETTE.trackSet]: [] };
-      for (const id in SEGMENTS) layers[lit[id] || PALETTE.trackFar].push(id);
-      for (const colour in layers) for (const id of layers[colour]) polyline(trackPoints(id, 0, segmentLength(id)), colour, trackWidth);
     }
     // Close in, the leg a switch is not set to fades in from the switch, so
     // the route through the points reads at a glance.
