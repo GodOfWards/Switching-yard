@@ -21,7 +21,8 @@ in words.
   [design/disposition.md](design/disposition.md).
 - **#14, derailment:** back, from run-through switches only. A switch
   trailed through against its setting is damaged and the next move over
-  it derails; spring switches are exempt. Overspeed hits don't derail.
+  it derails; spring switches are exempt (which switches are spring
+  switches, if any, is still open). Overspeed hits don't derail.
   Chosen over also derailing on hits, keeping it deferred, or none.
   Rules in [design/results.md](design/results.md).
 - **#29, route highlight:** at plain-line zoom the set leg is a bit
@@ -29,19 +30,22 @@ in words.
   Chosen over today's 25 m, or no change. Rules in [design/view.md](design/view.md).
 - **#37, slack feedback:** a short notice on a hard run-in or run-out,
   plus a brief vibration where the phone supports it. Chosen over a
-  shake of the cars, vibration only, or nothing.
+  shake of the cars, vibration only, or nothing. Rules in
+  [design/results.md](design/results.md).
 - **#21, turntable:** a simple 180° turn, locos only, taking about two
   game minutes. Chosen over an instant turn, a rotating bridge with
   invented tracks, or leaving the dead end. Rules in
   [design/traction.md](design/traction.md).
 - **#96, pinch to rotate:** the play view only, reset by the north arrow,
-  not saved. Chosen over both views, a saved angle, or not at all.
+  not saved. Chosen over both views, a saved angle, or not at all. Rules
+  in [design/view.md](design/view.md).
 - **#59, dangerous goods:** a fuel tank isn't placed as dangerous goods
   in the formation order yet, since Junín never sends a loaded one out
   ("go with your suggestions").
 - **#176, tank service:** a tank keeps one service, wine or fuel oil, and
   only joins that service's flows; a new tank's service is picked by the
-  yard's shares of tank flows ("go with your suggestions").
+  yard's shares of tank flows ("go with your suggestions"). Rules in
+  [design/traffic.md](design/traffic.md).
 
 ## 2026-12-26: A fuel train comes in while only the branch is held (#143)
 

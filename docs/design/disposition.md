@@ -31,12 +31,18 @@ formation are related but distinct processes.
   - **Shop work isn't done in the yard**: Junín was an inspection
     station, so a car needing it is billed away, to Alianza toward Retiro
     or Palmira toward Mendoza, on the next departure that way.
+  - The same rules hold at Rufino, with its own repair track (Track 8).
+    Whether Rufino was an inspection station isn't checked.
   - Implementation choices, retunable: the red-label hit speed, how long
-    a red car takes to fix, which damage needs the shop, and which shop.
+    a red car takes to fix, which damage needs the shop, which shop, and
+    Rufino following Junín's rules.
   - Until that's built, a bad-order car goes to the repair track and is
     repaired at the next shift change.
 
 ## Open
 
+- How the game decides, from real FA practice: #45 (classification and
+  sorting research). The *Manual de Formación y Afectación de los Trenes*
+  and Junín's own track roles are still not found.
 - When and how the player takes the yardmaster's role (#60; proposed:
   later, nothing needs it yet).

@@ -57,7 +57,8 @@ can span the yard and the industries near it.
   shed's (#84). Both leave the lead away from the yard, so the loco comes
   to them ahead of its cars and runs round them first, by the wye at J5;
   a job there says so in its remarks ("run round via J5", #132), and its
-  par allows for it ([results.md](results.md)). The fan and turntable spur hold locos only; the lead and
+  par allows for it ([results.md](results.md)). The fan and turntable spur hold locos only, except the depot's fuel
+  track once fuel tanks are set out there ([traffic.md](traffic.md), #59); the lead and
   head-shunt are for switching, never a block.
 - **Stage 2 jobs** (#49), from the [road trains](traffic.md):
   - **Break up an arrival:** its cars to their block tracks, as stage 1;
@@ -97,7 +98,6 @@ can span the yard and the industries near it.
   uses O'Higgins, Membrillar, Retiro from the ladder end (content,
   retunable).
 - Art. 197's place for two-axle cars, left out until the game has one.
-  Dangerous goods stay left out too: Junín never sends a loaded fuel tank
-  out on a train the player builds (Tom, 2026-12-26, #59).
+  Dangerous goods are left out by a rule in [traffic.md](traffic.md).
 - More industries. The fuel and materials places are decided, not yet
   built ([traffic.md](traffic.md), #59).
