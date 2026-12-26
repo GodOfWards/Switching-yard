@@ -458,7 +458,7 @@
   // ==================================================
   // CONFIG
   // ==================================================
-  const GAME_CONFIG = { VERSION: "0.28.0" };
+  const GAME_CONFIG = { VERSION: "0.30.0" };
   const STEP_SECONDS = 1 / 60;          // fixed simulation step
   const MAX_STEPS_PER_FRAME = 5;        // drop time rather than spiral after a stall
   const VIEW_MARGIN = 8;                // metres of ground kept around the yard
@@ -690,6 +690,10 @@
   const INDUSTRY_SPOTS = 6;
   const SPOT_LENGTH = 16;               // m; a car is at most 15.5 m
   const SHED_WORK_TIME = 2 * HOUR;
+  // The depot's oil tanks (#59) are filled from a cut of fuel tanks set out
+  // beside them in DEPOT_UNLOAD_TIME; the materials track loads its open
+  // cars by the next shift change, as the elevator does. Assumed, retunable.
+  const DEPOT_UNLOAD_TIME = 3 * HOUR;
   // Main-line traffic and authority to move (#56, #57; see
   // docs/design/living-railway.md). A through train is offered
   // OFFER_LEAD_SECONDS before it reaches the map's edge and runs through at
@@ -791,8 +795,10 @@
   // colours. FA's paint (NEFA 450, 560–562; the locos from photos), the
   // screen values matched by eye, as the IRAM codes' are not published,
   // and fuel oil's black lightened to a dark grey so it reads on the yard.
-  // A tank's body is by what it carries (`byLoad`, a flow's load; any
-  // other, fuel oil's black), and a share of the wine tanks are private
+  // A kind with `oneService` keeps one service, a flow's load, for good
+  // (#176): a tank carries wine or fuel oil, never both. A tank's body is
+  // by its service (`byLoad`; any other, fuel oil's black), so it doesn't
+  // change between trips, and a share of the wine tanks are private
   // owners' blue (NEFA 560 note 4; not dated to the FA era, so the share
   // is retunable). A coach's sides are one of its kind's `liveries`, picked
   // per coach.
@@ -856,7 +862,7 @@
     plataforma: { name: "Plataforma",     code: "68", length: 19.5, tare: 19, carga: 61, axles: 4, bearing: "plain",
                  look: "flat", colour: FA_PAINT.deck, paint: { frame: FA_PAINT.frame, load: FA_PAINT.load } },
     tanque:    { name: "Vagón tanque",    code: "82", length: 14,   tare: 21, carga: 50, axles: 4, bearing: "plain",
-                 look: "tank", colour: FA_PAINT.oil, byLoad: { wine: FA_PAINT.wine },
+                 look: "tank", colour: FA_PAINT.oil, byLoad: { wine: FA_PAINT.wine }, oneService: true,
                  privateOwner: { load: "wine", share: 0.25, colour: FA_PAINT.privateBlue },
                  paint: { frame: FA_PAINT.frame, platform: FA_PAINT.platform } },
     // Passenger coaches (#77): one Materfer body, a kind for each FA code.
@@ -1322,14 +1328,20 @@
       // The Retiro and Mendoza blocks' tracks are where their departures are
       // built. The rest of the track holds no block: the fan and the turntable
       // spur are for locos, the lead (the head-shunt) and the ladder for
-      // switching, the main line and its crossover for trains, and the two
-      // short tracks aren't used. Two east-throat tracks, off the lead, are
-      // the industries' (INDUSTRIES): their real use is unknown, so giving
-      // them to the elevator and the shed is the game's liberty (#84). Their
-      // `number` is the letter on their disc. Both leave T2 away from the yard,
-      // so the loco, which leaves a yard track at the lead end of its cars,
-      // reaches them ahead of its cars: `runRound` is the switch it runs round
-      // them by first, the wye's (#132). PLACES names those for the player, by track
+      // switching, the main line and its crossover for trains, and the
+      // second short track isn't used. Four tracks are the industries'
+      // (INDUSTRIES): two east-throat tracks off the lead, whose real use is
+      // unknown, so giving them to the elevator and the shed is the game's
+      // liberty (#84); the fan track beside the turntable, by the depot's oil
+      // reserve tanks, where its fuel tanks are unloaded; and the first
+      // short track, an invented loading track for materials (#59; which fan
+      // track and which short track are implementation choices, retunable).
+      // Their `number` is the letter on their disc. The loco, which leaves a
+      // yard track at the lead end of its cars, reaches each of them ahead of
+      // its cars: the east-throat tracks leave T2 away from the yard, and the
+      // fan and the short tracks face back east, reached by reversing on
+      // Track 7. `runRound` is the switch it runs round them by first, the
+      // wye's (#132). PLACES names those for the player, by track
       // name (a track's segments are `name` or `name_1`, `name_2`...); anything
       // else is the ladder.
       const YARD_TRACKS = {
@@ -1344,6 +1356,10 @@
                    runRound: "J5" },
         throat2: { name: "Track G", number: "G", switch: "T2",
                    segments: ["throat2_5", "throat2_4", "throat2_3", "throat2_2", "throat2_1"], block: "shed", runRound: "J5" },
+        fan1:    { name: "Track F", number: "F", switch: "J16", segments: ["fan1_1", "fan1_2", "fan1_3", "fan1_4", "fan1_5"], block: "depot",
+                   runRound: "J5" },
+        stub1:   { name: "Track M", number: "M", switch: "J12", segments: ["stub1_1", "stub1_2", "stub1_3", "stub1_4", "stub1_5", "stub1_6"],
+                   block: "materials", runRound: "J5" },
       };
       const ARRIVAL_TRACK = "yard3";
       // Where another crew clears a car off the arrival track to when its own
@@ -1352,9 +1368,9 @@
       const ARRIVAL_OVERFLOW = "storage";
       const PLACES = [
         { name: "the head-shunt", tracks: ["lead"] },
-        { name: "the fan", tracks: ["fan1", "fan2", "fan3", "fan4", "fan5", "fan6", "fan7", "fan8", "turntableSpur",
+        { name: "the fan", tracks: ["fan2", "fan3", "fan4", "fan5", "fan6", "fan7", "fan8", "turntableSpur",
           "J10J12", "J11J13", "J13J14", "J13J15", "J14J16", "J14J18", "J15J17", "J17J19"] },
-        { name: "a short track", tracks: ["stub1", "stub2"] },
+        { name: "the short track", tracks: ["stub2"] },
         { name: "the east throat", tracks: ["T2T1"] },
         { name: "the main line", tracks: ["main", "crossover"] },
       ];
@@ -1377,17 +1393,25 @@
         repair:  { name: "Bad order", ordering: "none" },
         elevator: { name: "Elevator", ordering: "none" },
         shed:    { name: "Goods shed", ordering: "exact" },
+        depot:   { name: "Oil tanks", ordering: "none" },
+        materials: { name: "Materials", ordering: "none" },
       };
-      // The industries at Junín (#84), each on its track, both invented: the
-      // one rail-served industry found at Junín, Molinos Tassara, stood off the
-      // map, and is a station of its own in DESTINATIONS (#45, #105). A
-      // flow with `atHome` loads or unloads at that industry; the rest at
-      // Junín stay the shift-change placeholder. `spot` is what a spot is
-      // called there. The elevator's cars stand on any spot; at the shed, a
-      // car is set out at its consignee's door.
+      // The industries at Junín (#84, #59), each on its track. The elevator,
+      // the shed and the materials track are invented: the one rail-served
+      // industry found at Junín, Molinos Tassara, stood off the map, and is a
+      // station of its own in DESTINATIONS (#45, #105). The depot's oil
+      // tanks are real (docs/reference/diesel-traction.md, Secondary), their
+      // track the game's. A flow with `atHome` loads or unloads at that
+      // industry; any other at Junín stays the shift-change placeholder.
+      // `spot` is what a spot is called there. Cars stand on any spot,
+      // except at the shed, where a car is set out at its consignee's door.
+      // Fuel tanks aren't placed as dangerous goods yet (Tom, 2026-12-26,
+      // #59): Junín never sends a loaded one out on a train the player builds.
       const INDUSTRIES = {
         elevator: { name: "the elevator",   short: "Elevator",   track: "throat1", spot: "spot", workTime: null },
         shed:     { name: "the goods shed", short: "Goods shed", track: "throat2", spot: "door", workTime: SHED_WORK_TIME },
+        depot:    { name: "the depot's oil tanks", short: "Oil tanks", track: "fan1", spot: "spot", workTime: DEPOT_UNLOAD_TIME },
+        materials: { name: "the materials track", short: "Materials", track: "stub1", spot: "spot", workTime: null },
       };
       // Where a waybill can send a car, and its block. A station off the map
       // has `away`, a car's round trip from Junín to it and back, its time
@@ -1408,6 +1432,8 @@
         forLoading: { name: "Junín, for loading", block: "empties" },
         elevator:   { name: "Junín, the elevator", block: "empties" },
         shed:       { name: "Junín, the goods shed", block: "local" },
+        depot:      { name: "Junín, the depot", block: "local" },
+        materials:  { name: "Junín, the materials track", block: "empties" },
         stored:     { name: "Storage",            block: "storage" },
         tassara:    { name: "Molinos Tassara",    block: "local",   away: 2 * DAY, westEnd: true },
       };
@@ -1427,10 +1453,10 @@
         wineJunin:    { from: "mendoza", to: "junin",      type: "cubierto",  load: "wine in casks",           perWeek: 10, atHome: "shed" },
         merchMendoza: { from: "retiro",  to: "mendoza",    type: "cubierto",  load: "merchandise",             perWeek: 22 },
         merchJunin:   { from: "retiro",  to: "junin",      type: "cubierto",  load: "merchandise",             perWeek: 16, atHome: "shed" },
-        fuelJunin:    { from: "retiro",  to: "junin",      type: "tanque",    load: "fuel",                    perWeek: 8 },
+        fuelJunin:    { from: "retiro",  to: "junin",      type: "tanque",    load: "fuel oil",                perWeek: 8, atHome: "depot" },
         lotsVedia:    { from: "junin",   to: "vedia",      type: "cubierto",  load: "small lots",              perWeek: 8, atHome: "shed" },
         lotsOHiggins: { from: "junin",   to: "ohiggins",   type: "cubierto",  load: "small lots",              perWeek: 4, atHome: "shed" },
-        materials:    { from: "junin",   to: "membrillar", type: "bordeAlto", load: "materials",               perWeek: 4 },
+        materials:    { from: "junin",   to: "membrillar", type: "bordeAlto", load: "materials",               perWeek: 4, atHome: "materials" },
         // Molinos Tassara's mill, off the map west of the station (#105): about
         // 11,000 t of flour a year out, and about half the wheat it needs in
         // (the rest by road). docs/reference/fa-freight-traffic.md.
@@ -2306,8 +2332,9 @@
     // a meeting of buffers, by its pair key: hooking up or uncoupling, and
     // when it is done (#33).
     // `cars` holds each car in the game's traffic, by id: its kind, number
-    // and line initials (or null), whether it is loaded, its flow (a FLOWS
-    // id, or null), its waybill (a DESTINATIONS id, or null), its `spot` at
+    // and line initials (or null), whether it is loaded, its `service` (the
+    // load it keeps to, a flow's, where its kind has `oneService`: #176; or
+    // null), its flow (a FLOWS id, or null), its waybill (a DESTINATIONS id, or null), its `spot` at
     // an industry while it is set out there (null, or the industry and the
     // spot's number, null where any spot does), why it is bad order (or
     // null), whether it is away off the map (null, or since when) and its
@@ -2363,7 +2390,7 @@
     for (const id in CARS) {
       const t = START_TRAFFIC[id] || {}, car = CARS[id];
       st.cars[id] = { type: car.type, number: car.number, line: car.line || null, loaded: car.loaded,
-                      flow: t.flow || null, waybill: t.waybill || null, spot: null, badOrder: t.badOrder || null,
+                      service: t.flow ? serviceOf(car.type, t.flow) : pickService(car.type), flow: t.flow || null, waybill: t.waybill || null, spot: null, badOrder: t.badOrder || null,
                       away: st.vehicles[id] ? null : START_CLOCK, trip: null, history: [] };
       if (st.vehicles[id]) {
         if (t.flow) st.cars[id].waybill = flowWaybill(id);
@@ -2373,7 +2400,7 @@
     }
     // Each flow's share of cars that the starting ones don't fill join
     // now, already on their trips.
-    for (const f in FLOWS) while (flowCars(f) < flowShare(f)) startTrip(newCar(FLOWS[f].type), f);
+    for (const f in FLOWS) while (flowCars(f) < flowShare(f)) startTrip(newCar(FLOWS[f].type, serviceOf(FLOWS[f].type, f)), f);
     for (const side of new Set(TIMETABLE.filter(tt => tt.arrives).map(tt => tt.side))) dueForFirstArrival(side);
     runEvents();                          // the first shift's jobs open
     return st;
@@ -2459,13 +2486,18 @@
   // or null at the end of track. Arriving on a switch's trunk follows the leg
   // it is set to; arriving on a leg returns to the trunk. With `trail`,
   // arriving on a leg also sets the switch to it: a train trailing through a
-  // switch set against it pushes it over (a spring switch). Retunable: later
-  // this could derail instead.
+  // switch set against it pushes it over. `trail` is true, or the vehicle
+  // moving, whose trail-throughs are flagged (trailedThrough(), #14) unless
+  // the switch is a spring switch (`spring: true` in WORLD DATA), which
+  // trailing through is normal for.
   function routeFrom(nodeId, fromSeg, trail) {
     const sw = SWITCHES[nodeId];
     if (sw) {
       if (fromSeg === sw.trunk) return state.switches[nodeId].set;
-      if (trail) state.switches[nodeId].set = fromSeg;
+      if (trail && state.switches[nodeId].set !== fromSeg) {
+        if (trail !== true && !sw.spring) trailedThrough(nodeId, trail, fromSeg);
+        state.switches[nodeId].set = fromSeg;
+      }
       return sw.trunk;
     }
     return SEGMENTS_AT[nodeId].find(id => id !== fromSeg) || null;
@@ -2503,10 +2535,10 @@
   }
   // A vehicle's two ends: `head` toward its train's head, `tail` away. Each
   // carries `travel`, the segment sense pointing outward from the vehicle.
-  function vehicleEnds(v, trail = false, nodes = null) {
+  function vehicleEnds(v, nodes = null) {
     const half = vehicleType(v).length / 2;
-    return { head: walk(v.seg, v.s, v.dir, half, trail, nodes),
-             tail: walk(v.seg, v.s, -v.dir, half, trail, nodes) };
+    return { head: walk(v.seg, v.s, v.dir, half, false, nodes),
+             tail: walk(v.seg, v.s, -v.dir, half, false, nodes) };
   }
   function trainEnds(t) {
     return { head: vehicleEnds(state.vehicles[t.vehicles[0]]).head,
@@ -2605,8 +2637,32 @@
   // SIMULATION
   // ==================================================
   // A vehicle's ends trail through switches as well as its centre, so a
-  // switch is pushed over the moment a vehicle reaches it.
-  function trailSwitches(v) { vehicleEnds(v, true); }
+  // switch is pushed over the moment a vehicle reaches it. For a vehicle
+  // moving in `sense` (+1 toward its train's head, −1 away), its leading end
+  // flags a switch it trails through set against it (trailedThrough()); its
+  // other end, and a vehicle being laid out (sense 0), push over silently.
+  function trailSwitches(v, sense = 0) {
+    const half = vehicleType(v).length / 2;
+    walk(v.seg, v.s, v.dir, half, sense > 0 ? v : true);
+    walk(v.seg, v.s, -v.dir, half, sense < 0 ? v : true);
+  }
+
+  // Vehicle `v`, leading its move, has trailed through switch `swId` set
+  // against it, coming off leg `leg` (#14). By Tom's rule the switch is
+  // damaged and the next move over it derails; for now it is only flagged
+  // and logged (Tom, 2026-12-26; docs/design/results.md): a notice, a line
+  // on the console naming the switch, the vehicle, who moved it and how
+  // fast, and a line in the car's history if it is a car. The switch is
+  // pushed over as before; nothing is damaged and nothing derails.
+  function trailedThrough(swId, v, leg) {
+    const t = trainOf(v), run = drivenBy(t), car = !!state.cars[v.id];
+    const who = run ? runName(run) : t && t.id === playerLoco().train ? "the player's train" : "a cut not coupled to the loco";
+    const kmh = (Math.abs(v.speed) * 3.6).toFixed(1);
+    console.info(`Trail-through: ${swId} on day ${dayOf(state.clock)} at ${clockText(state.clock)}:${pad2(Math.floor(state.clock % 60))}, ${car ? carName(v.id) : v.id} leading ${who} ` +
+      `at ${kmh} km/h, off ${leg} with the switch set for ${state.switches[swId].set}`);
+    if (car) logCar(v.id, `Trailed through ${swId} against its setting`);
+    setNotice(`Trailed through ${swId} against its setting`);
+  }
 
   // Flips a train end for end: same vehicles, same motion, head and tail
   // swapped.
@@ -2918,9 +2974,9 @@
   function moveVehicle(v, d) {
     if (d === 0) return;
     const sense = Math.sign(d);
-    const p = walk(v.seg, v.s, v.dir * sense, Math.abs(d), true);
+    const p = walk(v.seg, v.s, v.dir * sense, Math.abs(d), v);
     v.seg = p.seg; v.s = p.s; v.dir = p.travel * sense;
-    trailSwitches(v);
+    trailSwitches(v, sense);
   }
 
   // The vehicle at end `which` ("head" or "tail") of train `t`.
@@ -3189,7 +3245,7 @@
   function nodeOccupied(nodeId) {
     for (const id in state.vehicles) {
       const nodes = [];
-      vehicleEnds(state.vehicles[id], false, nodes);
+      vehicleEnds(state.vehicles[id], nodes);
       if (nodes.includes(nodeId)) return true;
     }
     return false;
@@ -3446,7 +3502,7 @@
         c.loaded = true;
         logCar(id, `Loaded at ${STATION.name}`, at);
         rebill(id, at);
-      } else if (block === "storage" && !c.flow && !c.loaded && (c.flow = pickFlow(c.type, { shortOnly: true }))) {
+      } else if (block === "storage" && !c.flow && !c.loaded && (c.flow = flowFor(id, { shortOnly: true }))) {
         rebill(id, at);
       }
     }
@@ -3546,7 +3602,7 @@
   // cars, or goes to storage.
   function rebill(id, at) {
     const c = state.cars[id];
-    if (!c.flow && !c.loaded) c.flow = pickFlow(c.type, { shortOnly: true });
+    if (!c.flow && !c.loaded) c.flow = flowFor(id, { shortOnly: true });
     c.waybill = c.flow ? flowWaybill(id) : c.loaded ? HOME : "stored";
     logCar(id, `Waybill: ${DESTINATIONS[c.waybill].name}`, at);
   }
@@ -3571,11 +3627,11 @@
   }
   // The cars serving flow `f`, not counting those staying out in the pool.
   const flowCars = f => Object.values(state.cars).filter(c => c.flow === f && !(c.trip && c.trip.pool)).length;
-  // A flow for a car of kind `type` (any kind if null), with a station on
-  // `side` if given: one short of cars if any, else (unless `shortOnly`)
-  // any; picked by rate. Null when none fits.
-  function pickFlow(type, { side = null, shortOnly = false } = {}) {
-    const fits = Object.keys(FLOWS).filter(f => (!type || FLOWS[f].type === type)
+  // A flow for a car of kind `type` (any kind if null), of load `service`
+  // if given, with a station on `side` if given: one short of cars if any,
+  // else (unless `shortOnly`) any; picked by rate. Null when none fits.
+  function pickFlow(type, { side = null, shortOnly = false, service = null } = {}) {
+    const fits = Object.keys(FLOWS).filter(f => (!type || FLOWS[f].type === type) && (!service || FLOWS[f].load === service)
       && (!side || offMapEnds(f).some(e => sideOf(e) === side)));
     const short = fits.filter(f => flowCars(f) < flowShare(f));
     const from = short.length ? short : shortOnly ? [] : fits;
@@ -3583,15 +3639,32 @@
     for (const f of from) { if (r < FLOWS[f].perWeek) return f; r -= FLOWS[f].perWeek; }
     return from.length ? from[from.length - 1] : null;
   }
-  // A car new to the game, of kind `type`, away: an unused number in its
-  // kind's band, and now and then the San Martín's own initials.
-  function newCar(type) {
+  // A flow for car `id`: one of its kind and, if it keeps one, its service.
+  const flowFor = (id, opts = {}) => pickFlow(state.cars[id].type, { ...opts, service: state.cars[id].service });
+  // Tank service (#176). The service a car of kind `type` keeps on flow
+  // `f`: the flow's load where its kind keeps one, else null.
+  const serviceOf = (type, f) => VEHICLE_TYPES[type].oneService ? FLOWS[f].load : null;
+  // A service for a new car of kind `type` with no flow yet (null where
+  // its kind keeps none): one of the loads of the yard's flows of its
+  // kind, picked by their shares of cars. Null when none carries its kind.
+  function pickService(type) {
+    if (!VEHICLE_TYPES[type].oneService) return null;
+    const fits = Object.keys(FLOWS).filter(f => FLOWS[f].type === type);
+    let r = random() * fits.reduce((t, f) => t + flowShare(f), 0);
+    for (const f of fits) { if (r < flowShare(f)) return FLOWS[f].load; r -= flowShare(f); }
+    return fits.length ? FLOWS[fits[fits.length - 1]].load : null;
+  }
+  // A car new to the game, of kind `type` and service `service` (null for
+  // one picked by pickService()), away: an unused number in its kind's
+  // band, and now and then the San Martín's own initials.
+  function newCar(type, service = null) {
     carsChanged();
     const id = "p" + state.nextCar++, [lo, hi] = CAR_NUMBERS[type];
     const used = new Set([...Object.values(state.cars), ...Object.values(state.pool)].map(c => c.number));
     let number;
     do number = String(lo + Math.floor(random() * (hi - lo + 1))); while (used.has(number));
-    state.cars[id] = { type, number, line: random() < POOL_LINE_SHARE ? POOL_LINE : null, loaded: false, flow: null,
+    state.cars[id] = { type, number, line: random() < POOL_LINE_SHARE ? POOL_LINE : null, loaded: false,
+                       service: service || pickService(type), flow: null,
                        waybill: null, spot: null, badOrder: null, away: state.clock, trip: null, history: [] };
     return id;
   }
@@ -3602,7 +3675,7 @@
   function startTrip(id, flow) {
     carsChanged();
     const c = state.cars[id];
-    c.flow = flow || c.flow || pickFlow(c.type);
+    c.flow = flow || c.flow || flowFor(id);
     if (!c.flow) return toPool(id, state.clock);
     const ends = offMapEnds(c.flow);
     let r = random() * ends.reduce((t, e) => t + DESTINATIONS[e].away, 0), x = ends[ends.length - 1];
@@ -3655,8 +3728,9 @@
     }
   }
   // A car joins an arrival from `side` out of the pool: a flow short of
-  // cars with a station on that side gets a car of its kind, one in the
-  // pool or a new one, coming from that station by the plan. Returns its
+  // cars with a station on that side gets a car of its kind (and, for a
+  // tank, of its service: #176), one in the pool or a new one, coming from
+  // that station by the plan. Returns its
   // id, or null when no flow there is short. Only short flows, so that
   // the arrivals from Retiro, at least 8 cars each twice a day, don't fill
   // the one departure to Retiro (16 cars) past what it can take.
@@ -3664,10 +3738,10 @@
     carsChanged();
     const f = pickFlow(null, { side, shortOnly: true });
     if (!f) return null;
-    const type = FLOWS[f].type;
-    let id = Object.keys(state.pool).find(p => state.pool[p].type === type);
+    const type = FLOWS[f].type, service = serviceOf(type, f);
+    let id = Object.keys(state.pool).find(p => state.pool[p].type === type && state.pool[p].service === service);
     if (id) { state.cars[id] = state.pool[id]; delete state.pool[id]; }
-    else id = newCar(type);
+    else id = newCar(type, service);
     const c = state.cars[id], x = offMapEnds(f).find(e => sideOf(e) === side);
     Object.assign(c, { flow: f, loaded: x === FLOWS[f].to, waybill: x, away: at, trip: { at: x, back: at, pool: false } });
     logCar(id, "Joined from the San Martín's cars elsewhere on the line", at);
@@ -5212,7 +5286,7 @@
   // The benchmark page (index.html?bench, CHECKS) saves under keys of its
   // own, never over the player's yard.
   const BENCH = new URLSearchParams(location.search).has("bench");
-  const saveKeyOf = id => `switching-game.${YARDS[id].SAVE_NAME}.17` + (BENCH ? ".bench" : "");
+  const saveKeyOf = id => `switching-game.${YARDS[id].SAVE_NAME}.18` + (BENCH ? ".bench" : "");
   const SAVE_KEY = saveKeyOf(YARD_ID);
   const CARS_KEY = SAVE_KEY + ".cars";
   let saves = 0;
@@ -5281,6 +5355,12 @@
     const carFits = c => isObj(c) && VEHICLE_TYPES[c.type] && !VEHICLE_TYPES[c.type].loco && typeof c.number === "string"
       && Array.isArray(c.history) && (c.waybill === null || !!DESTINATIONS[c.waybill]) && typeof c.loaded === "boolean"
       && (c.flow === null || (!!FLOWS[c.flow] && FLOWS[c.flow].type === c.type))
+      // A car keeps its kind's service (#176): one of the loads its kind
+      // carries here (null if none does), and none for another kind.
+      && (VEHICLE_TYPES[c.type].oneService && Object.values(FLOWS).some(f => f.type === c.type)
+        ? Object.values(FLOWS).some(f => f.type === c.type && f.load === c.service) : c.service === null)
+      // and serves only flows of it.
+      && (c.flow === null || c.service === (VEHICLE_TYPES[c.type].oneService ? FLOWS[c.flow].load : null))
       && (c.away === null ? c.trip === null : Number.isFinite(c.away))
       && (c.spot === null || (isObj(c.spot) && !!INDUSTRIES[c.spot.industry]
           && (c.spot.n === null || (Number.isInteger(c.spot.n) && c.spot.n >= 1 && c.spot.n <= INDUSTRY_SPOTS))));
@@ -5722,17 +5802,18 @@
     h = Math.imul(h ^ h >>> 15, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); h ^= h >>> 16;
     return (h >>> 0) / 4294967296;
   }
-  // A vehicle's paint (#169): its body by its kind, by what a tank carries
-  // (and a share of wine tanks a private owner's), or its line's older
+  // A vehicle's paint (#169): its body by its kind, by a tank's service,
+  // what it carries for good (#176; and a share of wine tanks a private
+  // owner's), or its line's older
   // paint on a car not repainted; a coach's livery; and its wear, `w`,
   // which scales a colour. All picked from its number (a through train's
   // vehicle: its id), so they stay the same. `bar` is its colour as one bar.
-  // Kept by car number (a through train's vehicle: its id), and by what
-  // it carries, as it changes only with those; a car's id can come back
+  // Kept by car number (a through train's vehicle: its id), and by its
+  // service, as it changes only with those; a car's id can come back
   // with another number after a new yard.
   const paints = new Map();
   function stockPaint(id, type) {
-    const car = state.cars[id], at = car ? `${car.number}|${car.flow}|${car.line}` : id;
+    const car = state.cars[id], at = car ? `${car.number}|${car.service}|${car.line}` : id;
     let out = paints.get(at);
     if (out && out.type === type) return out;
     if (paints.size > 5000) paints.clear();         // through trains' vehicles come and go
@@ -5742,7 +5823,7 @@
   }
   function paintFor(id, type) {
     const car = state.cars[id], key = car ? car.number : id;
-    const load = car && car.flow && FLOWS[car.flow] ? FLOWS[car.flow].load : null;
+    const load = car ? car.service : null;
     let body = type.colour;
     if (type.byLoad && Object.prototype.hasOwnProperty.call(type.byLoad, load)) body = type.byLoad[load];
     const po = type.privateOwner;
@@ -7117,11 +7198,18 @@
       `left by the loco, nothing else coupled in, the air joined through and every hand brake off` +
       (j.ready ? `; its road loco comes off shed for it at ${clockText(j.ready)} ` +
       `and couples on at the ladder end, and it leaves ${roadWay(tt).via}` : ""));
-    if (j.kind === "setout") remarks.push(INDUSTRIES[j.industry].workTime === null
-      ? `Empties to ${INDUSTRIES[j.industry].name} on ${tracksText(YARD_TRACKS[INDUSTRIES[j.industry].track].block)}, on any of its ` +
-        `${INDUSTRY_SPOTS} spots from the buffer; loaded by the next shift change after the set-out`
-      : `Cars to ${INDUSTRIES[j.industry].name} on ${tracksText(YARD_TRACKS[INDUSTRIES[j.industry].track].block)}, each at its ` +
-        `consignee's ${INDUSTRIES[j.industry].spot}, numbered from the buffer; worked ${INDUSTRIES[j.industry].workTime / HOUR} h after the set-out`);
+    // A set-out: loads, empties or both, by what the industry's flows do
+    // there (not the cars as they stand, which the work changes), on any
+    // spot or each at its own, worked by the next shift change or in the
+    // industry's time (#59).
+    if (j.kind === "setout") {
+      const ind = INDUSTRIES[j.industry], block = YARD_TRACKS[ind.track].block, flows = Object.values(FLOWS).filter(f => f.atHome === j.industry);
+      const unloads = flows.some(f => f.to === HOME), loads = flows.some(f => f.from === HOME);
+      const [what, done] = unloads && !loads ? ["Loads", "unloaded"] : loads && !unloads ? ["Empties", "loaded"] : ["Cars", "worked"];
+      remarks.push(`${what} to ${ind.name} on ${tracksText(block)}, ` + (BLOCKS[block].ordering === "exact"
+        ? `each at its consignee's ${ind.spot}, numbered from the buffer` : `on any of its ${INDUSTRY_SPOTS} ${ind.spot}s from the buffer`) +
+        `; ${done} ${ind.workTime === null ? "by the next shift change" : `${ind.workTime / HOUR} h`} after the set-out`);
+    }
     if (j.kind === "pull") remarks.push(`Cars worked at ${INDUSTRIES[j.industry].name}, to their blocks`);
     // The loco comes to the industry's track ahead of its cars (#132).
     if (jobRunRound(j)) remarks.push(`${j.kind === "pull" ? "the cars go into the yard" : `the cars go onto ${YARD_TRACKS[INDUSTRIES[j.industry].track].name}`} ` +
@@ -7432,6 +7520,9 @@
     for (const a in AUTHORITIES) for (const name of AUTHORITIES[a].tracks) need(trackHas(name), `running track ${name} (${a}) has no segments`);
     for (const id in BLOCKS) for (const g of BLOCKS[id].groups || []) need(has(DESTINATIONS, g), `block ${id}: group ${g} isn't a destination`);
     for (const id in INDUSTRIES) need(has(YARD_TRACKS, INDUSTRIES[id].track), `industry ${id}: track ${INDUSTRIES[id].track} doesn't exist`);
+    // Every spot stands clear of its track's fouling point (#59).
+    for (const id in INDUSTRIES) need(!has(YARD_TRACKS, INDUSTRIES[id].track) || spotSpan(id, null).near >= TRACK_GEOM[INDUSTRIES[id].track].fouling,
+      `industry ${id}: its ${INDUSTRY_SPOTS} spots don't fit clear of ${YARD_TRACKS[INDUSTRIES[id].track].name}'s fouling point`);
     for (const id in DESTINATIONS) need(has(BLOCKS, DESTINATIONS[id].block), `destination ${id}: block ${DESTINATIONS[id].block} doesn't exist`);
     for (const id in DESTINATIONS) need(!DESTINATIONS[id].side || TIMETABLE.some(tt => tt.arrives && tt.side === DESTINATIONS[id].side),
       `destination ${id}: no arrival comes from side ${DESTINATIONS[id].side}`);

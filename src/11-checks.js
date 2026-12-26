@@ -55,6 +55,9 @@
     for (const a in AUTHORITIES) for (const name of AUTHORITIES[a].tracks) need(trackHas(name), `running track ${name} (${a}) has no segments`);
     for (const id in BLOCKS) for (const g of BLOCKS[id].groups || []) need(has(DESTINATIONS, g), `block ${id}: group ${g} isn't a destination`);
     for (const id in INDUSTRIES) need(has(YARD_TRACKS, INDUSTRIES[id].track), `industry ${id}: track ${INDUSTRIES[id].track} doesn't exist`);
+    // Every spot stands clear of its track's fouling point (#59).
+    for (const id in INDUSTRIES) need(!has(YARD_TRACKS, INDUSTRIES[id].track) || spotSpan(id, null).near >= TRACK_GEOM[INDUSTRIES[id].track].fouling,
+      `industry ${id}: its ${INDUSTRY_SPOTS} spots don't fit clear of ${YARD_TRACKS[INDUSTRIES[id].track].name}'s fouling point`);
     for (const id in DESTINATIONS) need(has(BLOCKS, DESTINATIONS[id].block), `destination ${id}: block ${DESTINATIONS[id].block} doesn't exist`);
     for (const id in DESTINATIONS) need(!DESTINATIONS[id].side || TIMETABLE.some(tt => tt.arrives && tt.side === DESTINATIONS[id].side),
       `destination ${id}: no arrival comes from side ${DESTINATIONS[id].side}`);

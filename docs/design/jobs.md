@@ -51,15 +51,20 @@ can span the yard and the industries near it.
   clear of the track's fouling point (#61).
 - **Yard tracks**, numbered from the main-line side (#49): 1 Retiro and
   2 Mendoza (each a block and where its departures are built), 3 arrival,
-  4 local (cars for the goods shed wait here), 5 storage, 6 empties (empties
-  for the elevator wait here), 7 repair (bad order). Off the lead in the
-  east throat, Track E is the grain elevator's and Track G the goods
-  shed's (#84). Both leave the lead away from the yard, so the loco comes
-  to them ahead of its cars and runs round them first, by the wye at J5;
-  a job there says so in its remarks ("run round via J5", #132), and its
-  par allows for it ([results.md](results.md)). The fan and turntable spur hold locos only, except the depot's fuel
-  track once fuel tanks are set out there ([traffic.md](traffic.md), #59); the lead and
-  head-shunt are for switching, never a block.
+  4 local (cars for the goods shed and fuel tanks for the depot wait
+  here), 5 storage, 6 empties (empties for the elevator and the materials
+  track wait here), 7 repair (bad order). Off the lead in the east
+  throat, Track E is the grain elevator's and Track G the goods shed's
+  (#84). Track F, the fan track beside the turntable, is the depot's oil
+  tanks', and Track M, the first short track, the materials track's (#59;
+  implementation choices, retunable). The loco comes to all four ahead of
+  its cars: E and G leave the lead away from the yard, and F and M face
+  back east, reached by reversing on Track 7. So it runs round them
+  first, by the wye at J5; a job there says so in its remarks ("run
+  round via J5", #132), and its par allows for it
+  ([results.md](results.md)). The rest of the fan and the turntable spur
+  hold locos only; the lead and head-shunt are for switching, never a
+  block.
 - **Stage 2 jobs** (#49), from the [road trains](traffic.md):
   - **Break up an arrival:** its cars to their block tracks, as stage 1;
     opens on arrival, due at the next shift change.
@@ -72,17 +77,20 @@ can span the yard and the industries near it.
     reported done by then holds the train, which leaves when it is, late.
   - **Sort the yard** stays for cars that need moving outside a train's
     jobs: repaired, unloaded or loaded cars with new waybills.
-- **Stage 3b jobs** (#84), at Junín's two industries, each with 6 spots
+- **Stage 3b jobs** (#84, #59), at Junín's four industries, each with 6 spots
   numbered from its track's buffer; a car is on a spot when its middle is:
   - **Set out at an industry:** opens at a shift change when the industry
     has no set-out or pull open, with up to 6 of the cars waiting for it
-    in the yard; due at the next shift change. At the elevator any spot
-    does (ordering none); at the goods shed each car goes to its
+    in the yard; due at the next shift change. At the elevator, the
+    depot and the materials track any spot does (ordering none); at the
+    goods shed each car goes to its
     consignee's door (ordering **exact**), doors 1 up in no particular
     order.
-  - **The work:** once the set-out is done, the elevator loads its cut by
-    the next shift change; each of the shed's doors unloads or loads its
-    car in 2 hours. Cars not on their spots by then go back to waiting.
+  - **The work:** once the set-out is done, the elevator and the
+    materials track load their cut by the next shift change; each of the
+    shed's doors unloads or loads its car in 2 hours; the depot's tanks
+    are filled from the cut in 3 hours (retunable). Cars not on their
+    spots by then go back to waiting.
   - **Pull from an industry:** opens when the work is done, with the cars
     worked; each to its block's track, as a sort; due at the end of the
     shift (at least an hour on).
