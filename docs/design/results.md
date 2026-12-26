@@ -65,8 +65,9 @@ an economy or reward system.
   detect a trail-through correctly.
   **No spring switches at Junín or Rufino** (Tom, 2026-12-26, #14): every
   switch there is damaged when trailed against it. A switch in WORLD DATA
-  may take `spring: true`; a spring switch trailed through lies back once
-  clear and isn't damaged ([fa-switches.md](../reference/fa-switches.md)).
+  may take `spring: true`. A spring switch trailed through lies back once
+  clear and isn't damaged: that follows from the research, not from Tom's
+  call, and is retunable ([fa-switches.md](../reference/fa-switches.md)).
 - **A hard slack run-in can be felt** (Tom, 2026-12-26, #37): a hard
   run-in or run-out shows a short notice ("Slack ran in", "Slack ran
   out"), and the phone

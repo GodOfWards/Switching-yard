@@ -22,7 +22,10 @@ first. A new yard adds its section and marks its switches from it.
   switch at both yards is damaged when trailed against its setting. A
   switch in WORLD DATA can take an optional `spring: true`, for a later
   yard or a source found later. Chosen over picking some anyway (no
-  source) or keeping today's push-over with no damage.
+  source) or keeping today's push-over with no damage. That a spring
+  switch lies back to its setting once clear, undamaged, follows from the
+  research (art. 156 b; the glossary's lever that parks in one position
+  only), not from Tom's call; retunable.
 
 **Status:** the rules are **Confirmed**, read on FA's rulebook, the RITO,
 in the text that carries FA's amendments to May 1993 (the copy used by
@@ -41,11 +44,13 @@ at Junín or Rufino was found** in any source, so the game marks none there
   Roizarena (2026) on Rufino. Project files. Searched for the same words:
   nothing on spring switches.
 - OpenStreetMap, read through api.openstreetmap.org on 2026-12-26 for
-  Junín (bbox −60.975, −34.600, −60.925, −34.565; 7 switches) and the
-  project file `research/rufino/rufino-2026-12-19.osm` for Rufino (25
-  switches). OSM marks a spring switch with `railway:switch:resetting=yes`;
+  Junín (bbox −60.975, −34.600, −60.925, −34.565: 4 switch nodes inside
+  it, 3 more on ways crossing its edge) and the project file
+  `research/rufino/rufino-2026-12-19.osm` for Rufino (25 switches). OSM marks a spring switch with `railway:switch:resetting=yes`;
   **no switch in either area carries any `railway:switch*` tag**, only
-  `railway=switch`.
+  `railway=switch`. That is weak evidence: OSM shows today's track, not
+  the FA era's; the tag is rarely used anywhere; and OSM maps only a few
+  of the switches the game has at Junín (4 against WORLD DATA's 23).
 - *Glossary of terms used in these pages, English-Spanish*, mepsi.org
   (`mepsi.org/pdf/railroad-terms.pdf`, file dated 2007-09-30), terms from
   Argentine practice, many from the Río Turbio line (RFIRT).
@@ -71,12 +76,17 @@ at Junín or Rufino was found** in any source, so the game marks none there
 
 What this means for the game:
 
-- **An ordinary FA switch is the first kind.** Trailing one against its
-  setting breaks the rule (art. 156 a) and the switch is out of use until
-  maintenance has seen it, even if it looks fine (art. 167 d). That backs
-  Tom's rule that a trailed switch is damaged and out of use until
-  repaired. That the **next move over it derails** is the game's own
-  simplification; no source says what physically happened next.
+- **FA treats a forced ordinary switch as broken.** Trailing one against
+  its setting breaks the rule (art. 156 a), and the switch is out of use
+  until maintenance has seen it, even if it looks unharmed (art. 167 d,
+  *aunque aparentemente no haya sufrido averías*), so it may well come
+  through intact. That backs Tom's rule that a trailed switch is out of
+  use until repaired, whether or not it was physically bent. That it was
+  physically not trailable (the first kind) rests only on analogy: the
+  Valencia protocol lists its weighted-lever (*marmita*) switches apart
+  from its trailable ones (§1). That the **next move over it derails** is
+  the game's own simplification; no source says what physically happened
+  next.
 - **An FA spring switch is the third kind** (art. 156 b): trailing it is
   normal and it lies back. The game's switches today act like the second
   kind: a trail pushes them over and they stay (`routeFrom`,
@@ -95,7 +105,8 @@ What this means for the game:
 
 | Fact | Source | Status |
 |---|---|---|
-| No switch in the modelled area is named a spring switch by any source read: no OSM tag, no plan, no account. The east and west cabins ([rufino-yard.md](rufino-yard.md)) suggest some switches were cabin-worked, which makes them interlocked, not sprung | as above | Unconfirmed |
+| No switch in the modelled area is named a spring switch by any source read: no OSM tag, no plan, no account | as above | Unconfirmed |
+| The east and west cabins ([rufino-yard.md](rufino-yard.md)) suggest the main-line and junction switches were lever-worked. They say nothing about the yard ladders the game models, which [fa-yard-operations.md](fa-yard-operations.md#working-the-switches) assumes are hand switches | — | Unconfirmed |
 
 ## Decided for #14: none at Junín or Rufino
 
@@ -122,15 +133,18 @@ run again.
 - **At load, nothing.** Laying the starting trains at either yard logs no
   trail-through.
 - **12 game hours of traffic, nothing.** Stepping each yard 12 game hours
-  (433,000 fixed steps) with the player idle ran Junín's road and through
-  trains (a1101, d1102, x2401–x2403, p565) and Rufino's (d3101, d3301,
-  a3302, f7103, x2401, x2402, p565) with no trail-through: the station sets
-  their switches before they reach them.
-- **A real one is caught once.** At Rufino, R7 set against the light loco,
-  then the loco driven through it trailing: exactly one event, at R7, from
-  the loco's leading end (`moveVehicle` → `trailSwitches`), and the switch
-  pushed over to the loco's leg. Vehicles behind find it already over, so
-  a cut logs it once.
+  at the fixed step, `step(STEP_SECONDS)` (2,592,000 steps of 1/60 s; no
+  `skipTo`, which removes through trains without running them), with the
+  player idle, ran Junín's road and through trains (a1101, d1102,
+  x2401–x2403, p565) and Rufino's (d3101, d3301, a3302, f7103, x2401,
+  x2402, p565) with no trail-through: the station sets their switches
+  before they reach them.
+- **A real one is caught once.** Also at the fixed step: at Rufino, R7
+  set against the light loco, then the loco driven through it trailing:
+  exactly one event, at R7, from the loco's leading end (`moveVehicle` →
+  `trailSwitches`), and the switch pushed over to the loco's leg. By the
+  code, vehicles behind find it already over, so a cut should log it
+  once; the test ran a light loco only.
 
 So the place to detect it is the one line in `routeFrom` where a trailing
 move pushes a switch over. Points for the flag-and-log build to watch:
@@ -138,13 +152,16 @@ move pushes a switch over. Points for the flag-and-log build to watch:
 - **Trailing, not reaching.** `trailSwitches` also walks each vehicle's
   rear half outward, which pushes a switch over for a vehicle already
   standing across it. That only fires if a switch was set against a
-  vehicle standing on it, which `throwSwitch` refuses, so today it fires
-  only for a real trail; a build should still log only the vehicle end
-  leading the move, and not while trains are being laid (`layTrain`).
+  vehicle standing on it. Every path that sets a switch refuses that with
+  `nodeOccupied`: the player's `throwSwitch` (`src/07-actions.js`) and the
+  station's setters in `src/06-operations.js` (`lockThrough`,
+  `padlockSwitches`, `stepThrough`, `setLeg`, `stepRoad`). So today it
+  fires only for a real trail; a build should still log only the vehicle
+  end leading the move, and not while trains are being laid (`layTrain`).
 - **Between two cars.** `nodeOccupied` counts a node under a vehicle, not
   one in the few centimetres of slack between coupled vehicles, so a
-  switch can in principle be thrown between two cars of a cut. Rare; the
-  log will show it if it happens.
+  switch can in principle be set between two cars of a cut, by the player
+  or the station alike. Rare; the log will show it if it happens.
 - **Speed plays no part.** Tom's rule has no speed in it, and neither does
   detection: a trail-through is the same at 2 km/h or 20. Hard hits stay
   with bad order (#60).
