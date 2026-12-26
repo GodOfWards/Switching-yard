@@ -85,7 +85,9 @@ trains that turn off the main or stop
   train stops at the limit of what it holds, as at the map's edge, until
   the player asks for the other.
 - **A train turning from the main onto SM-9 needs both clear**; one on the
-  main alone only the main. A road train whose route runs on only one
+  main alone only the main. One that stands at the station needs only its
+  way in clear to come in (a fuel train from the west, only the main), and
+  waits there for its way on. A road train whose route runs on only one
   (Venado Tuerto's, on the branch) holds only that one.
 - **Through freights on the main run straight through**, with no stop.
 - **The *Aconcagua* stands at the platform on the main** for about 5

@@ -24,6 +24,7 @@ Made on a decision card, from four options, as the most realistic.
   don't say).
 - ***El Sanrafaelino* stops on SM-10's own track**, at the island
   platform, for its passengers and crew together.
+
 ## 2026-12-26: How rolling stock is drawn (#169)
 
 Made in the project thread ("I agree, go ahead"), from the mockup of

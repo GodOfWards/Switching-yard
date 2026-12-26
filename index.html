@@ -2841,7 +2841,8 @@
   // An end facing it up to DRAFT_GEAR_TRAVEL behind still counts, touching:
   // a coupling parted while bunched leaves its two ends pressed that far
   // into each other. Looking ahead never pushes switches over.
-  // With `limit`, for a train the player moves, the way onto a running
+  // With `limit`, for the train with the player's loco in it (a cut
+  // rolling free isn't stopped), the way onto a running
   // track under an authority the player doesn't hold ends where that track
   // begins (#143), LIMIT_SHORT before it: at Rufino R17 lies for SM-9 from
   // the main's link, so a move from the main onto the branch, or back,
@@ -2999,7 +3000,7 @@
     ids.forEach((id, i) => {
       const v = state.vehicles[id], d = v.speed * dt;
       const lead = i === 0 && d > 0 ? "head" : i === last && d < 0 ? "tail" : null;
-      const hit = lead && findObstacle(vehicleEnds(v)[lead], Math.abs(d), t.id, !drivenBy(t));
+      const hit = lead && findObstacle(vehicleEnds(v)[lead], Math.abs(d), t.id, t.id === playerLoco().train);
       moved[id] = hit ? Math.sign(d) * hit.gap : d;
       if (stepTravel) stepTravel[id] = (stepTravel[id] || 0) + Math.abs(moved[id]);
       moveVehicle(v, moved[id]);
@@ -3964,8 +3965,8 @@
   // lies for it (`lie`); where it stands, if it does: how far along its
   // head stops (`stand`), its middle abreast the station on its route's
   // stand track (the main if none), kept on that track; the authorities
-  // its whole path needs (`all`) and its path on from the stand
-  // (`after`); and its run over the map, from reaching the edge until gone,
+  // its whole path needs (`all`), its way in to the stand (`before`) and
+  // its path on from there (`after`); and its run over the map, from reaching the edge until gone,
   // with nothing in its way (`time`).
   const THROUGH_PATHS = {};
   for (const tt of THROUGH_TIMETABLE) {
@@ -3990,6 +3991,7 @@
     }
     const authsOf = pieces => [...new Set(pieces.map(p => AUTHORITY_OF[p.seg]).filter(Boolean))];
     const after = stand ? leg.pieces.filter(p => p.from + segmentLength(p.seg) > stand.head - len) : leg.pieces;
+    const before = stand ? leg.pieces.filter(p => p.from < stand.head) : leg.pieces;
     // Its run: in at line speed (or as fast as it can stop by its stand)
     // with its head `len` in from the edge, to its stand, then on until its
     // head is `len` past the far edge.
@@ -4003,7 +4005,7 @@
       pos += v * dt;
       t += dt;
     }
-    THROUGH_PATHS[tt.id] = { leg, lie, len, stand, all: authsOf(leg.pieces), after: authsOf(after), time: t };
+    THROUGH_PATHS[tt.id] = { leg, lie, len, stand, all: authsOf(leg.pieces), before: authsOf(before), after: authsOf(after), time: t };
   }
   const pathOf = r => THROUGH_PATHS[r.tt];
   // How far along its path the head, and the tail, of a through train on
@@ -4025,11 +4027,13 @@
   }
 
   // Who keeps a through train from its next stretch, or null: the player
-  // holding an authority it needs (`authority`), a road train holding one
+  // holding an authority that stretch needs (`authority`; a train that
+  // stands needs only its way in to come in, and waits there for its way
+  // on), a road train holding one
   // or on its way or locking a switch it needs (`road`), or another
   // through train doing so (`through`).
   function throughBlock(r) {
-    const p = pathOf(r), auths = onward(r) ? p.after : p.all;
+    const p = pathOf(r), auths = onward(r) ? p.after : p.before;
     const mine = auths.find(a => state.authority[a].held);
     if (mine) return { authority: mine };
     const road = state.road.find(o => auths.some(a => roadHolds(o, a)));
@@ -5223,7 +5227,8 @@
     if (!Array.isArray(st.through) || !st.through.every(r => isObj(r) && throughEntry(r.tt) && Number.isFinite(r.at) && Number.isFinite(r.enters)
         && ["offered", "refused", "held", "running", "standing"].includes(r.status) && Number.isFinite(r.speed) && Array.isArray(r.vehicles)
         && Array.isArray(r.locks) && r.locks.every(id => SWITCHES[id]) && typeof r.stood === "boolean"
-        && ["waited", "waitYard", "waitOther", "checkedAt"].every(k => Number.isFinite(r[k])))) return false;
+        && ["waited", "waitYard", "waitOther", "checkedAt"].every(k => Number.isFinite(r[k]))
+        && (r.status !== "standing" || Number.isFinite(r.until)) && [null, "authority", "road", "through"].includes(r.heldBy))) return false;
     if (!Number.isInteger(st.nextCar) || !isObj(st.poolCount) || !Number.isInteger(st.poolCount.joined)
         || !Number.isInteger(st.poolCount.left) || !Number.isFinite(st.poolSince)) return false;
     // A car is in the traffic or in the pool, never both; one in the pool

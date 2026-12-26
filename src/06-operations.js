@@ -802,8 +802,8 @@
   // lies for it (`lie`); where it stands, if it does: how far along its
   // head stops (`stand`), its middle abreast the station on its route's
   // stand track (the main if none), kept on that track; the authorities
-  // its whole path needs (`all`) and its path on from the stand
-  // (`after`); and its run over the map, from reaching the edge until gone,
+  // its whole path needs (`all`), its way in to the stand (`before`) and
+  // its path on from there (`after`); and its run over the map, from reaching the edge until gone,
   // with nothing in its way (`time`).
   const THROUGH_PATHS = {};
   for (const tt of THROUGH_TIMETABLE) {
@@ -828,6 +828,7 @@
     }
     const authsOf = pieces => [...new Set(pieces.map(p => AUTHORITY_OF[p.seg]).filter(Boolean))];
     const after = stand ? leg.pieces.filter(p => p.from + segmentLength(p.seg) > stand.head - len) : leg.pieces;
+    const before = stand ? leg.pieces.filter(p => p.from < stand.head) : leg.pieces;
     // Its run: in at line speed (or as fast as it can stop by its stand)
     // with its head `len` in from the edge, to its stand, then on until its
     // head is `len` past the far edge.
@@ -841,7 +842,7 @@
       pos += v * dt;
       t += dt;
     }
-    THROUGH_PATHS[tt.id] = { leg, lie, len, stand, all: authsOf(leg.pieces), after: authsOf(after), time: t };
+    THROUGH_PATHS[tt.id] = { leg, lie, len, stand, all: authsOf(leg.pieces), before: authsOf(before), after: authsOf(after), time: t };
   }
   const pathOf = r => THROUGH_PATHS[r.tt];
   // How far along its path the head, and the tail, of a through train on
@@ -863,11 +864,13 @@
   }
 
   // Who keeps a through train from its next stretch, or null: the player
-  // holding an authority it needs (`authority`), a road train holding one
+  // holding an authority that stretch needs (`authority`; a train that
+  // stands needs only its way in to come in, and waits there for its way
+  // on), a road train holding one
   // or on its way or locking a switch it needs (`road`), or another
   // through train doing so (`through`).
   function throughBlock(r) {
-    const p = pathOf(r), auths = onward(r) ? p.after : p.all;
+    const p = pathOf(r), auths = onward(r) ? p.after : p.before;
     const mine = auths.find(a => state.authority[a].held);
     if (mine) return { authority: mine };
     const road = state.road.find(o => auths.some(a => roadHolds(o, a)));

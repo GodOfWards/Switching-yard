@@ -247,7 +247,8 @@
   // An end facing it up to DRAFT_GEAR_TRAVEL behind still counts, touching:
   // a coupling parted while bunched leaves its two ends pressed that far
   // into each other. Looking ahead never pushes switches over.
-  // With `limit`, for a train the player moves, the way onto a running
+  // With `limit`, for the train with the player's loco in it (a cut
+  // rolling free isn't stopped), the way onto a running
   // track under an authority the player doesn't hold ends where that track
   // begins (#143), LIMIT_SHORT before it: at Rufino R17 lies for SM-9 from
   // the main's link, so a move from the main onto the branch, or back,
@@ -405,7 +406,7 @@
     ids.forEach((id, i) => {
       const v = state.vehicles[id], d = v.speed * dt;
       const lead = i === 0 && d > 0 ? "head" : i === last && d < 0 ? "tail" : null;
-      const hit = lead && findObstacle(vehicleEnds(v)[lead], Math.abs(d), t.id, !drivenBy(t));
+      const hit = lead && findObstacle(vehicleEnds(v)[lead], Math.abs(d), t.id, t.id === playerLoco().train);
       moved[id] = hit ? Math.sign(d) * hit.gap : d;
       if (stepTravel) stepTravel[id] = (stepTravel[id] || 0) + Math.abs(moved[id]);
       moveVehicle(v, moved[id]);
