@@ -6490,9 +6490,18 @@
     for (const id of order) {
       if (flash && flash.id === id) continue;   // its flash stands in for its name
       const c = view.toScreen(NODES[id].x, NODES[id].y), w = ctx.measureText(id).width + 4, n = nameSide(id);
+      // Beside the switch, on its name's side, else the other; then, where
+      // the view is turned so those spots lie on a diagonal and overlap the
+      // switch's own target (#96), out along the same line just far enough
+      // to clear it, on either side.
+      const gap = r + 3, near = [], far = [];
       for (const side of [1, -1]) {
-        const nx = n.x * side, ny = n.y * side, gap = r + 3;
-        const x = c.x + nx * (gap + w / 2), y = c.y + ny * (gap + h / 2);
+        const nx = n.x * side, ny = n.y * side;
+        const t = Math.min(Math.abs(nx) > 1e-6 ? (gap + w / 2) / Math.abs(nx) : Infinity, Math.abs(ny) > 1e-6 ? (gap + h / 2) / Math.abs(ny) : Infinity);
+        near.push({ x: c.x + nx * (gap + w / 2), y: c.y + ny * (gap + h / 2) });
+        far.push({ x: c.x + nx * t, y: c.y + ny * t });
+      }
+      for (const { x, y } of near.concat(far)) {
         const b = { x0: x - w / 2, x1: x + w / 2, y0: y - h / 2, y1: y + h / 2 };
         if (!free(b)) continue;
         used.push(b);
