@@ -5059,7 +5059,8 @@
     return true;
   }
   // The player reports authority `a` clear: its switches lying for their
-  // line, and nothing but driven trains on its running tracks. The station
+  // line, and nothing but driven trains on its running tracks, nor on those
+  // of an authority the player doesn't hold. The station
   // padlocks its switches. Kept past the time asked for, it's noted on the
   // jobs being worked.
   function reportClear(a) {
@@ -5067,9 +5068,15 @@
     const name = AUTHORITIES[a].name;
     const wrong = AUTHORITY_SWITCHES.find(id => SWITCH_AUTHORITY[id] === a && state.switches[id].set !== SWITCHES[id].normal);
     if (wrong) { setNotice(`Set ${wrong} for the ${name} first`); return false; }
+    // A cut let roll onto another authority's track that the player doesn't
+    // hold (over R17, from the main's link onto the branch) must come back
+    // first too.
     for (const id in state.vehicles) {
       const v = state.vehicles[id], e = vehicleEnds(v);
-      if (!v.run && [v, e.head, e.tail].some(p => AUTHORITY_OF[p.seg] === a)) { setNotice(`Not clear: get off the ${name} first`); return false; }
+      if (v.run) continue;
+      if ([v, e.head, e.tail].some(p => AUTHORITY_OF[p.seg] === a)) { setNotice(`Not clear: get off the ${name} first`); return false; }
+      const stray = [v, e.head, e.tail].map(p => AUTHORITY_OF[p.seg]).find(b => b && b !== a && !state.authority[b].held);
+      if (stray) { setNotice(`Not clear: cars left on the ${AUTHORITIES[stray].name}`); return false; }
     }
     const over = state.clock - state.authority[a].until;
     if (over >= 60) for (const j of openJobs()) if (j.taken) j.overruns.push(over);
