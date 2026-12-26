@@ -2,41 +2,73 @@
 
 The scope of a game that covers the whole FA network, not only the yards
 it has today (#179). It sets out what exists, what the sizes really are,
-the options, and a recommendation. **Nothing here is decided** beyond the
-Rules, which are Tom's earlier calls. The facts it rests on are in
+the options, and Tom's calls on them. The facts it rests on are in
 [../reference/network-scale.md](../reference/network-scale.md).
 
 ## Rules
 
-These are Tom's earlier calls ([decisions.md](../decisions.md), 2026-10-08,
-#52). A whole-network game would change the second and third.
+Tom's calls ([decisions.md](../decisions.md)). The first four are from
+2026-10-08 (#52); the last three from 2026-12-26 (#179), which change the
+two-tier rule and keep the one-file rule.
 
 - **"Active" means track in the FA era**: OSM `rail` plus `disused`.
-- **Two tiers**: the network is a line graph, and full switching track
-  exists only in the yards that are played.
+- **Two tiers, for now**: the network is a line graph, and full switching
+  track exists only in the yards that are played. The goal below ends
+  this, stage by stage.
 - **The graph goes in WORLD DATA**, made by a script in the repo, **so the
   game stays one file.**
 - **The game is set in 1977 or later.**
+- **The goal is every station switchable** (option C below): every
+  broad-gauge line drivable at 1:1 and every station on it playable. It
+  is built in the stages' order: the whole network on the Map first, then
+  Junín–Rufino as track, then wider lines, then stations. How to make the
+  long runs between yards fun is designed when the Junín–Rufino line gets
+  close (#187).
+- **One file.** `index.html` stays whole, everything parsed at start.
+  Once it passes a measured limit, regions are stored as text inside it
+  and parsed when the player nears them. No separate region files. The
+  limit is a retunable threshold: `index.html` over about 5 MB, or a load
+  over 2 s on Tom's phone.
+- **A station generated from OSM is playable as it comes**, with default
+  operations, and **marked in the game as generated**. Any station can
+  later be researched and built up by hand, as Junín and Rufino were, and
+  loses the mark.
 
 ## Open
 
-All three are #179's, for Tom.
+- **Making the long runs between yards fun** (#187), designed when the
+  Junín–Rufino line gets close.
 
-1. **How far to go:** the whole network on the Map only (A below), lines
-   drivable at 1:1 (B: one line first, then the San Martín, then all
-   broad gauge), or every station switchable too (C).
-2. **One file or several:** keep `index.html` whole and parsed at start,
-   keep one file with each region stored as text and parsed when it's
-   needed, or split it into the game plus region files loaded over http.
-   How Tom plays (Tom, 2026-12-26): on his phone the game is served over
-   http by a local server app from a folder in Downloads; on his PC he
-   opens the file itself. His folder of renamed old versions is only
-   storage. So on the phone region files can be fetched as any site's
-   are; on the PC, opened as a file, they would load only as plain
-   `<script src>` files beside the game (or through a local server).
-3. **Generated stations:** whether a station generated from OSM, with no
-   hand work, is good enough to play in, or only as scenery and a
-   timetable stop.
+## Generated stations
+
+How a generated station is made (Claude's proposal, 2026-12-26, put to
+Tom before his call; each part retunable). It gets the two of Junín's
+three kinds of work that can be generated, and defaults in place of the
+third:
+
+- **Track** comes from OSM as Junín's did (`rail` plus `disused`), with no
+  hand fixes. OSM's `abandoned` and razed ways inside the station are
+  listed as possibly there in 1977, not laid, so research can put them
+  back one station at a time. So the network starts from today's map and
+  is researched backwards where a station is played seriously.
+- **Rules** are the game's own, already written for any yard.
+- **Operations** are defaults drawn from data that covers the whole
+  country, not invented station by station:
+  - **Track roles** from the layout: the through loop is the running
+    track, dead ends are sidings.
+  - **Industries** from real lists where they exist, such as MAGyP's
+    list of grain stores and their rail access (modern, read so far only
+    for Junín's area: [../reference/fa-freight-traffic.md](../reference/fa-freight-traffic.md)),
+    so elevators stand where real ones stand or stood; otherwise a
+    generic shed.
+  - **Traffic** sized by the line's 1978 tonnage band (World Bank,
+    [../reference/network-scale.md](../reference/network-scale.md)).
+  - **Trains** from the network timetable, stopping as they pass.
+
+What a hand-built station adds over this is Junín's third kind of work:
+the cars it starts with, a role for each track, traffic sized by
+research, its timetables and routes. Even Junín's two industries are
+invented, because the real ones weren't found.
 
 ## What the game holds today
 
@@ -271,20 +303,15 @@ becomes the game's quality.
 
 ## Recommendation
 
-**A now, B as a one-line trial later, widened to the San Martín and then
-broad gauge if it proves fun, C only after that.** Keep one file. Store
-regions as text inside it, or split into region files, only when a measured limit is hit: as a retunable threshold, `index.html` over about 5 MB or a load
-over 2 s on Tom's phone.
+The scope recommended A now, B as a one-line trial, and C only if B
+proved fun, in one file, splitting only past a measured limit. Tom chose
+C as the goal (Rules above), built in the same order, and one file with
+regions stored as text past the limit.
 
-- A is cheap, fits the existing rules, and gives the Map the scale Tom is
-  after.
-- B's open question is gameplay, not data: is about six and a half hours
-  of open line fun, with compression? One line between two built yards answers it
-  without committing to the whole country.
-- Whatever is chosen, build the data so it can grow: stable ids for lines
-  and stations (OSM `ref` and names, never indexes), one national
-  coordinate frame next to each yard's own, gauge on every line, and a
-  compact format the build writes from readable sources.
+Whatever is built, the data is made so it can grow: stable ids for lines
+and stations (OSM `ref` and names, never indexes), one national
+coordinate frame next to each yard's own, gauge on every line, and a
+compact format the build writes from readable sources.
 
 ## Stages
 
@@ -300,11 +327,10 @@ stage is one issue and one pull request, or more where it says so.
 | 5 | **The bubble**: through trains as timetable entries outside it, vehicles inside, handed over at its edge | mechanic | L | 4, #143 |
 | 6 | **Driving between yards**: the player's train leaves one yard and arrives at the next; time compression on the open line; saves across yards | mechanic | L | 5 |
 | 7 | **Wider lines**: the San Martín, then all broad gauge, generated as in 4 | content, tool | L each | 6 |
-| 8 | **Stations from OSM**: a generator for station track with default operations; regions stored as text or region files if the threshold above is passed | tool, mechanic | XL | 7 |
+| 8 | **Stations from OSM**: a generator for station track with default operations, as in Generated stations; each marked as generated; regions stored as text inside the one file once the threshold is passed | tool, mechanic | XL | 7 |
 
-Stages 1 to 3 change nothing Tom has decided. Stage 4 onward changes the
-two-tier rule, and stage 8 the one-file rule if it takes region files rather than regions stored as text, so each waits for
-#179's calls.
+Stages 1 to 3 change nothing Tom decided before #179. Stage 4 onward
+ends the two-tier rule, as #179's calls allow.
 
 ## Method of the measurements
 
