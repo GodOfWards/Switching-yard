@@ -7,22 +7,45 @@ estimates and benchmarks are kept there, not here. Statuses are as in
 
 ## How long the network was
 
+**In July 1978, FA had 34,123 route-km in service**, down from 39,779 km in
+March 1976 after 5,656 km were closed (World Bank, *Argentina: Second
+Railway Project*, 1979, ¶2.03, ¶2.17 and Table 2.1, from FA's own data;
+`research/fa-operations/worldbank-1979-second-railway-project.pdf` in the
+project files). **Status: Confirmed.** The game is set in 1977 or later
+(#66), so this is the network to size for.
+
+| Gauge | Railways | In service, July 1978 | Closed 1976–78 |
+|---|---|---|---|
+| Broad (1.676 m) | Roca 7,032, Mitre 5,636, **San Martín 4,563**, Sarmiento 3,425 | 20,656 km | 2,598 km |
+| Metre (1.000 m) | Belgrano | 10,694 km | 2,714 km |
+| Standard (1.435 m) | Urquiza | 2,773 km | 315 km |
+| **Total** | | **34,123 km** | **5,656 km** |
+
+- **The game's cars and engines are broad gauge**, so about 40% of the
+  network (13,467 km of metre and standard gauge) can't take them. Where
+  gauges meet, traffic is transhipped, not run through.
+- **Traffic by line** (same table, gross tonnes a year): 7,250 km carried
+  over 2 million, 7,079 km 0.8–2 million, 5,141 km 0.4–0.8 million, and
+  **14,653 km (43%) under 0.4 million**. On the San Martín: 1,601, 833,
+  545 and 1,584 km.
+- **The report's ¶2.17** says most lines outside Buenos Aires are single
+  track, and "nearly 90% of the track is straight with low gradients".
+- **For dating lines to 1977**, the table's closures by railway and the
+  report's Map IBRD 13699 (cited in ¶2.03, not in the PDF as read) are a
+  source alongside `rail-network-fa-era.md`.
+
+Earlier and later figures, for context:
+
 | Year | Route length | Source | Status |
 |---|---|---|---|
 | c. 1954–57 (peak) | about 47,000 km | English Wikipedia, "Rail transport in Argentina" | Secondary |
-| 1970 | 41,596 km | *Revista Geográfica Digital* (UNNE), 2013, read only through a search summary | Secondary |
-| 1980 | 34,113 km | Same | Secondary |
-| 1990 | 31,793 km | Same | Secondary |
-
-The game is set in 1977 or later (#66), so **about 34,000 km** is the
-network to size for. FA's own yearly statistics would confirm the figure
-(the World Bank reports in `research/fa-operations/` and
-`research/turnaround/sources/` in the project files may carry it; not
-read for this).
+| 1970 | 41,596 km | *Revista Geográfica Digital* (UNNE), 2013, read only through a search summary | Unconfirmed |
+| 1980 | 34,113 km | Same | Unconfirmed |
+| 1990 | 31,793 km | Same | Unconfirmed |
 
 This is route length. Double track, passing loops, sidings and yards come
-on top of it, so the length of track is larger. No figure was found for
-how much larger.
+on top of it, so the length of track is larger. The report's Table 2.1
+gives route only.
 
 ## How densely OpenStreetMap draws track
 
