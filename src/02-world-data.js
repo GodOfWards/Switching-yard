@@ -11,17 +11,56 @@
   // on plain bearings (Unconfirmed); the locos on roller bearings.
   // A freight car kind has its Spanish name, its FA type code (type and
   // sub-type, NEFA 958), its stencilled tare and load limit (`carga`) in
-  // tonnes, and FA's paint for it (NEFA 560–562): a body colour, and a
-  // tank's band. Figures, their status and sources:
+  // tonnes. Figures, their status and sources:
   // docs/reference/fa-freight-cars.md. Every car length, and the tares and
-  // loads marked there as estimates, are Unconfirmed; retunable. Colours
-  // are FA's, lightened where FA's black would vanish on the black yard.
-  // The Materfer coach body (#77; docs/reference/aconcagua.md): light grey
-  // with a thin red stripe under the windows, dark blue ends. Its length
+  // loads marked there as estimates, are Unconfirmed; retunable.
+  // How each kind looks from above (#169; Tom, 2026-12-25 and 2026-12-26;
+  // docs/reference/rolling-stock-looks.md): `look` names the drawing
+  // RENDERING gives it, so a new kind of an existing look needs no new
+  // drawing code; `colour` is its body, which is also the whole of it
+  // drawn as one bar (zoomed out, and on the Map); `paint` the rest of its
+  // colours. FA's paint (NEFA 450, 560–562; the locos from photos), the
+  // screen values matched by eye, as the IRAM codes' are not published,
+  // and fuel oil's black lightened to a dark grey so it reads on the yard.
+  // A tank's body is by what it carries (`byLoad`, a flow's load; any
+  // other, fuel oil's black), and a share of the wine tanks are private
+  // owners' blue (NEFA 560 note 4; not dated to the FA era, so the share
+  // is retunable). A coach's sides are one of its kind's `liveries`, picked
+  // per coach.
+  const FA_PAINT = {
+    yellow: "#e8a92e", red: "#c23b2e", charcoal: "#33302c", frame: "#2a2a2a",
+    grey: "#a7abaa", greyDark: "#8d9190", runningBoard: "#6f6a62", floor: "#4a3d33", load: "#8b7f70",
+    deck: "#d0ab36", oil: "#4a4c51", wine: "#9fa4a6", privateBlue: "#3d6db0", platform: "#555753",
+    coachRoof: "#b8bbbc", coachGrey: "#c9c5ca", white: "#e9e8e3", blue: "#2a5aa8", darkBlue: "#1d3561",
+    brown: "#6e4a33", gangway: "#2b2b2b",
+  };
+  // Each car is a little faded or dirty, the same every time: its colours
+  // scaled by up to half this either way. Retunable.
+  const PAINT_WEAR = 0.12;
+  const FREIGHT_GREY = { edge: FA_PAINT.greyDark, runningBoard: FA_PAINT.runningBoard };
+  // The Materfer coach body (#77; docs/reference/aconcagua.md). Its length
   // and tare are Assumed (no source; European coaches of the era), and its
-  // bearings Unconfirmed. Retunable.
+  // bearings Unconfirmed. Retunable. Its sides: light grey with a thin red
+  // stripe under the windows and dark blue ends (the Aconcagua's photos),
+  // or NEFA 450's white window band, red stripe and blue body; a van
+  // (furgón) blue, or the older brown.
+  const COACH_LIVERIES = [
+    { side: FA_PAINT.coachGrey, stripe: FA_PAINT.red, ends: FA_PAINT.darkBlue },
+    { side: FA_PAINT.white, stripe: FA_PAINT.red, edge: FA_PAINT.blue, ends: FA_PAINT.blue },
+  ];
+  const VAN_LIVERIES = [
+    { side: FA_PAINT.blue, ends: FA_PAINT.darkBlue },
+    { side: FA_PAINT.brown, ends: FA_PAINT.gangway },
+  ];
   const MATERFER_COACH = { coach: true, length: 25, tare: 45, carga: 0, axles: 4, bearing: "roller",
-                           colour: "#c9c5ca", stripe: "#c23b2e", stripeShare: 0.1, ends: "#1d3561" };
+                           look: "coach", colour: FA_PAINT.coachGrey, liveries: COACH_LIVERIES,
+                           paint: { roof: FA_PAINT.coachRoof, gangway: FA_PAINT.gangway } };
+  // FA's loco scheme, one for both (photos, Secondary): yellow short hood
+  // and hood ends, charcoal roofs (not black, so they read on the black
+  // yard), the red band a thin line down each side, a dark frame and
+  // walkways, chevrons on the end platforms. `cab`: the cab's span in
+  // metres back from the cab end, behind its short hood (Assumed).
+  const FA_LOCO_PAINT = { roof: FA_PAINT.charcoal, frame: FA_PAINT.frame, band: FA_PAINT.red };
   const VEHICLE_TYPES = {
     // The yard engine (#117): an ALCo RSD-35, the San Martín's light
     // branch-and-local loco, C-C with all six axles driven. Its figures are
@@ -30,24 +69,29 @@
     // `starting` and `continuous` pull (N), the share of its weight on
     // `driven` axles, its fuel `tank` (L) and burn in the top notch and at
     // idle (L/h). Its length is a placeholder; its paint is FA's, as on
-    // the RSD-16 (Unconfirmed for the RSD-35). `cab`: the cab's span in
-    // metres back from the cab end, behind its short hood (Assumed).
-    rsd35:     { loco: true, name: "ALCo RSD-35", length: 14, mass: 79e3, axles: 6, bearing: "roller", colour: "#e3a12a",
-                 stripe: "#c23b2e", stripeShare: 0.22, cab: [2.2, 4.6],
+    // the RSD-16 (Unconfirmed for the RSD-35).
+    rsd35:     { loco: true, name: "ALCo RSD-35", length: 14, mass: 79e3, axles: 6, bearing: "roller",
+                 look: "loco", colour: FA_PAINT.yellow, paint: FA_LOCO_PAINT, cab: [2.2, 4.6],
                  traction: { power: 895e3 * 0.8, starting: 0.25 * 79e3 * G, continuous: 120e3, driven: 1, tank: 2500,
                              topBurn: 1200 * 157.6 / 1000 / DIESEL_DENSITY, idleBurn: 8 } },
     // The Aconcagua's loco (#77), and the through freights' (Tom,
-    // 2026-11-24): FA yellow-orange, its red lower band showing along the
-    // sides. docs/reference/locomotives.md. The game drives it.
-    rsd16:     { loco: true, name: "ALCo RSD-16", length: 17.1, mass: 108e3, axles: 6, bearing: "roller", colour: "#e3a12a",
-                 stripe: "#c23b2e", stripeShare: 0.22 },
-    cubierto:  { name: "Vagón cubierto",  code: "26", length: 15.5, tare: 21, carga: 50, axles: 4, bearing: "plain", colour: "#a2a5a3" },
-    tolva:     { name: "Tolva cerealera", code: "75", length: 15,   tare: 21, carga: 58, axles: 4, bearing: "plain", colour: "#a2a5a3" },
-    bordeAlto: { name: "Borde alto",      code: "54", length: 14,   tare: 20, carga: 60, axles: 4, bearing: "plain", colour: "#a2a5a3" },
-    plataforma: { name: "Plataforma",     code: "68", length: 19.5, tare: 19, carga: 61, axles: 4, bearing: "plain", colour: "#c9a634" },
-    tanque:    { name: "Vagón tanque",    code: "82", length: 14,   tare: 21, carga: 50, axles: 4, bearing: "plain", colour: "#3a3c40", band: "#e2b420" },
+    // 2026-11-24). docs/reference/locomotives.md. The game drives it.
+    rsd16:     { loco: true, name: "ALCo RSD-16", length: 17.1, mass: 108e3, axles: 6, bearing: "roller",
+                 look: "loco", colour: FA_PAINT.yellow, paint: FA_LOCO_PAINT, cab: [2.6, 5] },
+    cubierto:  { name: "Vagón cubierto",  code: "26", length: 15.5, tare: 21, carga: 50, axles: 4, bearing: "plain",
+                 look: "boxCar", colour: FA_PAINT.grey, paint: FREIGHT_GREY },
+    tolva:     { name: "Tolva cerealera", code: "75", length: 15,   tare: 21, carga: 58, axles: 4, bearing: "plain",
+                 look: "hopper", colour: FA_PAINT.grey, paint: FREIGHT_GREY },
+    bordeAlto: { name: "Borde alto",      code: "54", length: 14,   tare: 20, carga: 60, axles: 4, bearing: "plain",
+                 look: "gondola", colour: FA_PAINT.grey, paint: { ...FREIGHT_GREY, floor: FA_PAINT.floor, load: FA_PAINT.load } },
+    plataforma: { name: "Plataforma",     code: "68", length: 19.5, tare: 19, carga: 61, axles: 4, bearing: "plain",
+                 look: "flat", colour: FA_PAINT.deck, paint: { frame: FA_PAINT.frame, load: FA_PAINT.load } },
+    tanque:    { name: "Vagón tanque",    code: "82", length: 14,   tare: 21, carga: 50, axles: 4, bearing: "plain",
+                 look: "tank", colour: FA_PAINT.oil, byLoad: { wine: FA_PAINT.wine },
+                 privateOwner: { load: "wine", share: 0.25, colour: FA_PAINT.privateBlue },
+                 paint: { frame: FA_PAINT.frame, platform: FA_PAINT.platform } },
     // Passenger coaches (#77): one Materfer body, a kind for each FA code.
-    coachF:    { ...MATERFER_COACH, name: "Furgón",          code: "F" },
+    coachF:    { ...MATERFER_COACH, name: "Furgón",          code: "F", colour: FA_PAINT.blue, liveries: VAN_LIVERIES },
     coachCT:   { ...MATERFER_COACH, name: "Coche turista",   code: "CT" },
     coachP:    { ...MATERFER_COACH, name: "Coche primera",   code: "P" },
     coachR:    { ...MATERFER_COACH, name: "Coche comedor",   code: "R" },

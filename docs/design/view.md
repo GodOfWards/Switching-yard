@@ -29,6 +29,20 @@ and the Big-map lab are linked there.
   any throw, by the menu or a plain tap, its name and new position show
   beside it for a couple of seconds of screen time, not game time, so a
   wrong throw is seen.
+- **Each kind of loco and car is drawn with its own shape from above**
+  (#169; Tom, 2026-12-25 and 2026-12-26), in FA's paint, flat: a loco's
+  hoods, cab and walkways; a box car's roof; a hopper's roof between its
+  sloped end bays; a gondola's walls round its load or floor; a flat's
+  deck and load; a tank's round barrel and dome; a coach's roof and sides.
+  Zoomed right out each is one bar; at play zoom its outline and paint;
+  from about 4 px/m walkways, chevrons, hatches and the like. Tanks are
+  painted by what they carry (about one wine tank in four a private
+  owner's blue), coaches in mixed liveries, and each car is a little worn,
+  the same every time. The card's highlight, hand brakes, couplings and
+  the reverser's arrow read as before. How an empty car reads and the
+  exact zooms are the build's choices, retunable: an empty box car,
+  hopper or tank shows a dark core, an empty gondola its floor and an
+  empty flat its bare deck (#177).
 - **The Map is the overview**, separate from play zoom. A Map button opens
   it, and zooming out past play's widest level does too. The controls stay
   live while it is open. Nothing on it can be worked: no switches, no
