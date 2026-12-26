@@ -2,6 +2,17 @@
 
 Newest first. One entry per version bump.
 
+## 0.30.1
+
+**Changed**
+- Zoomed out, the track shows where each switch leads (#29): the leg a
+  switch is set to is drawn a bit brighter and the leg it isn't set to
+  greyed, each all the way to the next switch or buffer. A stretch with a
+  switch at each end, such as a crossover, is coloured half by each, so
+  one lined from one end only reads half bright, half grey. This replaces
+  the short fade of the unset leg at those zooms; close in, the rails and
+  ties are drawn as before.
+
 ## 0.30.0
 
 **Added**
