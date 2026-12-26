@@ -22,8 +22,10 @@
   // colours. FA's paint (NEFA 450, 560–562; the locos from photos), the
   // screen values matched by eye, as the IRAM codes' are not published,
   // and fuel oil's black lightened to a dark grey so it reads on the yard.
-  // A tank's body is by what it carries (`byLoad`, a flow's load; any
-  // other, fuel oil's black), and a share of the wine tanks are private
+  // A kind with `oneService` keeps one service, a flow's load, for good
+  // (#176): a tank carries wine or fuel oil, never both. A tank's body is
+  // by its service (`byLoad`; any other, fuel oil's black), so it doesn't
+  // change between trips, and a share of the wine tanks are private
   // owners' blue (NEFA 560 note 4; not dated to the FA era, so the share
   // is retunable). A coach's sides are one of its kind's `liveries`, picked
   // per coach.
@@ -87,7 +89,7 @@
     plataforma: { name: "Plataforma",     code: "68", length: 19.5, tare: 19, carga: 61, axles: 4, bearing: "plain",
                  look: "flat", colour: FA_PAINT.deck, paint: { frame: FA_PAINT.frame, load: FA_PAINT.load } },
     tanque:    { name: "Vagón tanque",    code: "82", length: 14,   tare: 21, carga: 50, axles: 4, bearing: "plain",
-                 look: "tank", colour: FA_PAINT.oil, byLoad: { wine: FA_PAINT.wine },
+                 look: "tank", colour: FA_PAINT.oil, byLoad: { wine: FA_PAINT.wine }, oneService: true,
                  privateOwner: { load: "wine", share: 0.25, colour: FA_PAINT.privateBlue },
                  paint: { frame: FA_PAINT.frame, platform: FA_PAINT.platform } },
     // Passenger coaches (#77): one Materfer body, a kind for each FA code.
@@ -553,14 +555,20 @@
       // The Retiro and Mendoza blocks' tracks are where their departures are
       // built. The rest of the track holds no block: the fan and the turntable
       // spur are for locos, the lead (the head-shunt) and the ladder for
-      // switching, the main line and its crossover for trains, and the two
-      // short tracks aren't used. Two east-throat tracks, off the lead, are
-      // the industries' (INDUSTRIES): their real use is unknown, so giving
-      // them to the elevator and the shed is the game's liberty (#84). Their
-      // `number` is the letter on their disc. Both leave T2 away from the yard,
-      // so the loco, which leaves a yard track at the lead end of its cars,
-      // reaches them ahead of its cars: `runRound` is the switch it runs round
-      // them by first, the wye's (#132). PLACES names those for the player, by track
+      // switching, the main line and its crossover for trains, and the
+      // second short track isn't used. Four tracks are the industries'
+      // (INDUSTRIES): two east-throat tracks off the lead, whose real use is
+      // unknown, so giving them to the elevator and the shed is the game's
+      // liberty (#84); the fan track beside the turntable, by the depot's oil
+      // reserve tanks, where its fuel tanks are unloaded; and the first
+      // short track, an invented loading track for materials (#59; which fan
+      // track and which short track are implementation choices, retunable).
+      // Their `number` is the letter on their disc. The loco, which leaves a
+      // yard track at the lead end of its cars, reaches each of them ahead of
+      // its cars: the east-throat tracks leave T2 away from the yard, and the
+      // fan and the short tracks face back east, reached by reversing on
+      // Track 7. `runRound` is the switch it runs round them by first, the
+      // wye's (#132). PLACES names those for the player, by track
       // name (a track's segments are `name` or `name_1`, `name_2`...); anything
       // else is the ladder.
       const YARD_TRACKS = {
@@ -575,6 +583,10 @@
                    runRound: "J5" },
         throat2: { name: "Track G", number: "G", switch: "T2",
                    segments: ["throat2_5", "throat2_4", "throat2_3", "throat2_2", "throat2_1"], block: "shed", runRound: "J5" },
+        fan1:    { name: "Track F", number: "F", switch: "J16", segments: ["fan1_1", "fan1_2", "fan1_3", "fan1_4", "fan1_5"], block: "depot",
+                   runRound: "J5" },
+        stub1:   { name: "Track M", number: "M", switch: "J12", segments: ["stub1_1", "stub1_2", "stub1_3", "stub1_4", "stub1_5", "stub1_6"],
+                   block: "materials", runRound: "J5" },
       };
       const ARRIVAL_TRACK = "yard3";
       // Where another crew clears a car off the arrival track to when its own
@@ -583,9 +595,9 @@
       const ARRIVAL_OVERFLOW = "storage";
       const PLACES = [
         { name: "the head-shunt", tracks: ["lead"] },
-        { name: "the fan", tracks: ["fan1", "fan2", "fan3", "fan4", "fan5", "fan6", "fan7", "fan8", "turntableSpur",
+        { name: "the fan", tracks: ["fan2", "fan3", "fan4", "fan5", "fan6", "fan7", "fan8", "turntableSpur",
           "J10J12", "J11J13", "J13J14", "J13J15", "J14J16", "J14J18", "J15J17", "J17J19"] },
-        { name: "a short track", tracks: ["stub1", "stub2"] },
+        { name: "the short track", tracks: ["stub2"] },
         { name: "the east throat", tracks: ["T2T1"] },
         { name: "the main line", tracks: ["main", "crossover"] },
       ];
@@ -608,17 +620,25 @@
         repair:  { name: "Bad order", ordering: "none" },
         elevator: { name: "Elevator", ordering: "none" },
         shed:    { name: "Goods shed", ordering: "exact" },
+        depot:   { name: "Oil tanks", ordering: "none" },
+        materials: { name: "Materials", ordering: "none" },
       };
-      // The industries at Junín (#84), each on its track, both invented: the
-      // one rail-served industry found at Junín, Molinos Tassara, stood off the
-      // map, and is a station of its own in DESTINATIONS (#45, #105). A
-      // flow with `atHome` loads or unloads at that industry; the rest at
-      // Junín stay the shift-change placeholder. `spot` is what a spot is
-      // called there. The elevator's cars stand on any spot; at the shed, a
-      // car is set out at its consignee's door.
+      // The industries at Junín (#84, #59), each on its track. The elevator,
+      // the shed and the materials track are invented: the one rail-served
+      // industry found at Junín, Molinos Tassara, stood off the map, and is a
+      // station of its own in DESTINATIONS (#45, #105). The depot's oil
+      // tanks are real (docs/reference/diesel-traction.md, Secondary), their
+      // track the game's. A flow with `atHome` loads or unloads at that
+      // industry; any other at Junín stays the shift-change placeholder.
+      // `spot` is what a spot is called there. Cars stand on any spot,
+      // except at the shed, where a car is set out at its consignee's door.
+      // Fuel tanks aren't placed as dangerous goods yet (Tom, 2026-12-26,
+      // #59): Junín never sends a loaded one out on a train the player builds.
       const INDUSTRIES = {
         elevator: { name: "the elevator",   short: "Elevator",   track: "throat1", spot: "spot", workTime: null },
         shed:     { name: "the goods shed", short: "Goods shed", track: "throat2", spot: "door", workTime: SHED_WORK_TIME },
+        depot:    { name: "the depot's oil tanks", short: "Oil tanks", track: "fan1", spot: "spot", workTime: DEPOT_UNLOAD_TIME },
+        materials: { name: "the materials track", short: "Materials", track: "stub1", spot: "spot", workTime: null },
       };
       // Where a waybill can send a car, and its block. A station off the map
       // has `away`, a car's round trip from Junín to it and back, its time
@@ -639,6 +659,8 @@
         forLoading: { name: "Junín, for loading", block: "empties" },
         elevator:   { name: "Junín, the elevator", block: "empties" },
         shed:       { name: "Junín, the goods shed", block: "local" },
+        depot:      { name: "Junín, the depot", block: "local" },
+        materials:  { name: "Junín, the materials track", block: "empties" },
         stored:     { name: "Storage",            block: "storage" },
         tassara:    { name: "Molinos Tassara",    block: "local",   away: 2 * DAY, westEnd: true },
       };
@@ -658,10 +680,10 @@
         wineJunin:    { from: "mendoza", to: "junin",      type: "cubierto",  load: "wine in casks",           perWeek: 10, atHome: "shed" },
         merchMendoza: { from: "retiro",  to: "mendoza",    type: "cubierto",  load: "merchandise",             perWeek: 22 },
         merchJunin:   { from: "retiro",  to: "junin",      type: "cubierto",  load: "merchandise",             perWeek: 16, atHome: "shed" },
-        fuelJunin:    { from: "retiro",  to: "junin",      type: "tanque",    load: "fuel",                    perWeek: 8 },
+        fuelJunin:    { from: "retiro",  to: "junin",      type: "tanque",    load: "fuel oil",                perWeek: 8, atHome: "depot" },
         lotsVedia:    { from: "junin",   to: "vedia",      type: "cubierto",  load: "small lots",              perWeek: 8, atHome: "shed" },
         lotsOHiggins: { from: "junin",   to: "ohiggins",   type: "cubierto",  load: "small lots",              perWeek: 4, atHome: "shed" },
-        materials:    { from: "junin",   to: "membrillar", type: "bordeAlto", load: "materials",               perWeek: 4 },
+        materials:    { from: "junin",   to: "membrillar", type: "bordeAlto", load: "materials",               perWeek: 4, atHome: "materials" },
         // Molinos Tassara's mill, off the map west of the station (#105): about
         // 11,000 t of flour a year out, and about half the wheat it needs in
         // (the rest by road). docs/reference/fa-freight-traffic.md.
