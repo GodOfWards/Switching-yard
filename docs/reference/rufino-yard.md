@@ -116,7 +116,7 @@ not FA-era ones.
 | **Unión Mercantil La Cesira S.A.C.I.F.I.A.**, Bv. 25 de Mayo 200 | North side of the station yard, +150 to +350 m; OSM site 217 × 82 m with silos and old sheds | **Own siding**, on railway land; "no se utiliza hace 2 años" | **Railway grain shed (*galpón ferroviario*) 4,200 t** + sheet silos 4,050 t = 8,250 t | Secondary, modern list. A railway grain shed on railway land is the old BAP pattern, so FA-era use is likely: **Unconfirmed** |
 | **Aceitera General Deheza (AGD)**, Calle 25 de Mayo | East, by the old Mitre station (+1,100 m); OSM: 7 steel silos | Beside the track, "se utiliza normalmente", not on railway land | 17,500 t (sheet silos) | Secondary, modern. Sheet silos suggest recent build |
 | **Cargill S.A.C.I.**, Calle Arenales | East, +770 to +910 m; OSM: office and a 47 × 23 m silo building | Beside the track, used normally, on railway land | 8,600 t | Secondary, modern |
-| Silos (3 × 25 m) and an 18 m brick building | South of the main line, east throat (+400 to +520 m) | Not in the MAGyP rail lists | — | Seen; owner and use **Unconfirmed** (perhaps a mill) |
+| Brick mill buildings (17–18 m) and two 25.5 m silos, with four 20 m steel bins (likely later) | South of the main line, east throat (buildings +395 to +595 m; the built strip to about +720 m) | Not in the MAGyP rail lists | — | Seen; most likely the **ex Molino Minetti**, a flour mill working 1916–1996 (2026-12-26, [rufino-industries.md](rufino-industries.md) §1) |
 | *Rava*, old name **Cofiar (Corporación Fideera Argentina)**, a pasta works | North of the yard, +550 m | No siding seen | — | OSM `name:historic`; rail link **Unconfirmed** |
 
 Also by the tracks today: Litoral Gas LPG plant and an industrial estate
@@ -154,7 +154,8 @@ east of town (no sidings mapped). Not looked at further.
   silos were.
 - When the old Venado Tuerto line station stopped being used, and whether
   its tracks were a separate yard in the FA era.
-- Which industries had rail service in the 1970s–80s.
+- Which industries had rail service in the 1970s–80s. Followed up 2026-12-26 in
+  [rufino-industries.md](rufino-industries.md): a flour mill found, its siding not.
 - *De la carreta al brillante* (Antonio Martín), a history of Rufino on
   Scribd, would not load here. Wikimedia Commons has a c. 1900 postcard of
   the station and a 1900 photo; the image server refused downloads today

@@ -249,7 +249,7 @@
         c.loaded = true;
         logCar(id, `Loaded at ${STATION.name}`, at);
         rebill(id, at);
-      } else if (block === "storage" && !c.flow && !c.loaded && (c.flow = pickFlow(c.type, { shortOnly: true }))) {
+      } else if (block === "storage" && !c.flow && !c.loaded && (c.flow = flowFor(id, { shortOnly: true }))) {
         rebill(id, at);
       }
     }
@@ -349,7 +349,7 @@
   // cars, or goes to storage.
   function rebill(id, at) {
     const c = state.cars[id];
-    if (!c.flow && !c.loaded) c.flow = pickFlow(c.type, { shortOnly: true });
+    if (!c.flow && !c.loaded) c.flow = flowFor(id, { shortOnly: true });
     c.waybill = c.flow ? flowWaybill(id) : c.loaded ? HOME : "stored";
     logCar(id, `Waybill: ${DESTINATIONS[c.waybill].name}`, at);
   }
@@ -374,11 +374,11 @@
   }
   // The cars serving flow `f`, not counting those staying out in the pool.
   const flowCars = f => Object.values(state.cars).filter(c => c.flow === f && !(c.trip && c.trip.pool)).length;
-  // A flow for a car of kind `type` (any kind if null), with a station on
-  // `side` if given: one short of cars if any, else (unless `shortOnly`)
-  // any; picked by rate. Null when none fits.
-  function pickFlow(type, { side = null, shortOnly = false } = {}) {
-    const fits = Object.keys(FLOWS).filter(f => (!type || FLOWS[f].type === type)
+  // A flow for a car of kind `type` (any kind if null), of load `service`
+  // if given, with a station on `side` if given: one short of cars if any,
+  // else (unless `shortOnly`) any; picked by rate. Null when none fits.
+  function pickFlow(type, { side = null, shortOnly = false, service = null } = {}) {
+    const fits = Object.keys(FLOWS).filter(f => (!type || FLOWS[f].type === type) && (!service || FLOWS[f].load === service)
       && (!side || offMapEnds(f).some(e => sideOf(e) === side)));
     const short = fits.filter(f => flowCars(f) < flowShare(f));
     const from = short.length ? short : shortOnly ? [] : fits;
@@ -386,15 +386,32 @@
     for (const f of from) { if (r < FLOWS[f].perWeek) return f; r -= FLOWS[f].perWeek; }
     return from.length ? from[from.length - 1] : null;
   }
-  // A car new to the game, of kind `type`, away: an unused number in its
-  // kind's band, and now and then the San Martín's own initials.
-  function newCar(type) {
+  // A flow for car `id`: one of its kind and, if it keeps one, its service.
+  const flowFor = (id, opts = {}) => pickFlow(state.cars[id].type, { ...opts, service: state.cars[id].service });
+  // Tank service (#176). The service a car of kind `type` keeps on flow
+  // `f`: the flow's load where its kind keeps one, else null.
+  const serviceOf = (type, f) => VEHICLE_TYPES[type].oneService ? FLOWS[f].load : null;
+  // A service for a new car of kind `type` with no flow yet (null where
+  // its kind keeps none): one of the loads of the yard's flows of its
+  // kind, picked by their shares of cars. Null when none carries its kind.
+  function pickService(type) {
+    if (!VEHICLE_TYPES[type].oneService) return null;
+    const fits = Object.keys(FLOWS).filter(f => FLOWS[f].type === type);
+    let r = random() * fits.reduce((t, f) => t + flowShare(f), 0);
+    for (const f of fits) { if (r < flowShare(f)) return FLOWS[f].load; r -= flowShare(f); }
+    return fits.length ? FLOWS[fits[fits.length - 1]].load : null;
+  }
+  // A car new to the game, of kind `type` and service `service` (null for
+  // one picked by pickService()), away: an unused number in its kind's
+  // band, and now and then the San Martín's own initials.
+  function newCar(type, service = null) {
     carsChanged();
     const id = "p" + state.nextCar++, [lo, hi] = CAR_NUMBERS[type];
     const used = new Set([...Object.values(state.cars), ...Object.values(state.pool)].map(c => c.number));
     let number;
     do number = String(lo + Math.floor(random() * (hi - lo + 1))); while (used.has(number));
-    state.cars[id] = { type, number, line: random() < POOL_LINE_SHARE ? POOL_LINE : null, loaded: false, flow: null,
+    state.cars[id] = { type, number, line: random() < POOL_LINE_SHARE ? POOL_LINE : null, loaded: false,
+                       service: service || pickService(type), flow: null,
                        waybill: null, spot: null, badOrder: null, away: state.clock, trip: null, history: [] };
     return id;
   }
@@ -405,7 +422,7 @@
   function startTrip(id, flow) {
     carsChanged();
     const c = state.cars[id];
-    c.flow = flow || c.flow || pickFlow(c.type);
+    c.flow = flow || c.flow || flowFor(id);
     if (!c.flow) return toPool(id, state.clock);
     const ends = offMapEnds(c.flow);
     let r = random() * ends.reduce((t, e) => t + DESTINATIONS[e].away, 0), x = ends[ends.length - 1];
@@ -458,8 +475,9 @@
     }
   }
   // A car joins an arrival from `side` out of the pool: a flow short of
-  // cars with a station on that side gets a car of its kind, one in the
-  // pool or a new one, coming from that station by the plan. Returns its
+  // cars with a station on that side gets a car of its kind (and, for a
+  // tank, of its service: #176), one in the pool or a new one, coming from
+  // that station by the plan. Returns its
   // id, or null when no flow there is short. Only short flows, so that
   // the arrivals from Retiro, at least 8 cars each twice a day, don't fill
   // the one departure to Retiro (16 cars) past what it can take.
@@ -467,10 +485,10 @@
     carsChanged();
     const f = pickFlow(null, { side, shortOnly: true });
     if (!f) return null;
-    const type = FLOWS[f].type;
-    let id = Object.keys(state.pool).find(p => state.pool[p].type === type);
+    const type = FLOWS[f].type, service = serviceOf(type, f);
+    let id = Object.keys(state.pool).find(p => state.pool[p].type === type && state.pool[p].service === service);
     if (id) { state.cars[id] = state.pool[id]; delete state.pool[id]; }
-    else id = newCar(type);
+    else id = newCar(type, service);
     const c = state.cars[id], x = offMapEnds(f).find(e => sideOf(e) === side);
     Object.assign(c, { flow: f, loaded: x === FLOWS[f].to, waybill: x, away: at, trip: { at: x, back: at, pool: false } });
     logCar(id, "Joined from the San Martín's cars elsewhere on the line", at);

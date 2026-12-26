@@ -374,17 +374,18 @@
     h = Math.imul(h ^ h >>> 15, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); h ^= h >>> 16;
     return (h >>> 0) / 4294967296;
   }
-  // A vehicle's paint (#169): its body by its kind, by what a tank carries
-  // (and a share of wine tanks a private owner's), or its line's older
+  // A vehicle's paint (#169): its body by its kind, by a tank's service,
+  // what it carries for good (#176; and a share of wine tanks a private
+  // owner's), or its line's older
   // paint on a car not repainted; a coach's livery; and its wear, `w`,
   // which scales a colour. All picked from its number (a through train's
   // vehicle: its id), so they stay the same. `bar` is its colour as one bar.
-  // Kept by car number (a through train's vehicle: its id), and by what
-  // it carries, as it changes only with those; a car's id can come back
+  // Kept by car number (a through train's vehicle: its id), and by its
+  // service, as it changes only with those; a car's id can come back
   // with another number after a new yard.
   const paints = new Map();
   function stockPaint(id, type) {
-    const car = state.cars[id], at = car ? `${car.number}|${car.flow}|${car.line}` : id;
+    const car = state.cars[id], at = car ? `${car.number}|${car.service}|${car.line}` : id;
     let out = paints.get(at);
     if (out && out.type === type) return out;
     if (paints.size > 5000) paints.clear();         // through trains' vehicles come and go
@@ -394,7 +395,7 @@
   }
   function paintFor(id, type) {
     const car = state.cars[id], key = car ? car.number : id;
-    const load = car && car.flow && FLOWS[car.flow] ? FLOWS[car.flow].load : null;
+    const load = car ? car.service : null;
     let body = type.colour;
     if (type.byLoad && Object.prototype.hasOwnProperty.call(type.byLoad, load)) body = type.byLoad[load];
     const po = type.privateOwner;

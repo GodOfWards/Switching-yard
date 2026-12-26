@@ -11,8 +11,9 @@
     // a meeting of buffers, by its pair key: hooking up or uncoupling, and
     // when it is done (#33).
     // `cars` holds each car in the game's traffic, by id: its kind, number
-    // and line initials (or null), whether it is loaded, its flow (a FLOWS
-    // id, or null), its waybill (a DESTINATIONS id, or null), its `spot` at
+    // and line initials (or null), whether it is loaded, its `service` (the
+    // load it keeps to, a flow's, where its kind has `oneService`: #176; or
+    // null), its flow (a FLOWS id, or null), its waybill (a DESTINATIONS id, or null), its `spot` at
     // an industry while it is set out there (null, or the industry and the
     // spot's number, null where any spot does), why it is bad order (or
     // null), whether it is away off the map (null, or since when) and its
@@ -68,7 +69,7 @@
     for (const id in CARS) {
       const t = START_TRAFFIC[id] || {}, car = CARS[id];
       st.cars[id] = { type: car.type, number: car.number, line: car.line || null, loaded: car.loaded,
-                      flow: t.flow || null, waybill: t.waybill || null, spot: null, badOrder: t.badOrder || null,
+                      service: t.flow ? serviceOf(car.type, t.flow) : pickService(car.type), flow: t.flow || null, waybill: t.waybill || null, spot: null, badOrder: t.badOrder || null,
                       away: st.vehicles[id] ? null : START_CLOCK, trip: null, history: [] };
       if (st.vehicles[id]) {
         if (t.flow) st.cars[id].waybill = flowWaybill(id);
@@ -78,7 +79,7 @@
     }
     // Each flow's share of cars that the starting ones don't fill join
     // now, already on their trips.
-    for (const f in FLOWS) while (flowCars(f) < flowShare(f)) startTrip(newCar(FLOWS[f].type), f);
+    for (const f in FLOWS) while (flowCars(f) < flowShare(f)) startTrip(newCar(FLOWS[f].type, serviceOf(FLOWS[f].type, f)), f);
     for (const side of new Set(TIMETABLE.filter(tt => tt.arrives).map(tt => tt.side))) dueForFirstArrival(side);
     runEvents();                          // the first shift's jobs open
     return st;
