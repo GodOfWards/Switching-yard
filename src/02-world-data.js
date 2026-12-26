@@ -565,7 +565,7 @@
       // The industries at Junín (#84), each on its track, both invented: the
       // one rail-served industry found at Junín, Molinos Tassara, stood off the
       // map, and is a station of its own in DESTINATIONS (#45, #105). A
-      // flow with `atJunin` loads or unloads at that industry; the rest at
+      // flow with `atHome` loads or unloads at that industry; the rest at
       // Junín stay the shift-change placeholder. `spot` is what a spot is
       // called there. The elevator's cars stand on any spot; at the shed, a
       // car is set out at its consignee's door.
@@ -604,16 +604,16 @@
       // in through trains; these are wagonload. Estimates, retunable; Tom's
       // calls of 2026-10-12, docs/decisions.md.
       const FLOWS = {
-        grainJunin:   { from: "junin",   to: "retiro",     type: "tolva",     load: "grain",                   perWeek: 20, atJunin: "elevator" },
+        grainJunin:   { from: "junin",   to: "retiro",     type: "tolva",     load: "grain",                   perWeek: 20, atHome: "elevator" },
         grainVedia:   { from: "vedia",   to: "retiro",     type: "tolva",     load: "grain",                   perWeek: 20 },
         wineTanks:    { from: "mendoza", to: "retiro",     type: "tanque",    load: "wine",                    perWeek: 10 },
         fruitMendoza: { from: "mendoza", to: "retiro",     type: "cubierto",  load: "fruit and wine in casks", perWeek: 6 },
-        wineJunin:    { from: "mendoza", to: "junin",      type: "cubierto",  load: "wine in casks",           perWeek: 10, atJunin: "shed" },
+        wineJunin:    { from: "mendoza", to: "junin",      type: "cubierto",  load: "wine in casks",           perWeek: 10, atHome: "shed" },
         merchMendoza: { from: "retiro",  to: "mendoza",    type: "cubierto",  load: "merchandise",             perWeek: 22 },
-        merchJunin:   { from: "retiro",  to: "junin",      type: "cubierto",  load: "merchandise",             perWeek: 16, atJunin: "shed" },
+        merchJunin:   { from: "retiro",  to: "junin",      type: "cubierto",  load: "merchandise",             perWeek: 16, atHome: "shed" },
         fuelJunin:    { from: "retiro",  to: "junin",      type: "tanque",    load: "fuel",                    perWeek: 8 },
-        lotsVedia:    { from: "junin",   to: "vedia",      type: "cubierto",  load: "small lots",              perWeek: 8, atJunin: "shed" },
-        lotsOHiggins: { from: "junin",   to: "ohiggins",   type: "cubierto",  load: "small lots",              perWeek: 4, atJunin: "shed" },
+        lotsVedia:    { from: "junin",   to: "vedia",      type: "cubierto",  load: "small lots",              perWeek: 8, atHome: "shed" },
+        lotsOHiggins: { from: "junin",   to: "ohiggins",   type: "cubierto",  load: "small lots",              perWeek: 4, atHome: "shed" },
         materials:    { from: "junin",   to: "membrillar", type: "bordeAlto", load: "materials",               perWeek: 4 },
         // Molinos Tassara's mill, off the map west of the station (#105): about
         // 11,000 t of flour a year out, and about half the wheat it needs in
@@ -1149,6 +1149,13 @@
         yard7: { name: "Track 7", number: 7, switch: "R5",  segments: ["yard7_12", "yard7_11", "yard7_10", "yard7_9", "yard7_8", "yard7_7",
           "yard7_6", "yard7_5", "yard7_4", "yard7_3", "yard7_2", "yard7_1"], block: "storage" },
         yard8: { name: "Track 8", number: 8, switch: "R8",  segments: ["yard8_5", "yard8_4", "yard8_3", "yard8_2", "yard8_1"], block: "repair" },
+        // The industries' tracks (#144): C, La Cesira's spur, leaves Track 7
+        // at R4 facing west, so a set-out runs round by R3 on 6 and 7; S1, out
+        // on the Venado Tuerto line, is reached past R19 and set back into
+        // (`setBack`: the switch on a running track it is set back in from).
+        spurC: { name: "Track C", number: "C", switch: "R4", segments: ["spurC_1", "spurC_2", "spurC_3", "spurC_4", "spurC_5", "spurC_6"],
+                 block: "laCesira", runRound: "R3" },
+        s1:    { name: "Track S1", number: "S1", switch: "R18", segments: ["s1_2", "s1_1"], block: "granSud", setBack: "R19" },
       };
       const ARRIVAL_TRACK = "yard1";
       // As at Junín: storage, Track 7. Implementation choice, retunable.
@@ -1156,8 +1163,7 @@
       const PLACES = [
         { name: "the SM-9 siding", tracks: ["sm9Siding"] },
         { name: "the depot lead", tracks: ["depotLead"] },
-        { name: "La Cesira's spur", tracks: ["spurC"] },
-        { name: "the Gran Sud tracks", tracks: ["s1", "s2", "R18R19"] },
+        { name: "the Gran Sud tracks", tracks: ["s2", "R18R19"] },
         { name: "the Venado Tuerto line", tracks: ["sm9"] },
         { name: "the San Rafael line", tracks: ["sm10"] },
         { name: "the siding", tracks: ["siding"] },
@@ -1181,11 +1187,20 @@
         local:       { name: "Local",        ordering: "none" },
         storage:     { name: "Empties and storage", ordering: "none" },
         repair:      { name: "Bad order",    ordering: "none" },
+        laCesira:    { name: "La Cesira",    ordering: "none" },
+        granSud:     { name: "Gran Sud store", ordering: "none" },
       };
-      // No industries yet: La Cesira and the Gran Sud tracks come in a later
-      // step of #144. Until then a flow to or from Rufino loads and unloads by
-      // the shift-change placeholder, on the local and storage tracks.
-      const INDUSTRIES = {};
+      // The industries at Rufino (#144), both loading hoppers, any hopper on
+      // any spot, as Junín's elevator: La Cesira's railway grain shed on C
+      // (real, its FA-era use Unconfirmed: docs/reference/rufino-traffic.md),
+      // and on S1 a grain store by the old Gran Sud station, invented and
+      // unnamed (Tom, 2026-12-14), to be replaced if research finds the real
+      // one. S2 stays a free track. Rufino's loads in (merchandise and
+      // materials) stay the shift-change placeholder, on the local track.
+      const INDUSTRIES = {
+        laCesira: { name: "La Cesira's grain shed",   short: "La Cesira", track: "spurC", spot: "spot", workTime: null },
+        granSud:  { name: "the Gran Sud grain store", short: "Gran Sud",  track: "s1",    spot: "spot", workTime: null },
+      };
       // Where a waybill can send a car, as at Junín. `away` is on Junín's
       // scale (8 days near by, 12 to Retiro from Junín, 16 to Mendoza),
       // stretched by each station's distance from Rufino: Retiro 421 km,
@@ -1205,15 +1220,18 @@
         sanRafael:         { name: "San Rafael",         block: "sanRafael",   away: 14 * DAY, side: "mendoza" },
         rufino:            { name: "Rufino, to unload",  block: "local" },
         forLoading:        { name: "Rufino, for loading", block: "storage" },
+        laCesira:          { name: "Rufino, La Cesira",  block: "storage" },
+        granSud:           { name: "Rufino, the Gran Sud store", block: "storage" },
         stored:            { name: "Storage",            block: "storage" },
       };
       // The traffic plan (#144): Mendoza and the ports, the largest
       // wagonload flow; Mendoza and Buenos Aires; Buenos Aires and San Rafael;
-      // grain off SM-10 for the ports; Rufino's own grain out, and some
+      // grain off SM-10 for the ports; Rufino's own grain out from its
+      // industries (`atHome`), for the ports and Buenos Aires (#144), and some
       // merchandise and materials in. The fuel oil for San Lorenzo runs
       // through, in its own trains (#143). Sized to the timetable: each side
       // balances in and out, about 74 cars a week in from the west (one
-      // arrival a day, up to 12 cars), 52 from the ports and 42 from Buenos
+      // arrival a day, up to 12 cars), 54 from the ports and 46 from Buenos
       // Aires. Estimates from docs/reference/rufino-traffic.md, retunable.
       const FLOWS = {
         wineRosario:    { from: "mendoza",       to: "rosario",           type: "tanque",    load: "wine",                    perWeek: 10 },
@@ -1224,7 +1242,9 @@
         merchSanRafael: { from: "retiro",        to: "sanRafael",         type: "cubierto",  load: "merchandise",             perWeek: 6 },
         wineSanRafael:  { from: "sanRafael",     to: "retiro",            type: "cubierto",  load: "wine in casks",           perWeek: 6 },
         grainHuinca:    { from: "huincaRenanco", to: "villaConstitucion", type: "tolva",     load: "grain",                   perWeek: 12 },
-        grainRufino:    { from: "rufino",        to: "villaConstitucion", type: "tolva",     load: "grain",                   perWeek: 10 },
+        grainCesira:    { from: "rufino",        to: "villaConstitucion", type: "tolva",     load: "grain",                   perWeek: 6, atHome: "laCesira" },
+        grainCesiraBA:  { from: "rufino",        to: "retiro",            type: "tolva",     load: "grain",                   perWeek: 4, atHome: "laCesira" },
+        grainGranSud:   { from: "rufino",        to: "rosario",           type: "tolva",     load: "grain",                   perWeek: 6, atHome: "granSud" },
         merchRufino:    { from: "retiro",        to: "rufino",            type: "cubierto",  load: "merchandise",             perWeek: 6 },
         materials:      { from: "venadoTuerto",  to: "rufino",            type: "bordeAlto", load: "materials",               perWeek: 4 },
       };
@@ -1232,12 +1252,12 @@
       // with only their own block's cars (2 Buenos Aires, 3 the ports); the
       // rest give the first shift a sort to do.
       const START_TRAFFIC = {
-        car1:  { flow: "grainHuinca" },  car2:  { flow: "grainHuinca" },  car3:  { flow: "grainRufino" },
-        car4:  { flow: "grainRufino" },  car5:  { flow: "wineRetiro" },   car6:  { flow: "wineRetiro" },
+        car1:  { flow: "grainHuinca" },  car2:  { flow: "grainHuinca" },  car3:  { flow: "grainCesira" },
+        car4:  { flow: "grainCesira" },  car5:  { flow: "wineRetiro" },   car6:  { flow: "wineRetiro" },
         car7:  { flow: "wineRetiro" },   car8:  { flow: "merchMendoza" },
         car9:  { flow: "merchRufino" },  car10: { flow: "merchSanRafael" }, car11: { flow: "materials" },
-        car12: { flow: "materials" },    car13: { waybill: "stored", badOrder: "Flat wheel" }, car14: { flow: "grainRufino" },
-        car15: { flow: "grainRufino" },  car16: { flow: "grainHuinca" },  car17: { waybill: "stored" },
+        car12: { flow: "materials" },    car13: { waybill: "stored", badOrder: "Flat wheel" }, car14: { flow: "grainCesira" },
+        car15: { flow: "grainGranSud" },  car16: { flow: "grainHuinca" },  car17: { waybill: "stored" },
       };
       // Road trains (#144; Tom, 2026-12-14; retunable), one arrival a shift,
       // as at Junín. Mendoza's and San Rafael's appear at, and vanish from,

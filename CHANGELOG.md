@@ -2,6 +2,22 @@
 
 Newest first. One entry per version bump.
 
+## 0.27.0
+
+**Added**
+- Rufino's industries (#144). La Cesira's grain shed on Track C loads
+  hoppers for Villa Constitución and Retiro. C leaves Track 7 facing
+  west, so a set-out runs round on 6 and 7. A grain store by the old
+  Gran Sud station loads hoppers on Track S1 for Rosario, reached out on
+  the Venado Tuerto line and set back into. S2 is a free track. Their
+  empties wait on Track 7.
+- An industry set-out or pull at Track S1 says on its sheet to ask for
+  the main, go out past R19 and set back in.
+
+**Changed**
+- A Rufino save from before this version starts a fresh yard, since its
+  industries have changed.
+
 ## 0.26.1
 
 **Changed**

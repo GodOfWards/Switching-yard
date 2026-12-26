@@ -48,6 +48,7 @@
       for (const seg of t.segments) need(has(SEGMENTS, seg), `${t.name}: segment ${seg} doesn't exist`);
       need(t.block === null || has(BLOCKS, t.block), `${t.name}: block ${t.block} doesn't exist`);
       need(!t.runRound || has(SWITCHES, t.runRound), `${t.name}: run-round switch ${t.runRound} doesn't exist`);
+      need(!t.setBack || has(SWITCHES, t.setBack), `${t.name}: set-back switch ${t.setBack} doesn't exist`);
     }
     need(has(YARD_TRACKS, ARRIVAL_TRACK), `arrival track ${ARRIVAL_TRACK} doesn't exist`);
     for (const p of PLACES) for (const name of p.tracks) need(trackHas(name), `${p.name}: track ${name} has no segments`);
@@ -61,7 +62,7 @@
       const f = FLOWS[id];
       for (const end of [f.from, f.to]) need(end === HOME || (has(DESTINATIONS, end) && DESTINATIONS[end].away), `flow ${id}: ${end} isn't ${STATION.name} or a station away`);
       need(has(VEHICLE_TYPES, f.type), `flow ${id}: kind ${f.type} doesn't exist`);
-      need(!f.atJunin || has(INDUSTRIES, f.atJunin), `flow ${id}: industry ${f.atJunin} doesn't exist`);
+      need(!f.atHome || has(INDUSTRIES, f.atHome), `flow ${id}: industry ${f.atHome} doesn't exist`);
     }
     for (const id in START_TRAFFIC) {
       const t = START_TRAFFIC[id];

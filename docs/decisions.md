@@ -3,6 +3,14 @@
 Design calls Tom has made, newest first, with where they were made. The
 values these produced live in CONFIG and WORLD DATA in `index.html`.
 
+## 2026-12-25: The Gran Sud store loads hoppers on S1 (#144)
+
+Made on the Rufino thread, on a decision card.
+
+- **The invented grain store by the old Gran Sud station loads hoppers on
+  S1**, about 6 a week for Rosario; **S2 stays a free track**. Chosen over
+  loading on both tracks, and over a store that receives box cars.
+
 ## 2026-12-25: Rolling stock paint (#169, #170)
 
 Made in the project thread ("Agreed, go ahead"), from the references in

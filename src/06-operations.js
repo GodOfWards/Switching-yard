@@ -355,10 +355,10 @@
   // The traffic plan (#50). A station of a flow is a DESTINATIONS id off
   // the map, or HOME, the yard itself, which waybills name by what the car
   // is there for: a flow's industry, or else the placeholder's tracks.
-  const juninAs = (station, loaded, f) => station !== HOME ? station : f.atJunin || (loaded ? HOME : "forLoading");
+  const homeAs = (station, loaded, f) => station !== HOME ? station : f.atHome || (loaded ? HOME : "forLoading");
   function flowWaybill(id) {
     const c = state.cars[id], f = FLOWS[c.flow];
-    return c.loaded ? juninAs(f.to, true, f) : juninAs(f.from, false, f);
+    return c.loaded ? homeAs(f.to, true, f) : homeAs(f.from, false, f);
   }
   // The side a station's cars come back from: its `side`, or its block.
   const sideOf = x => DESTINATIONS[x].side || DESTINATIONS[x].block;
