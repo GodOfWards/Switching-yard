@@ -19,11 +19,12 @@ two-tier rule and keep the one-file rule.
   game stays one file.**
 - **The game is set in 1977 or later.**
 - **The goal is every station switchable** (option C below): every
-  broad-gauge line drivable at 1:1 and every station on it playable. It
-  is built in the stages' order: the whole network on the Map first, then
-  Junín–Rufino as track, then wider lines, then stations. How to make the
-  long runs between yards fun is designed when the Junín–Rufino line gets
-  close (#187).
+  broad-gauge line drivable at 1:1 and every station on it playable.
+  It is built in the stages' order: the whole network on the Map first,
+  then Junín–Rufino as track, then wider lines, then stations. The order
+  is the thread's reading of Tom's pick, which he didn't contest; he
+  hasn't made it a call. How to make the long runs between yards fun is
+  designed when the Junín–Rufino line gets close (#187).
 - **One file.** `index.html` stays whole, everything parsed at start.
   Once it passes a measured limit, regions are stored as text inside it
   and parsed when the player nears them. No separate region files. The
@@ -42,15 +43,18 @@ two-tier rule and keep the one-file rule.
 ## Generated stations
 
 How a generated station is made (Claude's proposal, 2026-12-26, put to
-Tom before his call; each part retunable). It gets the two of Junín's
-three kinds of work that can be generated, and defaults in place of the
-third:
+Tom before his call; each part retunable). Of Junín's three kinds of
+work, it gets the first generated, the second reused, and defaults in
+place of the third:
 
 - **Track** comes from OSM as Junín's did (`rail` plus `disused`), with no
   hand fixes. OSM's `abandoned` and razed ways inside the station are
   listed as possibly there in 1977, not laid, so research can put them
-  back one station at a time. So the network starts from today's map and
-  is researched backwards where a station is played seriously.
+  back one station at a time. Today's OSM can also hold track FA never
+  had, sidings added or yards rebuilt since the FA era, which only research
+  takes out. So the network starts from today's map and is researched
+  backwards where a station is played seriously; the "generated" mark
+  covers both kinds of error.
 - **Rules** are the game's own, already written for any yard.
 - **Operations** are defaults drawn from data that covers the whole
   country, not invented station by station:
@@ -63,10 +67,14 @@ third:
     generic shed.
   - **Traffic** sized by the line's 1978 tonnage band (World Bank,
     [../reference/network-scale.md](../reference/network-scale.md)).
+    The reference gives only the km in each band, not which line is in
+    which; that is stage 1's research (Map IBRD 13699 if found). Until a
+    line's band is found, it takes the lowest band, marked invented.
   - **Trains** from the network timetable, stopping as they pass.
 
 What a hand-built station adds over this is Junín's third kind of work:
-the cars it starts with, a role for each track, traffic sized by
+the cars it starts with, a researched role for each track (arrival,
+blocks, running tracks), traffic sized by
 research, its timetables and routes. Even Junín's two industries are
 invented, because the real ones weren't found.
 
@@ -216,12 +224,14 @@ written by hand, which is where the time goes.
   stations are often sketched, and switch positions are approximate. A
   generated station is likely to be drivable but wrong in places.
 - **Operations can't be generated** beyond defaults: a generic grain
-  elevator, a passing loop, the timetable's trains stopping. Each yard
-  worth playing still needs Junín's or Rufino's kind of research.
+  elevator, a passing loop, the timetable's trains stopping. A yard is
+  only as good as Junín's or Rufino's with their kind of research.
 
-A workable mix: generate every line and every station's running track,
-and hand-build only the yards that are played, as now. A generated station
-is a timetable stop and scenery until someone builds it up.
+The scope suggested generating every line and every station's running
+track, with generated stations as timetable stops and scenery until
+someone builds them up. Tom chose otherwise (Rules): a generated station
+is playable with default operations and marked as generated, and
+research upgrades it. How one is made is in Generated stations, above.
 
 ## Phone memory and performance
 
@@ -298,7 +308,7 @@ with default operations, and hand-built yards where it matters. This is
 the point where loading only the region in play starts to pay off, for
 start-up and diffs more than memory: regions stored as text inside the
 one file, or region files (fetched on the phone, plain scripts beside
-the game on a PC opening it as a file). It is also where the generated stations' quality
+the game on a PC opening it as a file). Tom chose regions stored as text. It is also where the generated stations' quality
 becomes the game's quality.
 
 ## Recommendation
@@ -320,7 +330,7 @@ stage is one issue and one pull request, or more where it says so.
 
 | # | Stage | Kind | Size | Needs |
 |---|---|---|---|---|
-| 1 | **Every FA-era line as data**: run `tools/rail_network.py` over the national extract; every line with its stations, junctions, length and gauge; FA-era dating where found (the World Bank's 1978 closures, Map IBRD 13699 if it can be found), "unknown" elsewhere | research | M (dating: L, can trail) | — |
+| 1 | **Every FA-era line as data**: run `tools/rail_network.py` over the national extract; every line with its stations, junctions, length and gauge; each line's 1978 tonnage band where found; FA-era dating where found (the World Bank's 1978 closures, Map IBRD 13699 if it can be found), "unknown" elsewhere | research | M (dating: L, can trail) | — |
 | 2 | **The Map's fourth step, Argentina**: the graph in WORLD DATA, compact; pan and zoom across the country; the played yards marked and tappable | ui | M | 1 |
 | 3 | **Compact track and a spatial index**: drawing, taps, fouling points and `buildLeg` look track up by grid; whole-track precomputing limited to the yard or bubble in play | code-health | M | — |
 | 4 | **Junín–Rufino as track**: SM-C generated at full detail, with each station's passing loop, joining the two yards' main lines; SM-C's line speeds researched | content, tool | L | 3 |
