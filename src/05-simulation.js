@@ -12,7 +12,9 @@
     for (const id of t.vehicles) { const v = state.vehicles[id]; v.dir *= -1; v.flip *= -1; v.speed = -v.speed; }
   }
 
-  function setNotice(text) { state.notice = { text, time: NOTICE_SECONDS }; }
+  // A notice on screen for NOTICE_SECONDS. With `buzz`, the phone also
+  // vibrates briefly where it can (INPUT / LOOP does it, once).
+  function setNotice(text, buzz = false) { state.notice = { text, time: NOTICE_SECONDS, buzz }; }
 
   // Moves each lever's brake force toward its setting.
   function stepBrakes(c, dt) {
@@ -290,6 +292,24 @@
     }
   }
 
+  // Slack felt in the player's train (#37): a coupling between `front` and
+  // `back` whose gap went from `before` to `after` this substep. Its force
+  // rising past SLACK_FELT_FORCE bunched is a hard run-in, stretched a hard
+  // run-out: a notice, and a buzz of the phone. It doesn't push aside
+  // another notice, and a run-in running down the train shows once.
+  function noteSlack(front, back, before, after) {
+    const key = pairKey(front.id, back.id);
+    const f1 = couplerForce(front, back);
+    state.gaps[key] = before;
+    const f0 = couplerForce(front, back);
+    state.gaps[key] = after;
+    const text = f1 < -SLACK_FELT_FORCE && f0 >= -SLACK_FELT_FORCE ? "Slack ran in"
+      : f1 > SLACK_FELT_FORCE && f0 <= SLACK_FELT_FORCE ? "Slack ran out" : null;
+    if (!text) return;
+    if (!state.notice) setNotice(text, true);
+    else if (state.notice.text === text) state.notice.time = NOTICE_SECONDS;
+  }
+
   // Moves a vehicle `d` metres (+ toward its train's head).
   function moveVehicle(v, d) {
     if (d === 0) return;
@@ -412,7 +432,12 @@
       moveVehicle(v, moved[id]);
       if (hit) hits.push({ v, lead, hit, other: hit.kind === "train" && endVehicle(state.trains[hit.train], hit.which) });
     });
-    for (let i = 0; i < last; i++) state.gaps[pairKey(ids[i], ids[i + 1])] += moved[ids[i]] - moved[ids[i + 1]];
+    const mine = t.id === playerLoco().train;
+    for (let i = 0; i < last; i++) {
+      const key = pairKey(ids[i], ids[i + 1]), before = state.gaps[key];
+      state.gaps[key] += moved[ids[i]] - moved[ids[i + 1]];
+      if (mine) noteSlack(state.vehicles[ids[i]], state.vehicles[ids[i + 1]], before, state.gaps[key]);
+    }
     for (const { v, lead, hit, other } of hits) {
       if (hit.kind === "limit") {
         // The limit of what the player holds: the train stops there.

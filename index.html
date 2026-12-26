@@ -634,6 +634,14 @@
   const DRAFT_GEAR_DAMPING = 0.5;       // share of critical damping; friction draft gears soak up a lot; estimated, retunable
   const SLACK_SUBSTEPS = 8;             // keeps the spring stable: about 0.1 rad of its swing a substep
   const HARD_HIT_RESTITUTION = 0.3;     // retunable
+  // A hard run-in or run-out (#37; Tom, 2026-12-26): a coupling in the
+  // player's train whose force passes SLACK_FELT_FORCE, bunched or
+  // stretched, shows a notice and buzzes the phone for SLACK_BUZZ_MS where
+  // it can. A quarter of the draft gear's rating: above any steady pull
+  // (an RSD-35 starts at about 190 kN) or braking, reached when cars run
+  // in against a stop or a cut. Retunable.
+  const SLACK_FELT_FORCE = DRAFT_GEAR_FORCE / 4;  // N, ≈ 560 kN
+  const SLACK_BUZZ_MS = 60;             // ms; retunable
   // The clock runs at real time, one game second a step-second, and counts
   // seconds from midnight before day 1. Shifts are SHIFT_HOURS long from
   // FIRST_SHIFT_HOUR; a new yard starts at the first. Skip jumps, with
@@ -2606,7 +2614,9 @@
     for (const id of t.vehicles) { const v = state.vehicles[id]; v.dir *= -1; v.flip *= -1; v.speed = -v.speed; }
   }
 
-  function setNotice(text) { state.notice = { text, time: NOTICE_SECONDS }; }
+  // A notice on screen for NOTICE_SECONDS. With `buzz`, the phone also
+  // vibrates briefly where it can (INPUT / LOOP does it, once).
+  function setNotice(text, buzz = false) { state.notice = { text, time: NOTICE_SECONDS, buzz }; }
 
   // Moves each lever's brake force toward its setting.
   function stepBrakes(c, dt) {
@@ -2884,6 +2894,24 @@
     }
   }
 
+  // Slack felt in the player's train (#37): a coupling between `front` and
+  // `back` whose gap went from `before` to `after` this substep. Its force
+  // rising past SLACK_FELT_FORCE bunched is a hard run-in, stretched a hard
+  // run-out: a notice, and a buzz of the phone. It doesn't push aside
+  // another notice, and a run-in running down the train shows once.
+  function noteSlack(front, back, before, after) {
+    const key = pairKey(front.id, back.id);
+    const f1 = couplerForce(front, back);
+    state.gaps[key] = before;
+    const f0 = couplerForce(front, back);
+    state.gaps[key] = after;
+    const text = f1 < -SLACK_FELT_FORCE && f0 >= -SLACK_FELT_FORCE ? "Slack ran in"
+      : f1 > SLACK_FELT_FORCE && f0 <= SLACK_FELT_FORCE ? "Slack ran out" : null;
+    if (!text) return;
+    if (!state.notice) setNotice(text, true);
+    else if (state.notice.text === text) state.notice.time = NOTICE_SECONDS;
+  }
+
   // Moves a vehicle `d` metres (+ toward its train's head).
   function moveVehicle(v, d) {
     if (d === 0) return;
@@ -3006,7 +3034,12 @@
       moveVehicle(v, moved[id]);
       if (hit) hits.push({ v, lead, hit, other: hit.kind === "train" && endVehicle(state.trains[hit.train], hit.which) });
     });
-    for (let i = 0; i < last; i++) state.gaps[pairKey(ids[i], ids[i + 1])] += moved[ids[i]] - moved[ids[i + 1]];
+    const mine = t.id === playerLoco().train;
+    for (let i = 0; i < last; i++) {
+      const key = pairKey(ids[i], ids[i + 1]), before = state.gaps[key];
+      state.gaps[key] += moved[ids[i]] - moved[ids[i + 1]];
+      if (mine) noteSlack(state.vehicles[ids[i]], state.vehicles[ids[i + 1]], before, state.gaps[key]);
+    }
     for (const { v, lead, hit, other } of hits) {
       if (hit.kind === "limit") {
         // The limit of what the player holds: the train stops there.
@@ -7333,6 +7366,9 @@
     last = now;
     while (acc >= STEP_SECONDS) { step(STEP_SECONDS); acc -= STEP_SECONDS; sinceSave += STEP_SECONDS; }
     if (sinceSave >= SAVE_SECONDS) { saveYard(); sinceSave = 0; }
+    // A notice that buzzes (#37) vibrates the phone once, where the browser
+    // can: Safari on iOS has no web vibration, so there it's the notice alone.
+    if (state.notice && state.notice.buzz) { state.notice.buzz = false; if (navigator.vibrate) navigator.vibrate(SLACK_BUZZ_MS); }
     render();
     requestAnimationFrame(frame);
   }

@@ -795,6 +795,9 @@
     last = now;
     while (acc >= STEP_SECONDS) { step(STEP_SECONDS); acc -= STEP_SECONDS; sinceSave += STEP_SECONDS; }
     if (sinceSave >= SAVE_SECONDS) { saveYard(); sinceSave = 0; }
+    // A notice that buzzes (#37) vibrates the phone once, where the browser
+    // can: Safari on iOS has no web vibration, so there it's the notice alone.
+    if (state.notice && state.notice.buzz) { state.notice.buzz = false; if (navigator.vibrate) navigator.vibrate(SLACK_BUZZ_MS); }
     render();
     requestAnimationFrame(frame);
   }
