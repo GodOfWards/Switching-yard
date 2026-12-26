@@ -55,9 +55,14 @@ anything, then read only what that kind needs up front. → #149
   lands there in the same pull request, dated, sourced and with a status;
   Tom's design calls go in `docs/decisions.md`, the game's rules in
   `docs/design/`. → `docs/reference/README.md`, `docs/design/README.md`
-- **Images never sit at the repo root.** Screenshots go in `docs/screenshots/`
-  as `vX.Y.Z-<what>-<orientation>.png`; images for a reference doc sit
-  beside it in `docs/reference/`.
+- **Screenshots live in the project files; the repo keeps a current set.**
+  A pull request's screenshots (browser check, review, sketches) go in the
+  project files under `screenshots/<topic>/`, never in the repo.
+  `docs/screenshots/` holds only each yard's start view, portrait and
+  landscape, as `<yard>-<orientation>.png`. A pull request that changes how
+  a yard looks at its start, or adds a yard, retakes that set as its README
+  says. Images for a reference doc sit beside it in `docs/reference/`;
+  none sit at the repo root. → #198
 - **Pending work and open designs live in GitHub Issues**: one kind label
   each, the kind's template, the body kept as the current truth, closed by
   the pull request that says `Closes #NN`. Anything raised or found is filed
@@ -116,10 +121,10 @@ Tom (2026-12-22): threads act without asking at each step. → #152
   feature (a `--steps` file against `window.switching`, or taps through its
   own Playwright script), reads the console, takes screenshots, and reports
   what it saw. The screenshots that show the feature are attached to the
-  report or copied into `docs/screenshots/`, so the review can see them. It
-  doesn't edit or push. Its findings are handled like review findings:
-  fixed, or answered in the pull request, and checked again after a fix that
-  changes the game. The report goes in the pull request's **Validation**
+  report or copied into the project files under `screenshots/<topic>/`,
+  so the review can see them. It doesn't edit or push. Its findings are
+  handled like review findings: fixed, or answered in the pull request, and
+  checked again after a fix that changes the game. The report goes in the pull request's **Validation**
   section before the thread tells the coordinator the draft is ready for
   review.
 - **The changelog entry is drafted** in the pull request's **Changelog**
