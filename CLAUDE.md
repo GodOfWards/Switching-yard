@@ -172,7 +172,8 @@ on GitHub himself.
 - When Tom marks it ready for review, one commit on that branch merges
   `main` in, bumps `GAME_CONFIG.VERSION` (in `src/01-config.js`) from the
   version on `main`, rebuilds `index.html`, and adds the drafted entry to
-  `CHANGELOG.md` under it.
+  `CHANGELOG.md` under it. If it changes how a yard looks at its start, the
+  same commit retakes `docs/screenshots/` (the screenshots rule).
 - If another pull request takes that number first, the version commit is
   redone from the new `main`.
 - A pull request that doesn't change `index.html` gets no version.
