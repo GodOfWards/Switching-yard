@@ -159,7 +159,7 @@ and 1.5 km of the station:
 | **Unión Mercantil La Cesira S.A.**, grain store, with a row of silos | 0.4 km, beside the yard tracks | Beside the yard | Secondary (OSM) |
 | **Cargill** silos | 1.0 km, beside the yard | Beside the yard | Secondary (OSM) |
 | **AGD** (Aceitera General Deheza), a row of about 12 silos | 1.2 km, at the end of the yard | Beside the yard | Secondary (OSM) |
-| Four storage tanks on a San Martín spur | 0.6 km | Spur | OSM, unnamed; possibly the loco fuelling point (ALL reopened a "taller de locomotoras, vagones y estación de servicio" here in 2005, notife) |
+| Four storage tanks on a San Martín spur | 0.6 km | Spur | OSM, unnamed; possibly the loco fuelling point (ALL reopened a "taller de locomotoras, vagones y estación de servicio" here in 2005, notife). OSM tags them LPG (`content=glp`), which argues against diesel: not settled, see [rufino-industries.md](rufino-industries.md) §3 |
 | Litoral Gas LPG plant; La Serenísima dairy tanks; Cooperativa Eléctrica | 1–2 km | Not rail-served in OSM | OSM |
 | Stone unloading siding (600 m off the main line) | Opened February 2023 | Siding | Secondary (Crónica Ferroviaria, 20 Mar 2023) |
 
