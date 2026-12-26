@@ -13,8 +13,14 @@ states it for Rufino in the era), **analogue** (from elsewhere, or general
 practice), **invented** (nothing found; a game choice); a row about today's
 state only is **n/a**. A tag says what the game would take; the Status
 column carries the doubt. Distances are along the yard axis (bearing 104°),
-0 at the station (OSM node 11897745412), as in rufino-yard.md; "south" and
-"north" are measured from the main line.
+0 abreast of the centre of the station building (OSM way 187116269), the
+origin rufino-yard.md names; they were measured from the OSM station node
+(11897745412), which stands 6 m west of it, and shifted. "South" and
+"north" are measured from the main line. Where a position differs from
+rufino-yard.md by more than a few metres (Cargill +770 to +910 m there,
+office +750 m and silos +885 m here; Cofiar +550 m there), that file gives
+a whole site's range or a rounded figure, and this one each building's
+outline, measured again on 2026-12-26.
 
 ## Decided (Tom)
 
@@ -31,7 +37,7 @@ column carries the doubt. Distances are along the yard axis (bearing 104°),
 
 | Question | Result |
 |---|---|
-| A real FA-era industry in the slice | **Found: a flour mill.** The Molino Iris (1892), bought by Minetti in 1916, milled until **1996**, then passed to Cargill and closed in 2001. It spans the whole FA era. Most likely the brick mill buildings **south of the main at about +390 to +590 m**, inside the played slice. Whether it had a siding: **not found**; Minetti's Córdoba mill had one, and Junín's Tassara mill had its own sidings |
+| A real FA-era industry in the slice | **Found: a flour mill.** The Molino Iris (1892), bought by Minetti in 1916, milled until **1996**, then passed to Cargill and closed in 2001. It spans the whole FA era. Most likely the brick mill buildings **south of the main at about +395 to +595 m**, inside the played slice. Whether it had a siding: **not found**; Minetti's Córdoba mill had one, and Junín's Tassara mill had its own sidings |
 | What S1 and S2 served in the FA era | **Not found.** AGD and Cargill there are modern in their present form. An older barrel-roofed shed by Cargill's silos may be a railway grain shed (Unconfirmed). The invented store stands |
 | La Cesira | **No new facts.** A railway grain shed on railway land with its own siding: the old pattern, so likely FA-era (Unconfirmed, as before) |
 | Track since removed | **None mapped.** OSM has no abandoned or razed railway within 6 km; only SM-11 (disused). A curved strip on today's imagery from the mill toward the line may be an old spur bed (Unconfirmed). No old aerial found |
@@ -45,8 +51,8 @@ column carries the doubt. Distances are along the yard axis (bearing 104°),
 | **Minetti bought it in 1916** (the article also says 1914), with a pasta factory, *La Argentina*; Minetti y Cía of Rosario aimed its flour and pasta at export to Europe | El Litoral 2024; González Aguirre 2001 (1916, Rufino) | Secondary | sourced |
 | It **milled until 1996**, owned by Sociedad Minetti SA; in mid-1996 it passed to **Cargill**, then to Trigales SA, and **closed for good in 2001** | El Litoral 2024 | Secondary | sourced: **working through the whole FA era** |
 | In February 2024 Cargill gave the site to the town: "**casi 3 hectáreas en pleno centro de la ciudad**", to join neighbourhoods; in 2026 the town tendered 3,000 m² of paving for collector streets "en el predio del Ex Molino Minetti" | Canal 8 Rufino, 8 Feb 2024; Municipalidad de Rufino, *Boletín Oficial*, June 2026 | Secondary; Confirmed for the tender | n/a (today) |
-| **Where it stood:** the **brick industrial buildings**, 17–18 m high, at **+508 to +586 m, 51 to 86 m south of the main** (OSM ways 1000820585, 1030446380, 1031318926), with **two 25.5 m silos** of untagged material at +493 to +523 m, 70 to 129 m south (1030715899, 1030713263), and two low brick buildings at +389 to +406 m (187354454, 1028728743). All stand between Bulevar San Martín and the railway, opposite the east ladder and SM-9's turnout. The built strip runs from about +390 m (the low brick buildings) to +710 m (a 10 m metal shed, 187233614), about 320 m by 90 m, close to the "almost 3 ha" the town received; the press calls the mill's front red brick | OSM, read 2026-12-26 through the API; Esri World Imagery, checked by eye | Unconfirmed: matched by building type, size and place in the town centre, not stated by a source | sourced (the mill); its place Unconfirmed |
-| **Four 20 m steel bins** (`building:material=metal`, pyramidal roofs) at +413 to +466 m, 21 to 73 m south of the main, and the metal shed at the east end are **likely later** than most of the FA era: steel bins are the modern form, and Cargill held the site from 1996 | OSM ways 1001100369, 1001100370, 187354456, 1001101094, 187233614; [fa-country-industries.md](fa-country-industries.md) §1 | Unconfirmed | n/a: not part of the FA-era mill |
+| **Where it stood:** the **brick industrial buildings**, 17–18 m high, at **+514 to +592 m, 51 to 86 m south of the main** (OSM ways 1000820585, 1030446380, 1031318926), with **two 25.5 m silos** of untagged material at +499 to +529 m, 70 to 129 m south (1030715899, 1030713263), and two low brick buildings at +395 to +412 m (187354454, 1028728743). All stand between Bulevar San Martín and the railway, opposite the east ladder and SM-9's turnout. The built strip runs from about +395 m (the low brick buildings) to +720 m (a 10 m metal shed, 187233614), about 325 m by 90 m, close to the "almost 3 ha" the town received; the press calls the mill's front red brick | OSM, read 2026-12-26 through the API; Esri World Imagery, checked by eye | Unconfirmed: matched by building type, size and place in the town centre, not stated by a source | sourced (the mill); its place Unconfirmed |
+| **Four 20 m steel bins** (`building:material=metal`, pyramidal roofs) at +419 to +472 m, 21 to 73 m south of the main, and the metal shed at the east end are **likely later** than most of the FA era: steel bins are the modern form, and Cargill held the site from 1996 | OSM ways 1001100369, 1001100370, 187354456, 1001101094, 187233614; [fa-country-industries.md](fa-country-industries.md) §1 | Unconfirmed | n/a: not part of the FA-era mill |
 | The mill is the "**silos and an 18 m brick building, south of the main line, east throat**" that rufino-yard.md listed as unknown (perhaps a mill) | Same | Unconfirmed | sourced (the mill) |
 | **A siding to the mill:** none mapped today, and none found in a source. Minetti's Córdoba mill had its own spur across a public street by 1899; Junín's Molinos Tassara, on the same railway, had its own sidings | González Aguirre 2001; [fa-yard-operations.md](fa-yard-operations.md#junín) | Secondary for Córdoba and Junín | **analogue** that Rufino's mill was rail-served |
 | On today's imagery a **curved light strip** runs from the mill yard east and north toward the line, and the railway land between the mill and the tracks is wide and empty | Esri World Imagery, viewed 2026-12-26 (not saved, Esri licence) | Unconfirmed: could be an old spur bed or a truck road | invented, if the game draws a spur there: no source for its line |
@@ -56,7 +62,7 @@ column carries the doubt. Distances are along the yard axis (bearing 104°),
 
 | Fact | Source | Status | Tag |
 |---|---|---|---|
-| **AGD** (17,500 t, steel silos, +1,100 m) and **Cargill** (8,600 t, office +745 m, silos +880 m) stand beside S1 and S2 today, both using the railway | MAGyP lists; OSM (rufino-yard.md §3) | Secondary, modern | n/a (today) |
+| **AGD** (17,500 t, steel silos, +1,100 m) and **Cargill** (8,600 t, office +750 m, silos +885 m) stand beside S1 and S2 today, both using the railway | MAGyP lists; OSM (rufino-yard.md §3) | Secondary, modern | n/a (today) |
 | **Cargill came to Rufino in 1996 with the Minetti mill**; when its silo plant on Calle Arenales was built is not found | El Litoral 2024 | Secondary for 1996 | sourced for the mill only |
 | AGD's Rufino plant is undated; its sheet silos are the modern form | rufino-yard.md | Unconfirmed | n/a (today) |
 | A **barrel-roofed shed** and a long brick-roofed shed stand by Cargill's silos, an older form than the steel bins: possibly a railway grain shed of the old station | Esri World Imagery, viewed 2026-12-26 | Unconfirmed | sourced if confirmed; supports a grain store on S1/S2, which stays invented |
@@ -68,9 +74,9 @@ column carries the doubt. Distances are along the yard axis (bearing 104°),
 | Plant | Where | FA-era evidence | Status | Tag |
 |---|---|---|---|---|
 | **La Cesira** (Unión Mercantil La Cesira), railway grain shed 4,200 t on railway land, own siding | North, +150 to +350 m | None new: searched 2026-12-26, nothing on the firm's history found | Unconfirmed, as in rufino-yard.md | analogue |
-| **Cofiar** (*Corporación Fideera Argentina*), a pasta works, now *Rava* (farm machinery) | North, +490 to +550 m, 150 to 205 m from the main, Bv. 25 de Mayo 401 | OSM `name:historic`; no date, no siding seen | Unconfirmed | n/a (no FA-era link found) |
-| **Ex power station** (*ex Usina*), disused, beside the Cooperativa Eléctrica de Rufino | South, −510 to −490 m, 26 to 63 m from the main, by SM-10's track | OSM only; whether it burned fuel brought by rail is not found | Unconfirmed | n/a (no FA-era link found) |
-| **Four small horizontal tanks** beside the depot spurs into the *Talleres Ferroviarios* shed. OSM tags them LPG (`content=glp`, 1.2 m high). rufino-traffic.md listed them as "four storage tanks on a San Martín spur … possibly the loco fuelling point"; the LPG tag argues against diesel, but ALL's 2005 shop included a *estación de servicio* | North, −485 to −468 m, 87 to 99 m from the main | Contents and age not settled | Unconfirmed | n/a |
+| **Cofiar** (*Corporación Fideera Argentina*), a pasta works, now *Rava* (farm machinery) | North, +495 to +555 m, 150 to 205 m from the main, Bv. 25 de Mayo 401 | OSM `name:historic`; no date, no siding seen | Unconfirmed | n/a (no FA-era link found) |
+| **Ex power station** (*ex Usina*), disused, beside the Cooperativa Eléctrica de Rufino | South, −505 to −485 m, 26 to 63 m from the main, by SM-10's track | OSM only; whether it burned fuel brought by rail is not found | Unconfirmed | n/a (no FA-era link found) |
+| **Four small horizontal tanks** beside the depot spurs into the *Talleres Ferroviarios* shed. OSM tags them LPG (`content=glp`, 1.2 m high). rufino-traffic.md listed them as "four storage tanks on a San Martín spur … possibly the loco fuelling point"; the LPG tag argues against diesel, but ALL's 2005 shop included a *estación de servicio* | North, −480 to −460 m, 87 to 99 m from the main | Contents and age not settled | Unconfirmed | n/a |
 | **Open shed, 144 × 17 m** | North yard, −320 to −170 m | Use unknown; a goods shed (*galpón de cargas*) is the obvious guess | Unconfirmed | analogue |
 
 ## 4. Track since removed
@@ -79,7 +85,7 @@ column carries the doubt. Distances are along the yard axis (bearing 104°),
 |---|---|---|
 | OSM, 30 tiles over about 11 × 8 km round the station, read 2026-12-26 through the OSM API: `railway=abandoned/razed/dismantled`, `abandoned:railway`, `razed:railway` | **None.** Only SM-11 (`railway=disused`), the disused stations Vivero and the old Mitre station, and SM-10 tagged "maybe abandoned (bing)" | Confirmed for OSM as of 2026-12-26 |
 | Old aerials (IGN *fototeca*, Google Earth history) | Not reachable from here | Not found |
-| Ghost lines on today's imagery | The curved strip at the mill (§1); wide empty railway land south of the main from about +390 to +710 m and round the west depot (rufino-yard.md) | Unconfirmed |
+| Ghost lines on today's imagery | The curved strip at the mill (§1); wide empty railway land south of the main from about +395 to +720 m and round the west depot (rufino-yard.md) | Unconfirmed |
 
 So today's track is the minimum, as the method says, and the mill's siding,
 if it existed, is the one clear gap.
