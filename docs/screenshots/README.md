@@ -15,9 +15,11 @@ Shown: **v0.30.0**.
 
 ## Retaking them
 
-A pull request that changes how a yard looks at its start (palette, HUD,
-track, a new yard) retakes the set with the browser check, from the built
-game, and updates the version above:
+A pull request that changes how any yard looks at its start (palette, HUD,
+track, a new yard) retakes the whole set in its version commit, when it
+leaves draft, so the HUD in the pictures shows the new version. It updates
+the version above in the same commit. A new version number alone isn't a
+change of look: the set isn't retaken for that (retunable). To retake it:
 
     python tools/build.py
     for yard in junin rufino; do

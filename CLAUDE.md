@@ -57,12 +57,14 @@ anything, then read only what that kind needs up front. → #149
   `docs/design/`. → `docs/reference/README.md`, `docs/design/README.md`
 - **Screenshots live in the project files; the repo keeps a current set.**
   A pull request's screenshots (browser check, review, sketches) go in the
-  project files under `screenshots/<topic>/`, never in the repo.
+  project files under `screenshots/<topic>/`, never in the repo, except
+  images for a reference doc, which sit beside it in `docs/reference/`.
   `docs/screenshots/` holds only each yard's start view, portrait and
   landscape, as `<yard>-<orientation>.png`. A pull request that changes how
-  a yard looks at its start, or adds a yard, retakes that set as its README
-  says. Images for a reference doc sit beside it in `docs/reference/`;
-  none sit at the repo root. → #198
+  any yard looks at its start (palette, HUD, track) or adds a yard retakes
+  the whole set in its version commit, so the pictures show the new
+  version; a new version number alone doesn't count (retunable). The
+  folder's README has the command. No image sits at the repo root. → #198
 - **Pending work and open designs live in GitHub Issues**: one kind label
   each, the kind's template, the body kept as the current truth, closed by
   the pull request that says `Closes #NN`. Anything raised or found is filed
@@ -124,9 +126,9 @@ Tom (2026-12-22): threads act without asking at each step. → #152
   report or copied into the project files under `screenshots/<topic>/`,
   so the review can see them. It doesn't edit or push. Its findings are
   handled like review findings: fixed, or answered in the pull request, and
-  checked again after a fix that changes the game. The report goes in the pull request's **Validation**
-  section before the thread tells the coordinator the draft is ready for
-  review.
+  checked again after a fix that changes the game. The report goes in the
+  pull request's **Validation** section before the thread tells the
+  coordinator the draft is ready for review.
 - **The changelog entry is drafted** in the pull request's **Changelog**
   section, with the bump type, as in The wrap.
 - **A draft is reviewed by a new thread** (Tom, 2026-12-22). This covers a
