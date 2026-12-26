@@ -38,10 +38,11 @@ and the Big-map lab are linked there.
   from about 4 px/m walkways, chevrons, hatches and the like. Tanks are
   painted by what they carry (about one wine tank in four a private
   owner's blue), coaches in mixed liveries, and each car is a little worn,
-  the same every time. An empty box car, hopper or tank shows a dark core;
-  an empty gondola its floor, an empty flat its bare deck. The card's
-  highlight, hand brakes, couplings and the reverser's arrow read as
-  before.
+  the same every time. The card's highlight, hand brakes, couplings and
+  the reverser's arrow read as before. How an empty car reads and the
+  exact zooms are the build's choices, retunable: an empty box car,
+  hopper or tank shows a dark core, an empty gondola its floor and an
+  empty flat its bare deck (#177).
 - **The Map is the overview**, separate from play zoom. A Map button opens
   it, and zooming out past play's widest level does too. The controls stay
   live while it is open. Nothing on it can be worked: no switches, no

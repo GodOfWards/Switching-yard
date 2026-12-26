@@ -5202,6 +5202,8 @@
     for (let y = y0 + every; y < y1 - every / 2; y += every) { ctx.moveTo(x0, y); ctx.lineTo(x1, y); }
     ctx.stroke();
   }
+  // A loco's cab span when its kind names none, in metres from its cab end.
+  const DEFAULT_CAB = [0.6, 3];
   const STOCK_LOOKS = {
     // Frame and walkways, the red band a line down each side, the yellow
     // short hood, the charcoal cab roof, and the long hood's charcoal roof
@@ -5209,7 +5211,7 @@
     // as chevrons close up, with the fans, stack and windscreen.
     loco(L, W, k, fine, p, type) {
       const P = type.paint, plat = Math.min(0.9 * k, L * 0.08), hood = W * 0.7, band = Math.max(1, W * 0.08);
-      const [a, b] = type.cab, yellow = p.body, roof = p.w(P.roof), r = Math.min(4, k * 0.5), edge = Math.max(1, k * 0.15);
+      const [a, b] = type.cab || DEFAULT_CAB, yellow = p.body, roof = p.w(P.roof), r = Math.min(4, k * 0.5), edge = Math.max(1, k * 0.15);
       box(-W / 2, 0, W, L, p.w(P.frame));
       box(-W / 2, plat, band, L - 2 * plat, P.band); box(W / 2 - band, plat, band, L - 2 * plat, P.band);
       roundBox(-hood / 2, plat, hood, a * k - plat, r, yellow);
@@ -5227,7 +5229,8 @@
       }
       if (fine) {
         ctx.fillStyle = shade(P.roof, 0.6); ctx.strokeStyle = shade(P.roof, 1.6); ctx.lineWidth = 1;
-        for (const f of [0.82, 0.9]) { ctx.beginPath(); ctx.arc(0, L * f, hood * 0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+        const fr = Math.min(hood * 0.3, 0.65 * k);                                        // two fans, back from the hood's end
+        for (const m of [0.9, 2.4]) { ctx.beginPath(); ctx.arc(0, L - plat - m * k, fr, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
         box(-hood * 0.12, (b + 2.5) * k, hood * 0.24, 0.6 * k, P.frame);                 // exhaust stack
         box(-W * 0.3, a * k + 0.2 * k, W * 0.6, 0.25 * k, PALETTE.light);                // the windscreen's top edge
       }
@@ -5327,7 +5330,18 @@
   // paint on a car not repainted; a coach's livery; and its wear, `w`,
   // which scales a colour. All picked from its number (a through train's
   // vehicle: its id), so they stay the same. `bar` is its colour as one bar.
+  // Kept by vehicle, and by what it carries, as it changes only with that.
+  const paints = new Map();
   function stockPaint(id, type) {
+    const car = state.cars[id], at = car ? `${id}|${car.flow}|${car.line}` : id;
+    let out = paints.get(at);
+    if (out && out.type === type) return out;
+    if (paints.size > 5000) paints.clear();         // through trains' vehicles come and go
+    out = paintFor(id, type);
+    paints.set(at, out);
+    return out;
+  }
+  function paintFor(id, type) {
     const car = state.cars[id], key = car ? car.number : id;
     const load = car && car.flow && FLOWS[car.flow] ? FLOWS[car.flow].load : null;
     let body = type.colour;
@@ -5337,7 +5351,7 @@
     if (car && car.line) body = LINE_PAINT;
     const livery = type.liveries ? type.liveries[Math.floor(stockPick(key, 2) * type.liveries.length)] : null;
     const f = Math.round((1 + PAINT_WEAR * (stockPick(key, 3) - 0.5)) * 100) / 100, w = hex => shade(hex, f);
-    return { w, body: w(body), bar: livery ? livery.side : body, livery };
+    return { type, w, body: w(body), bar: livery ? livery.side : body, livery };
   }
 
   function render() {
@@ -5542,10 +5556,12 @@
       const [o, q] = type.loco && v.flip < 0 ? [sb, sf] : [sf, sb];
       const L = Math.hypot(q.x - o.x, q.y - o.y) || 1, ux = (q.x - o.x) / L, uy = (q.y - o.y) / L, W = bodyWidth;
       ctx.setTransform(base); ctx.transform(uy, -ux, ux, uy, o.x, o.y);
-      if (shaped) STOCK_LOOKS[type.look](L, W, k, fine, p, type, loaded);
+      const look = shaped && STOCK_LOOKS[type.look];      // a kind with no look is drawn as its bar
+      if (look) look(L, W, k, fine, p, type, loaded);
       else {
+        const [c0, c1] = type.cab || DEFAULT_CAB;
         box(-W / 2, 0, W, L, p.bar);
-        if (type.loco) box(-W * 0.3, type.cab[0] * k, W * 0.6, (type.cab[1] - type.cab[0]) * k, PALETTE.light);
+        if (type.loco) box(-W * 0.3, c0 * k, W * 0.6, (c1 - c0) * k, PALETTE.light);
         if (!loaded) hollow(L, W, k);
       }
       ctx.setTransform(base);
