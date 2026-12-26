@@ -2620,7 +2620,7 @@
   // pushed over as before; nothing is damaged and nothing derails.
   function trailedThrough(swId, v, leg) {
     const t = trainOf(v), run = drivenBy(t), car = !!state.cars[v.id];
-    const who = run ? runName(run) : t && t.id === playerLoco().train ? "the player's train" : "a cut rolling free";
+    const who = run ? runName(run) : t && t.id === playerLoco().train ? "the player's train" : "a cut not coupled to the loco";
     const kmh = (Math.abs(v.speed) * 3.6).toFixed(1);
     console.info(`Trail-through: ${swId} on day ${dayOf(state.clock)} at ${clockText(state.clock)}:${pad2(Math.floor(state.clock % 60))}, ${car ? carName(v.id) : v.id} leading ${who} ` +
       `at ${kmh} km/h, off ${leg} with the switch set for ${state.switches[swId].set}`);
