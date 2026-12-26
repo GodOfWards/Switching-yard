@@ -36,8 +36,11 @@ and the Big-map lab are linked there.
   set to is drawn a bit brighter and the leg it isn't set to greyed,
   each all the way to the next switch or buffer. At those zooms this
   replaces the 25 m fade of the unset leg (`SWITCH_DIM_LENGTH`); at close
-  zoom the rails-and-ties drawing and its fade stay as they are. The
-  colours are retunable.
+  zoom the rails-and-ties drawing and its fade stay as they are. A
+  stretch that is a leg of the switch at each end (a crossover, a yard
+  track with points at both ends) is coloured half by each switch, so one
+  lined from one end only reads half bright, half grey (Tom, 2026-12-26).
+  The colours are retunable.
 - **Each throw flashes the switch's name** (#23; Tom, 2026-12-24): after
   any throw, by the menu or a plain tap, its name and new position show
   beside it for a couple of seconds of screen time, not game time, so a

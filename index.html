@@ -458,7 +458,7 @@
   // ==================================================
   // CONFIG
   // ==================================================
-  const GAME_CONFIG = { VERSION: "0.30.0" };
+  const GAME_CONFIG = { VERSION: "0.30.1" };
   const STEP_SECONDS = 1 / 60;          // fixed simulation step
   const MAX_STEPS_PER_FRAME = 5;        // drop time rather than spiral after a stall
   const VIEW_MARGIN = 8;                // metres of ground kept around the yard
@@ -496,7 +496,7 @@
   // The play zoom (2.4) draws the outline. Both retunable.
   const STOCK_SHAPE_K = 2;
   const STOCK_DETAIL_K = 4;
-  const SWITCH_DIM_LENGTH = 25;         // m of the unset leg faded past a switch; retunable
+  const SWITCH_DIM_LENGTH = 25;         // m of the unset leg faded past a switch, at close zoom (#29); retunable
   const SWITCH_DIM_STEPS = 5;           // steps the fade is drawn in
   const G = 9.81;                       // m/s²
 
@@ -5427,6 +5427,8 @@
   const PALETTE = {
     bg: "#000",
     trackFar: "#777d80",   // track as one line, zoomed out: steel grey
+    trackSet: "#a4aaac",   // zoomed out, a leg a switch is set to, to the next switch or buffer (#29); retunable
+    trackUnset: "#45494b", // zoomed out, a leg it isn't set to, greyed (#29); retunable
     ties: "#484039",       // dark, so the rails lead and the ties are texture
     rails: "#b5b9b7",
     buffer: "#d6d0c4",
@@ -5486,6 +5488,31 @@
              minY: Math.min(...ys) - VIEW_MARGIN, maxY: Math.max(...ys) + VIEW_MARGIN };
   }
   const BOUNDS = boundsOf(Object.keys(SEGMENTS));
+  // Each switch's legs, each walked to the next switch or buffer (#29),
+  // once, from WORLD DATA: LEG_REACH[switch][leg] is the stretch a run off
+  // the points that way passes, its segments in order, each with the end
+  // it is entered at, and how far of it the switch speaks for. A stretch
+  // that is a leg of the switch at its far end too (a crossover, a yard
+  // track with points at both ends) is shared: each switch speaks for the
+  // half nearer it.
+  const LEG_REACH = {};
+  for (const id in SWITCHES) {
+    LEG_REACH[id] = {};
+    for (const leg of SWITCHES[id].legs) {
+      const segs = [];
+      let node = id, length = 0;
+      for (let seg = leg; seg && !segs.some(e => e.seg === seg);) {
+        const fromA = SEGMENTS[seg].a === node;
+        segs.push({ seg, fromA });
+        length += segmentLength(seg);
+        node = fromA ? SEGMENTS[seg].b : SEGMENTS[seg].a;
+        if (SWITCHES[node] || SEGMENTS_AT[node].length !== 2) break;
+        seg = SEGMENTS_AT[node].find(s => s !== seg);
+      }
+      const last = segs[segs.length - 1].seg, shared = node !== id && SWITCHES[node] && SWITCHES[node].legs.includes(last);
+      LEG_REACH[id][leg] = { segs, reach: shared ? length / 2 : length };
+    }
+  }
   const YARD_BOUNDS = boundsOf(Object.keys(SEGMENTS).filter(id => !RUNNING.has(id)));
 
   // What the screen shows. In play, ZOOM_LEVELS[zoom] px per metre,
@@ -5891,12 +5918,11 @@
     const trackWidth = Math.max(3, k);
     const detailed = k >= TRACK_DETAIL_K;
     for (const id of RUNNING) polyline(trackPoints(id, 0, segmentLength(id)), PALETTE.ballast, Math.max(trackWidth * 3, k * TIE_LENGTH * 1.6));
-    // A stretch of track, `s0` to `s1` along segment `id`: zoomed out a
-    // single line; zoomed in two rails on ties.
+    // A stretch of track, `s0` to `s1` along segment `id`, zoomed in: two
+    // rails on ties.
     function drawTrack(id, s0, s1, alpha) {
       const pts = trackPoints(id, s0, s1);
       ctx.globalAlpha = alpha;
-      if (!detailed) { polyline(pts, PALETTE.trackFar, trackWidth); ctx.globalAlpha = 1; return; }
       const half = GAUGE / 2, len = Math.abs(s1 - s0), dir = Math.sign(s1 - s0) || 1;
       ctx.lineCap = "butt";
       ctx.strokeStyle = PALETTE.ties; ctx.lineWidth = Math.max(1.5, k * 0.25);  // ties, in one path
@@ -5912,15 +5938,34 @@
       ctx.lineCap = "round";
       ctx.globalAlpha = 1;
     }
-    // The leg a switch is not set to fades in from the switch, so the route
-    // through the points reads at a glance.
+    // Zoomed out, each switch's legs are drawn to the next switch or buffer
+    // (#29): the leg it is set to a bit brighter, the other greyed, so the
+    // lined routes read at a glance. On a stretch two switches share, each
+    // colours its own half (LEG_REACH), so a crossover lined at one end only
+    // reads half set (retunable). Plain track goes down first, then the
+    // greyed legs, then the set, which draw over the others where legs
+    // overlap at the points.
+    if (!detailed) {
+      for (const id in SEGMENTS) polyline(trackPoints(id, 0, segmentLength(id)), PALETTE.trackFar, trackWidth);
+      for (const on of [false, true]) for (const id in SWITCHES) for (const leg of SWITCHES[id].legs) {
+        if ((leg === state.switches[id].set) !== on) continue;
+        let left = LEG_REACH[id][leg].reach;
+        for (const { seg, fromA } of LEG_REACH[id][leg].segs) {
+          const len = segmentLength(seg), d = Math.min(len, left);
+          polyline(fromA ? trackPoints(seg, 0, d) : trackPoints(seg, len, len - d), on ? PALETTE.trackSet : PALETTE.trackUnset, trackWidth);
+          if ((left -= d) <= 0) break;
+        }
+      }
+    }
+    // Close in, the leg a switch is not set to fades in from the switch, so
+    // the route through the points reads at a glance.
     const dimmed = {};
-    for (const id in SWITCHES) for (const leg of SWITCHES[id].legs)
+    if (detailed) for (const id in SWITCHES) for (const leg of SWITCHES[id].legs)
       if (leg !== state.switches[id].set) (dimmed[leg] = dimmed[leg] || []).push(SEGMENTS[leg].a === id ? "a" : "b");
     // Faded stretches go down first, so the set route draws over them where
     // the legs still overlap. They fade in from the switch in a few steps.
     const solid = [];
-    for (const id in SEGMENTS) {
+    if (detailed) for (const id in SEGMENTS) {
       const len = segmentLength(id), ends = dimmed[id] || [], reach = Math.min(SWITCH_DIM_LENGTH, len / 2);
       const s0 = ends.includes("a") ? reach : 0, s1 = ends.includes("b") ? len - reach : len;
       solid.push([id, s0, s1]);
