@@ -23,7 +23,7 @@
   // The benchmark page (index.html?bench, CHECKS) saves under keys of its
   // own, never over the player's yard.
   const BENCH = new URLSearchParams(location.search).has("bench");
-  const saveKeyOf = id => `switching-game.${YARDS[id].SAVE_NAME}.16` + (BENCH ? ".bench" : "");
+  const saveKeyOf = id => `switching-game.${YARDS[id].SAVE_NAME}.17` + (BENCH ? ".bench" : "");
   const SAVE_KEY = saveKeyOf(YARD_ID);
   const CARS_KEY = SAVE_KEY + ".cars";
   let saves = 0;
@@ -74,10 +74,12 @@
         && ["refused", "accepted", "running", "cutting", "waiting", "shed", "hooking", "check", "ready"].includes(r.status)
         && Array.isArray(r.vehicles) && Array.isArray(r.cars) && Array.isArray(r.locks) && r.locks.every(id => SWITCHES[id])
         && isObj(r.wait) && Number.isFinite(r.checkedAt))) return false;
-    if (!Number.isFinite(st.throughAt) || !isObj(st.main) || typeof st.main.held !== "boolean"
-        || (st.main.held && !Number.isFinite(st.main.until))) return false;
+    if (!Number.isFinite(st.throughAt) || !sameKeys(st.authority, AUTHORITIES) || !Object.values(st.authority).every(h => isObj(h)
+        && typeof h.held === "boolean" && (!h.held || Number.isFinite(h.until)))) return false;
     if (!Array.isArray(st.through) || !st.through.every(r => isObj(r) && throughEntry(r.tt) && Number.isFinite(r.at) && Number.isFinite(r.enters)
-        && ["offered", "refused", "held", "running"].includes(r.status) && Number.isFinite(r.speed) && Array.isArray(r.vehicles))) return false;
+        && ["offered", "refused", "held", "running", "standing"].includes(r.status) && Number.isFinite(r.speed) && Array.isArray(r.vehicles)
+        && Array.isArray(r.locks) && r.locks.every(id => SWITCHES[id]) && typeof r.stood === "boolean"
+        && ["waited", "waitYard", "waitOther", "checkedAt"].every(k => Number.isFinite(r[k])))) return false;
     if (!Number.isInteger(st.nextCar) || !isObj(st.poolCount) || !Number.isInteger(st.poolCount.joined)
         || !Number.isInteger(st.poolCount.left) || !Number.isFinite(st.poolSince)) return false;
     // A car is in the traffic or in the pool, never both; one in the pool

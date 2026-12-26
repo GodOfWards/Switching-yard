@@ -151,9 +151,11 @@
     if (best) (bestShows ? best : unlessPaused(best))();
   }
   // A switch tapped, or chosen from the switch menu: thrown, its name
-  // flashing beside it; or, padlocked for the main, the menu to ask for it.
+  // flashing beside it; or, padlocked for the main (or the branch), the
+  // menu to ask for it.
   function tapSwitch(id) {
-    if (MAIN_SWITCHES.includes(id) && !state.main.held && !roadLock(id)) askFor = id;
+    const a = SWITCH_AUTHORITY[id];
+    if (a && !state.authority[a].held && !runLock(id)) askFor = id;
     else if (throwSwitch(id)) flashSwitch(id);
   }
 
@@ -180,11 +182,10 @@
     const axis = column ? "y" : "x";
     ids = [...ids].sort((a, b) => p[a][axis] - p[b][axis]);
     switchMenu = { ids, at, column, shown: switchMenuShown(ids) };
-    switchMenuEl.innerHTML = ids.map(id => `<button data-sw="${id}">${switchDiagram(id, 40)}<span>${id}</span>${switchLocked(id) ? LOCK_SVG : ""}</button>`).join("");
+    switchMenuEl.innerHTML = ids.map(id => `<button data-sw="${id}">${switchDiagram(id, 40)}<span>${id}</span>${padlocked(id) ? LOCK_SVG : ""}</button>`).join("");
     switchMenuEl.classList.toggle("column", column);
   }
-  const switchLocked = id => !!((MAIN_SWITCHES.includes(id) && !state.main.held) || roadLock(id));
-  const switchMenuShown = ids => `${view.turned}|${ids.map(id => `${state.switches[id].set}:${switchLocked(id)}`).join("|")}`;
+  const switchMenuShown = ids => `${view.turned}|${ids.map(id => `${state.switches[id].set}:${padlocked(id)}`).join("|")}`;
   function placeSwitchMenu() {
     switchMenuEl.classList.toggle("open", !!switchMenu);
     if (!switchMenu) return;
@@ -208,16 +209,19 @@
     if (b) { unlessPaused(tapSwitch)(b.dataset.sw); switchMenu = null; }
   });
 
-  // Asking for the main (#57): the menu over the padlocked switch `askFor`
-  // tapped, a button per time the player may ask for, until a button or
-  // another tap closes it.
-  const mainMenu = document.getElementById("mainMenu");
-  for (const m of MAIN_ASK_MINUTES) mainMenu.insertAdjacentHTML("beforeend", `<button data-min="${m}">${m} min</button>`);
+  // Asking for the main (#57), or the branch (#143): the menu over the
+  // padlocked switch `askFor` tapped, for the authority it goes with, a
+  // button per time the player may ask for, until a button or another tap
+  // closes it.
+  const mainMenu = document.getElementById("mainMenu"), mainMenuLabel = mainMenu.querySelector("span");
+  for (const m of AUTHORITY_MINUTES) mainMenu.insertAdjacentHTML("beforeend", `<button data-min="${m}">${m} min</button>`);
   let askFor = null;
   function placeMainMenu() {
-    if (askFor && state.main.held) askFor = null;
+    if (askFor && state.authority[SWITCH_AUTHORITY[askFor]].held) askFor = null;
     mainMenu.classList.toggle("open", !!askFor);
     if (!askFor) return;
+    const label = `Ask for the ${AUTHORITIES[SWITCH_AUTHORITY[askFor]].name}`;
+    if (mainMenuLabel.textContent !== label) mainMenuLabel.textContent = label;
     const p = view.toScreen(NODES[askFor].x, NODES[askFor].y);
     mainMenu.style.left = `${Math.max(170, Math.min(screenW - 170, p.x))}px`;
     mainMenu.style.top = `${p.y}px`;
@@ -226,11 +230,13 @@
   mainMenu.addEventListener("pointerdown", e => {
     e.preventDefault(); e.stopPropagation();
     const b = e.target.closest("button");
-    if (b) { unlessPaused(askForMain)(Number(b.dataset.min)); askFor = null; }
+    if (b) { unlessPaused(askForAuthority)(SWITCH_AUTHORITY[askFor], Number(b.dataset.min)); askFor = null; }
   });
-  // The main-line chip: holding the main, until when and Report clear (a
-  // train offered meanwhile calls the player off); otherwise a Retiro road
-  // train under way (#78), or the through train offered, held or passing.
+  // The main-line chip: holding the main or the branch (#143), until when
+  // and Report clear (a train offered meanwhile calls the player off);
+  // otherwise a Retiro road train under way (#78), or the through train
+  // offered, held, standing at the station or passing. Holding both, it
+  // shows when the first runs out.
   const mainChip = document.getElementById("mainChip");
   let mainChipHtml = "";
   // A Retiro road train's state, for the chip, and whether it waits on
@@ -255,32 +261,42 @@
   function renderMainChip() {
     // The Retiro road train shown is the first waiting on the yard, if one
     // is, so a train the player holds up isn't hidden behind one it
-    // queues for (#130).
-    const r = state.through[0], tt = r && throughEntry(r.tt);
+    // queues for (#130). Holding an authority, the train shown is the
+    // first that needs it.
+    const held = Object.keys(AUTHORITIES).filter(a => state.authority[a].held);
+    const needsHeld = o => THROUGH_PATHS[o.tt].all.find(a => held.includes(a));
+    const r = state.through.find(needsHeld) || state.through[0], tt = r && throughEntry(r.tt);
     const road = state.road.find(o => (roadChip(o) || {}).warn) || state.road[0];
-    const calls = !r && state.road.find(o => o.why === "main");
+    const calls = state.road.find(o => held.includes(o.why));
     let html = "", warn = false;
-    if (state.main.held) {
-      warn = !!r || !!calls || state.clock > state.main.until;
-      html = (r ? (r.status === "refused" ? `${tt.number} held at ${waitsAt(tt)}` : `Clear the main for ${tt.number}`)
-        : calls ? `Clear the main for ${timetableEntry(calls.tt).number}`
-        : `Main yours until ${clockText(state.main.until)}${state.clock > state.main.until ? " · over time" : ""}`)
+    if (held.length) {
+      const callFor = r && needsHeld(r), over = a => state.clock > state.authority[a].until;
+      warn = !!callFor || !!calls || held.some(over);
+      html = (callFor ? (r.status === "refused" ? `${tt.number} held at ${waitsAt(tt)}` : `Clear the ${AUTHORITIES[callFor].name} for ${tt.number}`)
+        : calls ? `Clear the ${AUTHORITIES[calls.why].name} for ${timetableEntry(calls.tt).number}`
+        : held.length === 1 ? `${authorityTitle(held[0])} yours until ${clockText(state.authority[held[0]].until)}${over(held[0]) ? " · over time" : ""}`
+        : `${held.map((a, i) => i ? AUTHORITIES[a].name : authorityTitle(a)).join(", ")} to ${clockText(Math.min(...held.map(a => state.authority[a].until)))}`)
         + " · <em>Report clear</em>";
     } else if (road && (!r || r.status === "offered")) {
       const c = roadChip(road) || { text: roadName(road) };
       html = c.text; warn = !!c.warn;
     } else if (r) {
-      html = `${throughName(tt)} · ${r.status === "offered" ? `due ${clockText(r.enters)}` : r.status === "refused" ? `held at ${waitsAt(tt)}`
-        : r.status === "held" ? "held for the main" : "passing"}`;
+      const at = tt.stand === "crew" ? "changing crews" : "at the platform";
+      const toStand = r.status === "running" && THROUGH_PATHS[r.tt].stand && !r.stood;
+      html = `${r.status === "standing" || toStand ? tt.number : throughName(tt)} · ${r.status === "offered" ? `due ${clockText(r.enters)}` : r.status === "refused" ? `held at ${waitsAt(tt)}`
+        : r.status === "held" ? (r.cause || "held").replace(/^H/, "h") : r.status === "standing"
+        ? (state.clock < r.until ? `${at} until ${clockText(r.until)}` : (r.cause || "waiting").replace(/^H/, "h"))
+        : toStand ? (tt.stand === "crew" ? "in to change crews" : "in to the platform") : "passing"}`;
     }
     if (html !== mainChipHtml) mainChip.innerHTML = mainChipHtml = html;
     mainChip.classList.toggle("open", !!html);
     mainChip.classList.toggle("warn", warn);
     mainChip.style.top = jobChip.classList.contains("open") ? "92px" : "54px";
   }
+  // Tapped while holding the main or the branch, it reports each clear.
   mainChip.addEventListener("pointerdown", e => {
     e.preventDefault();
-    if (state.main.held) unlessPaused(reportClear)();
+    unlessPaused(reportHeldClear)();
   });
 
   // The coupling menu, open over the coupling `menuFor` (its pair key) until
@@ -373,7 +389,8 @@
       if (e.kind === "offer" && e.through) {
         const tt = throughEntry(e.through);
         html += `<button class="event" data-at="${e.at}"><b>${clockText(e.at)}</b><span>${throughName(tt)} offered` +
-          `<small>Through to ${tt.to}, due ${clockText(e.at + OFFER_LEAD_SECONDS)}${state.main.held ? "; clear the main" : ""}` +
+          `<small>Through to ${tt.to}, due ${clockText(e.at + OFFER_LEAD_SECONDS)}` +
+          `${THROUGH_PATHS[tt.id].all.filter(a => state.authority[a].held).map(a => `; clear the ${AUTHORITIES[a].name}`).join("")}` +
           `${tt.passenger && !byDay(e.at) ? `<br>At night: if the main isn’t clear, it waits at ${waitsAt(tt)}` : ""}</small></span>${dayNote(e.at)}</button>`;
         continue;
       }
@@ -537,10 +554,10 @@
     // The loco comes to the industry's track ahead of its cars (#132).
     if (jobRunRound(j)) remarks.push(`${j.kind === "pull" ? "the cars go into the yard" : `the cars go onto ${YARD_TRACKS[INDUSTRIES[j.industry].track].name}`} ` +
       `ahead of the loco: run round via ${jobRunRound(j)}`);
-    // One reached off a running track: out past that switch with the main,
-    // and set back in.
+    // One reached off a running track: out past that switch with its
+    // authority (the branch, at Rufino's S1), and set back in.
     const setBack = (j.kind === "setout" || j.kind === "pull") && YARD_TRACKS[INDUSTRIES[j.industry].track].setBack;
-    if (setBack) remarks.push(`${YARD_TRACKS[INDUSTRIES[j.industry].track].name} is off the running line: ask for the main, ` +
+    if (setBack) remarks.push(`${YARD_TRACKS[INDUSTRIES[j.industry].track].name} is off the running line: ask for the ${AUTHORITIES[SWITCH_AUTHORITY[setBack]].name}, ` +
       `go out past ${setBack} and set back in`);
     for (const b of Object.keys(BLOCKS)) if (BLOCKS[b].ordering === "block" && st.lines.some(l => l.block === b))
       remarks.push(`${BLOCKS[b].name} block in order from the ladder end: ${BLOCKS[b].groups.map(g => DESTINATIONS[g].name).join(", ")}`);

@@ -590,8 +590,11 @@
         { name: "the main line", tracks: ["main", "crossover"] },
       ];
       // The running tracks (vías de corrida, RITO art. 26): the track trains
-      // run on, as against the yard's tracks for switching and storing.
-      const RUNNING_TRACKS = ["main", "crossover"];
+      // run on, as against the yard's tracks for switching and storing, by
+      // the authority the player asks the station for to go on them (#57,
+      // #143): its `name` ("the main", "Main held"), and its `tracks`. Junín
+      // has one, the main.
+      const AUTHORITIES = { main: { name: "main", tracks: ["main", "crossover"] } };
       // Blocks, in the order the job sheet lists them. A block in `block`
       // order stands with its cars' destinations in the order of `groups`,
       // from the ladder end; one with ordering `none` only needs its cars there,
@@ -736,7 +739,11 @@
       // east, from Mendoza the west, the station side. `at` is when the head
       // reaches that edge. `consist` is the train's make-up in
       // THROUGH_CONSISTS, a freight's cars loaded. A `passenger` train gets no
-      // conditional line clear at night (#104). Numbers and freight times are
+      // conditional line clear at night (#104). A train runs along the main
+      // unless it names a `route` in THROUGH_ROUTES, and may `stand` at the
+      // station (#143: "passengers" or "crew"); one with `onDays` runs only
+      // on those days of the week, counted from the game's first day as 0.
+      // Numbers and freight times are
       // the game's; the Aconcagua's numbers are FA's, its Junín times the
       // game's, picked so every shift sees two trains (Assumed: no FA
       // timetable found). Retunable.
@@ -763,6 +770,8 @@
       // refused line clear waits: La Oriental to the east, Junín station to
       // the west.
       const THROUGH_EDGES = { east: { node: "mainEastEnd", station: "La Oriental" }, west: { node: "mainWestEnd", station: "Junín station" } };
+      // Junín's through trains all run straight along the main.
+      const THROUGH_ROUTES = {};
       const YARD_NAME = "Junín, east end";
       // The station the lines leave from, for the Map's outermost step: its
       // name, and where it stands in the yard's metres (OSM's station node).
@@ -794,9 +803,9 @@
       const YARD_ABOUT = "The ladder, the depot fan, and Retiro's trains over the crossover.";
       return {
         NORTH, NODES, SEGMENTS, SWITCHES, MAP_EDGES, CARS, START_TRAINS, PLAYER_LOCO,
-        FUEL_POINT, YARD_TRACKS, ARRIVAL_TRACK, ARRIVAL_OVERFLOW, PLACES, RUNNING_TRACKS,
+        FUEL_POINT, YARD_TRACKS, ARRIVAL_TRACK, ARRIVAL_OVERFLOW, PLACES, AUTHORITIES,
         BLOCKS, INDUSTRIES, DESTINATIONS, FLOWS, START_TRAFFIC, TIMETABLE, ROAD_LOCO,
-        ROAD_ROUTES, ROAD_WAYS, THROUGH_TIMETABLE, THROUGH_CONSISTS, THROUGH_EDGES, YARD_NAME,
+        ROAD_ROUTES, ROAD_WAYS, THROUGH_TIMETABLE, THROUGH_CONSISTS, THROUGH_EDGES, THROUGH_ROUTES, YARD_NAME,
         NETWORK_LINES, SAVE_NAME, YARD_ABOUT, STATION, HOME
       };
     })(),
@@ -812,8 +821,8 @@
       // to R3) on the diagonal toward the depot, which ends at a buffer at the
       // cut, so 6 and 7 make a run-round loop. La Cesira's spur leaves track 7
       // at R4, facing west. South of the main, SM-10's own track for San Rafael
-      // runs through the station and joins the main at R12, with a siding
-      // beside it and track 8 off it. Out on SM-9, two tracks by the old Gran
+      // runs through the station and joins the main at R12, with the loop
+      // (`siding`) beside it and track 8 off it. Out on SM-9, two tracks by the old Gran
       // Sud station (S1, S2) leave it at R19, facing east. The main, SM-9 and
       // SM-10 run on off the map. Source and method:
       // docs/reference/rufino-yard.md.
@@ -1130,7 +1139,9 @@
         R19: { trunk: "sm9_12", legs: ["sm9_11", "R18R19_13"], normal: "sm9_11" },
       };
       // Ends of track where the line runs on beyond the map: no buffer stop.
-      const MAP_EDGES = ["mainWestEnd", "mainEastEnd", "sm10End", "sm9End"];
+      // The loop south of the main (`siding`) runs on west to the west throat,
+      // so the fuel-oil trains come and go there (#143).
+      const MAP_EDGES = ["mainWestEnd", "mainEastEnd", "sm10End", "sm9End", "sidingEnd"];
 
       // The cars standing at the start, with their traffic in START_TRAFFIC.
       // Which cars, and where, is the game's; retunable. FA numbers, as at
@@ -1210,13 +1221,22 @@
         { name: "the Gran Sud tracks", tracks: ["s2", "R18R19"] },
         { name: "the Venado Tuerto line", tracks: ["sm9"] },
         { name: "the San Rafael line", tracks: ["sm10"] },
-        { name: "the siding", tracks: ["siding"] },
+        { name: "the loop", tracks: ["siding"] },
         { name: "the main line", tracks: ["main", "crossover", "R16R17"] },
       ];
-      // The running tracks, as at Junín: the main, its crossover to the yard's
-      // lead and its link to SM-9, and the two branches' own tracks. Until the
-      // branch gets its own authority (#143), holding the main covers them all.
-      const RUNNING_TRACKS = ["main", "crossover", "R16R17", "sm9", "sm10"];
+      // The running tracks, as at Junín, under two authorities (Tom,
+      // 2026-12-14 and 2026-12-26, #143). The main: SM-C, its crossover to the
+      // yard's lead and its link to SM-9 (R16 to R17), SM-10's own track, which
+      // the player reaches only across the main at R12 (Track 8 off it stays
+      // yard track), and the loop south of the main beside it, kept for the
+      // fuel-oil trains' crew changes (implementation choice: reached only
+      // off SM-10's track; retunable). The branch: SM-9, past R17. Each
+      // switch goes with the running track its trunk is on (R17 with the
+      // branch), or else with one of its legs'.
+      const AUTHORITIES = {
+        main:   { name: "main",   tracks: ["main", "crossover", "R16R17", "sm10", "siding"] },
+        branch: { name: "branch", tracks: ["sm9"] },
+      };
       // Blocks, in the order the job sheet lists them, as at Junín. The ports
       // block stands in the order its train sets out (#144; the order is the
       // game's reading of the map, retunable): Venado Tuerto first, then Villa
@@ -1352,9 +1372,74 @@
         junin: { in: "inJunin", out: "outRetiro", shed: "shedRetiro", holdAt: "Coronel Roseti", via: "over the crossover" },
         sm9:   { in: "inSm9",   out: "outSm9",    shed: "shedSm9",    holdAt: "Tarragona",      via: "by the SM-9 siding" },
       };
-      const THROUGH_TIMETABLE = [];
-      const THROUGH_CONSISTS = {};
-      const THROUGH_EDGES = {};
+      // Through trains (#143), as at Junín. Main-line freights and the
+      // Aconcagua run along the main, the freights without stopping (Tom,
+      // 2026-12-22: Junín's crews ran through to Laboulaye), 565 and 566
+      // standing at the platform for their passengers. Trains turning onto a
+      // branch change crews here (Tom, 2026-12-22): the fuel oil for San
+      // Lorenzo, loaded east and empties back west, two trains a day each
+      // way of 22 tanks (docs/reference/rufino-traffic.md: about 43 tanks a
+      // day, and the 1941 trains of 22), on the loop (Tom, 2026-12-26); and
+      // El Sanrafaelino, twice a week each way, on SM-10's own track at the
+      // island platform, for its passengers and crew together (Tom,
+      // 2026-12-26). The freights' times follow Junín's, about four hours
+      // on at 40 km/h; every number and time is the game's (no FA
+      // timetable found). Retunable.
+      const THROUGH_TIMETABLE = [
+        { id: "f7101", number: "7101", from: "Mendoza",     to: "San Lorenzo", enters: "loop", at: 3.25 * HOUR, consist: "fuelOil",
+          route: "loopToSm9", stand: "crew" },
+        { id: "f7102", number: "7102", from: "San Lorenzo", to: "Mendoza",     enters: "sm9",  at: 6 * HOUR,    consist: "fuelOil",
+          route: "sm9ToLoop", stand: "crew" },
+        { id: "s582",  number: "582",  name: "El Sanrafaelino", from: "San Rafael", to: "Retiro", enters: "sm10", at: 8.75 * HOUR,
+          consist: "sanrafaelino", passenger: true, route: "fromSm10", stand: "crew", onDays: [1, 4] },
+        { id: "x2402", number: "2402", from: "Mendoza",     to: "Retiro",      enters: "west", at: 9.75 * HOUR,  consist: "freight" },
+        { id: "x2401", number: "2401", from: "Retiro",      to: "Mendoza",     enters: "east", at: 13.5 * HOUR,  consist: "freight" },
+        { id: "f7103", number: "7103", from: "Mendoza",     to: "San Lorenzo", enters: "loop", at: 15.25 * HOUR, consist: "fuelOil",
+          route: "loopToSm9", stand: "crew" },
+        { id: "p565",  number: "565",  name: "Aconcagua", from: "Retiro", to: "Mendoza", enters: "east", at: 17.75 * HOUR,
+          consist: "aconcagua", passenger: true, stand: "passengers" },
+        { id: "f7104", number: "7104", from: "San Lorenzo", to: "Mendoza",     enters: "sm9",  at: 18.75 * HOUR, consist: "fuelOil",
+          route: "sm9ToLoop", stand: "crew" },
+        { id: "s581",  number: "581",  name: "El Sanrafaelino", from: "Retiro", to: "San Rafael", enters: "east", at: 19.5 * HOUR,
+          consist: "sanrafaelino", passenger: true, route: "toSm10", stand: "crew", onDays: [0, 3] },
+        { id: "x2403", number: "2403", from: "Retiro",      to: "Mendoza",     enters: "east", at: 20.5 * HOUR,  consist: "freight" },
+        { id: "p566",  number: "566",  name: "Aconcagua", from: "Mendoza", to: "Retiro", enters: "west", at: 21.25 * HOUR,
+          consist: "aconcagua", passenger: true, stand: "passengers" },
+        { id: "x2404", number: "2404", from: "Mendoza",     to: "Retiro",      enters: "west", at: 22 * HOUR,    consist: "freight" },
+      ];
+      // Each make-up, as at Junín: the freight and the Aconcagua are Junín's
+      // trains run on. The fuel oil: an RSD-16 and 22 tanks. El Sanrafaelino:
+      // an RSD-35, as photographed at Monte Comán in 1988
+      // (docs/reference/rolling-stock-looks.md), its van, three tourist and a
+      // first (the make-up is Assumed). Retunable.
+      const THROUGH_CONSISTS = {
+        freight: { loco: "rsd16", cars: ["tolva", "tolva", "tolva", "cubierto", "cubierto", "tolva", "bordeAlto", "tanque",
+          "tanque", "tolva", "tolva", "cubierto", "plataforma", "tolva", "tolva"] },
+        aconcagua: { loco: "rsd16", cars: ["coachF", "coachCT", "coachCT", "coachP", "coachP", "coachR", "coachPA"] },
+        fuelOil: { loco: "rsd16", cars: Array(22).fill("tanque") },
+        sanrafaelino: { loco: "rsd35", cars: ["coachF", "coachCT", "coachCT", "coachCT", "coachP"] },
+      };
+      // Each edge's end of track, and the station behind it where a train
+      // refused line clear waits (docs/reference/rail-network-rufino.md):
+      // Coronel Roseti on SM-C east, Vivero on SM-C west (the loop joins the
+      // main at the west throat, off the map), Tarragona on SM-9 and Cañada
+      // Seca on SM-10.
+      const THROUGH_EDGES = {
+        east: { node: "mainEastEnd", station: "Coronel Roseti" }, west: { node: "mainWestEnd", station: "Vivero" },
+        loop: { node: "sidingEnd", station: "Vivero" }, sm9: { node: "sm9End", station: "Tarragona" },
+        sm10: { node: "sm10End", station: "Cañada Seca" },
+      };
+      // The routes trains turning off the main take: the switches they face
+      // set (`set`; any other lies as padlocked), and the track they `stand`
+      // on. The fuel oil in by the loop and out over R16 onto SM-9, crossing
+      // SM-10's track at R12, and back the same way; El Sanrafaelino between
+      // the main and SM-10 by R12.
+      const THROUGH_ROUTES = {
+        loopToSm9: { set: { R16: "R16R17_1" }, stand: "siding" },
+        sm9ToLoop: { set: { R12: "sm10_10" }, stand: "siding" },
+        toSm10:    { set: { R12: "sm10_10", R6: "sm10_2" }, stand: "sm10" },
+        fromSm10:  { set: {}, stand: "sm10" },
+      };
       const YARD_NAME = "Rufino, east end";
       const STATION = { name: "Rufino", x: 0, y: 32 };
       const HOME = "rufino";
@@ -1381,9 +1466,9 @@
       const YARD_ABOUT = "Where Mendoza's traffic splits for Buenos Aires and the ports: trains in and out by the crossover and the Venado Tuerto line.";
       return {
         NORTH, NODES, SEGMENTS, SWITCHES, MAP_EDGES, CARS, START_TRAINS, PLAYER_LOCO,
-        FUEL_POINT, YARD_TRACKS, ARRIVAL_TRACK, ARRIVAL_OVERFLOW, PLACES, RUNNING_TRACKS,
+        FUEL_POINT, YARD_TRACKS, ARRIVAL_TRACK, ARRIVAL_OVERFLOW, PLACES, AUTHORITIES,
         BLOCKS, INDUSTRIES, DESTINATIONS, FLOWS, START_TRAFFIC, TIMETABLE, ROAD_LOCO,
-        ROAD_ROUTES, ROAD_WAYS, THROUGH_TIMETABLE, THROUGH_CONSISTS, THROUGH_EDGES, YARD_NAME,
+        ROAD_ROUTES, ROAD_WAYS, THROUGH_TIMETABLE, THROUGH_CONSISTS, THROUGH_EDGES, THROUGH_ROUTES, YARD_NAME,
         NETWORK_LINES, SAVE_NAME, YARD_ABOUT, STATION, HOME
       };
     })(),
@@ -1435,7 +1520,7 @@
   })();
   const {
     NORTH, NODES, SEGMENTS, SWITCHES, MAP_EDGES, CARS, START_TRAINS, PLAYER_LOCO, FUEL_POINT,
-    YARD_TRACKS, ARRIVAL_TRACK, ARRIVAL_OVERFLOW, PLACES, RUNNING_TRACKS, BLOCKS, INDUSTRIES,
+    YARD_TRACKS, ARRIVAL_TRACK, ARRIVAL_OVERFLOW, PLACES, AUTHORITIES, BLOCKS, INDUSTRIES,
     DESTINATIONS, FLOWS, START_TRAFFIC, TIMETABLE, ROAD_LOCO, ROAD_ROUTES, ROAD_WAYS, THROUGH_TIMETABLE,
-    THROUGH_CONSISTS, THROUGH_EDGES, YARD_NAME, NETWORK_LINES, SAVE_NAME, STATION, HOME
+    THROUGH_CONSISTS, THROUGH_EDGES, THROUGH_ROUTES, YARD_NAME, NETWORK_LINES, SAVE_NAME, STATION, HOME
   } = YARDS[YARD_ID];

@@ -65,6 +65,46 @@ move).
   map's edge, so a refusal costs at least the 10-minute run-in more than
   a conditional line clear would have.
 
+## Rufino's running lines
+
+Rufino works by the main line's rules above, with two authorities and
+trains that turn off the main or stop
+([rufino-crew-changes.md](../reference/rufino-crew-changes.md),
+[rufino-traffic.md](../reference/rufino-traffic.md)).
+
+- **Two authorities: the main and the branch.** The main covers SM-C, the
+  crossover, the link from R16 to R17, SM-10's own track (reached only
+  across the main at R12; Track 8 off it is yard track) and the loop
+  south of the main. The branch covers SM-9 past R17. Each is asked for
+  and reported clear on its own, for 10, 20 or 30 minutes, and granted
+  when no train is due on it in that time. A padlocked switch asks for
+  the one it goes with; the chip shows each the player holds, and Report
+  clear gives back each the player is clear of.
+- **The SM-9 siding is yard track**; R17 is padlocked lying for SM-9.
+- **A move from one authority onto the other needs both.** The player's
+  train stops at the limit of what it holds, as at the map's edge, until
+  the player asks for the other.
+- **A train turning from the main onto SM-9 needs both clear**; one on the
+  main alone only the main. A road train whose route runs on only one
+  (Venado Tuerto's, on the branch) holds only that one.
+- **Through freights on the main run straight through**, with no stop.
+- **The *Aconcagua* stands at the platform on the main** for about 5
+  minutes, holding the main.
+- **Trains turning onto a branch change crews**, standing about 15
+  minutes: the fuel-oil trains (Mendoza and San Lorenzo, two a day each
+  way) on the loop, in from the west and out over R16 onto SM-9, crossing
+  SM-10's track at R12, and back the same way; *El Sanrafaelino* (twice a
+  week each way) on SM-10's own track at the island platform, for its
+  passengers and crew together. The main stays free for other trains
+  while one stands on the loop or SM-10.
+- **A standing train goes on once its way on is clear**: no other
+  train's route or train on it. A wait on another through train is not
+  the yard's delay.
+- **The station locks a through train's switches** ahead of it as it
+  runs, and lets each go once its tail has passed. Each stops on sight
+  for anything left on its way, as a road train does; such a stop is the
+  yard's delay.
+
 ## Retiro road trains
 
 Junín's, as below. Rufino's run by the same rules on two ways at its

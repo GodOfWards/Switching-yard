@@ -5,8 +5,9 @@ The build is #22; the second yard is Rufino's east end (#144).
 ## Rules
 
 - **One yard is played at a time:** Junín's east end, or Rufino's east
-  end (#144). Rufino has its traffic, road trains, jobs and industries as
-  Junín does, with no through trains yet (below).
+  end (#144). Rufino has its traffic, road trains, jobs, industries and
+  through trains as Junín does, with two authorities
+  (`living-railway.md`, Rufino's running lines).
 - **Each yard keeps its own save.** Choosing one never touches another's;
   the yard last played opens at load.
 - **The ↺ button opens the New yard sheet:** each yard with its day and
@@ -47,7 +48,8 @@ retunable.
 - **A departure's road loco comes from the depot**, off the map to the
   west: along the main through the station, over R16 onto SM-9, where it
   reverses clear of R17, then back by the siding onto its train. While
-  it runs it holds the main, and the player can't be given it.
+  it runs it holds the main and the branch, and the player can't be
+  given either.
 - **SM-10's stations** (Huinca Renancó, San Rafael) send their cars back
   on the arrival from Mendoza, since both come in at the west end; they
   go out on San Rafael's train.
@@ -56,8 +58,8 @@ retunable.
   Retiro, and an **invented grain store on S1**, by the old Gran Sud
   station, for Rosario. C leaves Track 7 at R4 facing west, so a set-out
   runs round on 6 and 7 by R3. S1 faces east off the Venado Tuerto line:
-  a set-out goes out past R19 on the branch (the main held) and sets back
-  in. S2 is a free track. Their empties wait on Track 7.
+  a set-out goes out past R19 on the branch (the branch held) and sets
+  back in. S2 is a free track. Their empties wait on Track 7.
 - **Rufino's other loads** (merchandise and materials in) are unloaded by
   the shift-change placeholder, on Track 6.
 - **The yard engine starts on the ladder** between R5 and R7, off every
@@ -65,4 +67,5 @@ retunable.
 
 ## Open
 
-- The branch's authority and the through trains (#143).
+
+Nothing open.

@@ -194,12 +194,14 @@
   }
   // The road trains (or the through trains of `table`) that run from
   // `from` to `to`, soonest first: each a timetable entry's id, the time it
-  // runs, and an id for that day's run.
+  // runs, and an id for that day's run. One that runs `everyDays` days, or
+  // `onDays` of the week, is left out on the others.
   function runsBetween(from, to, table = TIMETABLE) {
     const out = [];
     for (let day = Math.floor(from / DAY); day * DAY <= to; day++)
       for (const tt of table) {
         if (tt.everyDays && day % tt.everyDays) continue;
+        if (tt.onDays && !tt.onDays.includes(day % 7)) continue;
         const at = day * DAY + tt.at;
         if (at >= from && at <= to) out.push({ id: `${tt.id}.${day}`, tt: tt.id, at });
       }
@@ -749,17 +751,21 @@
     jobFinished(job, at);
   }
 
-  // The main line (#56, #57; docs/design/living-railway.md). Through
-  // trains are offered OFFER_LEAD_SECONDS before they reach the map's edge.
-  // With the main clear (no one holding it), the station gives line clear
-  // and the train runs through, driven by the game; otherwise it is held,
-  // standing at the east home signal or off the map at the station side,
-  // until the player reports clear, and the wait is the player's delay. The
-  // player holds the main by asking for it for a time, when no train is due
-  // in it; a train offered while they hold it calls them off. A passenger
-  // train offered at night with the main not clear is refused line clear
-  // (#104): it waits at the station behind, and is offered again once the
-  // main is clear, reaching the map OFFER_LEAD_SECONDS after that.
+  // The running lines (#56, #57, #143; docs/design/living-railway.md).
+  // Through trains are offered OFFER_LEAD_SECONDS before they reach the
+  // map's edge. With every authority their path needs clear (no one holding
+  // it) and nothing on their way, the station gives line clear and the
+  // train runs through, driven by the game on its path; otherwise it is
+  // held, standing at the east home signal or off the map at the station
+  // behind, until the player reports clear, and the wait is the player's
+  // delay (a wait on another through train isn't). The player holds an
+  // authority by asking for it for a time, when no train is due on it; a
+  // train offered while they hold it calls them off. A passenger train
+  // offered at night with the main not clear is refused line clear (#104):
+  // it waits at the station behind, and is offered again once the main is
+  // clear, reaching the map OFFER_LEAD_SECONDS after that. A train that
+  // stands at the station (#143) stops there with its middle abreast the
+  // station building for its stand, and goes on once its way on is clear.
   // A run's `at` is its booked time at the map's edge; `enters`, when it
   // will actually get there once it has line clear.
   const throughEntry = id => THROUGH_TIMETABLE.find(t => t.id === id);
@@ -788,30 +794,118 @@
   const throughIds = r => throughKinds(throughEntry(r.tt)).map((_, i) => `${r.id}/${i}`);
   const throughType = id => { const [run, i] = id.split("/"); return throughKinds(throughEntry(run.split(".")[0]))[Number(i)]; };
   const throughLength = tt => throughKinds(tt).reduce((sum, type) => sum + VEHICLE_TYPES[type].length, 0);
-  // The main is clear for a train when no one holds it: the player gives it
-  // back only with the crossover lying for the main and nothing of theirs on
-  // the running tracks (reportClear); a road train at the east end, once it is in
-  // clear on the yard's track or gone off the map.
-  const mainClear = () => !state.main.held && !roadOnMain();
+  const standSeconds = tt => tt.stand === "crew" ? CREW_CHANGE_STAND : tt.stand === "passengers" ? PASSENGER_STAND : 0;
+
+  // Each through train's path, by timetable entry, built once from WORLD
+  // DATA: its leg (buildLeg()) from its edge, facing switches set as its
+  // route says and every other lying as padlocked; how each switch on it
+  // lies for it (`lie`); where it stands, if it does: how far along its
+  // head stops (`stand`), its middle abreast the station on its route's
+  // stand track (the main if none), kept on that track; the authorities
+  // its whole path needs (`all`) and its path on from the stand
+  // (`after`); and its run over the map, from reaching the edge until gone,
+  // with nothing in its way (`time`).
+  const THROUGH_PATHS = {};
+  for (const tt of THROUGH_TIMETABLE) {
+    const route = (tt.route && THROUGH_ROUTES[tt.route]) || {}, len = throughLength(tt);
+    const normals = Object.fromEntries(Object.keys(SWITCHES).map(id => [id, SWITCHES[id].normal]));
+    if (!SEGMENTS_AT[THROUGH_EDGES[tt.enters] && THROUGH_EDGES[tt.enters].node]) continue;   // CHECKS names it
+    const leg = buildLeg({ from: THROUGH_EDGES[tt.enters].node, set: { ...normals, ...route.set } }), lie = {};
+    leg.pieces.forEach((p, i) => {
+      const next = leg.pieces[i + 1], node = p.sense > 0 ? SEGMENTS[p.seg].b : SEGMENTS[p.seg].a, sw = SWITCHES[node];
+      if (sw && next) lie[node] = p.seg === sw.trunk ? next.seg : p.seg;
+    });
+    let stand = null;
+    if (tt.stand) {
+      const track = route.stand || "main", on = leg.pieces.filter(p => ofTrack(p.seg, track));
+      if (on.length) {
+        const a = on[0].from, b = on[on.length - 1].from + segmentLength(on[on.length - 1].seg);
+        let mid = a, best = Infinity;
+        for (let d = a; d <= b; d += 1) { const q = pointAt(leg, d), x = pointOn(q.seg, q.s).x; if (Math.abs(x - STATION.x) < best) { best = Math.abs(x - STATION.x); mid = d; } }
+        stand = { head: Math.max(a + len, Math.min(b - ROAD_STAND_CLEAR, mid + len / 2)), seconds: standSeconds(tt), track,
+                  fits: len <= b - a - ROAD_STAND_CLEAR };
+      }
+    }
+    const authsOf = pieces => [...new Set(pieces.map(p => AUTHORITY_OF[p.seg]).filter(Boolean))];
+    const after = stand ? leg.pieces.filter(p => p.from + segmentLength(p.seg) > stand.head - len) : leg.pieces;
+    // Its run: in at line speed (or as fast as it can stop by its stand)
+    // with its head `len` in from the edge, to its stand, then on until its
+    // head is `len` past the far edge.
+    const dt = 0.25;
+    let t = 0, pos = len, v = stand ? Math.min(THROUGH_SPEED, Math.sqrt(2 * ROAD_DECEL * Math.max(0, stand.head - len))) : THROUGH_SPEED, stood = !stand;
+    for (let n = 0; n < 1e5 && pos < leg.length + len; n++) {
+      const stop = stood ? Infinity : stand.head;
+      if (!stood && stop - pos <= 0.02) { stood = true; t += stand.seconds; v = 0; continue; }
+      const cap = Math.min(THROUGH_SPEED, Math.sqrt(2 * ROAD_DECEL * Math.max(0, stop - pos)));
+      v = v < cap ? Math.min(cap, v + THROUGH_ACCEL * dt) : cap;
+      pos += v * dt;
+      t += dt;
+    }
+    THROUGH_PATHS[tt.id] = { leg, lie, len, stand, all: authsOf(leg.pieces), after: authsOf(after), time: t };
+  }
+  const pathOf = r => THROUGH_PATHS[r.tt];
+  // How far along its path the head, and the tail, of a through train on
+  // the map stand.
+  function throughEnds(r) {
+    const p = pathOf(r), t = trainOf(state.vehicles[r.vehicles[0]]);
+    const ends = { head: vehicleEnds(state.vehicles[t.vehicles[0]]).head, tail: vehicleEnds(state.vehicles[t.vehicles[t.vehicles.length - 1]]).tail };
+    const along = e => p.leg.index[e.seg] ? alongOf(p.leg, e.seg, e.s) : null;
+    return { head: along(ends.head), tail: along(ends.tail) };
+  }
+  // Whether a through train's next stretch is its way on from its stand:
+  // standing there, or gone on.
+  const onward = r => r.stood || r.status === "standing";
+  // The switches a through train needs locked for the stretch it runs
+  // next: those ahead of its tail, up to its stand until it has stood.
+  function throughNeeds(r) {
+    const p = pathOf(r), tail = r.vehicles.length ? throughEnds(r).tail : 0, upTo = p.stand && !onward(r) ? p.stand.head : Infinity;
+    return Object.keys(p.lie).filter(id => p.leg.nodes[id] >= (tail === null ? 0 : tail) - EPS && p.leg.nodes[id] <= upTo);
+  }
+
+  // Who keeps a through train from its next stretch, or null: the player
+  // holding an authority it needs (`authority`), a road train holding one
+  // or on its way or locking a switch it needs (`road`), or another
+  // through train doing so (`through`).
+  function throughBlock(r) {
+    const p = pathOf(r), auths = onward(r) ? p.after : p.all;
+    const mine = auths.find(a => state.authority[a].held);
+    if (mine) return { authority: mine };
+    const road = state.road.find(o => auths.some(a => roadHolds(o, a)));
+    if (road) return { road };
+    const need = throughNeeds(r);
+    const from = r.vehicles.length ? throughEnds(r).head || 0 : 0;
+    const onWay = o => o.vehicles.some(id => { const v = state.vehicles[id]; return v && p.leg.index[v.seg] && alongOf(p.leg, v.seg, v.s) >= from - EPS; });
+    const other = o => o !== r && (o.locks.some(id => need.includes(id)) || onWay(o));
+    const roadIn = state.road.find(other);
+    if (roadIn) return { road: roadIn };
+    const through = state.through.find(other);
+    return through ? { through } : null;
+  }
+  // Whether the player or a road train keeps a through train off: what
+  // refuses a passenger train line clear at night.
+  const yardBlocks = b => !!b && !b.through;
 
   // Offers each through train whose time has come, gives line clear or holds
-  // each one reaching the map, and lets go those held once the main is
-  // clear.
+  // each one reaching the map, lets go those held once their way is clear,
+  // and sends on those that have stood their time.
   function mainEvents() {
     for (const run of runsBetween(state.throughAt + OFFER_LEAD_SECONDS, state.clock + OFFER_LEAD_SECONDS, THROUGH_TIMETABLE)) {
       state.throughAt = run.at - OFFER_LEAD_SECONDS + 1;
-      const tt = throughEntry(run.tt), r = { id: run.id, tt: run.tt, at: run.at, enters: run.at, status: "offered", speed: 0, vehicles: [] };
+      const tt = throughEntry(run.tt);
+      const r = { id: run.id, tt: run.tt, at: run.at, enters: run.at, status: "offered", speed: 0, vehicles: [], locks: [], stood: false,
+                  until: null, heldBy: null, waited: 0, waitYard: 0, waitOther: 0, checkedAt: state.clock };
       state.through.push(r);
-      if (mainClear()) continue;
+      const b = throughBlock(r);
+      if (!yardBlocks(b)) continue;
       if (tt.passenger && !byDay(run.at - OFFER_LEAD_SECONDS)) {
         r.status = "refused";
         r.cause = `Held at ${waitsAt(tt)} by night`;
         setNotice(`${tt.number} held at ${waitsAt(tt)}: night`);
-      } else setNotice(state.main.held ? `Clear the main for ${throughName(tt)}` : `${throughName(tt)} held for ${roadName(roadOnMain())}`);
+      } else setNotice(b.authority ? `Clear the ${AUTHORITIES[b.authority].name} for ${throughName(tt)}` : `${throughName(tt)} held for ${roadName(b.road)}`);
     }
     for (const r of state.through) {
-      const tt = throughEntry(r.tt);
-      if (r.status === "refused" && mainClear()) {
+      const tt = throughEntry(r.tt), p = pathOf(r);
+      if (r.status === "refused" && !yardBlocks(throughBlock(r))) {
         // Line clear at last: it sets off, OFFER_LEAD_SECONDS out. Its
         // delay is its lateness at the map's edge.
         r.status = "offered";
@@ -821,37 +915,66 @@
         setNotice(`${tt.number} leaves ${waitsAt(tt)}${delay >= ON_TIME_SECONDS ? `, ${lateText(delay)} late` : ""}`);
       }
       if (r.status === "offered" && r.enters <= state.clock) {
-        if (!mainClear()) holdThrough(r);
-        else if (state.clock - r.enters < (MAIN_LENGTH + throughLength(tt)) / THROUGH_SPEED) runThrough(r, THROUGH_SPEED);
+        const b = throughBlock(r);
+        if (b) holdThrough(r, b);
+        else if (state.clock - r.enters < p.time) runThrough(r, THROUGH_SPEED);
         else { r.status = "gone"; registerThrough(r); }  // passed while the clock skipped
       }
-      if (r.status === "held" && mainClear()) {
-        const delay = state.clock - r.at;
-        // Late by its wait, and from the home signal by its restart too.
-        r.late = delay + (r.vehicles.length ? THROUGH_SPEED / (2 * THROUGH_ACCEL) : 0);
-        for (const j of openJobs()) if (j.taken) j.trainsHeld.push({ number: tt.number, delay });
-        setNotice(`${throughName(tt)} held ${lateText(delay)} for the main`);
-        if (r.vehicles.length) { r.status = "running"; r.speed = 0; } else runThrough(r, THROUGH_SPEED);
+      if (r.status === "held" || (r.status === "standing" && state.clock >= r.until)) {
+        // The time since it was last looked at goes to what held it then.
+        const wait = r.heldBy ? state.clock - r.checkedAt : 0;
+        r.waited += wait;
+        if (r.heldBy === "through") r.waitOther += wait; else r.waitYard += wait;
+        r.checkedAt = state.clock;
+        const b = throughBlock(r);
+        if (b) noteHeld(r, b); else goOn(r, tt);
       }
     }
     state.through = state.through.filter(r => r.status !== "gone");
   }
-  // A through train reaches the map with the main not clear: from the east
+  // Notes what holds a through train, as the register will name it if
+  // the yard made it late: an authority held (or kept past its time), a
+  // road train, or another through train, which isn't the yard's.
+  function noteHeld(r, b) {
+    r.heldBy = b.through ? "through" : b.road ? "road" : "authority";
+    const a = b.authority;
+    if (b.through && r.cause) return;
+    r.cause = b.road ? `Held for ${roadName(b.road)}` : b.through ? `Held for ${throughEntry(b.through.tt).number}`
+      : state.clock > state.authority[a].until ? `${authorityTitle(a)} kept past its time` : `Held for the ${AUTHORITIES[a].name}`;
+  }
+  // A through train's way is clear: one held goes on, from the home
+  // signal or in at its edge, and one at the station sets off; its wait on
+  // the yard is noted on the jobs being worked.
+  function goOn(r, tt) {
+    const wait = r.waitYard;
+    if (wait > 0) {
+      for (const j of openJobs()) if (j.taken) j.trainsHeld.push({ number: tt.number, delay: wait });
+      setNotice(`${throughName(tt)} held ${lateText(wait)}`);
+    }
+    r.waitYard = 0;
+    r.heldBy = null;
+    if (r.status === "standing") r.stood = true;
+    if (r.vehicles.length) { r.status = "running"; r.speed = 0; lockThrough(r); }
+    else runThrough(r, THROUGH_SPEED);
+  }
+  // A through train reaches the map with its way not clear: from the east
   // it stands at the home signal, if nothing is in the way there; otherwise
   // it waits off the map.
-  function holdThrough(r) {
+  function holdThrough(r, b) {
     r.status = "held";
-    const road = roadOnMain();
-    r.cause = road ? `Held for ${roadName(road)}` : state.clock > state.main.until ? "Main kept past its time" : "Held for the main";
-    const tt = throughEntry(r.tt), sig = homeSignal(), sx = pointOn(sig.seg, sig.s).x;
-    const inTheWay = Object.values(state.vehicles).some(v => RUNNING.has(v.seg) && pointOn(v.seg, v.s).x > sx - 20);
-    if (tt.enters === "east" && !inTheWay) layThrough(r, sig);
+    r.checkedAt = state.clock;
+    noteHeld(r, b);
+    const tt = throughEntry(r.tt), sig = homeSignal();
+    if (tt.enters === "east" && !legHits(pathOf(r).leg, 0, HOME_SIGNAL_IN + ROAD_SIGHT_MARGIN, r).length) layThrough(r, sig);
   }
-  // A through train comes in at its edge of the map at `speed`.
+  // A through train comes in at its edge of the map at `speed`, or slower
+  // if it is to stand soon after.
   function runThrough(r, speed) {
-    r.status = "running"; r.speed = speed;
-    const tt = throughEntry(r.tt);
-    layThrough(r, inFromEdge(tt.enters, throughLength(tt)));
+    const tt = throughEntry(r.tt), p = pathOf(r), len = throughLength(tt);
+    r.status = "running";
+    r.speed = p.stand && !r.stood ? Math.min(speed, Math.sqrt(2 * ROAD_DECEL * Math.max(0, p.stand.head - len))) : speed;
+    layThrough(r, inFromEdge(tt.enters, len));
+    lockThrough(r);
   }
   function layThrough(r, at) {
     const ids = throughIds(r);
@@ -859,12 +982,42 @@
     layTrain(at.seg, at.s, at.dir, ids);
     r.vehicles = ids;
   }
-  // Each step: a train starting away gathers speed, and a running train's
-  // vehicles leave the map one by one at its far edge; gone, it's done.
+  // The station sets and locks the switches of a through train's next
+  // stretch, each lying for it (those with a vehicle on them as soon as
+  // they are free: stepThrough()).
+  function lockThrough(r) {
+    const p = pathOf(r);
+    r.locks = throughNeeds(r);
+    for (const id of r.locks) if (state.switches[id].set !== p.lie[id] && !nodeOccupied(id)) state.switches[id].set = p.lie[id];
+  }
+  // The run, road or through, holding switch `swId` locked, if one does, and
+  // a run's name.
+  const runLock = swId => state.road.find(r => r.locks.includes(swId)) || state.through.find(r => r.locks.includes(swId)) || null;
+  const runName = r => state.road.includes(r) ? roadName(r) : throughName(throughEntry(r.tt));
+  // Whether a switch is padlocked: on a running track whose authority the
+  // player doesn't hold, or locked for a run.
+  const padlocked = swId => (!!SWITCH_AUTHORITY[swId] && !state.authority[SWITCH_AUTHORITY[swId]].held) || !!runLock(swId);
+  // The station puts each switch on the running tracks back to lie for its
+  // line, padlocked, once no run holds it locked, the player doesn't hold
+  // its authority and nothing stands on it.
+  function padlockSwitches() {
+    for (const id of AUTHORITY_SWITCHES) {
+      if (state.switches[id].set === SWITCHES[id].normal || state.authority[SWITCH_AUTHORITY[id]].held || runLock(id)) continue;
+      if (!nodeOccupied(id)) state.switches[id].set = SWITCHES[id].normal;
+    }
+  }
+  // Each step: the station keeps each switch a through train has locked
+  // lying for it, letting go those its tail has passed; a train starting
+  // away gathers speed and is driven on sight on its path, stopping at its
+  // stand; a running train's vehicles leave the map one by one at its far
+  // edge; gone, it's done.
   function stepThrough(dt) {
     for (const r of state.through) {
+      if (!r.vehicles.length || (r.status !== "running" && r.status !== "standing")) continue;
+      const p = pathOf(r), tail = throughEnds(r).tail;
+      if (tail !== null) r.locks = r.locks.filter(id => p.leg.nodes[id] > tail + 1);
+      for (const id of r.locks) if (state.switches[id].set !== p.lie[id] && !nodeOccupied(id)) state.switches[id].set = p.lie[id];
       if (r.status !== "running") continue;
-      r.speed = Math.min(THROUGH_SPEED, r.speed + THROUGH_ACCEL * dt);
       for (;;) {
         const v = state.vehicles[r.vehicles[0]];
         if (!v) break;
@@ -874,9 +1027,36 @@
         delete state.vehicles[v.id];
         r.vehicles.shift();
       }
-      if (!r.vehicles.length) { r.status = "gone"; registerThrough(r); }
+      if (!r.vehicles.length) {
+        r.locks = [];
+        r.status = "gone";
+        registerThrough(r, Math.max(0, state.clock - r.at - p.time));
+        continue;
+      }
+      driveThrough(r, dt);
     }
     state.through = state.through.filter(r => r.status !== "gone");
+    padlockSwitches();
+  }
+  // Drives a through train one step on its path: at line speed, braking
+  // at ROAD_DECEL to stop ROAD_SIGHT_MARGIN short of anything in its way,
+  // and at its stand, where it stands its time. A stop on sight is the
+  // yard's delay, unless it is already held for something else.
+  function driveThrough(r, dt) {
+    const p = pathOf(r), t = trainOf(state.vehicles[r.vehicles[0]]), end = vehicleEnds(state.vehicles[t.vehicles[0]]).head;
+    if (!p.leg.index[end.seg]) { r.speed = 0; r.blocked = true; return; }   // off its path: it stands
+    const pos = alongOf(p.leg, end.seg, end.s);
+    let stopAt = p.stand && !r.stood ? p.stand.head : Infinity;
+    r.blocked = false;
+    const hit = findObstacle(end, r.speed ** 2 / (2 * ROAD_DECEL) + ROAD_SIGHT_MARGIN + 5, t.id);
+    if (hit && hit.kind === "train" && pos + hit.gap - ROAD_SIGHT_MARGIN < stopAt) { stopAt = pos + hit.gap - ROAD_SIGHT_MARGIN; r.blocked = true; }
+    if (r.blocked && !r.cause) r.cause = "Route not clear";
+    if (!r.blocked && stopAt - pos <= 0.02) {
+      Object.assign(r, { status: "standing", speed: 0, until: state.clock + p.stand.seconds, checkedAt: state.clock + p.stand.seconds });
+      return;
+    }
+    const cap = Math.min(THROUGH_SPEED, Math.sqrt(2 * ROAD_DECEL * Math.max(0, stopAt - pos)));
+    r.speed = r.speed < cap ? Math.min(cap, r.speed + THROUGH_ACCEL * dt) : cap;
   }
   // Junín's train register (#62; RITO art. 41, 219): a line for each train
   // that runs, road trains as they arrive or leave and through trains as
@@ -890,18 +1070,22 @@
     const yardLate = line.yardLate === undefined ? line.late : line.yardLate;
     state.register.push({ ...line, actual: line.booked + line.late, cause: yardLate >= ON_TIME_SECONDS ? line.cause || null : null });
   }
-  // A through train has passed. Its lateness is when it leaves the map
-  // against when it would have left running through unhindered: the time
-  // it waited, and from a stand at the home signal its restart too.
-  function registerThrough(r) {
+  // A through train has passed. Its lateness, `late`, is when it left the
+  // map against when it would have left running through unhindered: the
+  // time it waited, and from a stand its restart too. Off the map while
+  // the clock skipped, it's its lateness setting off. A wait on another
+  // through train isn't the yard's.
+  function registerThrough(r, late = (r.late || 0) + (r.waited || 0)) {
     const tt = throughEntry(r.tt);
     registerTrain({ number: tt.number, name: throughName(tt), passenger: !!tt.passenger, kind: "through",
-                    booked: r.at, late: r.late || 0, cause: r.cause || null });
+                    booked: r.at, late, yardLate: Math.max(0, late - (r.waitOther || 0)), cause: r.cause || null });
   }
 
-  // When the next through train not yet offered will be.
-  function nextOfferAt() {
-    const run = runsBetween(state.throughAt + OFFER_LEAD_SECONDS, state.clock + DAY + OFFER_LEAD_SECONDS, THROUGH_TIMETABLE)[0];
+  // When the next through train not yet offered will be, of those whose
+  // path needs authority `a` (any, if none is given).
+  function nextOfferAt(a = null) {
+    const run = runsBetween(state.throughAt + OFFER_LEAD_SECONDS, state.clock + DAY + OFFER_LEAD_SECONDS, THROUGH_TIMETABLE)
+      .find(x => !a || THROUGH_PATHS[x.tt].all.includes(a));
     return run ? { at: run.at - OFFER_LEAD_SECONDS, tt: throughEntry(run.tt) } : null;
   }
 
@@ -1015,8 +1199,6 @@
     for (let k = r.leg - 1; k >= 0; k--) if (legs[k].set[swId]) return legs[k].set[swId];
     return null;
   }
-  // The road train at the east end holding switch `swId` locked, if one does.
-  const roadLock = swId => state.road.find(r => r.locks.includes(swId)) || null;
 
   // The fastest a road train `len` long, its head `pos` along `leg`, may
   // go to stop by `stopAt`: THROUGH_SPEED with all of it on the main,
@@ -1084,23 +1266,31 @@
   }
   // Why a run waits, by cause: the yard's, and the rest (a through train or
   // another road train due, which aren't). The register's cause for each.
+  // An authority the player holds is a cause by its id ("Main held").
   const ROAD_CAUSES = { track: `Refused: Track ${YARD_TRACKS[ARRIVAL_TRACK].number} not clear`, route: "Route not clear",
-                        loco: "Yard loco on the route", build: "Build not ready", main: "Main held" };
+                        loco: "Yard loco on the route", build: "Build not ready" };
   const WAIT_TEXT = { track: `Track ${YARD_TRACKS[ARRIVAL_TRACK].number} not clear`, route: "route not clear",
-                      loco: "your loco is on its route", build: "build not ready", main: "main held",
+                      loco: "your loco is on its route", build: "build not ready",
                       through: "a through train is due", train: "another road train" };
+  for (const a in AUTHORITIES) { ROAD_CAUSES[a] = `${authorityTitle(a)} held`; WAIT_TEXT[a] = `${AUTHORITIES[a].name} held`; }
   // The cause of a route found not clear by `hits` (legHits()): the yard
   // loco, when it or its train is in the way (#130), else the route.
   const routeCause = hits => hits.some(h => inPlayerTrain(state.vehicles[h.id])) ? "loco" : "route";
-  // Whether a run holds the main: an arrival from acceptance until it
-  // stands in clear, a departure from pulling out until it is gone. The
-  // run that does, if one does.
-  // A departure's loco off shed by a route on the main (Rufino's) holds it
-  // too, until it stands on its train.
-  const shedOnMain = tt => ROAD_LEGS[roadWay(tt).shed].some(l => l.main.length);
-  const holdsMain = r => r.kind === "arrival" ? r.status === "accepted" || r.status === "running"
-    : r.status === "running" || (r.status === "shed" && shedOnMain(timetableEntry(r.tt)));
-  const roadOnMain = () => state.road.find(holdsMain) || null;
+  // The authorities each route's running tracks are under (#143).
+  const ROUTE_AUTHORITIES = {};
+  for (const id in ROAD_LEGS) ROUTE_AUTHORITIES[id] = [...new Set(ROAD_LEGS[id].flatMap(l => l.pieces.map(p => AUTHORITY_OF[p.seg]).filter(Boolean)))];
+  // The authority a player holding would keep run `r` on route `route`:
+  // the first held of those it needs, or null.
+  const authorityHeld = route => ROUTE_AUTHORITIES[route].find(a => state.authority[a].held) || null;
+  // Whether a run holds authority `a`: an arrival from acceptance until it
+  // stands in clear, a departure from pulling out until it is gone, and a
+  // departure's loco off shed until it stands on its train, each when its
+  // route runs on a track under `a` (Rufino's loco off shed runs along the
+  // main and onto the branch).
+  function roadHolds(r, a) {
+    const on = r.kind === "arrival" ? r.status === "accepted" || r.status === "running" : r.status === "running" || r.status === "shed";
+    return on && ROUTE_AUTHORITIES[r.route].includes(a);
+  }
 
   // A road train at the east end's time `run` has come, at `at`: an arrival is
   // offered; a departure's build job, opened now if its arrival hasn't
@@ -1132,10 +1322,10 @@
     if (now < r.checkedAt) now = r.checkedAt;
     if (r.why) r.wait[r.why] = (r.wait[r.why] || 0) + now - r.checkedAt;
     if (why === "through" && r.kind === "departure" && !r.behind) {
-      const tt = throughDueTrain(now, ROAD_OUT_TIME[runWay(r)]);
+      const tt = throughDueTrain(now, ROAD_OUT_TIME[runWay(r)], ROUTE_AUTHORITIES[routeOf(r, "out")]);
       r.behind = tt ? tt.number : null;
     }
-    if (why && why !== r.why) setNotice(why === "main" ? `Clear the main for ${roadName(r)}`
+    if (why && why !== r.why) setNotice(AUTHORITIES[why] ? `Clear the ${AUTHORITIES[why].name} for ${roadName(r)}`
       : `${roadName(r)}${r.kind === "arrival" ? " refused" : ""}: ${WAIT_TEXT[why]}`);
     r.why = why;
     r.checkedAt = now;
@@ -1163,29 +1353,31 @@
     return { cause: worst ? ROAD_CAUSES[worst] : null, yardLate };
   }
 
-  // Whether a through train is due on the main between `now` and
-  // `seconds` later: one offered whose run over the map falls in that time,
-  // or not yet offered and due in it, or one held, refused or running.
-  // The first such train, or null (throughDueTrain()).
-  const throughRunFor = tt => (MAIN_LENGTH + throughLength(tt)) / THROUGH_SPEED;
-  const throughDue = (now, seconds) => !!throughDueTrain(now, seconds);
-  function throughDueTrain(now, seconds) {
+  // Whether a through train is due on any of authorities `auths` between
+  // `now` and `seconds` later: one offered whose run over the map falls in
+  // that time, or not yet offered and due in it, or one held, refused,
+  // running or standing. The first such train, or null (throughDueTrain()).
+  const throughNeedsAny = (id, auths) => THROUGH_PATHS[id].all.some(a => auths.includes(a));
+  const throughDue = (now, seconds, auths) => !!throughDueTrain(now, seconds, auths);
+  function throughDueTrain(now, seconds, auths) {
     for (const r of state.through) {
+      if (!throughNeedsAny(r.tt, auths)) continue;
       const tt = throughEntry(r.tt);
       if (r.status !== "offered") return tt;
-      if (r.enters + throughRunFor(tt) > now && r.enters < now + seconds) return tt;
+      if (r.enters + THROUGH_PATHS[r.tt].time > now && r.enters < now + seconds) return tt;
     }
     const x = runsBetween(state.throughAt + OFFER_LEAD_SECONDS, now + seconds, THROUGH_TIMETABLE)
-      .find(x => x.at + throughRunFor(throughEntry(x.tt)) > now);
+      .find(x => throughNeedsAny(x.tt, auths) && x.at + THROUGH_PATHS[x.tt].time > now);
     return x ? throughEntry(x.tt) : null;
   }
-  // Whether a through train is booked on the main between `at` and
+  // Whether a through train is booked on any of `auths` between `at` and
   // `seconds` later, by the timetable alone: whether a departure leaving
   // at its booked time would have had its path (#47).
-  const bookedThroughDue = (at, seconds) => runsBetween(at - HOUR, at + seconds, THROUGH_TIMETABLE)
-    .some(x => x.at + throughRunFor(throughEntry(x.tt)) > at);
-  // Whether another run has locked a switch that route `route` sets.
-  const roadBusy = (r, route) => state.road.some(o => o !== r && o.locks.some(id => ROUTE_SWITCHES[route].includes(id)));
+  const bookedThroughDue = (at, seconds, auths) => runsBetween(at - HOUR, at + seconds, THROUGH_TIMETABLE)
+    .some(x => throughNeedsAny(x.tt, auths) && x.at + THROUGH_PATHS[x.tt].time > at);
+  // Whether another run, road or through, has locked a switch that route
+  // `route` sets.
+  const roadBusy = (r, route) => [...state.road, ...state.through].some(o => o !== r && o.locks.some(id => ROUTE_SWITCHES[route].includes(id)));
   // What stands in the way on `leg` from `from` to `to` metres along it:
   // each point of a vehicle (not one of run `r`'s) on it, or fouling it,
   // with how far along, nearest first. Points every 2 m or so along each
@@ -1228,18 +1420,24 @@
   // train due before it is in clear, another road train's route, the arrival track
   // not clear, its route not clear.
   function arrivalBlock(r, now) {
-    if (state.main.held) return "main";
-    if (throughDue(now, OFFER_LEAD_SECONDS + inTime(r))) return "through";
+    const route = routeOf(r, "in"), held = authorityHeld(route);
+    if (held) return held;
+    if (throughDue(now, OFFER_LEAD_SECONDS + inTime(r), ROUTE_AUTHORITIES[route])) return "through";
     if (roadBusy(r, routeOf(r, "in"))) return "train";
     if (!trackClear(ARRIVAL_TRACK)) return "track";
     const hits = legHits(legsOf(r, "in")[0], 0, Infinity, r);
     return hits.length ? routeCause(hits) : null;
   }
-  // Why a departure's loco can't come off shed, or null. With nothing on
-  // its track for it to take, it doesn't come: the departure is `light`.
-  function shedBlock(r) {
-    if (state.main.held && shedOnMain(timetableEntry(r.tt))) return "main";
-    if (roadBusy(r, routeOf(r, "shed"))) return "train";
+  // Why a departure's loco can't come off shed at `now`, or null: an
+  // authority its route needs held, or a through train due on it (Rufino's
+  // runs along the main), another road train's route, its route not
+  // clear. With nothing on its track for it to take, it doesn't come: the
+  // departure is `light`.
+  function shedBlock(r, now) {
+    const route = routeOf(r, "shed"), held = authorityHeld(route);
+    if (held) return held;
+    if (throughDue(now, LOCO_RUN_TIME[runWay(r)], ROUTE_AUTHORITIES[route])) return "through";
+    if (roadBusy(r, route)) return "train";
     const legs = legsOf(r, "shed"), last = legs.length - 1;
     for (let k = 0; k < last; k++) {
       const hits = legHits(legs[k], legs[k].checkFrom, legStop(legs[k], ROAD_LOCO_LENGTH) + ROAD_SIGHT_MARGIN, r);
@@ -1253,8 +1451,9 @@
   // Why a departure can't pull out at `now`, or null: as an arrival, with
   // its route from its head (or its track's switch, before its loco is on).
   function outBlock(r, now) {
-    if (state.main.held) return "main";
-    if (throughDue(now, ROAD_OUT_TIME[runWay(r)])) return "through";
+    const route = routeOf(r, "out"), held = authorityHeld(route);
+    if (held) return held;
+    if (throughDue(now, ROAD_OUT_TIME[runWay(r)], ROUTE_AUTHORITIES[route])) return "through";
     if (roadBusy(r, routeOf(r, "out"))) return "train";
     const leg = legsOf(r, "out")[0], head = r.vehicles.length && roadHead(r);
     const from = head && leg.index[head.seg] ? alongOf(leg, head.seg, head.s) : trackFrom(leg);
@@ -1286,7 +1485,7 @@
   // the main again.
   function unlockRoute(r) {
     r.locks = [];
-    for (const id of MAIN_SWITCHES) if (!nodeOccupied(id)) state.switches[id].set = SWITCHES[id].normal;
+    padlockSwitches();
   }
 
   // Moves run `r` on at `now`, as far as it can go without moving a
@@ -1310,10 +1509,10 @@
       if (r.status === "cutting" && (instant || now >= r.until)) cutOff(r);
     } else {
       const job = jobById(r.job);
-      if (r.path === null && now >= r.at) r.path = !bookedThroughDue(r.at, ROAD_OUT_TIME[runWay(r)]);
+      if (r.path === null && now >= r.at) r.path = !bookedThroughDue(r.at, ROAD_OUT_TIME[runWay(r)], ROUTE_AUTHORITIES[routeOf(r, "out")]);
       if (r.status === "waiting" && checkDue(r, now, instant)) {
         if (job && !job.result && !job.taken) doOffScreen(job, now);
-        const why = !job || !job.result ? "build" : queued(r) ? "train" : shedBlock(r);
+        const why = !job || !job.result ? "build" : queued(r) ? "train" : shedBlock(r, now);
         noteWait(r, now, why);
         if (!why) offShed(r, now, instant);
       }

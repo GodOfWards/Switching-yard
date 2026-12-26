@@ -229,7 +229,8 @@
   // OFFER_LEAD_SECONDS before it reaches the map's edge and runs through at
   // THROUGH_SPEED; held, it stands at the east home signal, HOME_SIGNAL_IN
   // metres in from the map's east edge, or waits off the map at the station
-  // side. The player asks for the main for one of MAIN_ASK_MINUTES.
+  // side. The player asks for the main, or a yard's other authority (the
+  // branch at Rufino, #143), for one of AUTHORITY_MINUTES.
   // A passenger train gets a conditional line clear only by day (#104;
   // RITO art. 64 d 3): offered outside DAYLIGHT_FROM to DAYLIGHT_TO with the
   // main not clear, it is refused line clear (art. 65) and waits at the
@@ -239,10 +240,19 @@
   const OFFER_LEAD_SECONDS = 10 * 60;   // roughly the run from La Oriental; retunable
   const THROUGH_SPEED = 40 / 3.6;       // m/s; retunable
   const THROUGH_ACCEL = 0.15;           // m/s², a held train starting away; retunable
-  const HOME_SIGNAL_IN = 330;           // m; more than the longest through train (14 m + 15 cars: 243 m); retunable
+  const HOME_SIGNAL_IN = 330;           // m; more than the longest through train (Rufino's fuel oil: 17.1 m + 22 tanks: 325 m); retunable
   const DAYLIGHT_FROM = 6 * HOUR;
   const DAYLIGHT_TO = 20 * HOUR;
-  const MAIN_ASK_MINUTES = [10, 20, 30];  // retunable
+  const AUTHORITY_MINUTES = [10, 20, 30];  // retunable
+  // The player's train stops this far short of the limit of what it holds
+  // (#143), so it never creeps over it; retunable.
+  const LIMIT_SHORT = 0.5;              // m
+  // A through train that stops (#143) stands with its middle abreast the
+  // station building: PASSENGER_STAND for its passengers, CREW_CHANGE_STAND
+  // for a new crew (with its passengers too, if it has any). Assumed, no
+  // source; retunable.
+  const PASSENGER_STAND = 5 * 60;       // s
+  const CREW_CHANGE_STAND = 15 * 60;    // s
   // Retiro road trains over the crossover (#78; docs/design/living-railway.md).
   // The game drives them, at THROUGH_SPEED while the whole train is on the
   // main and YARD_SPEED off it, on sight: braking at ROAD_DECEL, each stops

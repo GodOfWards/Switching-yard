@@ -3,6 +3,27 @@
 Design calls Tom has made, newest first, with where they were made. The
 values these produced live in CONFIG and WORLD DATA in `index.html`.
 
+## 2026-12-26: SM-10's own track goes with the main (#143)
+
+Made on the Rufino running-lines thread ("yes, go ahead").
+
+- **SM-10's own track is under the main's authority**: the player reaches
+  it, and Track 8 off it, only across the main at R12, so there is no
+  third authority. Rufino has two: the main and the branch (SM-9).
+
+## 2026-12-26: Where the fuel-oil trains change crews at Rufino (#143)
+
+Made on a decision card, from four options, as the most realistic.
+
+- **The fuel-oil trains change crews on the loop south of the main**, the
+  track by the station building with a platform beside it (about 510 m on
+  the map, room for a 22-tank train), not on the main or the branch: a
+  station keeps its main clear for a 15-minute stand when it has a free
+  loop. No source confirms which track they used (Unconfirmed; RITO 1993
+  and [reference/rufino-crew-changes.md](reference/rufino-crew-changes.md)
+  don't say).
+- ***El Sanrafaelino* stops on SM-10's own track**, at the island
+  platform, for its passengers and crew together.
 ## 2026-12-26: How rolling stock is drawn (#169)
 
 Made in the project thread ("I agree, go ahead"), from the mockup of

@@ -50,11 +50,12 @@
     c.locoBrake = 0; c.trainBrake = 0; c.emergency = false;
   }
   // A switch with a vehicle over it cannot be thrown, nor one the station
-  // has locked for a road train at the east end (#78).
+  // has locked for a road train at the east end (#78) or a through train
+  // (#143), nor one padlocked on a running track the player doesn't hold.
   function throwSwitch(swId) {
-    const lock = roadLock(swId);
-    if (lock) { setNotice(`Locked for ${roadName(lock)}`); return false; }
-    if (MAIN_SWITCHES.includes(swId) && !state.main.held) { setNotice("Padlocked: ask the station for the main"); return false; }
+    const lock = runLock(swId), a = SWITCH_AUTHORITY[swId];
+    if (lock) { setNotice(`Locked for ${runName(lock)}`); return false; }
+    if (a && !state.authority[a].held) { setNotice(`Padlocked: ask the station for the ${AUTHORITIES[a].name}`); return false; }
     if (nodeOccupied(swId)) { setNotice("A train is on that switch"); return false; }
     const sw = SWITCHES[swId], cur = state.switches[swId];
     cur.set = cur.set === sw.legs[0] ? sw.legs[1] : sw.legs[0];
@@ -122,21 +123,27 @@
     return true;
   }
 
-  // The main (#57): the player asks the station for it for `minutes`. It's
-  // granted, unlocking the crossover, when no through train is offered or
-  // on the map and none will be offered in that time; otherwise refused,
-  // saying why. A road train at the east end (#78) is treated as a through
-  // train: one waiting to come in or to leave, or on the main, refuses it,
+  // The main (#57), or Rufino's branch (#143): the player asks the station
+  // for authority `a` for `minutes`. It's granted, unlocking its switches,
+  // when no through train needing it is offered or on the map and none will
+  // be offered in that time; otherwise refused, saying why. A road train at
+  // the east end (#78) whose route runs under `a` is treated as a through
+  // train: one waiting to come in or to leave, or under way, refuses it,
   // as one offered or leaving in that time does. A departure whose road
-  // loco comes off shed along the main (Rufino's) counts from when its loco
-  // is due, LOCO_OFF_SHED before it leaves.
-  function askForMain(minutes) {
-    if (state.main.held || !MAIN_ASK_MINUTES.includes(minutes)) return false;
-    const r = state.through[0];
-    if (r) { setNotice(`Refused: ${throughName(throughEntry(r.tt))} is ${r.status === "offered" ? "offered" : r.status === "refused" ? "waiting" : "on the main"}`); return false; }
+  // loco comes off shed along the running tracks (Rufino's) counts from
+  // when its loco is due, LOCO_OFF_SHED before it leaves.
+  function askForAuthority(a, minutes) {
+    if (!AUTHORITIES[a] || state.authority[a].held || !AUTHORITY_MINUTES.includes(minutes)) return false;
+    const needs = route => ROUTE_AUTHORITIES[route].includes(a);
+    const r = state.through.find(o => THROUGH_PATHS[o.tt].all.includes(a));
+    if (r) {
+      const is = { offered: "offered", refused: "waiting", held: "held", running: "running", standing: "standing at the station" }[r.status];
+      setNotice(`Refused: ${throughName(throughEntry(r.tt))} is ${is}`);
+      return false;
+    }
     const until = state.clock + minutes * 60;
-    const road = state.road.find(o => holdsMain(o) || (o.kind === "arrival" && o.status === "refused") || (o.kind === "departure"
-      && (o.at < until || (o.status === "waiting" && shedOnMain(timetableEntry(o.tt))))));
+    const road = state.road.find(o => roadHolds(o, a) || (o.kind === "arrival" && o.status === "refused" && needs(routeOf(o, "in")))
+      || (o.kind === "departure" && ((o.at < until && needs(routeOf(o, "out"))) || (o.status === "waiting" && needs(routeOf(o, "shed"))))));
     if (road) {
       const leaving = road.kind === "departure" && road.status !== "running";
       setNotice(`Refused: ${roadName(road)} ${leaving ? (road.at > state.clock ? `leaves at ${clockText(road.at)}` : "is due to leave")
@@ -145,40 +152,52 @@
     }
     const comes = runsBetween(state.roadAt, until + ROAD_LEAD).find(x => {
       const tt = timetableEntry(x.tt);
-      return tt.east && (tt.arrives || shedOnMain(tt) ? roadStartAt(tt, x.at) : x.at) < until;
+      if (!tt.east) return false;
+      const way = ROAD_WAYS[tt.east], shed = needs(way.shed);
+      if (!(tt.arrives ? needs(way.in) : shed || needs(way.out))) return false;
+      return (tt.arrives || shed ? roadStartAt(tt, x.at) : x.at) < until;
     });
     if (comes) {
       const tt = timetableEntry(comes.tt);
       setNotice(`Refused: ${trainName(tt)} ${tt.arrives ? "is due at" : "leaves at"} ${clockText(comes.at)}`);
       return false;
     }
-    const next = nextOfferAt();
-    if (next && next.at < state.clock + minutes * 60) {
+    const next = nextOfferAt(a);
+    if (next && next.at < until) {
       setNotice(`Refused: ${throughName(next.tt)} is due at ${clockText(next.at + OFFER_LEAD_SECONDS)}`);
       return false;
     }
-    state.main = { held: true, until: state.clock + minutes * 60 };
-    setNotice(`The main is yours until ${clockText(state.main.until)}`);
+    state.authority[a] = { held: true, until };
+    setNotice(`The ${AUTHORITIES[a].name} is yours until ${clockText(until)}`);
     return true;
   }
-  // The player reports the main clear: the crossover lying for the main,
-  // and nothing but through trains on the running tracks. The station
-  // padlocks the crossover. Kept past the time asked for, it's noted on the
+  // The player reports authority `a` clear: its switches lying for their
+  // line, and nothing but driven trains on its running tracks. The station
+  // padlocks its switches. Kept past the time asked for, it's noted on the
   // jobs being worked.
-  function reportClear() {
-    if (!state.main.held) return false;
-    const wrong = MAIN_SWITCHES.find(id => state.switches[id].set !== SWITCHES[id].normal);
-    if (wrong) { setNotice(`Set ${wrong} for the main first`); return false; }
+  function reportClear(a) {
+    if (!AUTHORITIES[a] || !state.authority[a].held) return false;
+    const name = AUTHORITIES[a].name;
+    const wrong = AUTHORITY_SWITCHES.find(id => SWITCH_AUTHORITY[id] === a && state.switches[id].set !== SWITCHES[id].normal);
+    if (wrong) { setNotice(`Set ${wrong} for the ${name} first`); return false; }
     for (const id in state.vehicles) {
       const v = state.vehicles[id], e = vehicleEnds(v);
-      if (!v.run && [v, e.head, e.tail].some(p => RUNNING.has(p.seg))) { setNotice("Not clear: get off the main first"); return false; }
+      if (!v.run && [v, e.head, e.tail].some(p => AUTHORITY_OF[p.seg] === a)) { setNotice(`Not clear: get off the ${name} first`); return false; }
     }
-    const over = state.clock - state.main.until;
+    const over = state.clock - state.authority[a].until;
     if (over >= 60) for (const j of openJobs()) if (j.taken) j.overruns.push(over);
-    state.main = { held: false, until: null };
-    setNotice("Main reported clear");
+    state.authority[a] = { held: false, until: null };
+    setNotice(`${authorityTitle(a)} reported clear`);
     mainEvents();
     return true;
+  }
+
+  // The player reports clear each authority they hold, as far as each can
+  // be; the notice for one that can't stays up.
+  function reportHeldClear() {
+    let refused = null;
+    for (const a in AUTHORITIES) if (state.authority[a].held && !reportClear(a)) refused = state.notice;
+    if (refused) state.notice = refused;
   }
 
   // Skips the clock ahead to `at`, an event ahead or a SKIP_MARK_SECONDS
@@ -194,12 +213,16 @@
     for (const id in state.vehicles) {
       if (state.vehicles[id].speed !== 0 && !state.vehicles[id].run) { setNotice("Wait for the cars to stop"); return false; }
     }
-    // A through train running passes on during the skip.
-    for (const r of state.through) if (r.status === "running") {
+    // A through train running, or standing at the station, passes on
+    // during the skip, as late as it was held.
+    for (const r of state.through) if (r.status === "running" || r.status === "standing") {
       for (const id of r.vehicles) { detach(id); delete state.vehicles[id]; }
       r.status = "gone";
+      r.locks = [];
       registerThrough(r);
     }
+    state.through = state.through.filter(r => r.status !== "gone");
+    padlockSwitches();
     restLocos(at - state.clock);
     state.clock = at;
     stepWork();
