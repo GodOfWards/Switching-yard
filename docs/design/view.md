@@ -25,6 +25,11 @@ and the Big-map lab are linked there.
   reversed), and its name. The buttons stand as their switches do on
   screen. Choosing a padlocked main switch opens the ask-for-the-main menu,
   as a tap does. Couplings and cars keep nearest-wins.
+- **Zoomed out, the track shows where each switch leads** (Tom,
+  2026-12-26, #29). At the plain-line zoom levels, the leg a switch is
+  set to is drawn a bit brighter and the leg it isn't set to greyed,
+  each all the way to the next switch or buffer; the rails-and-ties
+  drawing at close zoom stays as it is. The colours are retunable.
 - **Each throw flashes the switch's name** (#23; Tom, 2026-12-24): after
   any throw, by the menu or a plain tap, its name and new position show
   beside it for a couple of seconds of screen time, not game time, so a
@@ -90,6 +95,11 @@ and the Big-map lab are linked there.
   with `FILE` the file's contents. It loads only into a build with the
   same `SAVE_KEY` and WORLD DATA.
 
+- **A two-finger twist turns the play view** (Tom, 2026-12-26, #96),
+  freely, as in phone map apps; tapping the north arrow turns it back.
+  Labels and the north arrow stay upright. The Map stays north-up. The
+  turn isn't saved: each session starts from the automatic turn.
+
 ## Open
 
-- Turning the view by hand, with two fingers: #96.
+- None.

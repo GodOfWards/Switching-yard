@@ -44,6 +44,10 @@ number is retunable.
 - **Skipping needs the throttle shut** as well as everything standing;
   over a skip the motors cool, the engine idles and a loco at the fuel
   point fills.
+- **The turntable turns a loco end for end** (Tom, 2026-12-26, #21): a
+  loco standing fully on Junín's turntable bridge is turned 180° with a
+  tap, over about two game minutes (retunable), and leaves by the same
+  spur. Locos only; the one track OSM shows, no radiating tracks.
 - **No maintenance** in this build (Tom).
 
 ## Open

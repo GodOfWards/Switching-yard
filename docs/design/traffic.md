@@ -69,10 +69,18 @@ exists independently of the player's jobs.
     **goods shed** unloads merchandise and wine in casks and loads small
     lots. A car for one waits in the yard (elevator empties on the
     empties track, shed cars on the local track) until a set-out takes it
-    there, and is billed on once worked ([jobs.md](jobs.md)). The rest
-    (fuel, materials) stays a placeholder: a load left on the local track
-    is unloaded, and an empty left on the empties track loaded, at the
-    next shift change, then rebilled.
+    there, and is billed on once worked ([jobs.md](jobs.md)).
+  - Junín's fuel and materials get places of their own (Tom, 2026-12-26,
+    #59), worked as set-outs like the elevator and the shed: **fuel tanks
+    are set out at the depot**, on a fan track by the turntable, where the
+    depot kept its oil reserve tanks
+    ([diesel-traction.md](../reference/diesel-traction.md), Secondary),
+    unloaded there and pulled as empties; **materials load on one of the
+    two unused short tracks**, an invented loading track. Which tracks,
+    the spots and the work times are implementation choices, retunable.
+    Until that's built, both stay a placeholder: a load left on the local
+    track is unloaded, and an empty left on the empties track loaded, at
+    the next shift change, then rebilled.
 - **Bulk moves in through trains** (#56), not the road trains: the road
   trains carry wagonload traffic ([fa-freight-traffic.md](../reference/fa-freight-traffic.md)).
 
@@ -87,4 +95,5 @@ exists independently of the player's jobs.
 
 ## Open
 
-- Places for Junín's fuel and materials traffic, now on the placeholder.
+- Whether a loaded fuel tank counts as dangerous goods for the formation
+  order (RITO art. 197): #59.

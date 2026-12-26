@@ -49,7 +49,21 @@ an economy or reward system.
   other consequence (#134).
   Overheating the traction motors until they trip also counts as rough
   handling on the jobs being worked (Tom, 2026-11-24;
-  [traction.md](traction.md)).
+  [traction.md](traction.md)). What a damaged car's label means for where
+  it may go is in [disposition.md](disposition.md).
+- **A run-through switch derails the next move** (Tom, 2026-12-26, #14).
+  A switch trailed through against its setting is damaged, and the next
+  move over it derails its leading vehicle. The derailed car stays where
+  it is until rerailed, and the switch is out of use until repaired.
+  Spring switches are exempt: trailing through one is normal. Hits don't
+  derail; they cost a label. Implementation choices, retunable: the
+  rerailing and repair times, and how the player is told a switch is
+  damaged.
+- **A hard slack run-in can be felt** (Tom, 2026-12-26, #37): a hard
+  run-in or run-out shows a short notice ("Slack ran in"), and the phone
+  vibrates briefly where it can (not on iPhone, whose Safari has no web
+  vibration). How hard counts is a CONFIG constant, retunable. No other
+  consequence.
 - **Efficiency** is measured against a simple par, not the best possible
   solution: a job is "inefficient" when its moves exceed 1.5 × (cars
   handled + blocks). Retunable.
