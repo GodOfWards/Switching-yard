@@ -42,13 +42,15 @@
     // shed, standing for the station's check, or leaving, each with its
     // vehicles on the map, its speed and its waits by cause. `throughAt` is
     // the time from which through trains are still to be offered;
-    // `through` lists those offered, held or running, each with its
-    // vehicles on the map and its speed. `main` says whether the player
-    // holds the main, and until when. `seed` drives the game's choices of
-    // traffic.
+    // `through` lists those offered, held, running or standing at the
+    // station, each with its vehicles on the map, its speed and the
+    // switches it holds locked. `authority` says, for each of AUTHORITIES
+    // (the main, and Rufino's branch: #143), whether the player holds it,
+    // and until when. `seed` drives the game's choices of traffic.
     const st = { clock: START_CLOCK, switches: {}, vehicles: {}, trains: {}, air: {}, gaps: {}, work: {}, nextTrain: 1,
                  cars: {}, jobs: [], nextJob: 1, moves: 0, locoSense: 0, lastJob: null, looseMoves: 0, register: [], nextShiftAt: START_CLOCK,
-                 timetableAt: START_CLOCK, held: [], roadAt: START_CLOCK, road: [], throughAt: START_CLOCK, through: [], main: { held: false, until: null },
+                 timetableAt: START_CLOCK, held: [], roadAt: START_CLOCK, road: [], throughAt: START_CLOCK, through: [],
+                 authority: Object.fromEntries(Object.keys(AUTHORITIES).map(a => [a, { held: false, until: null }])),
                  pool: {}, nextCar: 1, poolCount: { joined: 0, left: 0 }, poolSince: START_CLOCK, industries: {},
                  seed: Math.floor(Math.random() * 2 ** 31), notice: null };
     for (const id in SWITCHES) st.switches[id] = { set: SWITCHES[id].normal };
