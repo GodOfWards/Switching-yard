@@ -2,6 +2,21 @@
 
 Newest first. One entry per version bump.
 
+## 0.27.1
+
+**Changed**
+- Locos and cars are drawn with their real shapes from above, in FA
+  paint (#169). A loco shows its yellow short hood, charcoal cab and long
+  hood, walkways and red band. A box car shows its roof, a hopper its
+  sloped end bays, a gondola its load or bare floor, a flat its deck, a
+  tank its round barrel and dome, and a coach its grey roof. Zoom in to
+  4 px/m or more to see walkways, chevrons, roof hatches, ribs and vents.
+  Zoomed right out, each vehicle is still a simple bar.
+- Tanks are painted by what they carry: wine tanks grey, with about one
+  in four in a private owner's blue, and fuel oil black. Coaches mix grey
+  with a red stripe and NEFA 450's white and blue. Each car is a little
+  worn, and always the same way.
+
 ## 0.27.0
 
 **Added**
