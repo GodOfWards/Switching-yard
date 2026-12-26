@@ -59,6 +59,15 @@ an economy or reward system.
   label. Implementation choices, retunable: the rerailing and repair
   times, whether a derailed car also gets a red label, and how the player
   is told a switch is damaged.
+  **For now, flag and log only** (Tom, 2026-12-26): a trail-through is
+  shown and logged, but nothing is damaged and nothing derails, until the
+  spring-switch research (#183) is done and the physics is shown to
+  detect a trail-through correctly.
+  **No spring switches at Junín or Rufino** (Tom, 2026-12-26, #14): every
+  switch there is damaged when trailed against it. A switch in WORLD DATA
+  may take `spring: true`. A spring switch trailed through lies back once
+  clear and isn't damaged: that follows from the research, not from Tom's
+  call, and is retunable ([fa-switches.md](../reference/fa-switches.md)).
 - **A hard slack run-in can be felt** (Tom, 2026-12-26, #37): a hard
   run-in or run-out shows a short notice ("Slack ran in", "Slack ran
   out"), and the phone
@@ -97,10 +106,6 @@ an economy or reward system.
 
 ## Open
 
-- Which switches, if any, are spring switches, exempt from run-through
-  damage (#14). The card said spring switches are exempt, but none is
-  marked in WORLD DATA or found in the research, and today every switch
-  acts like one.
 - Whether the par of 1.5 still fits the yard's own jobs now that a move
   is a change of direction (#62): the v0.22.0 play-test only measured the
   set-out at the elevator (#132). To be checked in play.
