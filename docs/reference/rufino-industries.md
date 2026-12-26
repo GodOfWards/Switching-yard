@@ -30,6 +30,12 @@ outline, measured again on 2026-12-26.
 - **2026-12-25, #144: the S1/S2 store loads hoppers on S1**; S2 stays free.
 - **2026-11-24, #117: the yard engine is an ALCO RSD-35** (for Junín; #144
   carries it to Rufino).
+- **2026-12-26, decision card in the research thread: the Minetti mill
+  comes onto the map on an invented spur**: a south-side spur into the
+  mill yard, drawn to FA practice and marked invented, with Tassara's
+  traffic (bagged flour in box cars out, wheat in hoppers in, at Tassara's
+  rates); built with Rufino's industries step (#144). Chosen over an
+  off-map destination like Tassara and over leaving it out.
 - **2026-12-26: the research method** (sources in order, tags, today's
   track as a minimum): in [fa-country-industries.md](fa-country-industries.md).
 
@@ -122,7 +128,8 @@ between runs. The game's RSD-35 fits the 1980s; it stays as decided.
     local track and the moves stay off-screen, even though the buildings
     stand inside the slice.
 
-  Put to Tom on #144.
+  Put to Tom on #144. **Tom chose the map, on an invented spur**
+  (2026-12-26, above).
 - **S1 and S2 keep the invented store.** Nothing FA-era was found for
   them; the general pattern (a railway grain shed by the station, let to
   a dealer) supports a grain store there, unnamed. AGD and Cargill stay
