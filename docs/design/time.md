@@ -14,6 +14,6 @@ The clock underneath is #70.
   a skip; the loco's motors cool, its engine idles and it takes fuel at
   the fuel point, worked out at once ([traction.md](traction.md)). The
   loco full at the fuel point, or fuel brought out to it, is an event to
-  skip to.
+  skip to, and so is the end of a turn on Junín's turntable (#21).
 - **Jobs not taken that fall due during a skip are done off-screen**, and
   the skip warns first which jobs it hands to other crews.

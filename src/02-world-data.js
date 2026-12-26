@@ -605,6 +605,7 @@
         { name: "the head-shunt", tracks: ["lead"] },
         { name: "the fan", tracks: ["fan2", "fan3", "fan4", "fan5", "fan6", "fan7", "fan8", "turntableSpur",
           "J10J12", "J11J13", "J13J14", "J13J15", "J14J16", "J14J18", "J15J17", "J17J19"] },
+        { name: "the turntable", tracks: ["turntableBridge"] },
         { name: "the short track", tracks: ["stub2"] },
         { name: "the east throat", tracks: ["T2T1"] },
         { name: "the main line", tracks: ["main", "crossover"] },
