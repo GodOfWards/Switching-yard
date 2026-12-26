@@ -224,6 +224,10 @@
   const INDUSTRY_SPOTS = 6;
   const SPOT_LENGTH = 16;               // m; a car is at most 15.5 m
   const SHED_WORK_TIME = 2 * HOUR;
+  // The depot's oil tanks (#59) are filled from a cut of fuel tanks set out
+  // beside them in DEPOT_UNLOAD_TIME; the materials track loads its open
+  // cars by the next shift change, as the elevator does. Assumed, retunable.
+  const DEPOT_UNLOAD_TIME = 3 * HOUR;
   // Main-line traffic and authority to move (#56, #57; see
   // docs/design/living-railway.md). A through train is offered
   // OFFER_LEAD_SECONDS before it reaches the map's edge and runs through at

@@ -68,8 +68,8 @@ exists independently of the player's jobs.
     to 8; a car leaving when its flow has more than 2 over its share stays
     out in the pool once its trip is over, and the pool forgets a car
     after 60 days.
-  - At Junín, two industries do the loading and unloading (#84, both
-    invented): the **grain elevator** loads Junín's grain, and the
+  - At Junín, four industries do the loading and unloading. Two are
+    invented (#84): the **grain elevator** loads Junín's grain, and the
     **goods shed** unloads merchandise and wine in casks and loads small
     lots. A car for one waits in the yard (elevator empties on the
     empties track, shed cars on the local track) until a set-out takes it
@@ -80,11 +80,15 @@ exists independently of the player's jobs.
     depot kept its oil reserve tanks
     ([diesel-traction.md](../reference/diesel-traction.md), Secondary),
     unloaded there and pulled as empties; **materials load on one of the
-    two unused short tracks**, an invented loading track. Which tracks,
-    the spots and the work times are implementation choices, retunable.
-    Until that's built, both stay a placeholder: a load left on the local
-    track is unloaded, and an empty left on the empties track loaded, at
-    the next shift change, then rebilled.
+    two unused short tracks**, an invented loading track. Built as Track
+    F, the fan track beside the turntable, where a cut of tanks is
+    unloaded 3 hours after its set-out, and Track M, the short track off
+    J12, which loads its open cars by the next shift change; 6 spots
+    each, as the elevator and the shed. Fuel tanks wait on the local
+    track, materials empties on the empties track. The tracks, the spots
+    and the times are implementation choices, retunable. A car with no
+    flow still meets the placeholder: loaded and left on the local track,
+    it is unloaded at the next shift change, then rebilled.
   - **Fuel tanks aren't placed as dangerous goods yet** (Tom, 2026-12-26,
     #59): only loaded tanks need art. 197's mid-train place, and Junín
     never sends a loaded fuel tank out on a train the player builds.
