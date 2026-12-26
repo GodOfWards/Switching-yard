@@ -5202,8 +5202,9 @@
     for (let y = y0 + every; y < y1 - every / 2; y += every) { ctx.moveTo(x0, y); ctx.lineTo(x1, y); }
     ctx.stroke();
   }
-  // A loco's cab span when its kind names none, in metres from its cab end.
-  const DEFAULT_CAB = [0.6, 3];
+  // A loco's cab span when its kind names none, in metres from its cab
+  // end: past the end platform and a short hood.
+  const DEFAULT_CAB = [2.4, 4.8];
   const STOCK_LOOKS = {
     // Frame and walkways, the red band a line down each side, the yellow
     // short hood, the charcoal cab roof, and the long hood's charcoal roof
@@ -5330,10 +5331,12 @@
   // paint on a car not repainted; a coach's livery; and its wear, `w`,
   // which scales a colour. All picked from its number (a through train's
   // vehicle: its id), so they stay the same. `bar` is its colour as one bar.
-  // Kept by vehicle, and by what it carries, as it changes only with that.
+  // Kept by car number (a through train's vehicle: its id), and by what
+  // it carries, as it changes only with those; a car's id can come back
+  // with another number after a new yard.
   const paints = new Map();
   function stockPaint(id, type) {
-    const car = state.cars[id], at = car ? `${id}|${car.flow}|${car.line}` : id;
+    const car = state.cars[id], at = car ? `${car.number}|${car.flow}|${car.line}` : id;
     let out = paints.get(at);
     if (out && out.type === type) return out;
     if (paints.size > 5000) paints.clear();         // through trains' vehicles come and go
