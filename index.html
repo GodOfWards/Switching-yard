@@ -6767,6 +6767,9 @@
   });
   function lift(e) {
     delete fingers[e.pointerId];
+    // A third finger down, then one of the twisting two up: the twist goes
+    // on from the two left, without a jump.
+    if (twist && Object.keys(fingers).length === 2) { twist.from = fingerAngle(); twist.start = camera.twist; }
     if (twist && !Object.keys(fingers).length) {
       const off = Math.atan2(Math.sin(camera.twist), Math.cos(camera.twist));
       camera.twist = Math.abs(off) < TWIST_SNAP ? 0 : off;
