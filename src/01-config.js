@@ -1,7 +1,7 @@
   // ==================================================
   // CONFIG
   // ==================================================
-  const GAME_CONFIG = { VERSION: "0.29.0" };
+  const GAME_CONFIG = { VERSION: "0.30.1" };
   const STEP_SECONDS = 1 / 60;          // fixed simulation step
   const MAX_STEPS_PER_FRAME = 5;        // drop time rather than spiral after a stall
   const VIEW_MARGIN = 8;                // metres of ground kept around the yard
@@ -39,7 +39,7 @@
   // The play zoom (2.4) draws the outline. Both retunable.
   const STOCK_SHAPE_K = 2;
   const STOCK_DETAIL_K = 4;
-  const SWITCH_DIM_LENGTH = 25;         // m of the unset leg faded past a switch; retunable
+  const SWITCH_DIM_LENGTH = 25;         // m of the unset leg faded past a switch, at close zoom (#29); retunable
   const SWITCH_DIM_STEPS = 5;           // steps the fade is drawn in
   const G = 9.81;                       // m/s²
 

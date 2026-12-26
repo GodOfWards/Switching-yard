@@ -52,9 +52,13 @@ burns fuel: [diesel-traction.md](diesel-traction.md).
   ([Wikipedia](https://en.wikipedia.org/wiki/EMD_G12);
   [thedieselshop.us](https://thedieselshop.us/FerroSanMartin.HTML)) —
   Secondary. The game's old Bo-Bo G12 was a game choice, not history.
-- Steam still shunted the broad gauge around 1977; its 128 shunting locos
-  were scrapped by 1981 (World Bank 1979, Second Railways Project SAR,
-  Table 2.3) — Confirmed. 130 Cockerill locotractores came 1979–81, 12 of
+- Steam still shunted the broad gauge around 1977: 138 shunters in 1978,
+  20 of them on the San Martín (Mitre 8, Roca 110), and no steam freight
+  locos left. FA *planned* to scrap all 138, 40, 40 and 58, in 1978–80
+  (World Bank 1979, Second Railways Project SAR, Table 2.3, "Steam
+  Locomotive Scrapping Program", source FA, May 1978, and its note 2;
+  corrected 2026-12-26, #194) — Confirmed for the plan; whether it was
+  carried out is **not confirmed**. 130 Cockerill locotractores came 1979–81, 12 of
   them to the San Martín (Museo Astillero Río Santiago) — Secondary;
   nothing places one at Junín.
 - The San Martín's 70 MLW-built **RSD-35s** were its light branch-and-local

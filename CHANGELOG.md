@@ -2,6 +2,28 @@
 
 Newest first. One entry per version bump.
 
+## 0.30.1
+
+**Changed**
+- Zoomed out, the track shows where each switch leads (#29): the leg a
+  switch is set to is drawn a bit brighter and the leg it isn't set to
+  greyed, each all the way to the next switch or buffer. A stretch with a
+  switch at each end, such as a crossover, is coloured half by each, so
+  one lined from one end only reads half bright, half grey. This replaces
+  the short fade of the unset leg at those zooms; close in, the rails and
+  ties are drawn as before.
+
+## 0.30.0
+
+**Added**
+- Trailing through a switch set against you is flagged (#14). For now it
+  is only flagged and logged: a notice ("Trailed through R7 against its
+  setting"), a line on the browser console naming the switch, the
+  vehicle, who moved it and how fast, and a line in the car's history
+  when a car leads. The switch is pushed over as before; nothing is
+  damaged and nothing derails yet. A switch marked as a spring switch
+  is exempt (none at Junín or Rufino).
+
 ## 0.29.0
 
 **Added**

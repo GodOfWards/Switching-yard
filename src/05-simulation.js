@@ -2,8 +2,32 @@
   // SIMULATION
   // ==================================================
   // A vehicle's ends trail through switches as well as its centre, so a
-  // switch is pushed over the moment a vehicle reaches it.
-  function trailSwitches(v) { vehicleEnds(v, true); }
+  // switch is pushed over the moment a vehicle reaches it. For a vehicle
+  // moving in `sense` (+1 toward its train's head, −1 away), its leading end
+  // flags a switch it trails through set against it (trailedThrough()); its
+  // other end, and a vehicle being laid out (sense 0), push over silently.
+  function trailSwitches(v, sense = 0) {
+    const half = vehicleType(v).length / 2;
+    walk(v.seg, v.s, v.dir, half, sense > 0 ? v : true);
+    walk(v.seg, v.s, -v.dir, half, sense < 0 ? v : true);
+  }
+
+  // Vehicle `v`, leading its move, has trailed through switch `swId` set
+  // against it, coming off leg `leg` (#14). By Tom's rule the switch is
+  // damaged and the next move over it derails; for now it is only flagged
+  // and logged (Tom, 2026-12-26; docs/design/results.md): a notice, a line
+  // on the console naming the switch, the vehicle, who moved it and how
+  // fast, and a line in the car's history if it is a car. The switch is
+  // pushed over as before; nothing is damaged and nothing derails.
+  function trailedThrough(swId, v, leg) {
+    const t = trainOf(v), run = drivenBy(t), car = !!state.cars[v.id];
+    const who = run ? runName(run) : t && t.id === playerLoco().train ? "the player's train" : "a cut not coupled to the loco";
+    const kmh = (Math.abs(v.speed) * 3.6).toFixed(1);
+    console.info(`Trail-through: ${swId} on day ${dayOf(state.clock)} at ${clockText(state.clock)}:${pad2(Math.floor(state.clock % 60))}, ${car ? carName(v.id) : v.id} leading ${who} ` +
+      `at ${kmh} km/h, off ${leg} with the switch set for ${state.switches[swId].set}`);
+    if (car) logCar(v.id, `Trailed through ${swId} against its setting`);
+    setNotice(`Trailed through ${swId} against its setting`);
+  }
 
   // Flips a train end for end: same vehicles, same motion, head and tail
   // swapped.
@@ -294,9 +318,9 @@
   function moveVehicle(v, d) {
     if (d === 0) return;
     const sense = Math.sign(d);
-    const p = walk(v.seg, v.s, v.dir * sense, Math.abs(d), true);
+    const p = walk(v.seg, v.s, v.dir * sense, Math.abs(d), v);
     v.seg = p.seg; v.s = p.s; v.dir = p.travel * sense;
-    trailSwitches(v);
+    trailSwitches(v, sense);
   }
 
   // The vehicle at end `which` ("head" or "tail") of train `t`.
@@ -561,7 +585,7 @@
   function nodeOccupied(nodeId) {
     for (const id in state.vehicles) {
       const nodes = [];
-      vehicleEnds(state.vehicles[id], false, nodes);
+      vehicleEnds(state.vehicles[id], nodes);
       if (nodes.includes(nodeId)) return true;
     }
     return false;
