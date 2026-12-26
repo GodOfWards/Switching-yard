@@ -248,9 +248,9 @@
     if (!on.length) { setNotice("Run the loco onto the turntable first"); return false; }
     const v = on[0];
     if (on.length > 1 || !vehicleType(v).loco || trainOf(v).vehicles.length > 1 || v.run) { setNotice("The turntable takes a loco on its own"); return false; }
+    if (Object.values(state.work).some(w => w.a === v.id || w.b === v.id)) { setNotice("Wait for the shunter"); return false; }
     if (!onBridge(v, true)) { setNotice("Bring the loco wholly onto the turntable"); return false; }
     if (v.speed !== 0) { setNotice("Stop the loco on the turntable first"); return false; }
-    if (Object.values(state.work).some(w => w.a === v.id || w.b === v.id)) { setNotice("Wait for the shunter"); return false; }
     state.turntable = { vehicle: v.id, done: state.clock + TURNTABLE_TURN_SECONDS };
     setNotice(`Turning the loco: about ${Math.round(TURNTABLE_TURN_SECONDS / 60)} min`);
     return true;
