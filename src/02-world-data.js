@@ -20,7 +20,8 @@
   // drawing code; `colour` is its body, which is also the whole of it
   // drawn as one bar (zoomed out, and on the Map); `paint` the rest of its
   // colours. FA's paint (NEFA 450, 560–562; the locos from photos), the
-  // screen values matched by eye, as the IRAM codes' are not published.
+  // screen values matched by eye, as the IRAM codes' are not published,
+  // and fuel oil's black lightened to a dark grey so it reads on the yard.
   // A tank's body is by what it carries (`byLoad`, a flow's load; any
   // other, fuel oil's black), and a share of the wine tanks are private
   // owners' blue (NEFA 560 note 4; not dated to the FA era, so the share
@@ -29,7 +30,7 @@
   const FA_PAINT = {
     yellow: "#e8a92e", red: "#c23b2e", charcoal: "#33302c", frame: "#2a2a2a",
     grey: "#a7abaa", greyDark: "#8d9190", runningBoard: "#6f6a62", floor: "#4a3d33", load: "#8b7f70",
-    deck: "#d0ab36", oil: "#3a3c40", wine: "#9fa4a6", privateBlue: "#3d6db0", platform: "#555753",
+    deck: "#d0ab36", oil: "#4a4c51", wine: "#9fa4a6", privateBlue: "#3d6db0", platform: "#555753",
     coachRoof: "#b8bbbc", coachGrey: "#c9c5ca", white: "#e9e8e3", blue: "#2a5aa8", darkBlue: "#1d3561",
     brown: "#6e4a33", gangway: "#2b2b2b",
   };

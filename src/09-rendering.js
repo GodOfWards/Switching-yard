@@ -309,10 +309,10 @@
       if (fine) box(-W / 2, L / 2 - 0.8 * k, W, 1.6 * k, p.w(P.platform));
       ctx.fillStyle = shade(p.body, 0.85); ctx.beginPath(); ctx.arc(0, L / 2, bw * 0.28, 0, Math.PI * 2); ctx.fill();
     },
-    // Its sides at the edges (a blue body outside, a red stripe), the grey
-    // roof, its ends and dark gangways; close up, the roof vents.
+    // Its sides at the edges (a blue body outside, a red stripe), wide
+    // enough to tell its livery, the grey roof, its ends and dark gangways; close up, the roof vents.
     coach(L, W, k, fine, p, type) {
-      const P = type.paint, lv = p.livery, e = Math.max(1, W * 0.1), end = 0.4 * k;
+      const P = type.paint, lv = p.livery, e = Math.max(1.5, W * 0.17), end = 0.4 * k;
       box(-W / 2, 0, W, L, p.w(lv.side));
       const out = lv.edge ? e * 0.6 : 0;
       if (lv.edge) { box(-W / 2, 0, out, L, p.w(lv.edge)); box(W / 2 - out, 0, out, L, p.w(lv.edge)); }

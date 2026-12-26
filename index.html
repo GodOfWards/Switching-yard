@@ -770,7 +770,8 @@
   // drawing code; `colour` is its body, which is also the whole of it
   // drawn as one bar (zoomed out, and on the Map); `paint` the rest of its
   // colours. FA's paint (NEFA 450, 560–562; the locos from photos), the
-  // screen values matched by eye, as the IRAM codes' are not published.
+  // screen values matched by eye, as the IRAM codes' are not published,
+  // and fuel oil's black lightened to a dark grey so it reads on the yard.
   // A tank's body is by what it carries (`byLoad`, a flow's load; any
   // other, fuel oil's black), and a share of the wine tanks are private
   // owners' blue (NEFA 560 note 4; not dated to the FA era, so the share
@@ -779,7 +780,7 @@
   const FA_PAINT = {
     yellow: "#e8a92e", red: "#c23b2e", charcoal: "#33302c", frame: "#2a2a2a",
     grey: "#a7abaa", greyDark: "#8d9190", runningBoard: "#6f6a62", floor: "#4a3d33", load: "#8b7f70",
-    deck: "#d0ab36", oil: "#3a3c40", wine: "#9fa4a6", privateBlue: "#3d6db0", platform: "#555753",
+    deck: "#d0ab36", oil: "#4a4c51", wine: "#9fa4a6", privateBlue: "#3d6db0", platform: "#555753",
     coachRoof: "#b8bbbc", coachGrey: "#c9c5ca", white: "#e9e8e3", blue: "#2a5aa8", darkBlue: "#1d3561",
     brown: "#6e4a33", gangway: "#2b2b2b",
   };
@@ -5287,10 +5288,10 @@
       if (fine) box(-W / 2, L / 2 - 0.8 * k, W, 1.6 * k, p.w(P.platform));
       ctx.fillStyle = shade(p.body, 0.85); ctx.beginPath(); ctx.arc(0, L / 2, bw * 0.28, 0, Math.PI * 2); ctx.fill();
     },
-    // Its sides at the edges (a blue body outside, a red stripe), the grey
-    // roof, its ends and dark gangways; close up, the roof vents.
+    // Its sides at the edges (a blue body outside, a red stripe), wide
+    // enough to tell its livery, the grey roof, its ends and dark gangways; close up, the roof vents.
     coach(L, W, k, fine, p, type) {
-      const P = type.paint, lv = p.livery, e = Math.max(1, W * 0.1), end = 0.4 * k;
+      const P = type.paint, lv = p.livery, e = Math.max(1.5, W * 0.17), end = 0.4 * k;
       box(-W / 2, 0, W, L, p.w(lv.side));
       const out = lv.edge ? e * 0.6 : 0;
       if (lv.edge) { box(-W / 2, 0, out, L, p.w(lv.edge)); box(W / 2 - out, 0, out, L, p.w(lv.edge)); }
