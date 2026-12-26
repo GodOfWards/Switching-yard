@@ -3,10 +3,11 @@
 Design calls Tom has made, newest first, with where they were made. The
 values these produced live in CONFIG and WORLD DATA in `index.html`.
 
-## 2026-12-26: Open design calls: fuel, bad order, derailment, UI (#59, #60, #14, #29, #37, #21, #96)
+## 2026-12-26: Open design calls: fuel, bad order, derailment, UI (#59, #60, #14, #29, #37, #21, #96, #176)
 
-Made on decision cards in the design-calls project thread, each from
-three or four options, all as recommended.
+Made in the design-calls project thread, all as recommended: the first
+seven on decision cards, each from three or four options, the last two
+in words.
 
 - **#59, Junín's fuel and materials:** fuel tanks are set out at the
   depot, on a fan track by the turntable; materials load on one of the
@@ -35,6 +36,12 @@ three or four options, all as recommended.
   [design/traction.md](design/traction.md).
 - **#96, pinch to rotate:** the play view only, reset by the north arrow,
   not saved. Chosen over both views, a saved angle, or not at all.
+- **#59, dangerous goods:** a fuel tank isn't placed as dangerous goods
+  in the formation order yet, since Junín never sends a loaded one out
+  ("go with your suggestions").
+- **#176, tank service:** a tank keeps one service, wine or fuel oil, and
+  only joins that service's flows; a new tank's service is picked by the
+  yard's shares of tank flows ("go with your suggestions").
 
 ## 2026-12-26: A fuel train comes in while only the branch is held (#143)
 

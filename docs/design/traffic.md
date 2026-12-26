@@ -43,6 +43,10 @@ exists independently of the player's jobs.
   - flows between Junín and the stations off the map, each a car type, a
     load and a rate in cars a week, sized to what the timetable can carry
     (each side balances in and out);
+  - **a tank keeps one service**, wine or fuel oil (Tom, 2026-12-26,
+    #176), and only joins flows of that service, so its paint doesn't
+    change between trips. A tank new to the yard, at the start or from
+    the pool, gets its service by the yard's shares of tank flows;
   - each car serves one flow: loaded, it is billed to where its load goes;
     empty, back to where its flow loads. A car with no flow is billed to
     Junín to unload if loaded, and otherwise joins a flow short of cars
@@ -81,6 +85,9 @@ exists independently of the player's jobs.
     Until that's built, both stay a placeholder: a load left on the local
     track is unloaded, and an empty left on the empties track loaded, at
     the next shift change, then rebilled.
+  - **Fuel tanks aren't placed as dangerous goods yet** (Tom, 2026-12-26,
+    #59): only loaded tanks need art. 197's mid-train place, and Junín
+    never sends a loaded fuel tank out on a train the player builds.
 - **Bulk moves in through trains** (#56), not the road trains: the road
   trains carry wagonload traffic ([fa-freight-traffic.md](../reference/fa-freight-traffic.md)).
 
@@ -95,5 +102,4 @@ exists independently of the player's jobs.
 
 ## Open
 
-- Whether a loaded fuel tank counts as dangerous goods for the formation
-  order (RITO art. 197): #59.
+- None.

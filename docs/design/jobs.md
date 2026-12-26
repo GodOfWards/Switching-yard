@@ -96,7 +96,8 @@ can span the yard and the industries near it.
 - Which destinations make up the Retiro block, and their order. Stage 1
   uses O'Higgins, Membrillar, Retiro from the ladder end (content,
   retunable).
-- Art. 197's places for dangerous goods and two-axle cars, left out until
-  the game has either (#59's fuel, or the first two-axle car).
-- More industries, and the fuel and materials traffic still on the
-  shift-change placeholder.
+- Art. 197's place for two-axle cars, left out until the game has one.
+  Dangerous goods stay left out too: Junín never sends a loaded fuel tank
+  out on a train the player builds (Tom, 2026-12-26, #59).
+- More industries. The fuel and materials places are decided, not yet
+  built ([traffic.md](traffic.md), #59).
