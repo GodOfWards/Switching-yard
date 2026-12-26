@@ -24,7 +24,10 @@ in words.
   it derails; spring switches are exempt (which switches are spring
   switches, if any, is still open). Overspeed hits don't derail.
   Chosen over also derailing on hits, keeping it deferred, or none.
-  Rules in [design/results.md](design/results.md).
+  Rules in [design/results.md](design/results.md). Later the same day:
+  flag and log only (nothing damaged, nothing derails) until the research
+  is done and the physics is shown to detect a trail-through correctly;
+  findings in [reference/fa-switches.md](reference/fa-switches.md) (#183).
 - **#29, route highlight:** at plain-line zoom the set leg is a bit
   brighter and the unset leg greyed, up to the next switch or buffer.
   Chosen over today's 25 m, or no change. Rules in [design/view.md](design/view.md).
