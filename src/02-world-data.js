@@ -620,7 +620,7 @@
         repair:  { name: "Bad order", ordering: "none" },
         elevator: { name: "Elevator", ordering: "none" },
         shed:    { name: "Goods shed", ordering: "exact" },
-        depot:   { name: "Depot fuel", ordering: "none" },
+        depot:   { name: "Oil tanks", ordering: "none" },
         materials: { name: "Materials", ordering: "none" },
       };
       // The industries at Junín (#84, #59), each on its track. The elevator,

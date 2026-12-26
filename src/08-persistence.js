@@ -92,8 +92,11 @@
     const carFits = c => isObj(c) && VEHICLE_TYPES[c.type] && !VEHICLE_TYPES[c.type].loco && typeof c.number === "string"
       && Array.isArray(c.history) && (c.waybill === null || !!DESTINATIONS[c.waybill]) && typeof c.loaded === "boolean"
       && (c.flow === null || (!!FLOWS[c.flow] && FLOWS[c.flow].type === c.type))
-      // A car keeps its kind's service (#176), and serves only flows of it.
-      && (c.service === null || (typeof c.service === "string" && !!VEHICLE_TYPES[c.type].oneService))
+      // A car keeps its kind's service (#176): one of the loads its kind
+      // carries here (null if none does), and none for another kind.
+      && (VEHICLE_TYPES[c.type].oneService && Object.values(FLOWS).some(f => f.type === c.type)
+        ? Object.values(FLOWS).some(f => f.type === c.type && f.load === c.service) : c.service === null)
+      // and serves only flows of it.
       && (c.flow === null || c.service === (VEHICLE_TYPES[c.type].oneService ? FLOWS[c.flow].load : null))
       && (c.away === null ? c.trip === null : Number.isFinite(c.away))
       && (c.spot === null || (isObj(c.spot) && !!INDUSTRIES[c.spot.industry]

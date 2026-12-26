@@ -545,11 +545,14 @@
       `left by the loco, nothing else coupled in, the air joined through and every hand brake off` +
       (j.ready ? `; its road loco comes off shed for it at ${clockText(j.ready)} ` +
       `and couples on at the ladder end, and it leaves ${roadWay(tt).via}` : ""));
-    // A set-out: loads, empties or both, on any spot or each at its own,
-    // worked by the next shift change or in the industry's time (#59).
+    // A set-out: loads, empties or both, by what the industry's flows do
+    // there (not the cars as they stand, which the work changes), on any
+    // spot or each at its own, worked by the next shift change or in the
+    // industry's time (#59).
     if (j.kind === "setout") {
-      const ind = INDUSTRIES[j.industry], block = YARD_TRACKS[ind.track].block, loaded = j.cars.map(id => state.cars[id].loaded);
-      const [what, done] = loaded.every(l => l) ? ["Loads", "unloaded"] : loaded.every(l => !l) ? ["Empties", "loaded"] : ["Cars", "worked"];
+      const ind = INDUSTRIES[j.industry], block = YARD_TRACKS[ind.track].block, flows = Object.values(FLOWS).filter(f => f.atHome === j.industry);
+      const unloads = flows.some(f => f.to === HOME), loads = flows.some(f => f.from === HOME);
+      const [what, done] = unloads && !loads ? ["Loads", "unloaded"] : loads && !unloads ? ["Empties", "loaded"] : ["Cars", "worked"];
       remarks.push(`${what} to ${ind.name} on ${tracksText(block)}, ` + (BLOCKS[block].ordering === "exact"
         ? `each at its consignee's ${ind.spot}, numbered from the buffer` : `on any of its ${INDUSTRY_SPOTS} ${ind.spot}s from the buffer`) +
         `; ${done} ${ind.workTime === null ? "by the next shift change" : `${ind.workTime / HOUR} h`} after the set-out`);
