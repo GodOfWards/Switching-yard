@@ -62,7 +62,13 @@ an economy or reward system.
   **For now, flag and log only** (Tom, 2026-12-26): a trail-through is
   shown and logged, but nothing is damaged and nothing derails, until the
   spring-switch research (#183) is done and the physics is shown to
-  detect a trail-through correctly.
+  detect a trail-through correctly. It is flagged when the leading end of
+  a move (the player's train, a cut not coupled to the loco, or a train
+  the station drives) trails through a switch set against it: a notice
+  ("Trailed through R7 against its setting"), a line on the browser
+  console naming the switch, the vehicle, who moved it and how fast, and
+  a line in the car's history when a car leads. The switch is pushed over
+  as before. Retunable.
   **No spring switches at Junín or Rufino** (Tom, 2026-12-26, #14): every
   switch there is damaged when trailed against it. A switch in WORLD DATA
   may take `spring: true`. A spring switch trailed through lies back once

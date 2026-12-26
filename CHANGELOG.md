@@ -2,6 +2,17 @@
 
 Newest first. One entry per version bump.
 
+## 0.30.0
+
+**Added**
+- Trailing through a switch set against you is flagged (#14). For now it
+  is only flagged and logged: a notice ("Trailed through R7 against its
+  setting"), a line on the browser console naming the switch, the
+  vehicle, who moved it and how fast, and a line in the car's history
+  when a car leads. The switch is pushed over as before; nothing is
+  damaged and nothing derails yet. A switch marked as a spring switch
+  is exempt (none at Junín or Rufino).
+
 ## 0.29.0
 
 **Added**
