@@ -47,6 +47,7 @@ game builds on them are in [../design/](../design/README.md).
 | [rufino-yard.md](rufino-yard.md) | Rufino yard from OpenStreetMap: the junction, the yard, its industries, and how the east end became game track |
 | [rufino-history.md](rufino-history.md) | Rufino in the FA system: the inspection station, the depot and shop, staff, paperwork, town history, the line to Junín |
 | [rufino-traffic.md](rufino-traffic.md) | What moved through Rufino in the FA era: the Cuyo traffic's split, fuel oil for San Lorenzo, the trains |
+| [rufino-industries.md](rufino-industries.md) | Rufino's FA-era industries and yard engine: the Minetti flour mill (1916–1996) by the east end, what S1/S2 and La Cesira are known to have been, track since removed, which engine switched it |
 | [rufino-crew-changes.md](rufino-crew-changes.md) | Whether trains changed crews at Rufino in the FA era: a relay town, but Junín crews ran on to Laboulaye |
 | [rail-network-rufino.md](rail-network-rufino.md) | The lines out of Rufino to their next junction, from OpenStreetMap |
 | [rail-network-junin.md](rail-network-junin.md) | The lines out of Junín to their next junction, from OpenStreetMap, and how they were extracted (`tools/rail_network.py`) |
@@ -54,6 +55,7 @@ game builds on them are in [../design/](../design/README.md).
 | [network-scale.md](network-scale.md) | How big the FA network was (34,123 route-km in 1978 by gauge and railway, traffic density; other years), how densely OSM draws track, and what a browser allows for loading data and canvas memory |
 | [next-yard.md](next-yard.md) | Candidates for the next yard after Junín (Rufino, Palmira, Caseros, Justo Daract, Chacabuco), ranked from OSM yard track and FA traffic |
 | [fa-yard-operations.md](fa-yard-operations.md) | How an FA yard worked, from FA's rulebook (RITO): train formation order, switching rules, crews, the vehicle list and train weight, bad-order labels, authority to use the main line; Junín's inspection station and rail-served mill |
+| [fa-country-industries.md](fa-country-industries.md) | Industries and yard engines at FA country junctions, network-wide: who loaded grain and where, town mills' sidings, how a private siding was worked (RITO), what switched a small yard after steam; the research method and its sourced / analogue / invented tags |
 | [fa-freight-traffic.md](fa-freight-traffic.md) | What FA carried, how much and how far (1977, World Bank), the San Martín's traffic through Junín, what Vedia, O'Higgins and Membrillar shipped, wine by rail (tank cars, barrels, bottling at origin), freight car turnaround (1977 actual and target) |
 | [fa-car-turnaround.md](fa-car-turnaround.md) | FA freight car turnaround by gauge 1977–1986, freight train speed, free time to load and unload, legal transit times, a cycle split by distance, how broad-gauge cars moved between lines |
 | [aconcagua.md](aconcagua.md) | The *Aconcagua* (FA trains 565/566): route, consist, Materfer coaches and their FA codes, livery from a photo, the RSD-16, what wasn't found |

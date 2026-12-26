@@ -139,6 +139,9 @@ companion file).
 
 ### FA era: not found
 
+Followed up 2026-12-26 in [rufino-industries.md](rufino-industries.md):
+the Minetti flour mill (1916–1996) is the one FA-era plant found.
+
 No FA-era list of Rufino's rail customers turned up. Rufino sits in the
 grain belt of General López department (Santa Fe) and the 1891 Villa María
 line was built as a grain feeder (es.wikipedia *Ferrocarril Villa María a
@@ -167,7 +170,7 @@ FA-era picture. **Derived.**
 
 ## 6. The switcher
 
-**Not found.** What there is:
+**Not found** (followed up 2026-12-26 in [rufino-industries.md](rufino-industries.md), still not found). What there is:
 
 - Rufino had a steam locomotive shop and depot from 1890 until **1979**,
   then nothing locomotive-related is recorded until ALL reopened a shop in
