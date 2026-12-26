@@ -3,6 +3,16 @@
 Design calls Tom has made, newest first, with where they were made. The
 values these produced live in CONFIG and WORLD DATA in `index.html`.
 
+## 2026-12-26: A fuel train comes in while only the branch is held (#143)
+
+Made on a decision card, from two options, raised by the review of #178.
+
+- **A fuel train for SM-9 needs only its way in to come in**: from the
+  west, only the main. It changes crews on the loop and waits there for
+  the branch if the player still holds it, rather than waiting off the
+  map until both are clear. Holding the branch through its time then costs
+  only what's left of the hold after the 15-minute stand.
+
 ## 2026-12-26: SM-10's own track goes with the main (#143)
 
 Made on the Rufino running-lines thread ("yes, go ahead").
