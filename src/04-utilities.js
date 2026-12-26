@@ -41,13 +41,18 @@
   // or null at the end of track. Arriving on a switch's trunk follows the leg
   // it is set to; arriving on a leg returns to the trunk. With `trail`,
   // arriving on a leg also sets the switch to it: a train trailing through a
-  // switch set against it pushes it over (a spring switch). Retunable: later
-  // this could derail instead.
+  // switch set against it pushes it over. `trail` is true, or the vehicle
+  // moving, whose trail-throughs are flagged (trailedThrough(), #14) unless
+  // the switch is a spring switch (`spring: true` in WORLD DATA), which
+  // trailing through is normal for.
   function routeFrom(nodeId, fromSeg, trail) {
     const sw = SWITCHES[nodeId];
     if (sw) {
       if (fromSeg === sw.trunk) return state.switches[nodeId].set;
-      if (trail) state.switches[nodeId].set = fromSeg;
+      if (trail && state.switches[nodeId].set !== fromSeg) {
+        if (trail !== true && !sw.spring) trailedThrough(nodeId, trail, fromSeg);
+        state.switches[nodeId].set = fromSeg;
+      }
       return sw.trunk;
     }
     return SEGMENTS_AT[nodeId].find(id => id !== fromSeg) || null;
