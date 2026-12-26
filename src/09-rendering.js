@@ -25,6 +25,8 @@
     mapOther: "#3f4344",    // the Map: another yard's lines (#159), fainter than the yard's own
     mapOtherLabel: "#7a827c",  // the Map: their destinations, dimmer than the yard's own labels
     mapFrameFill: "rgba(130, 156, 133, 0.13)",  // the Map: what play shows, the accent faintly
+    pit: "#161817",        // the turntable's pit (#21), a little lighter than the ground
+    pitRim: "#5c6264",     // its ring wall
   };
   const canvas = document.getElementById("yard");
   const ctx = canvas.getContext("2d");
@@ -464,6 +466,37 @@
       `<div class="meter"><i style="width:${c.trainApplied * 100}%"></i></div>`;
   }
 
+  // The turntable (#21): how far round its bridge has turned, 0 to π, and
+  // the canvas transform `m` turned that far about the pit's middle on
+  // screen. The view only turns and scales, so a turn on the ground is the
+  // same turn on screen.
+  const turntableAngle = () => state.turntable
+    ? Math.PI * Math.min(1, Math.max(0, 1 - (state.turntable.done - state.clock) / TURNTABLE_TURN_SECONDS)) : 0;
+  function turnedAbout(m) {
+    const c = turntableMiddle(), p = view.toScreen(c.x, c.y);
+    return m.translate(p.x, p.y).rotate(turntableAngle() * 180 / Math.PI).translate(-p.x, -p.y);
+  }
+  // The pit, a ring as wide as the bridge is long, over the bridge's own
+  // track; then the bridge, turned as far as it has gone: zoomed out a line,
+  // close in a deck with its two rails.
+  function drawTurntable(trackWidth, detailed) {
+    const k = view.k, half = segmentLength(TURNTABLE.bridge) / 2, c = turntableMiddle(), p = view.toScreen(c.x, c.y);
+    ctx.fillStyle = PALETTE.pit; ctx.strokeStyle = PALETTE.pitRim; ctx.lineWidth = Math.max(1.5, k * 0.4);
+    ctx.beginPath(); ctx.arc(p.x, p.y, (half + 0.6) * k, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    const plain = ctx.getTransform();
+    ctx.setTransform(turnedAbout(plain));
+    const pts = trackPoints(TURNTABLE.bridge, 0, 2 * half);
+    if (!detailed) polyline(pts, PALETTE.trackFar, trackWidth);
+    else {
+      ctx.lineCap = "butt";
+      polyline(pts, PALETTE.ties, k * TIE_LENGTH * 0.9);                           // the deck
+      for (const side of [-1, 1])                                                  // rails
+        polyline(pts.map(q => ({ x: q.x - q.uy * GAUGE / 2 * side, y: q.y + q.ux * GAUGE / 2 * side })), PALETTE.rails, Math.max(1.2, k * 0.12));
+      ctx.lineCap = "round";
+    }
+    ctx.setTransform(plain);
+  }
+
   // The yard in play, at the camera's zoom.
   function drawYard() {
     const k = view.k;
@@ -512,10 +545,12 @@
     for (const [id, s0, s1] of solid) drawTrack(id, s0, s1, 1);
     // Buffer stops at every end of track but the map's edges.
     for (const id in NODES) {
-      if (SEGMENTS_AT[id].length !== 1 || MAP_EDGES.includes(id)) continue;
+      if (SEGMENTS_AT[id].length !== 1 || MAP_EDGES.includes(id) || (TURNTABLE && id === SEGMENTS[TURNTABLE.bridge].b)) continue;
       const seg = SEGMENTS_AT[id][0], p = pointOn(seg, SEGMENTS[seg].a === id ? 0 : segmentLength(seg));
       line(p.x - p.uy * 2, p.y + p.ux * 2, p.x + p.uy * 2, p.y - p.ux * 2, PALETTE.buffer, Math.max(3, k * 0.8));
     }
+
+    if (TURNTABLE) drawTurntable(trackWidth, detailed);
 
     // Switch targets, after FA practice (RGF art. 100): a green disc when the
     // switch is set normal, a yellow triangle on black when it is reversed,
@@ -566,9 +601,12 @@
     // it. Zoomed out, each is one bar, a loco's cab light; from
     // STOCK_SHAPE_K its kind's look. Only those on the screen are drawn.
     const bodyWidth = Math.max(10, 3 * k), inset = 0.5, reach = bodyWidth + 4, shaped = k >= STOCK_SHAPE_K, fine = k >= STOCK_DETAIL_K;
-    const base = ctx.getTransform();
+    const plain = ctx.getTransform(), turning = state.turntable && state.turntable.vehicle;
     ctx.lineCap = "butt";
     for (const id in state.vehicles) {
+      // The loco on a turning turntable is drawn turned with the bridge (#21).
+      const base = id === turning ? turnedAbout(plain) : plain;
+      ctx.setTransform(base);
       const v = state.vehicles[id], type = vehicleType(v), e = vehicleEnds(v);
       const head = endPoint(e.head), tail = endPoint(e.tail);
       const front = toward(head, tail, inset), back = toward(tail, head, inset);
@@ -615,6 +653,7 @@
         ctx.fill();
       }
     }
+    ctx.setTransform(plain);
     // Couplings: dark with no air; with air connected, a larger dot that
     // fills in blue as the air charges. Buffers meeting uncoupled: a ring.
     // The shunter's work under way: an arc round it, filling as it's done.

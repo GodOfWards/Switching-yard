@@ -23,7 +23,7 @@
   // The benchmark page (index.html?bench, CHECKS) saves under keys of its
   // own, never over the player's yard.
   const BENCH = new URLSearchParams(location.search).has("bench");
-  const saveKeyOf = id => `switching-game.${YARDS[id].SAVE_NAME}.18` + (BENCH ? ".bench" : "");
+  const saveKeyOf = id => `switching-game.${YARDS[id].SAVE_NAME}.19` + (BENCH ? ".bench" : "");
   const SAVE_KEY = saveKeyOf(YARD_ID);
   const CARS_KEY = SAVE_KEY + ".cars";
   let saves = 0;
@@ -113,6 +113,8 @@
     for (const j of st.jobs) if (!isObj(j) || !Array.isArray(j.cars) || !j.cars.every(id => st.cars[id]) || !Number.isFinite(j.due)
         || !Array.isArray(j.overheats) || !Number.isInteger(j.moves)) return false;
     for (const id in SWITCHES) if (!SWITCHES[id].legs.includes(st.switches[id].set)) return false;
+    if (st.turntable !== null && !(TURNTABLE && isObj(st.turntable) && st.vehicles[st.turntable.vehicle]
+        && st.vehicles[st.turntable.vehicle].seg === TURNTABLE.bridge && Number.isFinite(st.turntable.done))) return false;
     // Every loco, and every car not away, has a vehicle.
     const startIds = {};
     for (const t of START_TRAINS) for (const v of t.vehicles) if (!CARS[v.id]) startIds[v.id] = v.type;

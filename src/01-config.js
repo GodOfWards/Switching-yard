@@ -41,6 +41,9 @@
   const STOCK_DETAIL_K = 4;
   const SWITCH_DIM_LENGTH = 25;         // m of the unset leg faded past a switch; retunable
   const SWITCH_DIM_STEPS = 5;           // steps the fade is drawn in
+  // The turntable (#21; Tom, 2026-12-26): a loco is turned end for end in
+  // about two game minutes. Retunable.
+  const TURNTABLE_TURN_SECONDS = 2 * 60;
   const G = 9.81;                       // m/s²
 
   // Diesel-electric traction (#117; docs/design/traction.md, figures in

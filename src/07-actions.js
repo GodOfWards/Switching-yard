@@ -233,7 +233,25 @@
     restLocos(at - state.clock);
     state.clock = at;
     stepWork();
+    stepTurntable();
     runEvents(true);
+    return true;
+  }
+
+  // The turntable (#21): a loco standing alone, wholly on the bridge and
+  // still, is turned end for end over TURNTABLE_TURN_SECONDS
+  // (stepTurntable() finishes it). Locos only.
+  function turnTable() {
+    if (!TURNTABLE) return false;
+    if (state.turntable) { setNotice("The turntable is turning"); return false; }
+    const on = Object.values(state.vehicles).filter(v => onBridge(v));
+    if (!on.length) { setNotice("Run the loco onto the turntable first"); return false; }
+    const v = on[0];
+    if (on.length > 1 || !vehicleType(v).loco || trainOf(v).vehicles.length > 1 || v.run) { setNotice("The turntable takes a loco on its own"); return false; }
+    if (!onBridge(v, true)) { setNotice("Bring the loco wholly onto the turntable"); return false; }
+    if (v.speed !== 0) { setNotice("Stop the loco on the turntable first"); return false; }
+    state.turntable = { vehicle: v.id, done: state.clock + TURNTABLE_TURN_SECONDS };
+    setNotice(`Turning the loco: about ${Math.round(TURNTABLE_TURN_SECONDS / 60)} min`);
     return true;
   }
 

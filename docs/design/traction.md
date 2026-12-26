@@ -48,9 +48,12 @@ number is retunable.
   loco standing fully on Junín's turntable bridge is turned 180° with a
   tap, over about two game minutes (retunable), and leaves by the same
   spur. Locos only; the one track OSM shows, no radiating tracks.
-  Implementation choices, retunable: where the bridge starts on the
-  spur's end, and whether a loco can fuel while on it (the fuel point
-  stands 4 m into the spur's last segment).
+  The bridge is a straight segment on from the spur's end across the pit,
+  as long as the pit is wide (about 23 m); a tap on the pit's middle turns
+  a loco standing still, alone and wholly on it. While it turns the loco
+  is held, the spur ends at the pit's rim, and Skip offers the turn's end.
+  The loco doesn't fuel on the bridge: the fuel point stays 4 m into the
+  spur's last segment, on the spur. All retunable.
 - **No maintenance** in this build (Tom).
 
 ## Open

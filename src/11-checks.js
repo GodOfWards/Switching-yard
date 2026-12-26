@@ -20,6 +20,13 @@
       need(sw.legs.length === 2 && sw.legs.includes(sw.normal), `switch ${id}: normal ${sw.normal} isn't one of its two legs`);
     }
     for (const id of MAP_EDGES) need(has(NODES, id), `map edge ${id}: node doesn't exist`);
+    if (TURNTABLE) {                      // a bridge out to the pit's far rim (#21)
+      const b = SEGMENTS[TURNTABLE.bridge];
+      need(!!b, `turntable: bridge ${TURNTABLE.bridge} doesn't exist`);
+      if (b) need(!b.r, `turntable: bridge ${TURNTABLE.bridge} isn't straight`);
+      if (b) need(!SWITCHES[b.a] && !SWITCHES[b.b] && !MAP_EDGES.includes(b.b) && SEGMENTS_AT[b.b].length === 1,
+        `turntable: bridge ${TURNTABLE.bridge} must end in the pit, at no switch or edge`);
+    }
     const numbers = new Set();
     for (const id in CARS) {
       const c = CARS[id];
@@ -138,6 +145,9 @@
       if (!state.vehicles[id] || state.vehicles[id].train !== tid) out.push(`train ${tid} lists ${id}, which isn't in it`);
     }
     for (const id in state.vehicles) if (!seen[id]) out.push(`vehicle ${id} is in no train`);
+    const tt = state.turntable;
+    if (tt && !(state.vehicles[tt.vehicle] && onBridge(state.vehicles[tt.vehicle], true) && state.vehicles[tt.vehicle].speed === 0))
+      out.push(`the turntable turns ${tt.vehicle}, which isn't standing wholly on its bridge`);
     return out;
   }
 
@@ -245,4 +255,4 @@
     moveLocoBrake, moveTrainBrake, emergency, release, trainEnds, toggleAir, toggleHandBrake, brakeReach, skipTo, eventsAhead,
     takeJob, handBack, reportDone, ROAD_LEGS, ROAD_IN_TIME, ROAD_OUT_TIME, LOCO_RUN_TIME, jobStatus, dispositionOf, dispositionMet, blockInOrder, damageCar, TRACK_GEOM,
     get paused() { return paused; }, togglePause, askForAuthority, reportClear, homeSignal, THROUGH_PATHS, padlocked, NODES, get view() { return view; }, saveYard, loadYard, newYard, fitsYard, SAVE_KEY, worldProblems, stateProblems,
-    setSand, atFuelPoint, restLocos, FUEL_POINT, ADHESION };
+    setSand, atFuelPoint, restLocos, FUEL_POINT, ADHESION, turnTable, onBridge, TURNTABLE };
