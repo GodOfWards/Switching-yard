@@ -28,8 +28,11 @@ All three are #179's, for Tom.
 2. **One file or several:** keep `index.html` whole and parsed at start,
    keep one file with each region stored as text and parsed when it's
    needed, or split it into the game plus region files loaded over http.
-   This depends on how Tom opens the game on his phone today, which the
-   repo doesn't say (no Pages workflow): as a file, or served.
+   Tom opens the game as a file on his phone, and keeps each version as
+   its own renamed copy of `index.html` in a folder (Tom, 2026-12-26).
+   Region files would break both: they can't be fetched from a file, and
+   a version would become a set of files kept together. So the choice is
+   between the first two unless that way of playing changes.
 3. **Generated stations:** whether a station generated from OSM, with no
    hand work, is good enough to play in, or only as scenery and a
    timetable stop.
@@ -124,8 +127,9 @@ hand editing.
 Loading by region pays when the data is tens of MB, or when the work in
 one region must not cost the others. At A's and B's sizes it mainly buys
 smaller diffs and less memory. Region files cost the "open the file
-anywhere" property unless the game is already served; regions stored as
-text keep it and get most of the start-up gain. Both add a boundary that
+anywhere" property, and the game isn't served: Tom opens it as a file and
+keeps each version as one renamed file. Regions stored as text keep both
+and get most of the start-up gain. Both add a boundary that
 every running train has to cross.
 
 ## The near area in detail, the rest as a timetable
@@ -260,15 +264,15 @@ one file, parsed at start, if the data is built compact.
 with default operations, and hand-built yards where it matters. This is
 the point where loading only the region in play starts to pay off, for
 start-up and diffs more than memory: regions stored as text inside the
-one file if the game is opened as a file, region files if it is served. It is also where the generated stations' quality
+one file, since the game is opened as a file. It is also where the generated stations' quality
 becomes the game's quality.
 
 ## Recommendation
 
 **A now, B as a one-line trial later, widened to the San Martín and then
-broad gauge if it proves fun, C only after that.** Keep one file. Store
-regions as text, or split into region files, only when a measured limit
-is hit: as a retunable threshold, `index.html` over about 5 MB or a load
+broad gauge if it proves fun, C only after that.** Keep one file, as Tom
+plays it. Store regions as text inside it only when a measured limit is
+hit: as a retunable threshold, `index.html` over about 5 MB or a load
 over 2 s on Tom's phone.
 
 - A is cheap, fits the existing rules, and gives the Map the scale Tom is
@@ -295,7 +299,7 @@ stage is one issue and one pull request, or more where it says so.
 | 5 | **The bubble**: through trains as timetable entries outside it, vehicles inside, handed over at its edge | mechanic | L | 4, #143 |
 | 6 | **Driving between yards**: the player's train leaves one yard and arrives at the next; time compression on the open line; saves across yards | mechanic | L | 5 |
 | 7 | **Wider lines**: the San Martín, then all broad gauge, generated as in 4 | content, tool | L each | 6 |
-| 8 | **Stations from OSM**: a generator for station track with default operations; regions stored as text or region files if the threshold above is passed | tool, mechanic | XL | 7 |
+| 8 | **Stations from OSM**: a generator for station track with default operations; regions stored as text inside the file if the threshold above is passed | tool, mechanic | XL | 7 |
 
 Stages 1 to 3 change nothing Tom has decided. Stage 4 onward changes the
 two-tier rule, and stage 8 possibly the one-file rule, so each waits for
