@@ -273,7 +273,8 @@
       warn = !!callFor || !!calls || held.some(over);
       html = (callFor ? (r.status === "refused" ? `${tt.number} held at ${waitsAt(tt)}` : `Clear the ${AUTHORITIES[callFor].name} for ${tt.number}`)
         : calls ? `Clear the ${AUTHORITIES[calls.why].name} for ${timetableEntry(calls.tt).number}`
-        : held.map(a => `${authorityTitle(a)} yours until ${clockText(state.authority[a].until)}${over(a) ? " · over time" : ""}`).join(" · "))
+        : held.length === 1 ? `${authorityTitle(held[0])} yours until ${clockText(state.authority[held[0]].until)}${over(held[0]) ? " · over time" : ""}`
+        : held.map((a, i) => `${i ? AUTHORITIES[a].name : authorityTitle(a)} ${clockText(state.authority[a].until)}`).join(" · "))
         + " · <em>Report clear</em>";
     } else if (road && (!r || r.status === "offered")) {
       const c = roadChip(road) || { text: roadName(road) };
@@ -282,7 +283,8 @@
       const at = tt.stand === "crew" ? "changing crews" : "at the platform";
       html = `${r.status === "standing" ? tt.number : throughName(tt)} · ${r.status === "offered" ? `due ${clockText(r.enters)}` : r.status === "refused" ? `held at ${waitsAt(tt)}`
         : r.status === "held" ? (r.cause || "held").replace(/^H/, "h") : r.status === "standing"
-        ? (state.clock < r.until ? `${at} until ${clockText(r.until)}` : (r.cause || "waiting").replace(/^H/, "h")) : "passing"}`;
+        ? (state.clock < r.until ? `${at} until ${clockText(r.until)}` : (r.cause || "waiting").replace(/^H/, "h"))
+        : THROUGH_PATHS[r.tt].stand && !r.stood ? (tt.stand === "crew" ? "in to change crews" : "in to the platform") : "passing"}`;
     }
     if (html !== mainChipHtml) mainChip.innerHTML = mainChipHtml = html;
     mainChip.classList.toggle("open", !!html);
@@ -292,7 +294,7 @@
   // Tapped while holding the main or the branch, it reports each clear.
   mainChip.addEventListener("pointerdown", e => {
     e.preventDefault();
-    for (const a in AUTHORITIES) if (state.authority[a].held) unlessPaused(reportClear)(a);
+    unlessPaused(reportHeldClear)();
   });
 
   // The coupling menu, open over the coupling `menuFor` (its pair key) until

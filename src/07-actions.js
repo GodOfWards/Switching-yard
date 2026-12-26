@@ -136,7 +136,11 @@
     if (!AUTHORITIES[a] || state.authority[a].held || !AUTHORITY_MINUTES.includes(minutes)) return false;
     const needs = route => ROUTE_AUTHORITIES[route].includes(a);
     const r = state.through.find(o => THROUGH_PATHS[o.tt].all.includes(a));
-    if (r) { setNotice(`Refused: ${throughName(throughEntry(r.tt))} is ${r.status === "offered" ? "offered" : r.status === "refused" ? "waiting" : `on the ${AUTHORITIES[a].name}`}`); return false; }
+    if (r) {
+      const is = { offered: "offered", refused: "waiting", held: "held", running: "running", standing: "standing at the station" }[r.status];
+      setNotice(`Refused: ${throughName(throughEntry(r.tt))} is ${is}`);
+      return false;
+    }
     const until = state.clock + minutes * 60;
     const road = state.road.find(o => roadHolds(o, a) || (o.kind === "arrival" && o.status === "refused" && needs(routeOf(o, "in")))
       || (o.kind === "departure" && ((o.at < until && needs(routeOf(o, "out"))) || (o.status === "waiting" && needs(routeOf(o, "shed"))))));
@@ -186,6 +190,14 @@
     setNotice(`${authorityTitle(a)} reported clear`);
     mainEvents();
     return true;
+  }
+
+  // The player reports clear each authority they hold, as far as each can
+  // be; the notice for one that can't stays up.
+  function reportHeldClear() {
+    let refused = null;
+    for (const a in AUTHORITIES) if (state.authority[a].held && !reportClear(a)) refused = state.notice;
+    if (refused) state.notice = refused;
   }
 
   // Skips the clock ahead to `at`, an event ahead or a SKIP_MARK_SECONDS

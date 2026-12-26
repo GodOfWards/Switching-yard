@@ -238,6 +238,9 @@
   const DAYLIGHT_FROM = 6 * HOUR;
   const DAYLIGHT_TO = 20 * HOUR;
   const AUTHORITY_MINUTES = [10, 20, 30];  // retunable
+  // The player's train stops this far short of the limit of what it holds
+  // (#143), so it never creeps over it; retunable.
+  const LIMIT_SHORT = 0.5;              // m
   // A through train that stops (#143) stands with its middle abreast the
   // station building: PASSENGER_STAND for its passengers, CREW_CHANGE_STAND
   // for a new crew (with its passengers too, if it has any). Assumed, no

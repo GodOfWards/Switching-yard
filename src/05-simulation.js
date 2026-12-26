@@ -249,8 +249,9 @@
   // into each other. Looking ahead never pushes switches over.
   // With `limit`, for a train the player moves, the way onto a running
   // track under an authority the player doesn't hold ends where that track
-  // begins (#143): at Rufino R17 lies for SM-9 from the main's link, so a
-  // move from the main onto the branch, or back, needs both.
+  // begins (#143), LIMIT_SHORT before it: at Rufino R17 lies for SM-9 from
+  // the main's link, so a move from the main onto the branch, or back,
+  // needs both.
   function findObstacle(end, dist, selfId, limit = false) {
     const others = [];
     for (const id in state.trains) {
@@ -259,6 +260,12 @@
       others.push({ train: id, which: "head", ...e.head }, { train: id, which: "tail", ...e.tail });
     }
     let { seg, s, travel } = end, gone = 0;
+    // An end a hair over the limit (left there by rounding) goes no further.
+    const a0 = limit && AUTHORITY_OF[seg];
+    if (a0 && !state.authority[a0].held && (travel > 0 ? s : segmentLength(seg) - s) < LIMIT_SHORT) {
+      const entry = travel > 0 ? SEGMENTS[seg].a : SEGMENTS[seg].b, back = routeFrom(entry, seg, false);
+      if (back && AUTHORITY_OF[back] !== a0) return { kind: "limit", authority: a0, node: entry, gap: 0 };
+    }
     for (;;) {
       const len = segmentLength(seg), room = travel > 0 ? len - s : s;
       const reach = Math.min(room, dist - gone);
@@ -275,7 +282,7 @@
       const next = routeFrom(nodeId, seg, false);
       if (!next) return { kind: "buffer", node: nodeId, gap: gone };
       const a = limit && AUTHORITY_OF[next];
-      if (a && a !== AUTHORITY_OF[seg] && !state.authority[a].held) return { kind: "limit", authority: a, node: nodeId, gap: gone };
+      if (a && a !== AUTHORITY_OF[seg] && !state.authority[a].held) return { kind: "limit", authority: a, node: nodeId, gap: Math.max(0, gone - LIMIT_SHORT) };
       travel = SEGMENTS[next].a === nodeId ? 1 : -1;
       s = travel > 0 ? 0 : segmentLength(next);
       seg = next;
