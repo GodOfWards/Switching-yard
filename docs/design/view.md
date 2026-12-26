@@ -11,6 +11,12 @@ and the Big-map lab are linked there.
   the screen's edge points to it, with how far it is.
 - **Play zoom is set in pixels per metre**, not as a share of the map, so
   play looks the same however big the map grows.
+- **A two-finger twist turns the play view** (Tom, 2026-12-26, #96),
+  freely, as in phone map apps; tapping the north arrow turns it back.
+  Labels and the north arrow stay upright. The turn isn't saved: each
+  session starts from the automatic quarter turn. The Map doesn't follow
+  it: its first step keeps the automatic turn, and the others stay north
+  up.
 - **Switches show their names** (#139), so a job sheet's "run round via
   J5" can be followed: each switch's id beside it, on the side away from
   its diverging leg, in play and on the Map's two yard steps, where a dot
@@ -25,6 +31,13 @@ and the Big-map lab are linked there.
   reversed), and its name. The buttons stand as their switches do on
   screen. Choosing a padlocked main switch opens the ask-for-the-main menu,
   as a tap does. Couplings and cars keep nearest-wins.
+- **Zoomed out, the track shows where each switch leads** (Tom,
+  2026-12-26, #29). At the plain-line zoom levels, the leg a switch is
+  set to is drawn a bit brighter and the leg it isn't set to greyed,
+  each all the way to the next switch or buffer. At those zooms this
+  replaces the 25 m fade of the unset leg (`SWITCH_DIM_LENGTH`); at close
+  zoom the rails-and-ties drawing and its fade stay as they are. The
+  colours are retunable.
 - **Each throw flashes the switch's name** (#23; Tom, 2026-12-24): after
   any throw, by the menu or a plain tap, its name and new position show
   beside it for a couple of seconds of screen time, not game time, so a
@@ -92,4 +105,4 @@ and the Big-map lab are linked there.
 
 ## Open
 
-- Turning the view by hand, with two fingers: #96.
+- None.

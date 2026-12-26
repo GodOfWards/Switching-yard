@@ -3,6 +3,50 @@
 Design calls Tom has made, newest first, with where they were made. The
 values these produced live in CONFIG and WORLD DATA in `index.html`.
 
+## 2026-12-26: Open design calls: fuel, bad order, derailment, UI (#59, #60, #14, #29, #37, #21, #96, #176)
+
+Made in the design-calls project thread, all as recommended: the first
+seven on decision cards, each from three or four options, the last two
+in words.
+
+- **#59, Junín's fuel and materials:** fuel tanks are set out at the
+  depot, on a fan track by the turntable; materials load on one of the
+  two unused short tracks. Chosen over materials off the map, both off
+  the map, or the placeholder. Rules in [design/traffic.md](design/traffic.md).
+- **#60, bad order:** FA's labels and shop work (MR 4-001). A hard hit
+  gives a blue label (may move, not load; light repair on the repair
+  track), a harder one a red label (stays where it stands until fixed
+  there), and shop work is billed away to Alianza or Palmira. Chosen over
+  labels only, shop work only, or the placeholder. Rules in
+  [design/disposition.md](design/disposition.md).
+- **#14, derailment:** back, from run-through switches only. A switch
+  trailed through against its setting is damaged and the next move over
+  it derails; spring switches are exempt (which switches are spring
+  switches, if any, is still open). Overspeed hits don't derail.
+  Chosen over also derailing on hits, keeping it deferred, or none.
+  Rules in [design/results.md](design/results.md).
+- **#29, route highlight:** at plain-line zoom the set leg is a bit
+  brighter and the unset leg greyed, up to the next switch or buffer.
+  Chosen over today's 25 m, or no change. Rules in [design/view.md](design/view.md).
+- **#37, slack feedback:** a short notice on a hard run-in or run-out,
+  plus a brief vibration where the phone supports it. Chosen over a
+  shake of the cars, vibration only, or nothing. Rules in
+  [design/results.md](design/results.md).
+- **#21, turntable:** a simple 180° turn, locos only, taking about two
+  game minutes. Chosen over an instant turn, a rotating bridge with
+  invented tracks, or leaving the dead end. Rules in
+  [design/traction.md](design/traction.md).
+- **#96, pinch to rotate:** the play view only, reset by the north arrow,
+  not saved. Chosen over both views, a saved angle, or not at all. Rules
+  in [design/view.md](design/view.md).
+- **#59, dangerous goods:** a fuel tank isn't placed as dangerous goods
+  in the formation order yet, since Junín never sends a loaded one out
+  ("go with your suggestions").
+- **#176, tank service:** a tank keeps one service, wine or fuel oil, and
+  only joins that service's flows; a new tank's service is picked by the
+  yard's shares of tank flows ("go with your suggestions"). Rules in
+  [design/traffic.md](design/traffic.md).
+
 ## 2026-12-26: A fuel train comes in while only the branch is held (#143)
 
 Made on a decision card, from two options, raised by the review of #178.

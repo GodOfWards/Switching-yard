@@ -42,14 +42,29 @@ an economy or reward system.
     Oriental", one only slowed on its way in reads "late in".
 - **Rough handling is a consequence, not a score:** a coupling closing
   faster than the hard-hit speed (`HARD_HIT_SPEED`, 5 km/h) damages the
-  car, which becomes bad order and needs the repair track. Retunable.
+  car, which becomes bad order and needs repair. Retunable.
   A car run into a buffer stop faster than that is damaged the same way,
   and a car pulled or pushed in the loco's train with its hand brake on
   gets a notice ("Dragging FA 71842: hand brake on") above 2 km/h, with no
   other consequence (#134).
   Overheating the traction motors until they trip also counts as rough
   handling on the jobs being worked (Tom, 2026-11-24;
-  [traction.md](traction.md)).
+  [traction.md](traction.md)). What a damaged car's label means for where
+  it may go is in [disposition.md](disposition.md).
+- **A run-through switch derails the next move** (Tom, 2026-12-26, #14).
+  A switch trailed through against its setting is damaged; the move that
+  trails through it doesn't derail, and the next move over it derails its
+  leading vehicle. The derailed car stays where it is until rerailed, and
+  the switch is out of use until repaired. Hits don't derail; they cost a
+  label. Implementation choices, retunable: the rerailing and repair
+  times, whether a derailed car also gets a red label, and how the player
+  is told a switch is damaged.
+- **A hard slack run-in can be felt** (Tom, 2026-12-26, #37): a hard
+  run-in or run-out shows a short notice ("Slack ran in", "Slack ran
+  out"), and the phone
+  vibrates briefly where it can (not on iPhone, whose Safari has no web
+  vibration). How hard counts is a CONFIG constant, retunable. No other
+  consequence.
 - **Efficiency** is measured against a simple par, not the best possible
   solution: a job is "inefficient" when its moves exceed 1.5 × (cars
   handled + blocks). Retunable.
@@ -82,6 +97,10 @@ an economy or reward system.
 
 ## Open
 
+- Which switches, if any, are spring switches, exempt from run-through
+  damage (#14). The card said spring switches are exempt, but none is
+  marked in WORLD DATA or found in the research, and today every switch
+  acts like one.
 - Whether the par of 1.5 still fits the yard's own jobs now that a move
   is a change of direction (#62): the v0.22.0 play-test only measured the
   set-out at the elevator (#132). To be checked in play.
