@@ -21,13 +21,15 @@ in words.
   [design/disposition.md](design/disposition.md).
 - **#14, derailment:** back, from run-through switches only. A switch
   trailed through against its setting is damaged and the next move over
-  it derails; spring switches are exempt (which switches are spring
-  switches, if any, is still open). Overspeed hits don't derail.
+  it derails; spring switches are exempt. Overspeed hits don't derail.
   Chosen over also derailing on hits, keeping it deferred, or none.
   Rules in [design/results.md](design/results.md). Later the same day:
   flag and log only (nothing damaged, nothing derails) until the research
   is done and the physics is shown to detect a trail-through correctly;
   findings in [reference/fa-switches.md](reference/fa-switches.md) (#183).
+  Spring switches: none at Junín or Rufino; a switch can take an optional
+  `spring` mark for later yards or a source found later. Chosen over
+  picking some anyway or keeping today's push-over.
 - **#29, route highlight:** at plain-line zoom the set leg is a bit
   brighter and the unset leg greyed, up to the next switch or buffer.
   Chosen over today's 25 m, or no change. Rules in [design/view.md](design/view.md).

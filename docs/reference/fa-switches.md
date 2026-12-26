@@ -18,12 +18,17 @@ first. A new yard adds its section and marks its switches from it.
   and the game's physics is shown to detect a trail-through correctly, a
   trail-through is only flagged and logged. Nothing is damaged and nothing
   derails yet.
+- **No spring switches at Junín or Rufino** (2026-12-26, #14): every
+  switch at both yards is damaged when trailed against its setting. A
+  switch in WORLD DATA can take an optional `spring: true`, for a later
+  yard or a source found later. Chosen over picking some anyway (no
+  source) or keeping today's push-over with no damage.
 
 **Status:** the rules are **Confirmed**, read on FA's rulebook, the RITO,
 in the text that carries FA's amendments to May 1993 (the copy used by
 [fa-yard-operations.md](fa-yard-operations.md#sources)). **No spring switch
-at Junín or Rufino was found** in any source, so what the game marks there
-is **Assumed** and Tom's call.
+at Junín or Rufino was found** in any source, so the game marks none there
+(**Assumed**, Tom's call above).
 
 ## Sources
 
@@ -92,7 +97,7 @@ What this means for the game:
 |---|---|---|
 | No switch in the modelled area is named a spring switch by any source read: no OSM tag, no plan, no account. The east and west cabins ([rufino-yard.md](rufino-yard.md)) suggest some switches were cabin-worked, which makes them interlocked, not sprung | as above | Unconfirmed |
 
-## Proposed for #14 (Tom's call)
+## Decided for #14: none at Junín or Rufino
 
 **No spring switches at Junín or Rufino** (Assumed): every switch there
 is an ordinary switch, damaged when trailed against its setting. It rests
