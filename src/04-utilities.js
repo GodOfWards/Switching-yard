@@ -90,10 +90,10 @@
   }
   // A vehicle's two ends: `head` toward its train's head, `tail` away. Each
   // carries `travel`, the segment sense pointing outward from the vehicle.
-  function vehicleEnds(v, trail = false, nodes = null) {
+  function vehicleEnds(v, nodes = null) {
     const half = vehicleType(v).length / 2;
-    return { head: walk(v.seg, v.s, v.dir, half, trail, nodes),
-             tail: walk(v.seg, v.s, -v.dir, half, trail, nodes) };
+    return { head: walk(v.seg, v.s, v.dir, half, false, nodes),
+             tail: walk(v.seg, v.s, -v.dir, half, false, nodes) };
   }
   function trainEnds(t) {
     return { head: vehicleEnds(state.vehicles[t.vehicles[0]]).head,

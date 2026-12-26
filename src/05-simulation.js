@@ -585,7 +585,7 @@
   function nodeOccupied(nodeId) {
     for (const id in state.vehicles) {
       const nodes = [];
-      vehicleEnds(state.vehicles[id], false, nodes);
+      vehicleEnds(state.vehicles[id], nodes);
       if (nodes.includes(nodeId)) return true;
     }
     return false;
