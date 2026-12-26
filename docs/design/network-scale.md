@@ -28,7 +28,7 @@ All three are #179's, for Tom.
 2. **One file or several:** keep `index.html` whole and parsed at start,
    keep one file with each region stored as text and parsed when it's
    needed, or split it into the game plus region files loaded over http.
-   Tom opens the game as a file on his phone (Tom, 2026-12-26). His
+   Tom opens the game as a file (Tom, 2026-12-26). His
    folder of renamed old versions is only storage and doesn't rule region
    files out. Opening it as a file does limit them: they can't be fetched,
    only loaded as plain `<script src>` files beside the game, and whether
@@ -303,7 +303,7 @@ stage is one issue and one pull request, or more where it says so.
 | 8 | **Stations from OSM**: a generator for station track with default operations; regions stored as text, or region files once tested on Android, if the threshold above is passed | tool, mechanic | XL | 7 |
 
 Stages 1 to 3 change nothing Tom has decided. Stage 4 onward changes the
-two-tier rule, and stage 8 possibly the one-file rule, so each waits for
+two-tier rule, and stage 8 the one-file rule if it takes region files rather than regions stored as text, so each waits for
 #179's calls.
 
 ## Method of the measurements
