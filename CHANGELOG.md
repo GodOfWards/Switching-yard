@@ -2,7 +2,7 @@
 
 Newest first. One entry per version bump.
 
-## 0.29.0
+## 0.30.0
 
 **Added**
 - Trailing through a switch set against you is flagged (#14). For now it
@@ -12,6 +12,25 @@ Newest first. One entry per version bump.
   when a car leads. The switch is pushed over as before; nothing is
   damaged and nothing derails yet. A switch marked as a spring switch
   is exempt (none at Junín or Rufino).
+
+## 0.29.0
+
+**Added**
+- Junín's depot oil tanks (#59). Fuel tanks for the depot wait on the
+  local track and are set out on Track F, the fan track beside the
+  turntable. They're unloaded 3 hours later and pulled as empties for
+  Retiro.
+- Junín's materials track (#59). Empty open cars for materials wait on
+  the empties track and are set out on Track M, the short track off the
+  fan's second lead. They're loaded by the next shift change and pulled
+  for Membrillar. Both tracks need a run round via J5, as E and G do.
+
+**Changed**
+- Each tank keeps one service, wine or fuel oil, and joins only flows of
+  it, so its paint no longer changes between trips (#176). A new tank's
+  service is picked by the yard's shares of tank flows.
+- A set-out's remarks say whether it brings loads or empties.
+- Saves from earlier versions start a fresh yard.
 
 ## 0.28.0
 
