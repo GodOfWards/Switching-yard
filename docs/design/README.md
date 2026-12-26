@@ -38,3 +38,4 @@ here is the current form of those calls.
 | [traction.md](traction.md) | The yard engine: throttle, pull, wheel slip and sand, motor heating, fuel |
 | [view.md](view.md) | What the screen shows: play zoom, following the loco, and the Map |
 | [yards.md](yards.md) | The yards to play, choosing one, and a save for each |
+| [network-scale.md](network-scale.md) | Scope, not yet decided: the whole FA network at 1:1, one file or region files, the bubble, generated stations (#179) |

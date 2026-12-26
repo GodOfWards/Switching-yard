@@ -51,6 +51,7 @@ game builds on them are in [../design/](../design/README.md).
 | [rail-network-rufino.md](rail-network-rufino.md) | The lines out of Rufino to their next junction, from OpenStreetMap |
 | [rail-network-junin.md](rail-network-junin.md) | The lines out of Junín to their next junction, from OpenStreetMap, and how they were extracted (`tools/rail_network.py`) |
 | [rail-network-fa-era.md](rail-network-fa-era.md) | Which lines around Junín were open in 1977, the second ring of lines, SM-B's real next junction, FA's ramal codes; `rail-network-fa-era.json` |
+| [network-scale.md](network-scale.md) | How big the FA network was (34,123 route-km in 1978 by gauge and railway, traffic density; other years), how densely OSM draws track, and what a browser allows for loading data and canvas memory |
 | [next-yard.md](next-yard.md) | Candidates for the next yard after Junín (Rufino, Palmira, Caseros, Justo Daract, Chacabuco), ranked from OSM yard track and FA traffic |
 | [fa-yard-operations.md](fa-yard-operations.md) | How an FA yard worked, from FA's rulebook (RITO): train formation order, switching rules, crews, the vehicle list and train weight, bad-order labels, authority to use the main line; Junín's inspection station and rail-served mill |
 | [fa-freight-traffic.md](fa-freight-traffic.md) | What FA carried, how much and how far (1977, World Bank), the San Martín's traffic through Junín, what Vedia, O'Higgins and Membrillar shipped, wine by rail (tank cars, barrels, bottling at origin), freight car turnaround (1977 actual and target) |
