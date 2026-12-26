@@ -247,7 +247,11 @@
   // An end facing it up to DRAFT_GEAR_TRAVEL behind still counts, touching:
   // a coupling parted while bunched leaves its two ends pressed that far
   // into each other. Looking ahead never pushes switches over.
-  function findObstacle(end, dist, selfId) {
+  // With `limit`, for a train the player moves, the way onto a running
+  // track under an authority the player doesn't hold ends where that track
+  // begins (#143): at Rufino R17 lies for SM-9 from the main's link, so a
+  // move from the main onto the branch, or back, needs both.
+  function findObstacle(end, dist, selfId, limit = false) {
     const others = [];
     for (const id in state.trains) {
       if (id === selfId) continue;
@@ -270,6 +274,8 @@
       const nodeId = travel > 0 ? SEGMENTS[seg].b : SEGMENTS[seg].a;
       const next = routeFrom(nodeId, seg, false);
       if (!next) return { kind: "buffer", node: nodeId, gap: gone };
+      const a = limit && AUTHORITY_OF[next];
+      if (a && a !== AUTHORITY_OF[seg] && !state.authority[a].held) return { kind: "limit", authority: a, node: nodeId, gap: gone };
       travel = SEGMENTS[next].a === nodeId ? 1 : -1;
       s = travel > 0 ? 0 : segmentLength(next);
       seg = next;
@@ -392,7 +398,7 @@
     ids.forEach((id, i) => {
       const v = state.vehicles[id], d = v.speed * dt;
       const lead = i === 0 && d > 0 ? "head" : i === last && d < 0 ? "tail" : null;
-      const hit = lead && findObstacle(vehicleEnds(v)[lead], Math.abs(d), t.id);
+      const hit = lead && findObstacle(vehicleEnds(v)[lead], Math.abs(d), t.id, !drivenBy(t));
       moved[id] = hit ? Math.sign(d) * hit.gap : d;
       if (stepTravel) stepTravel[id] = (stepTravel[id] || 0) + Math.abs(moved[id]);
       moveVehicle(v, moved[id]);
@@ -400,6 +406,12 @@
     });
     for (let i = 0; i < last; i++) state.gaps[pairKey(ids[i], ids[i + 1])] += moved[ids[i]] - moved[ids[i + 1]];
     for (const { v, lead, hit, other } of hits) {
+      if (hit.kind === "limit") {
+        // The limit of what the player holds: the train stops there.
+        if (Math.abs(v.speed) > 0) setNotice(`Ask the station for the ${AUTHORITIES[hit.authority].name} first`);
+        v.speed = 0;
+        continue;
+      }
       if (hit.kind === "buffer") {
         // A buffer stop: the vehicle stops against it, and a car meeting it
         // faster than DAMAGE_SPEED is damaged as in any hit (#134). The

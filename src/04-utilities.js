@@ -160,11 +160,21 @@
   for (const id in YARD_TRACKS) for (const seg of YARD_TRACKS[id].segments) TRACK_OF[seg] = id;
   const ofTrack = (seg, t) => seg === t || seg.startsWith(t + "_");
   for (const p of PLACES) for (const seg in SEGMENTS) if (p.tracks.some(t => ofTrack(seg, t))) PLACE_OF[seg] = p.name;
-  const RUNNING = new Set(Object.keys(SEGMENTS).filter(seg => RUNNING_TRACKS.some(t => ofTrack(seg, t))));
-  // The switches on the running tracks, padlocked lying for the main
-  // unless the player holds it (RITO art. 154).
-  const MAIN_SWITCHES = Object.keys(SWITCHES).filter(id => [SWITCHES[id].trunk, ...SWITCHES[id].legs].some(seg => RUNNING.has(seg)));
-  const MAIN_LENGTH = [...RUNNING].filter(seg => ofTrack(seg, "main")).reduce((sum, seg) => sum + segmentLength(seg), 0);
+  // The running tracks' segments, and the authority each is under (#143).
+  const AUTHORITY_OF = {};
+  for (const a in AUTHORITIES) for (const seg in SEGMENTS) if (AUTHORITIES[a].tracks.some(t => ofTrack(seg, t))) AUTHORITY_OF[seg] = a;
+  const RUNNING = new Set(Object.keys(AUTHORITY_OF));
+  // The switches on the running tracks, padlocked lying for the main (or
+  // the branch) unless the player holds it (RITO art. 154), by the
+  // authority each goes with: its trunk's, or else a leg's.
+  const SWITCH_AUTHORITY = {};
+  for (const id in SWITCHES) {
+    const seg = [SWITCHES[id].trunk, ...SWITCHES[id].legs].find(seg => RUNNING.has(seg));
+    if (seg) SWITCH_AUTHORITY[id] = AUTHORITY_OF[seg];
+  }
+  const AUTHORITY_SWITCHES = Object.keys(SWITCH_AUTHORITY);
+  // An authority's name with a capital, "Main", for the start of a line.
+  const authorityTitle = a => AUTHORITIES[a].name.replace(/^./, c => c.toUpperCase());
 
   // A clock time as HH:MM, and the day it falls on, counted from 1.
   const pad2 = n => String(n).padStart(2, "0");

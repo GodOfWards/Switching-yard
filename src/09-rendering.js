@@ -359,9 +359,9 @@
         ctx.closePath();
       }
       ctx.stroke(); ctx.fill();
-      // Padlocked, lying for the main or locked for a Retiro road train's
-      // route (#78): a small lock beside it.
-      if ((MAIN_SWITCHES.includes(id) && !state.main.held) || roadLock(id)) {
+      // Padlocked, lying for the main (or the branch, #143) or locked for a
+      // road or through train's route (#78): a small lock beside it.
+      if (padlocked(id)) {
         const lx = c.x + r * 1.3, ly = c.y - r * 1.3, w = Math.max(7, r * 0.9);
         ctx.strokeStyle = PALETTE.light; ctx.lineWidth = Math.max(1.5, w * 0.18);
         ctx.beginPath(); ctx.arc(lx, ly - w * 0.25, w * 0.3, Math.PI, 0); ctx.stroke();
@@ -370,8 +370,8 @@
     }
     // The east home signal, beside the main on the side away from the yard:
     // clear while a through train or a Retiro road train from the east runs
-    // in past it, at danger otherwise. A yard with no through trains yet
-    // (Rufino) has none.
+    // in past it, at danger otherwise. A yard with no east edge for
+    // through trains has none.
     if (THROUGH_EDGES.east) {
       const sig = homeSignal(), p = pointOn(sig.seg, sig.s), side = 3.5;
       const past = r => r.vehicles.some(id => pointOn(state.vehicles[id].seg, state.vehicles[id].s).x > p.x);
@@ -870,7 +870,7 @@
       const c = view.toScreen(NODES[id].x, NODES[id].y);
       keep(c, r);
       if (onMap) { ctx.fillStyle = PALETTE.light; ctx.beginPath(); ctx.arc(c.x, c.y, 2, 0, Math.PI * 2); ctx.fill(); }
-      if (!onMap && ((MAIN_SWITCHES.includes(id) && !state.main.held) || roadLock(id))) keep({ x: c.x + r * 1.3, y: c.y - r * 1.3 }, Math.max(7, r * 0.9));
+      if (!onMap && padlocked(id)) keep({ x: c.x + r * 1.3, y: c.y - r * 1.3 }, Math.max(7, r * 0.9));
     }
     for (const id in YARD_TRACKS) { const at = trackPoint(id, TRACK_GEOM[id].fouling + 12); keep(view.toScreen(at.x, at.y), discR); }
     { const A = NORTH_ARROW, ar = A.size * 2 + 8; used.push({ x0: screenW - A.right - ar, x1: screenW - A.right + ar, y0: A.top - ar, y1: A.top + ar }); }
@@ -1007,10 +1007,11 @@
     const row = (key, text, warn = false) => `<div${warn ? ' class="warn"' : ""}><b>${key}</b> ${text}</div>`;
     let html = row("clock", `${state.clock.toFixed(1)} s · ${devTime(state.clock)} · ${byDay(state.clock) ? "by day" : "at night"} ` +
       `(day is ${clockText(DAYLIGHT_FROM)}–${clockText(DAYLIGHT_TO)}) · seed ${state.seed}`);
-    html += row("main", state.main.held ? `held by you until ${at(state.main.until)}` : "clear", state.main.held && state.clock > state.main.until);
+    for (const a in AUTHORITIES) { const h = state.authority[a];
+      html += row(AUTHORITIES[a].name, h.held ? `held by you until ${at(h.until)}` : "clear", h.held && state.clock > h.until); }
     for (const r of state.through) html += row("through", `${r.id} · ${r.status}${r.cause ? ` · ${r.cause}` : ""} · booked ${at(r.at)}, ` +
       `enters ${at(r.enters)}${r.late ? ` · late ${Math.round(r.late)} s` : ""}${r.vehicles.length ? ` · ${(r.speed * 3.6).toFixed(1)} km/h` : ""}`,
-      r.status !== "offered" && r.status !== "running");
+      r.status !== "offered" && r.status !== "running" && r.status !== "standing");
     if (!state.through.length) html += row("through", "none");
     for (const r of state.road) html += row("road", `${r.id} · ${r.kind} · ${r.status}${r.why ? ` · ${r.why}` : ""} · booked ${at(r.at)} · ` +
       `${r.route} leg ${r.leg}${r.locks.length ? ` · locked ${r.locks.join(" ")}` : ""}${r.vehicles.length ? ` · ${(r.speed * 3.6).toFixed(1)} km/h` : ""}`,

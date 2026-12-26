@@ -52,7 +52,7 @@
     }
     need(has(YARD_TRACKS, ARRIVAL_TRACK), `arrival track ${ARRIVAL_TRACK} doesn't exist`);
     for (const p of PLACES) for (const name of p.tracks) need(trackHas(name), `${p.name}: track ${name} has no segments`);
-    for (const name of RUNNING_TRACKS) need(trackHas(name), `running track ${name} has no segments`);
+    for (const a in AUTHORITIES) for (const name of AUTHORITIES[a].tracks) need(trackHas(name), `running track ${name} (${a}) has no segments`);
     for (const id in BLOCKS) for (const g of BLOCKS[id].groups || []) need(has(DESTINATIONS, g), `block ${id}: group ${g} isn't a destination`);
     for (const id in INDUSTRIES) need(has(YARD_TRACKS, INDUSTRIES[id].track), `industry ${id}: track ${INDUSTRIES[id].track} doesn't exist`);
     for (const id in DESTINATIONS) need(has(BLOCKS, DESTINATIONS[id].block), `destination ${id}: block ${DESTINATIONS[id].block} doesn't exist`);
@@ -76,6 +76,23 @@
     for (const tt of THROUGH_TIMETABLE) {
       need(has(THROUGH_EDGES, tt.enters), `through train ${tt.number}: edge ${tt.enters} doesn't exist`);
       need(has(THROUGH_CONSISTS, tt.consist), `through train ${tt.number}: make-up ${tt.consist} doesn't exist`);
+    }
+    // Each through train's path (THROUGH_PATHS, built from these, #143)
+    // passes every switch its route sets, set to one of its own legs, runs
+    // to another edge of the map, and has room to stand on its stand track.
+    for (const tt of THROUGH_TIMETABLE) {
+      const name = `through train ${tt.number}`, route = tt.route && THROUGH_ROUTES[tt.route], p = THROUGH_PATHS[tt.id];
+      need(!tt.route || route, `${name}: route ${tt.route} doesn't exist`);
+      need(!tt.stand || tt.stand === "passengers" || tt.stand === "crew", `${name}: stand ${tt.stand} isn't passengers or crew`);
+      need(!tt.onDays || tt.onDays.every(d => Number.isInteger(d) && d >= 0 && d < 7), `${name}: onDays aren't days of the week`);
+      if (!p) continue;
+      need(MAP_EDGES.includes(p.leg.end) && p.leg.end !== THROUGH_EDGES[tt.enters].node, `${name}: its path doesn't reach another edge of the map`);
+      if (route) for (const sw in route.set) {
+        if (!has(SWITCHES, sw)) { out.push(`${name}: switch ${sw} doesn't exist`); continue; }
+        need(SWITCHES[sw].legs.includes(route.set[sw]), `${name}: ${route.set[sw]} isn't a leg of ${sw}`);
+        need(has(p.leg.nodes, sw), `${name}: its path doesn't pass ${sw}`);
+      }
+      if (tt.stand) need(p.stand && p.stand.fits, `${name}: it has no room to stand on ${(route && route.stand) || "main"}`);
     }
     for (const c in THROUGH_CONSISTS) {
       need(has(VEHICLE_TYPES, THROUGH_CONSISTS[c].loco) && VEHICLE_TYPES[THROUGH_CONSISTS[c].loco].loco, `through make-up ${c}: loco ${THROUGH_CONSISTS[c].loco} isn't a loco`);
@@ -224,5 +241,5 @@
   window.switching = { get state() { return state; }, step, traffic, throwSwitch, uncouple, hookUp, meetings, moveReverser, moveThrottle,
     moveLocoBrake, moveTrainBrake, emergency, release, trainEnds, toggleAir, toggleHandBrake, brakeReach, skipTo, eventsAhead,
     takeJob, handBack, reportDone, ROAD_LEGS, ROAD_IN_TIME, ROAD_OUT_TIME, LOCO_RUN_TIME, jobStatus, dispositionOf, dispositionMet, blockInOrder, damageCar, TRACK_GEOM,
-    get paused() { return paused; }, togglePause, askForMain, reportClear, homeSignal, NODES, get view() { return view; }, saveYard, loadYard, newYard, fitsYard, SAVE_KEY, worldProblems, stateProblems,
+    get paused() { return paused; }, togglePause, askForAuthority, reportClear, homeSignal, THROUGH_PATHS, padlocked, NODES, get view() { return view; }, saveYard, loadYard, newYard, fitsYard, SAVE_KEY, worldProblems, stateProblems,
     setSand, atFuelPoint, restLocos, FUEL_POINT, ADHESION };
