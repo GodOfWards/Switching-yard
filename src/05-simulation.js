@@ -292,20 +292,21 @@
     }
   }
 
-  // Slack felt in the player's train (#37): a coupling between `front` and
-  // `back` whose gap went from `before` to `after` this substep. Its force
-  // rising past SLACK_FELT_FORCE bunched is a hard run-in, stretched a hard
-  // run-out: a notice, and a buzz of the phone. It doesn't push aside
-  // another notice, and a run-in running down the train shows once.
-  function noteSlack(front, back, before, after) {
-    const key = pairKey(front.id, back.id);
-    const f1 = couplerForce(front, back);
-    state.gaps[key] = before;
-    const f0 = couplerForce(front, back);
-    state.gaps[key] = after;
-    const text = f1 < -SLACK_FELT_FORCE && f0 >= -SLACK_FELT_FORCE ? "Slack ran in"
-      : f1 > SLACK_FELT_FORCE && f0 <= SLACK_FELT_FORCE ? "Slack ran out" : null;
-    if (!text) return;
+  // Slack felt in the player's train (#37): the force in the coupling
+  // between `front` and `back` passing SLACK_FELT_FORCE, bunched a hard
+  // run-in, stretched a hard run-out: a notice, and a buzz of the phone.
+  // A coupling counts again only once its force has fallen back under half
+  // that. It doesn't push aside another notice, and a run-in running down
+  // the train shows once. `slackFelt` holds the couplings past it, by pair
+  // key, "in" or "out": display feedback only, never saved.
+  const slackFelt = {};
+  function noteSlack(front, back) {
+    const key = pairKey(front.id, back.id), f = couplerForce(front, back);
+    const side = f < -SLACK_FELT_FORCE ? "in" : f > SLACK_FELT_FORCE ? "out" : null;
+    if (!side) { if (Math.abs(f) < SLACK_FELT_FORCE / 2) delete slackFelt[key]; return; }
+    if (slackFelt[key] === side) return;
+    slackFelt[key] = side;
+    const text = side === "in" ? "Slack ran in" : "Slack ran out";
     if (!state.notice) setNotice(text, true);
     else if (state.notice.text === text) state.notice.time = NOTICE_SECONDS;
   }
@@ -434,9 +435,8 @@
     });
     const mine = t.id === playerLoco().train;
     for (let i = 0; i < last; i++) {
-      const key = pairKey(ids[i], ids[i + 1]), before = state.gaps[key];
-      state.gaps[key] += moved[ids[i]] - moved[ids[i + 1]];
-      if (mine) noteSlack(state.vehicles[ids[i]], state.vehicles[ids[i + 1]], before, state.gaps[key]);
+      state.gaps[pairKey(ids[i], ids[i + 1])] += moved[ids[i]] - moved[ids[i + 1]];
+      if (mine) noteSlack(state.vehicles[ids[i]], state.vehicles[ids[i + 1]]);
     }
     for (const { v, lead, hit, other } of hits) {
       if (hit.kind === "limit") {

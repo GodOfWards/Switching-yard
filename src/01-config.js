@@ -180,10 +180,11 @@
   // A hard run-in or run-out (#37; Tom, 2026-12-26): a coupling in the
   // player's train whose force passes SLACK_FELT_FORCE, bunched or
   // stretched, shows a notice and buzzes the phone for SLACK_BUZZ_MS where
-  // it can. A quarter of the draft gear's rating: above any steady pull
-  // (an RSD-35 starts at about 190 kN) or braking, reached when cars run
-  // in against a stop or a cut. Retunable.
-  const SLACK_FELT_FORCE = DRAFT_GEAR_FORCE / 4;  // N, ≈ 560 kN
+  // it can. A third of the draft gear's rating: above any steady pull (an
+  // RSD-35 starts at about 190 kN) or braking, and above a careful 2 km/h
+  // coupling; reached when cars run in at about 3 km/h against a stop or a
+  // cut. Retunable.
+  const SLACK_FELT_FORCE = DRAFT_GEAR_FORCE / 3;  // N, ≈ 740 kN
   const SLACK_BUZZ_MS = 60;             // ms; retunable
   // The clock runs at real time, one game second a step-second, and counts
   // seconds from midnight before day 1. Shifts are SHIFT_HOURS long from
