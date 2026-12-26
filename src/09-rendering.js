@@ -201,6 +201,166 @@
     return out;
   }
 
+  // Rolling stock (#169): each kind is drawn from above by its `look`
+  // (WORLD DATA), in the vehicle's own frame, in screen px: x across it,
+  // −W/2 to W/2, and y along it from its front (a loco's cab end) at 0 to
+  // L. `fine` is STOCK_DETAIL_K or closer; `p` its paint (stockPaint());
+  // `loaded` whether it carries a load. Flat paint, no shading (Tom,
+  // 2026-12-26). An empty box car, hopper or tank, whose load doesn't
+  // show from above, keeps the dark core it has zoomed out; an empty
+  // gondola shows its floor and an empty flat its bare deck.
+  // Implementation choices, retunable.
+  const box = (x, y, w, h, colour) => { ctx.fillStyle = colour; ctx.fillRect(x, y, w, h); };
+  function roundBox(x, y, w, h, r, colour) {
+    ctx.fillStyle = colour; ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(x, y, w, h, Math.max(0, Math.min(r, w / 2, h / 2))); else ctx.rect(x, y, w, h);
+    ctx.fill();
+  }
+  const hollow = (L, W, k) => box(-W * 0.2, k, W * 0.4, L - 2 * k, PALETTE.bg);
+  // Lines across the body every `every` px between y0 and y1, from x0 to x1.
+  function ribs(x0, x1, y0, y1, every, colour) {
+    ctx.strokeStyle = colour; ctx.lineWidth = 1; ctx.beginPath();
+    for (let y = y0 + every; y < y1 - every / 2; y += every) { ctx.moveTo(x0, y); ctx.lineTo(x1, y); }
+    ctx.stroke();
+  }
+  const STOCK_LOOKS = {
+    // Frame and walkways, the red band a line down each side, the yellow
+    // short hood, the charcoal cab roof, and the long hood's charcoal roof
+    // edged in its yellow sides and end; the end platforms yellow, striped
+    // as chevrons close up, with the fans, stack and windscreen.
+    loco(L, W, k, fine, p, type) {
+      const P = type.paint, plat = Math.min(0.9 * k, L * 0.08), hood = W * 0.7, band = Math.max(1, W * 0.08);
+      const [a, b] = type.cab, yellow = p.body, roof = p.w(P.roof), r = Math.min(4, k * 0.5), edge = Math.max(1, k * 0.15);
+      box(-W / 2, 0, W, L, p.w(P.frame));
+      box(-W / 2, plat, band, L - 2 * plat, P.band); box(W / 2 - band, plat, band, L - 2 * plat, P.band);
+      roundBox(-hood / 2, plat, hood, a * k - plat, r, yellow);
+      box(-W * 0.46, a * k, W * 0.92, (b - a) * k, roof);
+      const h0 = (b + 0.15) * k, hl = L - plat - h0;
+      roundBox(-hood / 2, h0, hood, hl, r, yellow);
+      roundBox(-hood / 2 + edge, h0, hood - 2 * edge, hl - edge, r, roof);
+      for (const y of [0, L - plat]) {
+        box(-W / 2, y, W, plat, yellow);
+        if (!fine) continue;
+        ctx.save(); ctx.beginPath(); ctx.rect(-W / 2, y, W, plat); ctx.clip();
+        ctx.strokeStyle = P.frame; ctx.lineWidth = Math.max(1, W * 0.1); ctx.beginPath();
+        for (let o = -plat; o < W / 2; o += W * 0.32) { ctx.moveTo(o, y); ctx.lineTo(o + plat, y + plat); ctx.moveTo(-o, y); ctx.lineTo(-o - plat, y + plat); }
+        ctx.stroke(); ctx.restore();
+      }
+      if (fine) {
+        ctx.fillStyle = shade(P.roof, 0.6); ctx.strokeStyle = shade(P.roof, 1.6); ctx.lineWidth = 1;
+        for (const f of [0.82, 0.9]) { ctx.beginPath(); ctx.arc(0, L * f, hood * 0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+        box(-hood * 0.12, (b + 2.5) * k, hood * 0.24, 0.6 * k, P.frame);                 // exhaust stack
+        box(-W * 0.3, a * k + 0.2 * k, W * 0.6, 0.25 * k, PALETTE.light);                // the windscreen's top edge
+      }
+    },
+    // Roof with dark ends; close up, its ribs and running board.
+    boxCar(L, W, k, fine, p, type, loaded) {
+      const P = type.paint, e = Math.max(1, 0.3 * k);
+      box(-W / 2, 0, W, L, p.body);
+      box(-W / 2, 0, W, e, p.w(P.edge)); box(-W / 2, L - e, W, e, p.w(P.edge));
+      if (fine) {
+        ribs(-W / 2, W / 2, 0, L, k, shade(p.body, 0.86));
+        box(-W * 0.09, e, W * 0.18, L - 2 * e, p.w(P.runningBoard));
+      }
+      if (!loaded) hollow(L, W, k);
+    },
+    // Roof between the sloped bays at each end, which narrow to the
+    // ends; close up, its hatches in a row and a narrow running board.
+    hopper(L, W, k, fine, p, type, loaded) {
+      const P = type.paint, bay = Math.min(1.3 * k, L * 0.12), tip = W * 0.3;
+      box(-W / 2, bay, W, L - 2 * bay, p.body);
+      ctx.fillStyle = shade(p.body, 0.72); ctx.beginPath();
+      ctx.moveTo(-W / 2, bay); ctx.lineTo(-tip, 0); ctx.lineTo(tip, 0); ctx.lineTo(W / 2, bay);
+      ctx.moveTo(-W / 2, L - bay); ctx.lineTo(-tip, L); ctx.lineTo(tip, L); ctx.lineTo(W / 2, L - bay);
+      ctx.fill();
+      if (fine) {
+        box(-W * 0.05, bay, W * 0.1, L - 2 * bay, p.w(P.runningBoard));
+        const n = 6, hl = (L - 2 * bay) / n, hatch = shade(p.body, 0.72);
+        for (let i = 0; i < n; i++) roundBox(-W * 0.3, bay + i * hl + hl * 0.18, W * 0.6, hl * 0.64, 2, hatch);
+      }
+      if (!loaded) hollow(L, W, k);
+    },
+    // Side walls round an open top: the load, or the floor when empty;
+    // close up, the walls' ribs.
+    gondola(L, W, k, fine, p, type, loaded) {
+      const P = type.paint, rim = Math.max(2, W * 0.14);
+      box(-W / 2, 0, W, L, p.body);
+      box(-W / 2 + rim, rim, W - 2 * rim, L - 2 * rim, p.w(loaded ? P.load : P.floor));
+      if (fine) {
+        ribs(-W / 2, -W / 2 + rim, 0, L, 1.2 * k, p.w(P.edge));
+        ribs(W / 2 - rim, W / 2, 0, L, 1.2 * k, p.w(P.edge));
+      }
+    },
+    // A deck between dark side sills, its load on it; close up, the planks.
+    flat(L, W, k, fine, p, type, loaded) {
+      const P = type.paint, sill = Math.max(1.5, W * 0.1);
+      box(-W / 2, 0, W, L, p.w(P.frame));
+      box(-W / 2 + sill, 0, W - 2 * sill, L, p.body);
+      if (fine) ribs(-W / 2 + sill, W / 2 - sill, 0, L, 0.6 * k, shade(p.body, 0.82));
+      if (loaded) box(-W * 0.35, k, W * 0.7, L - 2 * k, p.w(P.load));
+    },
+    // A round barrel narrower than the frame, the dome at the middle;
+    // close up, the platform round the dome.
+    tank(L, W, k, fine, p, type, loaded) {
+      const P = type.paint, bw = W * 0.82;
+      box(-W / 2, 0, W, L, p.w(P.frame));
+      roundBox(-bw / 2, 0.5 * k, bw, L - k, bw / 2, p.body);
+      if (!loaded) hollow(L, W, k);
+      if (fine) box(-W / 2, L / 2 - 0.8 * k, W, 1.6 * k, p.w(P.platform));
+      ctx.fillStyle = shade(p.body, 0.85); ctx.beginPath(); ctx.arc(0, L / 2, bw * 0.28, 0, Math.PI * 2); ctx.fill();
+    },
+    // Its sides at the edges (a blue body outside, a red stripe), the grey
+    // roof, its ends and dark gangways; close up, the roof vents.
+    coach(L, W, k, fine, p, type) {
+      const P = type.paint, lv = p.livery, e = Math.max(1, W * 0.1), end = 0.4 * k;
+      box(-W / 2, 0, W, L, p.w(lv.side));
+      const out = lv.edge ? e * 0.6 : 0;
+      if (lv.edge) { box(-W / 2, 0, out, L, p.w(lv.edge)); box(W / 2 - out, 0, out, L, p.w(lv.edge)); }
+      if (lv.stripe) { box(-W / 2 + out, 0, e * 0.5, L, lv.stripe); box(W / 2 - out - e * 0.5, 0, e * 0.5, L, lv.stripe); }
+      box(-W / 2, 0, W, end, p.w(lv.ends)); box(-W / 2, L - end, W, end, p.w(lv.ends));
+      const rw = W - 2 * e - out * 2;
+      box(-rw / 2, end, rw, L - 2 * end, p.w(P.roof));
+      box(-W * 0.3, 0, W * 0.6, end, P.gangway); box(-W * 0.3, L - end, W * 0.6, end, P.gangway);
+      if (fine) { const vent = shade(P.roof, 0.7); for (let y = 2.5 * k; y < L - 2 * k; y += 2.5 * k) box(-W * 0.08, y, W * 0.16, 0.5 * k, vent); }
+    },
+  };
+  // A colour scaled by `f`, kept, as there are only a few.
+  const shades = new Map();
+  function shade(hex, f) {
+    const key = hex + f;
+    let out = shades.get(key);
+    if (!out) {
+      const v = parseInt(hex.slice(1), 16);
+      out = "#" + [v >> 16, v >> 8 & 255, v & 255].map(c => Math.max(0, Math.min(255, Math.round(c * f))).toString(16).padStart(2, "0")).join("");
+      shades.set(key, out);
+    }
+    return out;
+  }
+  // A fixed number in [0, 1) for `key` and `salt`, the same every time.
+  function stockPick(key, salt) {
+    let h = (2166136261 ^ salt) >>> 0;
+    for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619);
+    h = Math.imul(h ^ h >>> 15, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); h ^= h >>> 16;
+    return (h >>> 0) / 4294967296;
+  }
+  // A vehicle's paint (#169): its body by its kind, by what a tank carries
+  // (and a share of wine tanks a private owner's), or its line's older
+  // paint on a car not repainted; a coach's livery; and its wear, `w`,
+  // which scales a colour. All picked from its number (a through train's
+  // vehicle: its id), so they stay the same. `bar` is its colour as one bar.
+  function stockPaint(id, type) {
+    const car = state.cars[id], key = car ? car.number : id;
+    const load = car && car.flow && FLOWS[car.flow] ? FLOWS[car.flow].load : null;
+    let body = type.colour;
+    if (type.byLoad && Object.prototype.hasOwnProperty.call(type.byLoad, load)) body = type.byLoad[load];
+    const po = type.privateOwner;
+    if (po && load === po.load && stockPick(key, 1) < po.share) body = po.colour;
+    if (car && car.line) body = LINE_PAINT;
+    const livery = type.liveries ? type.liveries[Math.floor(stockPick(key, 2) * type.liveries.length)] : null;
+    const f = Math.round((1 + PAINT_WEAR * (stockPick(key, 3) - 0.5)) * 100) / 100, w = hex => shade(hex, f);
+    return { w, body: w(body), bar: livery ? livery.side : body, livery };
+  }
+
   function render() {
     view = makeView(screenW, screenH);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -384,47 +544,35 @@
       ctx.beginPath(); ctx.arc(c.x, c.y, Math.max(5, k * 1.1), 0, Math.PI * 2); ctx.stroke(); ctx.fill();
     }
 
-    // Vehicles, each drawn end to end with a small gap; couplings bridge it.
-    const bodyWidth = Math.max(10, 3 * k), inset = 0.5;
+    // Vehicles, each drawn end to end with a small gap; couplings bridge
+    // it. Zoomed out, each is one bar, a loco's cab light; from
+    // STOCK_SHAPE_K its kind's look. Only those on the screen are drawn.
+    const bodyWidth = Math.max(10, 3 * k), inset = 0.5, reach = bodyWidth + 4, shaped = k >= STOCK_SHAPE_K, fine = k >= STOCK_DETAIL_K;
+    const base = ctx.getTransform();
     ctx.lineCap = "butt";
     for (const id in state.vehicles) {
       const v = state.vehicles[id], type = vehicleType(v), e = vehicleEnds(v);
       const head = endPoint(e.head), tail = endPoint(e.tail);
       const front = toward(head, tail, inset), back = toward(tail, head, inset);
+      const sf = view.toScreen(front.x, front.y), sb = view.toScreen(back.x, back.y);
+      if (Math.max(sf.x, sb.x) < -reach || Math.min(sf.x, sb.x) > screenW + reach
+        || Math.max(sf.y, sb.y) < -reach || Math.min(sf.y, sb.y) > screenH + reach) continue;
       if (id === cardFor) line(back.x, back.y, front.x, front.y, PALETTE.accent, bodyWidth + 4);  // its card is open
-      const car = state.cars[id];
-      line(back.x, back.y, front.x, front.y, car && car.line ? LINE_PAINT : type.colour, bodyWidth);
-      if (car && type.band && !car.line)                  // a tank's band, across it at a quarter from each end
-        for (const at of [0.25, 0.75]) {
-          const p = toward(head, tail, type.length * at - 0.5), q = toward(head, tail, type.length * at + 0.5);
-          line(p.x, p.y, q.x, q.y, type.band, bodyWidth);
-        }
-      if (type.stripe) {                                  // a stripe along each side
-        const sw = bodyWidth * type.stripeShare, off = (bodyWidth - sw) / 2;   // screen px from the middle
-        const s1 = view.toScreen(front.x, front.y), s2 = view.toScreen(back.x, back.y);
-        const len = Math.hypot(s2.x - s1.x, s2.y - s1.y) || 1, nx = -(s2.y - s1.y) / len * off, ny = (s2.x - s1.x) / len * off;
-        ctx.strokeStyle = type.stripe; ctx.lineWidth = sw;
-        for (const side of [1, -1]) {
-          ctx.beginPath(); ctx.moveTo(s1.x + nx * side, s1.y + ny * side); ctx.lineTo(s2.x + nx * side, s2.y + ny * side); ctx.stroke();
-        }
+      const car = state.cars[id], p = stockPaint(id, type), loaded = !car || loadedNow(id);
+      // Its own frame: y from its front (a loco's cab end) to the other end, x across.
+      const [o, q] = type.loco && v.flip < 0 ? [sb, sf] : [sf, sb];
+      const L = Math.hypot(q.x - o.x, q.y - o.y) || 1, ux = (q.x - o.x) / L, uy = (q.y - o.y) / L, W = bodyWidth;
+      ctx.setTransform(base); ctx.transform(uy, -ux, ux, uy, o.x, o.y);
+      if (shaped) STOCK_LOOKS[type.look](L, W, k, fine, p, type, loaded);
+      else {
+        box(-W / 2, 0, W, L, p.bar);
+        if (type.loco) box(-W * 0.3, type.cab[0] * k, W * 0.6, (type.cab[1] - type.cab[0]) * k, PALETTE.light);
+        if (!loaded) hollow(L, W, k);
       }
-      if (type.ends)                                      // a coach's ends
-        for (const [a, b] of [[front, back], [back, front]]) {
-          const q = toward(a, b, 0.8);
-          line(a.x, a.y, q.x, q.y, type.ends, bodyWidth);
-        }
-      if (car && !loadedNow(id)) {                        // an empty car is drawn hollow
-        const f = toward(front, back, 1), b = toward(back, front, 1);
-        line(b.x, b.y, f.x, f.y, PALETTE.bg, bodyWidth * 0.4);
-      }
-      if (type.loco) {                                    // cab, at the end it faces (behind a short hood, for an RSD)
-        const cabEnd = v.flip > 0 ? front : back, other = v.flip > 0 ? back : front;
-        const [from, to] = type.cab || [0.6, 3], c1 = toward(cabEnd, other, from), c2 = toward(cabEnd, other, to);
-        line(c1.x, c1.y, c2.x, c2.y, PALETTE.light, bodyWidth * 0.6);
-      }
+      ctx.setTransform(base);
       if (type.coach && k > 2.5) {                        // a coach's FA code, on its roof
         const m = view.toScreen((head.x + tail.x) / 2, (head.y + tail.y) / 2);
-        ctx.fillStyle = type.ends; ctx.font = `700 ${Math.round(Math.min(13, bodyWidth * 0.7))}px system-ui, sans-serif`;
+        ctx.fillStyle = p.livery.ends; ctx.font = `700 ${Math.round(Math.min(13, bodyWidth * 0.7))}px system-ui, sans-serif`;
         ctx.textAlign = "center"; ctx.textBaseline = "middle";
         ctx.fillText(type.code, m.x, m.y + 0.5);
         ctx.textAlign = "start"; ctx.textBaseline = "alphabetic";
@@ -713,8 +861,8 @@
     } else {
       ctx.lineCap = "butt";
       for (const id in state.vehicles) {
-        const v = state.vehicles[id], type = vehicleType(v), e = vehicleEnds(v), car = state.cars[id];
-        path([endPoint(e.head), endPoint(e.tail)], car && car.line ? LINE_PAINT : type.colour, type.loco ? 6 : 4);
+        const v = state.vehicles[id], type = vehicleType(v), e = vehicleEnds(v);
+        path([endPoint(e.head), endPoint(e.tail)], stockPaint(id, type).bar, type.loco ? 6 : 4);
       }
       ctx.lineCap = "round";
       if (step === 1) for (const id in YARD_TRACKS) {

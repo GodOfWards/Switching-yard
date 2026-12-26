@@ -33,6 +33,12 @@
   const TIE_SPACING = 0.65;             // m between tie centres; approximate
   const TIE_LENGTH = 2.75;              // m; approximate
   const TRACK_DETAIL_K = 4;             // px per metre at which track is drawn as rails and ties; retunable
+  // Rolling stock (#169; Tom, 2026-12-26): below STOCK_SHAPE_K px per
+  // metre each vehicle is one bar; from it, its kind's outline and paint;
+  // from STOCK_DETAIL_K, walkways, chevrons, roof hatches and the like.
+  // The play zoom (2.4) draws the outline. Both retunable.
+  const STOCK_SHAPE_K = 2;
+  const STOCK_DETAIL_K = 4;
   const SWITCH_DIM_LENGTH = 25;         // m of the unset leg faded past a switch; retunable
   const SWITCH_DIM_STEPS = 5;           // steps the fade is drawn in
   const G = 9.81;                       // m/s²

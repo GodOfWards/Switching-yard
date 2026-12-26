@@ -3,6 +3,22 @@
 Design calls Tom has made, newest first, with where they were made. The
 values these produced live in CONFIG and WORLD DATA in `index.html`.
 
+## 2026-12-26: How rolling stock is drawn (#169)
+
+Made in the project thread ("I agree, go ahead"), from the mockup of
+three styles on [reference/rolling-stock-looks.md](reference/rolling-stock-looks.md)'s
+references.
+
+- **Flat paint, not shaded.** Shading barely showed at the game's sizes
+  and costs drawing time on a phone.
+- **About one wine tank in four in a private owner's blue** (NEFA 560
+  note 4). Not dated to the FA era, so the share is retunable.
+- **Detail grows with zoom.** At play zoom each kind draws its real
+  outline and paint blocks; walkways, chevrons and roof hatches only from
+  about 4 px/m up. Zoomed right out, a simple bar.
+- **Drawn in code**, as canvas paths, not images: one file, sharp at
+  every zoom.
+
 ## 2026-12-25: The Gran Sud store loads hoppers on S1 (#144)
 
 Made on the Rufino thread, on a decision card.
