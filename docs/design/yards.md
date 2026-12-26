@@ -34,7 +34,8 @@ retunable.
   ports, in set-out order (Venado Tuerto, Villa Constitución, Rosario);
   4 Mendoza; 5 San Rafael; 6 local; 7 empties and storage; 8,
   across the main, bad order; C, La Cesira's spur; S1, the Gran Sud
-  store's. A car another crew clears off Track 1 goes to 7.
+  store's; M, the Minetti mill's. A car another crew clears off Track 1
+  goes to 7.
 - **Road trains, one arrival a shift:** from Mendoza at 06:30, onto
   Track 1 at the west end; from Venado Tuerto at 14:30, in off SM-9 by
   the SM-9 siding; from Junín at 22:30, in over the crossover. Departures:
@@ -60,6 +61,17 @@ retunable.
   runs round on 6 and 7 by R3. S1 faces east off the Venado Tuerto line:
   a set-out goes out past R19 on the branch (the branch held) and sets
   back in. S2 is a free track. Their empties wait on Track 7.
+- **The Minetti flour mill** (real, 1916–1996) is on the map on an
+  **invented spur, M** (Tom, 2026-12-26, #144; research in
+  `docs/reference/rufino-industries.md`), with Junín's Tassara's traffic:
+  bagged flour to Retiro in box cars, 6 a week, and wheat in hoppers, 4 a
+  week, from Huinca Renancó. It unloads the hoppers and loads the box
+  cars, any car on any spot, by the next shift change. M leaves the main
+  at R20, east of R16, facing west, and runs 176 m south-west to a buffer
+  by the mill's silos: a set-out holds the main, goes out over the
+  crossover past R20 and sets back in. Its cars wait on Track 6. The
+  switch's place, its name (after R19, so the others keep theirs), the
+  spur's line and Huinca Renancó are implementation choices, retunable.
 - **Rufino's other loads** (merchandise and materials in) are unloaded by
   the shift-change placeholder, on Track 6.
 - **The yard engine starts on the ladder** between R5 and R7, off every
