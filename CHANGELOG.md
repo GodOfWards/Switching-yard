@@ -2,6 +2,38 @@
 
 Newest first. One entry per version bump.
 
+## 0.28.0
+
+**Added**
+- Rufino's running lines (#143). Two authorities, the main and the
+  branch: SM-9 past R17 is the branch, asked for and reported clear on
+  its own, for 10, 20 or 30 minutes; the main covers SM-C, the
+  crossover, the link to SM-9, SM-10's own track and the loop. A
+  padlocked switch asks for the one it goes with, and the chip shows
+  each one held. The player's train stops at the limit of what it holds,
+  and an authority can't be reported clear while cars are left on one
+  the player doesn't hold.
+- Through trains at Rufino. Main-line freights 2401 to 2404 run straight
+  through. The *Aconcagua* 565 and 566 stand about 5 minutes at the
+  platform. The fuel oil for San Lorenzo, two 22-tank trains a day each
+  way, comes in by the loop south of the main, changes crews there for
+  about 15 minutes and goes out over R16 onto SM-9, crossing SM-10's
+  track at R12; the empties come back the same way. With the branch
+  still held, a fuel train from the west comes in anyway and waits on
+  the loop. *El Sanrafaelino*, twice a week each way, turns between the
+  main and SM-10 at R12 and stands at the island platform on SM-10's
+  track. While one stands on the loop or SM-10 the main stays free.
+- A through train's switches are locked ahead of it and let go behind
+  it, and it stops on sight for anything on its way. A wait on another
+  through train isn't the yard's delay.
+
+**Changed**
+- Venado Tuerto's road trains hold only the branch, and trains on the
+  main alone only the main.
+- S1's job sheet says to ask for the branch.
+- Saves from before this version start a fresh yard, as the saved shape
+  changed.
+
 ## 0.27.1
 
 **Changed**
