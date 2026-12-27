@@ -97,7 +97,11 @@
   // What the screen shows. In play, ZOOM_LEVELS[zoom] px per metre,
   // following the player's loco until a drag pans it to (cx, cy). `map` is
   // the Map's step out (#53), 1 to MAP_STEPS, or 0 in play.
-  const camera = { zoom: START_ZOOM, follow: true, cx: 0, cy: 0, map: 0 };
+  // `twist` is the player's own turn of the play view (#96), radians
+  // clockwise on screen, on top of the automatic quarter turn; a two-finger
+  // twist sets it and a tap on the north arrow puts it back to 0. It isn't
+  // saved, so each session starts from the automatic turn.
+  const camera = { zoom: START_ZOOM, follow: true, cx: 0, cy: 0, map: 0, twist: 0 };
   // The north arrow, in the top right corner: its centre from the right
   // and the top, and its size, in CSS px. The dev labels keep clear of it.
   const NORTH_ARROW = { right: 26, top: 34, size: 10 };
@@ -112,21 +116,25 @@
   const makeView = (w, h) => camera.map ? makeMapView(w, h) : makePlayView(w, h);
   // Play: the view centres on the camera's point, which stays inside
   // BOUNDS, so the track never leaves the screen. Following, that point is
-  // the loco, in the middle of the screen wherever it stands (#136).
+  // the loco, in the middle of the screen wherever it stands (#136). The
+  // view turns by `angle`, clockwise on screen: the automatic quarter turn
+  // (−90°, so +x runs up the screen) and the player's twist (#96).
   function makePlayView(w, h) {
     const turned = yardTurned(w, h), k = ZOOM_LEVELS[camera.zoom];
     let cx = camera.cx, cy = camera.cy;
     if (camera.follow) { const p = pointOn(playerLoco().seg, playerLoco().s); cx = p.x; cy = p.y; }
     cx = Math.max(BOUNDS.minX, Math.min(BOUNDS.maxX, cx));
     cy = Math.max(BOUNDS.minY, Math.min(BOUNDS.maxY, cy));
+    const angle = (turned ? -Math.PI / 2 : 0) + camera.twist;
+    // Rounded, so the automatic turns map exactly as before.
+    const cos = Math.round(Math.cos(angle) * 1e12) / 1e12, sin = Math.round(Math.sin(angle) * 1e12) / 1e12;
     return {
-      k, turned, cx, cy,
-      toScreen: turned
-        ? (x, y) => ({ x: w / 2 + (y - cy) * k, y: h / 2 - (x - cx) * k })
-        : (x, y) => ({ x: w / 2 + (x - cx) * k, y: h / 2 + (y - cy) * k }),
-      toWorld: turned
-        ? (sx, sy) => ({ x: cx - (sy - h / 2) / k, y: cy + (sx - w / 2) / k })
-        : (sx, sy) => ({ x: cx + (sx - w / 2) / k, y: cy + (sy - h / 2) / k }),
+      k, turned, angle, cx, cy,
+      toScreen: (x, y) => ({ x: w / 2 + ((x - cx) * cos - (y - cy) * sin) * k, y: h / 2 + ((x - cx) * sin + (y - cy) * cos) * k }),
+      toWorld: (sx, sy) => {
+        const dx = (sx - w / 2) / k, dy = (sy - h / 2) / k;
+        return { x: cx + dx * cos + dy * sin, y: cy - dx * sin + dy * cos };
+      },
     };
   }
   // The Map, kept clear of the buttons and the clock: MAP_INSET is the room
@@ -1099,9 +1107,19 @@
     for (const id of order) {
       if (flash && flash.id === id) continue;   // its flash stands in for its name
       const c = view.toScreen(NODES[id].x, NODES[id].y), w = ctx.measureText(id).width + 4, n = nameSide(id);
+      // Beside the switch, on its name's side, else the other; then, in a
+      // play view twisted by hand (#96), where those spots can lie on a
+      // diagonal and overlap the switch's own target, out along the same
+      // line just far enough to clear it, on either side. Untwisted views
+      // and the Map place names as before.
+      const gap = r + 3, near = [], far = [];
       for (const side of [1, -1]) {
-        const nx = n.x * side, ny = n.y * side, gap = r + 3;
-        const x = c.x + nx * (gap + w / 2), y = c.y + ny * (gap + h / 2);
+        const nx = n.x * side, ny = n.y * side;
+        const t = Math.min(Math.abs(nx) > 1e-6 ? (gap + w / 2) / Math.abs(nx) : Infinity, Math.abs(ny) > 1e-6 ? (gap + h / 2) / Math.abs(ny) : Infinity);
+        near.push({ x: c.x + nx * (gap + w / 2), y: c.y + ny * (gap + h / 2) });
+        far.push({ x: c.x + nx * t, y: c.y + ny * t });
+      }
+      for (const { x, y } of !onMap && camera.twist ? near.concat(far) : near) {
         const b = { x0: x - w / 2, x1: x + w / 2, y0: y - h / 2, y1: y + h / 2 };
         if (!free(b)) continue;
         used.push(b);
