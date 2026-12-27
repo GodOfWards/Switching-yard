@@ -8,6 +8,10 @@ Almost everything here rests on Spanish Wikipedia stubs and railfan blogs; no FA
 ramal list, CNRT table or closure decree annex was found online (see "Not found").
 Statuses as in [README.md](README.md).
 
+The ring beyond these lines is in [rail-network-next-ring.md](rail-network-next-ring.md),
+and how any line is dated, with FA's 1985 branch codes, in
+[fa-line-dating.md](fa-line-dating.md) (both 2026-12-26).
+
 **The game agrees since #107 (2026-11-24):** WORLD DATA's `NETWORK_LINES`
 used to end SM-B at Membrillar as a junction (28.6 km). Membrillar is not a
 junction (below); `tools/rail_network.py` now treats it as double track and
