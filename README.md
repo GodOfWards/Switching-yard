@@ -3,6 +3,10 @@
 A top-down railway switching game in a single HTML file. Open `index.html`
 in a browser; nothing needs installing.
 
+<img src="docs/screenshots/rufino-portrait.png" alt="Rufino yard at the start of a shift, portrait" width="260">
+
+More in [docs/screenshots/](docs/screenshots/README.md).
+
 `index.html` is built from the source in `src/`: after editing it, run
 `python tools/build.py` (Python 3, nothing else).
 

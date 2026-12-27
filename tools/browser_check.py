@@ -25,7 +25,8 @@ throw a switch and run the clock a minute:
 first yard in YARDS plays. An id the game doesn't know is a failure, not
 a silent fallback to the first yard. Screenshots go to --out (default
 /tmp/browser-check) as <name>-portrait.png and <name>-landscape.png. Copy
-the ones worth keeping into docs/screenshots/ under its naming rule.
+the ones worth keeping into the project files under screenshots/<topic>/;
+docs/screenshots/ holds only each yard's start view (its README).
 
 Needs Python 3 and Playwright (pip install playwright==1.56.0, the version
 the Performance check pins, then python -m playwright install chromium).
