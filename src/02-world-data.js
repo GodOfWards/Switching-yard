@@ -854,8 +854,9 @@
       // at R4, facing west. South of the main, SM-10's own track for San Rafael
       // runs through the station and joins the main at R12, with the loop
       // (`siding`) beside it and track 8 off it. Out on SM-9, two tracks by the old Gran
-      // Sud station (S1, S2) leave it at R19, facing east. The main, SM-9 and
-      // SM-10 run on off the map. Source and method:
+      // Sud station (S1, S2) leave it at R19, facing east. South of the main,
+      // east of R16, M, the Minetti flour mill's spur, leaves it at R20 facing
+      // west. The main, SM-9 and SM-10 run on off the map. Source and method:
       // docs/reference/rufino-yard.md.
       //
       // Track is laid from OSM's lines by tools/rufino_east.py, the way
@@ -865,6 +866,21 @@
       // are the game's (Tom, 2026-12-14, #144). A segment named name_1,
       // name_2... is one of the pieces of that track, numbered from west to
       // east.
+      //
+      // M and R20 are invented, laid by hand, not by the tool (Tom,
+      // 2026-12-26, #144): the Minetti mill (Molino Iris, milling 1916–1996)
+      // stood south of the main at about +395 to +595 m, but no track to it
+      // remains and its siding isn't documented (docs/reference/
+      // rufino-industries.md). It is drawn to FA practice as a private siding
+      // off a single main: one switch on the main, worked by the yard engine
+      // under the main's authority, facing west so the yard engine, coming
+      // out over the crossover, sets back in with its cars ahead. A curved
+      // strip on today's imagery runs from the mill yard east and north
+      // toward the line (Unconfirmed), as M does. R20 stands 32 m from R17,
+      // the nearest switch, and is numbered after the rest so their names
+      // stand; M runs 176 m, on a 190 m curve and a straight, to a buffer
+      // by the silos. Implementation choices, retunable. Rerunning the tool
+      // drops them, and its main_10 to main_12 are main_10 to main_13 here.
       //
       // The yard is turned 14° from east (a bearing of 104°) so the main line
       // lies along x; NORTH is true north on these axes. Coordinates are metres
@@ -960,6 +976,7 @@
         yard1Bend1:     { x: 450.46, y: -7.08 },
         R13:            { x: 451.32, y: -7.08 },
         sm9SidingBend1: { x: 477.07, y: -7.09 },
+        spurMEnd:       { x: 496.38, y: 55.96 },
         R14:            { x: 502.83, y: -7.09 },
         sm9SidingBend3: { x: 503.33, y: -7.09 },
         crossoverBend1: { x: 522.85, y: -4.48 },
@@ -968,11 +985,13 @@
         sm9SidingBend4: { x: 559.31, y: -7.39 },
         mainBend8:      { x: 567.72, y: -2.27 },
         sm9SidingBend5: { x: 571.5, y: -7.21 },
+        spurMBend1:     { x: 580.01, y: 15.28 },
         R16:            { x: 592.56, y: -2.73 },
         sm9SidingBend6: { x: 602.86, y: -6.1 },
         R16R17Bend1:    { x: 610.33, y: -4.58 },
         R17:            { x: 627.98, y: -7.76 },
         sm9Bend1:       { x: 632.98, y: -8.67 },
+        R20:            { x: 660, y: -3.84 },
         sm9Bend2:       { x: 712.3, y: -24.24 },
         mainBend10:     { x: 720.33, y: -4.83 },
         mainBend11:     { x: 724.29, y: -4.87 },
@@ -1046,10 +1065,11 @@
         sm10_8:      { a: "sm10Bend7", b: "sm10Bend8" },
         main_9:      { a: "mainBend8", b: "R16", r: 5094.4 },
         sm10_9:      { a: "sm10Bend8", b: "sm10Bend9", r: -186.4 },
-        main_10:     { a: "R16", b: "mainBend10" },
+        main_10:     { a: "R16", b: "R20" },
         sm10_10:     { a: "sm10Bend9", b: "R12", r: 73.6 },
-        main_11:     { a: "mainBend10", b: "mainBend11", r: 300.0 },
-        main_12:     { a: "mainBend11", b: "mainEastEnd" },
+        main_11:     { a: "R20", b: "mainBend10" },
+        main_12:     { a: "mainBend10", b: "mainBend11", r: 300.0 },
+        main_13:     { a: "mainBend11", b: "mainEastEnd" },
         yard4_1:     { a: "R1", b: "yard4Bend1", r: 190 },
         yard4_2:     { a: "yard4Bend1", b: "yard4Bend2" },
         yard4_3:     { a: "yard4Bend2", b: "yard4Bend3", r: 300.0 },
@@ -1085,6 +1105,8 @@
         spurC_4:     { a: "spurCBend3", b: "spurCBend4" },
         spurC_5:     { a: "spurCBend4", b: "spurCBend5", r: -300.0 },
         spurC_6:     { a: "spurCBend5", b: "spurCEnd" },
+        spurM_1:     { a: "spurMEnd", b: "spurMBend1" },
+        spurM_2:     { a: "spurMBend1", b: "R20", r: 190 },
         yard8_1:     { a: "yard8End", b: "yard8Bend1" },
         yard8_2:     { a: "yard8Bend1", b: "yard8Bend2", r: -300.0 },
         yard8_3:     { a: "yard8Bend2", b: "yard8Bend3" },
@@ -1168,6 +1190,7 @@
         R17: { trunk: "sm9_1", legs: ["sm9Siding_7", "R16R17_2"], normal: "R16R17_2" },
         R18: { trunk: "R18R19_1", legs: ["s2_4", "s1_2"], normal: "s2_4" },
         R19: { trunk: "sm9_12", legs: ["sm9_11", "R18R19_13"], normal: "sm9_11" },
+        R20: { trunk: "main_11", legs: ["main_10", "spurM_2"], normal: "main_10" },
       };
       // Ends of track where the line runs on beyond the map: no buffer stop.
       // The loop south of the main (`siding`) runs on west to the west throat,
@@ -1195,6 +1218,8 @@
         car15: { type: "tolva",      number: "66137", loaded: false },
         car16: { type: "tolva",      number: "66251", loaded: false, line: "FCGR" },
         car17: { type: "tolva",      number: "66390", loaded: false },
+        car18: { type: "cubierto",   number: "47586", loaded: false },
+        car19: { type: "tolva",      number: "65932", loaded: true },
       };
       // Laid out as at Junín. Each cut on tracks 1 to 3 stands against the
       // buffer at the cut; on 4, 5 and 7 well clear of both their switches.
@@ -1208,8 +1233,8 @@
         { segment: "R5R7_2", s: 10, dir: 1, vehicles: [{ id: "loco1", type: "rsd35" }] },
         { segment: "yard2_1", s: 2, dir: -1, vehicles: [{ id: "car5" }, { id: "car6" }, { id: "car7" }] },
         { segment: "yard3", s: 2, dir: -1, vehicles: [{ id: "car1" }, { id: "car2" }, { id: "car3" }, { id: "car4" }] },
-        { segment: "yard4_2", s: 120, dir: -1, vehicles: [{ id: "car8" }, { id: "car9" }, { id: "car10" }] },
-        { segment: "yard5_2", s: 150, dir: -1, vehicles: [{ id: "car11" }, { id: "car12" }, { id: "car13" }] },
+        { segment: "yard4_2", s: 120, dir: -1, vehicles: [{ id: "car8" }, { id: "car9" }, { id: "car10" }, { id: "car18" }] },
+        { segment: "yard5_2", s: 150, dir: -1, vehicles: [{ id: "car11" }, { id: "car12" }, { id: "car13" }, { id: "car19" }] },
         { segment: "yard7_7", s: 30, dir: -1, vehicles: [{ id: "car14" }, { id: "car15" }, { id: "car16" }, { id: "car17" }] },
       ];
       const PLAYER_LOCO = "loco1";
@@ -1239,10 +1264,12 @@
         // The industries' tracks (#144): C, La Cesira's spur, leaves Track 7
         // at R4 facing west, so a set-out runs round by R3 on 6 and 7; S1, out
         // on the Venado Tuerto line, is reached past R19 and set back into
-        // (`setBack`: the switch on a running track it is set back in from).
+        // (`setBack`: the switch on a running track it is set back in from);
+        // M, the mill's, off the main, is reached past R20 the same way.
         spurC: { name: "Track C", number: "C", switch: "R4", segments: ["spurC_1", "spurC_2", "spurC_3", "spurC_4", "spurC_5", "spurC_6"],
                  block: "laCesira", runRound: "R3" },
         s1:    { name: "Track S1", number: "S1", switch: "R18", segments: ["s1_2", "s1_1"], block: "granSud", setBack: "R19" },
+        spurM: { name: "Track M", number: "M", switch: "R20", segments: ["spurM_2", "spurM_1"], block: "minetti", setBack: "R20" },
       };
       const ARRIVAL_TRACK = "yard1";
       // As at Junín: storage, Track 7. Implementation choice, retunable.
@@ -1285,17 +1312,24 @@
         repair:      { name: "Bad order",    ordering: "none" },
         laCesira:    { name: "La Cesira",    ordering: "none" },
         granSud:     { name: "Gran Sud store", ordering: "none" },
+        minetti:     { name: "Minetti mill", ordering: "none" },
       };
-      // The industries at Rufino (#144), both loading hoppers, any hopper on
-      // any spot, as Junín's elevator: La Cesira's railway grain shed on C
+      // The industries at Rufino (#144). Two load hoppers, any hopper on any
+      // spot, as Junín's elevator: La Cesira's railway grain shed on C
       // (real, its FA-era use Unconfirmed: docs/reference/rufino-traffic.md),
       // and on S1 a grain store by the old Gran Sud station, invented and
       // unnamed (Tom, 2026-12-14), to be replaced if research finds the real
-      // one. S2 stays a free track. Rufino's loads in (merchandise and
-      // materials) stay the shift-change placeholder, on the local track.
+      // one. S2 stays a free track. On M, the Minetti flour mill (real,
+      // milling through the FA era; its siding invented: Tom, 2026-12-26,
+      // docs/reference/rufino-industries.md) unloads wheat from hoppers and
+      // loads bagged flour into box cars, any car on any spot, worked by the
+      // next shift change as the others. Rufino's other loads in
+      // (merchandise and materials) stay the shift-change placeholder, on
+      // the local track.
       const INDUSTRIES = {
         laCesira: { name: "La Cesira's grain shed",   short: "La Cesira", track: "spurC", spot: "spot", workTime: null },
         granSud:  { name: "the Gran Sud grain store", short: "Gran Sud",  track: "s1",    spot: "spot", workTime: null },
+        minetti:  { name: "the Minetti flour mill",   short: "Minetti",   track: "spurM", spot: "spot", workTime: null },
       };
       // Where a waybill can send a car, as at Junín. `away` is on Junín's
       // scale (8 days near by, 12 to Retiro from Junín, 16 to Mendoza),
@@ -1318,6 +1352,9 @@
         forLoading:        { name: "Rufino, for loading", block: "storage" },
         laCesira:          { name: "Rufino, La Cesira",  block: "storage" },
         granSud:           { name: "Rufino, the Gran Sud store", block: "storage" },
+        // Loaded hoppers and empty box cars alike, so on the local track, as
+        // Junín's goods shed's. Implementation choice, retunable.
+        minetti:           { name: "Rufino, the Minetti mill", block: "local" },
         stored:            { name: "Storage",            block: "storage" },
       };
       // The traffic plan (#144): Mendoza and the ports, the largest
@@ -1325,10 +1362,14 @@
       // grain off SM-10 for the ports; Rufino's own grain out from its
       // industries (`atHome`), for the ports and Buenos Aires (#144), and some
       // merchandise and materials in. The fuel oil for San Lorenzo runs
-      // through, in its own trains (#143). Sized to the timetable: each side
-      // balances in and out, about 74 cars a week in from the west (one
-      // arrival a day, up to 12 cars), 54 from the ports and 46 from Buenos
-      // Aires. Estimates from docs/reference/rufino-traffic.md, retunable.
+      // through, in its own trains (#143). The Minetti mill has Junín's
+      // Tassara's traffic (Tom, 2026-12-26, #144; #105's figures): bagged
+      // flour to Retiro, 6 box cars a week, and wheat in, 4 hoppers a week,
+      // from Huinca Renancó, in SM-10's wheat country (the game's pick,
+      // retunable). Sized to the timetable: each side balances in and out,
+      // about 78 cars a week in from the west (one arrival a day, up to 12
+      // cars), 54 from the ports and 52 from Buenos Aires. Estimates from
+      // docs/reference/rufino-traffic.md, retunable.
       const FLOWS = {
         wineRosario:    { from: "mendoza",       to: "rosario",           type: "tanque",    load: "wine",                    perWeek: 10 },
         cuyoPorts:      { from: "mendoza",       to: "villaConstitucion", type: "cubierto",  load: "fruit and wine in casks", perWeek: 6 },
@@ -1343,10 +1384,13 @@
         grainGranSud:   { from: "rufino",        to: "rosario",           type: "tolva",     load: "grain",                   perWeek: 6, atHome: "granSud" },
         merchRufino:    { from: "retiro",        to: "rufino",            type: "cubierto",  load: "merchandise",             perWeek: 6 },
         materials:      { from: "venadoTuerto",  to: "rufino",            type: "bordeAlto", load: "materials",               perWeek: 4 },
+        flourMinetti:   { from: "rufino",        to: "retiro",            type: "cubierto",  load: "bagged flour",            perWeek: 6, atHome: "minetti" },
+        wheatMinetti:   { from: "huincaRenanco", to: "rufino",            type: "tolva",     load: "wheat",                   perWeek: 4, atHome: "minetti" },
       };
       // Each starting car's traffic, as at Junín. The departure tracks start
       // with only their own block's cars (2 Buenos Aires, 3 the ports); the
-      // rest give the first shift a sort to do.
+      // rest give the first shift a sort to do, among them an empty box car
+      // and a hopper of wheat for the mill (cars 18 and 19).
       const START_TRAFFIC = {
         car1:  { flow: "grainHuinca" },  car2:  { flow: "grainHuinca" },  car3:  { flow: "grainCesira" },
         car4:  { flow: "grainCesira" },  car5:  { flow: "wineRetiro" },   car6:  { flow: "wineRetiro" },
@@ -1354,6 +1398,7 @@
         car9:  { flow: "merchRufino" },  car10: { flow: "merchSanRafael" }, car11: { flow: "materials" },
         car12: { flow: "materials" },    car13: { waybill: "stored", badOrder: "Flat wheel" }, car14: { flow: "grainCesira" },
         car15: { flow: "grainGranSud" },  car16: { flow: "grainHuinca" },  car17: { waybill: "stored" },
+        car18: { flow: "flourMinetti" },  car19: { flow: "wheatMinetti" },
       };
       // Road trains (#144; Tom, 2026-12-14; retunable), one arrival a shift,
       // as at Junín. Mendoza's and San Rafael's appear at, and vanish from,
@@ -1378,16 +1423,17 @@
       // leave from Track 2 over the crossover and from Track 3 by the siding.
       // A departure's road loco comes from the depot, off the map to the west:
       // along the main through the station and over R16 onto SM-9, where it
-      // reverses clear of R17, then back by the siding onto its train. The
+      // reverses clear of R17, then back by the siding onto its train. Trains
+      // over the crossover have R20, the mill's switch, set for the main. The
       // game's reading of the map; retunable.
       const ROAD_LOCO = "rsd16";
       const SHED_OUT = { from: "mainWestEnd", stop: { clearOf: "R17" },
                          set: { R12: "main_4", R15: "main_7", R16: "R16R17_1", R17: "R16R17_2", R19: "sm9_11" } };
       const ROAD_ROUTES = {
         inJunin: [{ from: "mainEastEnd", stop: "buffer",
-                    set: { R16: "main_10", R15: "crossover_2", R14: "crossover_1", R13: "yard1_2" } }],
+                    set: { R20: "main_10", R16: "main_10", R15: "crossover_2", R14: "crossover_1", R13: "yard1_2" } }],
         outRetiro: [{ from: "yard2End", stop: "edge",
-                      set: { R11: "yard2_4", R13: "R11R13_2", R14: "crossover_1", R15: "crossover_2", R16: "main_10" } }],
+                      set: { R11: "yard2_4", R13: "R11R13_2", R14: "crossover_1", R15: "crossover_2", R16: "main_10", R20: "main_10" } }],
         shedRetiro: [SHED_OUT, { from: "sm9End", stop: "cut",
                                  set: { R19: "sm9_11", R17: "sm9Siding_7", R14: "sm9Siding_3", R13: "R11R13_2", R11: "yard2_4" } }],
         inSm9: [{ from: "sm9End", stop: "buffer",

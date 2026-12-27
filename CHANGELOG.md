@@ -14,6 +14,18 @@ Newest first. One entry per version bump.
 - Saves from before this version start a fresh yard, as the saved shape
   changed.
 
+## 0.30.3
+
+**Added**
+- Rufino's Minetti flour mill (#144), the real mill south of the main, on
+  an invented spur: Track M, off the main at R20 east of R16. It unloads
+  wheat from Huinca Renancó (4 hoppers a week) and loads bagged flour for
+  Retiro (6 box cars a week). A set-out holds the main, goes out past R20
+  and sets back in. Its cars wait on Track 6.
+
+**Changed**
+- Saves of Rufino from earlier versions start a fresh yard.
+
 ## 0.30.2
 
 **Added**
