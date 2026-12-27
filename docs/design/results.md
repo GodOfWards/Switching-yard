@@ -79,7 +79,10 @@ an economy or reward system.
   out"), and the phone
   vibrates briefly where it can (not on iPhone, whose Safari has no web
   vibration). How hard counts is a CONFIG constant, retunable. No other
-  consequence.
+  consequence. It fires on hard blows, a buffer or a cut met at about 2
+  to 5 km/h (a coupling force past a third of the draft gear's, about
+  740 kN), and stays quiet on ordinary starts and stops, which with tight
+  couplings never pass about 240 kN (Tom, 2026-12-27, #37).
 - **Efficiency** is measured against a simple par, not the best possible
   solution: a job is "inefficient" when its moves exceed 1.5 × (cars
   handled + blocks). Retunable.

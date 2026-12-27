@@ -3,6 +3,17 @@
 Design calls Tom has made, newest first, with where they were made. The
 values these produced live in CONFIG and WORLD DATA in `index.html`.
 
+## 2026-12-27: Slack is felt on hard blows only (#37)
+
+Made in the "Build the quick UI changes" project thread, on a decision
+card. Rule in [design/results.md](design/results.md).
+
+- **The slack notice and buzz fire on hard blows**, a buffer or a cut met
+  at about 2 to 5 km/h, and not on ordinary starts and stops (retunable:
+  `SLACK_FELT_FORCE`). Chosen, as recommended, over also firing on hard
+  starts and stops, and over parking the feature. The couplings have no
+  free play, so a start or stop never builds the force a blow does.
+
 ## 2026-12-26: A crossover lined at one end reads half and half (#29)
 
 Made in the "Build the quick UI changes" project thread, on a decision

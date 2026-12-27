@@ -36,7 +36,9 @@
     for (const id of t.vehicles) { const v = state.vehicles[id]; v.dir *= -1; v.flip *= -1; v.speed = -v.speed; }
   }
 
-  function setNotice(text) { state.notice = { text, time: NOTICE_SECONDS }; }
+  // A notice on screen for NOTICE_SECONDS. With `buzz`, the phone also
+  // vibrates briefly where it can (INPUT / LOOP does it, once).
+  function setNotice(text, buzz = false) { state.notice = { text, time: NOTICE_SECONDS, buzz }; }
 
   // Moves each lever's brake force toward its setting.
   function stepBrakes(c, dt) {
@@ -315,6 +317,29 @@
     }
   }
 
+  // Slack felt in the player's train (#37): the force in the coupling
+  // between `front` and `back` passing SLACK_FELT_FORCE, bunched a hard
+  // run-in, stretched a hard run-out: a notice, and a buzz of the phone.
+  // One blow counts once: the coupling counts again only after its force
+  // has stayed under half that for SLACK_SETTLE_SECONDS, so the rebound
+  // after a hit isn't a second notice. It doesn't push aside another
+  // notice, and a run-in running down the train shows once. `slackFelt`
+  // holds the couplings still settling, by pair key, with the seconds they
+  // have been calm: display feedback only, never saved.
+  const slackFelt = {};
+  function noteSlack(front, back, dt) {
+    const key = pairKey(front.id, back.id), f = couplerForce(front, back), felt = slackFelt[key];
+    if (Math.abs(f) <= SLACK_FELT_FORCE) {
+      if (felt && (Math.abs(f) >= SLACK_FELT_FORCE / 2 ? (felt.calm = 0) : (felt.calm += dt)) >= SLACK_SETTLE_SECONDS) delete slackFelt[key];
+      return;
+    }
+    if (felt) { felt.calm = 0; return; }
+    slackFelt[key] = { calm: 0 };
+    const text = f < 0 ? "Slack ran in" : "Slack ran out";
+    if (!state.notice) setNotice(text, true);
+    else if (state.notice.text === text) state.notice.time = NOTICE_SECONDS;
+  }
+
   // Moves a vehicle `d` metres (+ toward its train's head).
   function moveVehicle(v, d) {
     if (d === 0) return;
@@ -437,7 +462,11 @@
       moveVehicle(v, moved[id]);
       if (hit) hits.push({ v, lead, hit, other: hit.kind === "train" && endVehicle(state.trains[hit.train], hit.which) });
     });
-    for (let i = 0; i < last; i++) state.gaps[pairKey(ids[i], ids[i + 1])] += moved[ids[i]] - moved[ids[i + 1]];
+    const mine = t.id === playerLoco().train;
+    for (let i = 0; i < last; i++) {
+      state.gaps[pairKey(ids[i], ids[i + 1])] += moved[ids[i]] - moved[ids[i + 1]];
+      if (mine) noteSlack(state.vehicles[ids[i]], state.vehicles[ids[i + 1]], dt);
+    }
     for (const { v, lead, hit, other } of hits) {
       if (hit.kind === "limit") {
         // The limit of what the player holds: the train stops there.
