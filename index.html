@@ -6750,11 +6750,27 @@
     return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" fill="none" aria-hidden="true">${svg}</svg>`;
   }
 
+  // The buttons a switch name keeps clear of, the column at the top left
+  // and the Jobs button, as boxes on the canvas: read again only when the
+  // screen's size or the Jobs button's label changes, so a frame doesn't
+  // force a layout.
+  let nameButtons = { key: null, boxes: [] };
+  function nameButtonBoxes() {
+    const key = `${screenW}x${screenH} ${jobsBtn.textContent}`;
+    if (nameButtons.key !== key) {
+      const cr = canvas.getBoundingClientRect();
+      nameButtons = { key, boxes: [zoomEl, jobsBtn].map(el => { const q = el.getBoundingClientRect();
+        return { x0: q.left - cr.left - 2, x1: q.right - cr.left + 2, y0: q.top - cr.top - 2, y1: q.bottom - cr.top + 2 }; }) };
+    }
+    return nameButtons.boxes;
+  }
+
   // Switch names (#139), so a job sheet's "run round via J5" can be
   // followed: each switch's id beside its target, on the side away from
   // its diverging leg, or else the other side, or else round it, off the
   // track where it can be (#203): the first of those spots with no track
-  // under it, or failing that the one with least. In play and on the Map's
+  // under it, or failing that the one with least, but never one nearer
+  // another switch than its own. In play and on the Map's
   // yard steps, where a dot marks each switch; the dev overlay shows its
   // own. A name that would cover a switch target, a track disc, a padlock,
   // a coupling, the north arrow, the arrow to the loco or another name,
@@ -6776,14 +6792,17 @@
     }
     for (const id in YARD_TRACKS) keep(trackBadges()[id].c, discR);
     { const A = NORTH_ARROW, ar = A.size * 2 + 8; used.push({ x0: screenW - A.right - ar, x1: screenW - A.right + ar, y0: A.top - ar, y1: A.top + ar }); }
-    { const cr = canvas.getBoundingClientRect();   // the column of buttons at the top left, and the Jobs button
-      for (const el of [zoomEl, jobsBtn]) { const q = el.getBoundingClientRect();
-        used.push({ x0: q.left - cr.left - 2, x1: q.right - cr.left + 2, y0: q.top - cr.top - 2, y1: q.bottom - cr.top + 2 }); } }
+    used.push(...nameButtonBoxes());
     const a = locoArrow();
     if (a) { keep({ x: a.ax, y: a.ay }, a.size * 1.2); used.push({ x0: a.tx - 24, x1: a.tx + 24, y0: a.ty - 8, y1: a.ty + 8 }); }
     if (!onMap) for (const cp of couplings()) keep(view.toScreen(cp.at.x, cp.at.y), Math.max(2.5, k * 0.5) * 2.4 + 2);
     const flash = switchFlashLabel();
     if (flash) used.push(flash.box);
+    // A name is read as the nearest switch's, so a spot nearer another
+    // switch than its own (by more than 2 px) is never taken.
+    const dots = Object.keys(SWITCHES).map(o => ({ id: o, c: view.toScreen(NODES[o].x, NODES[o].y) }));
+    const boxTo = (b, c) => Math.hypot(Math.max(b.x0 - c.x, 0, c.x - b.x1), Math.max(b.y0 - c.y, 0, c.y - b.y1));
+    const ownNearest = (b, id, c) => { const own = boxTo(b, c) - 2; return dots.every(d => d.id === id || boxTo(b, d.c) >= own); };
     const first = new Set(openJobs().filter(j => j.taken).map(jobRunRound).filter(Boolean));
     const order = [...first, ...Object.keys(SWITCHES).filter(id => !first.has(id))];
     // The track on the screen, as pieces, and how far it is drawn either
@@ -6799,7 +6818,7 @@
       // side first; then, in a play view twisted by hand (#96), where the
       // first two can lie on a diagonal and overlap the switch's own
       // target, out along the same line just far enough to clear it.
-      const gap = r + 3, near = [], far = [], g2 = gap * 0.75;
+      const gap = r + 3, near = [], far = [], g2 = Math.max(gap * 0.75, r + 1);   // corners clear of the target
       for (const side of [1, -1]) {
         const nx = n.x * side, ny = n.y * side;
         const t = Math.min(Math.abs(nx) > 1e-6 ? (gap + w / 2) / Math.abs(nx) : Infinity, Math.abs(ny) > 1e-6 ? (gap + h / 2) / Math.abs(ny) : Infinity);
@@ -6814,7 +6833,7 @@
       let best = null, least = Infinity;
       for (const { x, y } of near.concat(round, !onMap && camera.twist ? far : [])) {
         const b = { x0: x - w / 2, x1: x + w / 2, y0: y - h / 2, y1: y + h / 2 };
-        if (!free(b)) continue;
+        if (!free(b) || !ownNearest(b, id, c)) continue;
         const across = onTrack(b);
         if (across < least - 0.5) { best = { b, x, y }; least = across; }
         if (across < 0.5) break;

@@ -21,7 +21,9 @@ and the Big-map lab are linked there.
   J5" can be followed: each switch's id beside it, on the side away from
   its diverging leg, in play and on the Map's two yard steps, where a dot
   marks each switch. Where track runs there, the name goes to the other
-  side or round the switch, off the track if it can (#203). A name that
+  side or round the switch, off the track if it can, but never nearer
+  another switch than its own, where it would read as that one's (#203).
+  A name that
   would cover a switch, a track number, a coupling, the arrows or another
   name is left out, so a crowded view thins itself out; the switch a
   taken job runs round by is placed first.
