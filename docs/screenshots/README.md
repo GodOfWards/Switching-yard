@@ -27,5 +27,6 @@ change of look: the set isn't retaken for that (retunable). To retake it:
     done
 
 A new yard adds its id to the loop and a row to the table. Older pictures
-are in git history, and the versioned set this folder held up to v0.30.0
-is in the project files under `screenshots/repo-archive/`.
+are in git history, and the versioned shots this folder held (up to
+v0.30.0, plus five v0.30.3 mill shots removed by #220) are in the project
+files under `screenshots/repo-archive/`.
