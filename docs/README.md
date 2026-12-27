@@ -7,7 +7,7 @@
 | [decisions.md](decisions.md) | Tom's design calls, newest first, and the questions still open |
 | [issues.md](issues.md) | How GitHub Issues are labelled, written, filed and closed |
 | [performance.md](performance.md) | How speed and code health are measured: the benchmark page and the Performance check |
-| [screenshots/](screenshots/) | Game screenshots, named `vX.Y.Z-<what>-<orientation>.png` |
+| [screenshots/](screenshots/README.md) | Each yard's start view now, portrait and landscape, and how to retake it. Other screenshots live in the project files |
 
 Values the game uses still live in CONFIG and WORLD DATA in `src/`, built into `index.html`.
 These docs say where they came from; they don't replace them. History is

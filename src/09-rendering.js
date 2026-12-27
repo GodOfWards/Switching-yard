@@ -6,6 +6,8 @@
   const PALETTE = {
     bg: "#000",
     trackFar: "#777d80",   // track as one line, zoomed out: steel grey
+    trackSet: "#a4aaac",   // zoomed out, a leg a switch is set to, to the next switch or buffer (#29); retunable
+    trackUnset: "#45494b", // zoomed out, a leg it isn't set to, greyed (#29); retunable
     ties: "#484039",       // dark, so the rails lead and the ties are texture
     rails: "#b5b9b7",
     buffer: "#d6d0c4",
@@ -25,6 +27,8 @@
     mapOther: "#3f4344",    // the Map: another yard's lines (#159), fainter than the yard's own
     mapOtherLabel: "#7a827c",  // the Map: their destinations, dimmer than the yard's own labels
     mapFrameFill: "rgba(130, 156, 133, 0.13)",  // the Map: what play shows, the accent faintly
+    pit: "#161817",        // the turntable's pit (#21), a little lighter than the ground
+    pitRim: "#5c6264",     // its ring wall
   };
   const canvas = document.getElementById("yard");
   const ctx = canvas.getContext("2d");
@@ -65,12 +69,41 @@
              minY: Math.min(...ys) - VIEW_MARGIN, maxY: Math.max(...ys) + VIEW_MARGIN };
   }
   const BOUNDS = boundsOf(Object.keys(SEGMENTS));
+  // Each switch's legs, each walked to the next switch or buffer (#29),
+  // once, from WORLD DATA: LEG_REACH[switch][leg] is the stretch a run off
+  // the points that way passes, its segments in order, each with the end
+  // it is entered at, and how far of it the switch speaks for. A stretch
+  // that is a leg of the switch at its far end too (a crossover, a yard
+  // track with points at both ends) is shared: each switch speaks for the
+  // half nearer it.
+  const LEG_REACH = {};
+  for (const id in SWITCHES) {
+    LEG_REACH[id] = {};
+    for (const leg of SWITCHES[id].legs) {
+      const segs = [];
+      let node = id, length = 0;
+      for (let seg = leg; seg && !segs.some(e => e.seg === seg);) {
+        const fromA = SEGMENTS[seg].a === node;
+        segs.push({ seg, fromA });
+        length += segmentLength(seg);
+        node = fromA ? SEGMENTS[seg].b : SEGMENTS[seg].a;
+        if (SWITCHES[node] || SEGMENTS_AT[node].length !== 2) break;
+        seg = SEGMENTS_AT[node].find(s => s !== seg);
+      }
+      const last = segs[segs.length - 1].seg, shared = node !== id && SWITCHES[node] && SWITCHES[node].legs.includes(last);
+      LEG_REACH[id][leg] = { segs, reach: shared ? length / 2 : length };
+    }
+  }
   const YARD_BOUNDS = boundsOf(Object.keys(SEGMENTS).filter(id => !RUNNING.has(id)));
 
   // What the screen shows. In play, ZOOM_LEVELS[zoom] px per metre,
   // following the player's loco until a drag pans it to (cx, cy). `map` is
   // the Map's step out (#53), 1 to MAP_STEPS, or 0 in play.
-  const camera = { zoom: START_ZOOM, follow: true, cx: 0, cy: 0, map: 0 };
+  // `twist` is the player's own turn of the play view (#96), radians
+  // clockwise on screen, on top of the automatic quarter turn; a two-finger
+  // twist sets it and a tap on the north arrow puts it back to 0. It isn't
+  // saved, so each session starts from the automatic turn.
+  const camera = { zoom: START_ZOOM, follow: true, cx: 0, cy: 0, map: 0, twist: 0 };
   // The north arrow, in the top right corner: its centre from the right
   // and the top, and its size, in CSS px. The dev labels keep clear of it.
   const NORTH_ARROW = { right: 26, top: 34, size: 10 };
@@ -85,21 +118,25 @@
   const makeView = (w, h) => camera.map ? makeMapView(w, h) : makePlayView(w, h);
   // Play: the view centres on the camera's point, which stays inside
   // BOUNDS, so the track never leaves the screen. Following, that point is
-  // the loco, in the middle of the screen wherever it stands (#136).
+  // the loco, in the middle of the screen wherever it stands (#136). The
+  // view turns by `angle`, clockwise on screen: the automatic quarter turn
+  // (−90°, so +x runs up the screen) and the player's twist (#96).
   function makePlayView(w, h) {
     const turned = yardTurned(w, h), k = ZOOM_LEVELS[camera.zoom];
     let cx = camera.cx, cy = camera.cy;
     if (camera.follow) { const p = pointOn(playerLoco().seg, playerLoco().s); cx = p.x; cy = p.y; }
     cx = Math.max(BOUNDS.minX, Math.min(BOUNDS.maxX, cx));
     cy = Math.max(BOUNDS.minY, Math.min(BOUNDS.maxY, cy));
+    const angle = (turned ? -Math.PI / 2 : 0) + camera.twist;
+    // Rounded, so the automatic turns map exactly as before.
+    const cos = Math.round(Math.cos(angle) * 1e12) / 1e12, sin = Math.round(Math.sin(angle) * 1e12) / 1e12;
     return {
-      k, turned, cx, cy,
-      toScreen: turned
-        ? (x, y) => ({ x: w / 2 + (y - cy) * k, y: h / 2 - (x - cx) * k })
-        : (x, y) => ({ x: w / 2 + (x - cx) * k, y: h / 2 + (y - cy) * k }),
-      toWorld: turned
-        ? (sx, sy) => ({ x: cx - (sy - h / 2) / k, y: cy + (sx - w / 2) / k })
-        : (sx, sy) => ({ x: cx + (sx - w / 2) / k, y: cy + (sy - h / 2) / k }),
+      k, turned, angle, cx, cy,
+      toScreen: (x, y) => ({ x: w / 2 + ((x - cx) * cos - (y - cy) * sin) * k, y: h / 2 + ((x - cx) * sin + (y - cy) * cos) * k }),
+      toWorld: (sx, sy) => {
+        const dx = (sx - w / 2) / k, dy = (sy - h / 2) / k;
+        return { x: cx + dx * cos + dy * sin, y: cy - dx * sin + dy * cos };
+      },
     };
   }
   // The Map, kept clear of the buttons and the clock: MAP_INSET is the room
@@ -464,18 +501,48 @@
       `<div class="meter"><i style="width:${c.trainApplied * 100}%"></i></div>`;
   }
 
+  // The turntable (#21): how far round its bridge has turned, 0 to π, and
+  // the canvas transform `m` turned that far about the pit's middle on
+  // screen. The view only turns and scales, so a turn on the ground is the
+  // same turn on screen.
+  const turntableAngle = () => state.turntable
+    ? Math.PI * Math.min(1, Math.max(0, 1 - (state.turntable.done - state.clock) / TURNTABLE_TURN_SECONDS)) : 0;
+  function turnedAbout(m) {
+    const c = turntableMiddle(), p = view.toScreen(c.x, c.y);
+    return m.translate(p.x, p.y).rotate(turntableAngle() * 180 / Math.PI).translate(-p.x, -p.y);
+  }
+  // The pit, a ring as wide as the bridge is long, over the bridge's own
+  // track; then the bridge, turned as far as it has gone: zoomed out a line,
+  // close in a deck with its two rails.
+  function drawTurntable(trackWidth, detailed) {
+    const k = view.k, half = segmentLength(TURNTABLE.bridge) / 2, c = turntableMiddle(), p = view.toScreen(c.x, c.y);
+    ctx.fillStyle = PALETTE.pit; ctx.strokeStyle = PALETTE.pitRim; ctx.lineWidth = Math.max(1.5, k * 0.4);
+    ctx.beginPath(); ctx.arc(p.x, p.y, (half + 0.6) * k, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    const plain = ctx.getTransform();
+    ctx.setTransform(turnedAbout(plain));
+    const pts = trackPoints(TURNTABLE.bridge, 0, 2 * half);
+    if (!detailed) polyline(pts, PALETTE.trackFar, trackWidth);
+    else {
+      ctx.lineCap = "butt";
+      polyline(pts, PALETTE.ties, k * TIE_LENGTH * 0.9);                           // the deck
+      for (const side of [-1, 1])                                                  // rails
+        polyline(pts.map(q => ({ x: q.x - q.uy * GAUGE / 2 * side, y: q.y + q.ux * GAUGE / 2 * side })), PALETTE.rails, Math.max(1.2, k * 0.12));
+      ctx.lineCap = "round";
+    }
+    ctx.setTransform(plain);
+  }
+
   // The yard in play, at the camera's zoom.
   function drawYard() {
     const k = view.k;
     const trackWidth = Math.max(3, k);
     const detailed = k >= TRACK_DETAIL_K;
     for (const id of RUNNING) polyline(trackPoints(id, 0, segmentLength(id)), PALETTE.ballast, Math.max(trackWidth * 3, k * TIE_LENGTH * 1.6));
-    // A stretch of track, `s0` to `s1` along segment `id`: zoomed out a
-    // single line; zoomed in two rails on ties.
+    // A stretch of track, `s0` to `s1` along segment `id`, zoomed in: two
+    // rails on ties.
     function drawTrack(id, s0, s1, alpha) {
       const pts = trackPoints(id, s0, s1);
       ctx.globalAlpha = alpha;
-      if (!detailed) { polyline(pts, PALETTE.trackFar, trackWidth); ctx.globalAlpha = 1; return; }
       const half = GAUGE / 2, len = Math.abs(s1 - s0), dir = Math.sign(s1 - s0) || 1;
       ctx.lineCap = "butt";
       ctx.strokeStyle = PALETTE.ties; ctx.lineWidth = Math.max(1.5, k * 0.25);  // ties, in one path
@@ -491,15 +558,34 @@
       ctx.lineCap = "round";
       ctx.globalAlpha = 1;
     }
-    // The leg a switch is not set to fades in from the switch, so the route
-    // through the points reads at a glance.
+    // Zoomed out, each switch's legs are drawn to the next switch or buffer
+    // (#29): the leg it is set to a bit brighter, the other greyed, so the
+    // lined routes read at a glance. On a stretch two switches share, each
+    // colours its own half (LEG_REACH), so a crossover lined at one end only
+    // reads half set (retunable). Plain track goes down first, then the
+    // greyed legs, then the set, which draw over the others where legs
+    // overlap at the points.
+    if (!detailed) {
+      for (const id in SEGMENTS) polyline(trackPoints(id, 0, segmentLength(id)), PALETTE.trackFar, trackWidth);
+      for (const on of [false, true]) for (const id in SWITCHES) for (const leg of SWITCHES[id].legs) {
+        if ((leg === state.switches[id].set) !== on) continue;
+        let left = LEG_REACH[id][leg].reach;
+        for (const { seg, fromA } of LEG_REACH[id][leg].segs) {
+          const len = segmentLength(seg), d = Math.min(len, left);
+          polyline(fromA ? trackPoints(seg, 0, d) : trackPoints(seg, len, len - d), on ? PALETTE.trackSet : PALETTE.trackUnset, trackWidth);
+          if ((left -= d) <= 0) break;
+        }
+      }
+    }
+    // Close in, the leg a switch is not set to fades in from the switch, so
+    // the route through the points reads at a glance.
     const dimmed = {};
-    for (const id in SWITCHES) for (const leg of SWITCHES[id].legs)
+    if (detailed) for (const id in SWITCHES) for (const leg of SWITCHES[id].legs)
       if (leg !== state.switches[id].set) (dimmed[leg] = dimmed[leg] || []).push(SEGMENTS[leg].a === id ? "a" : "b");
     // Faded stretches go down first, so the set route draws over them where
     // the legs still overlap. They fade in from the switch in a few steps.
     const solid = [];
-    for (const id in SEGMENTS) {
+    if (detailed) for (const id in SEGMENTS) {
       const len = segmentLength(id), ends = dimmed[id] || [], reach = Math.min(SWITCH_DIM_LENGTH, len / 2);
       const s0 = ends.includes("a") ? reach : 0, s1 = ends.includes("b") ? len - reach : len;
       solid.push([id, s0, s1]);
@@ -512,10 +598,12 @@
     for (const [id, s0, s1] of solid) drawTrack(id, s0, s1, 1);
     // Buffer stops at every end of track but the map's edges.
     for (const id in NODES) {
-      if (SEGMENTS_AT[id].length !== 1 || MAP_EDGES.includes(id)) continue;
+      if (SEGMENTS_AT[id].length !== 1 || MAP_EDGES.includes(id) || (TURNTABLE && id === SEGMENTS[TURNTABLE.bridge].b)) continue;
       const seg = SEGMENTS_AT[id][0], p = pointOn(seg, SEGMENTS[seg].a === id ? 0 : segmentLength(seg));
       line(p.x - p.uy * 2, p.y + p.ux * 2, p.x + p.uy * 2, p.y - p.ux * 2, PALETTE.buffer, Math.max(3, k * 0.8));
     }
+
+    if (TURNTABLE) drawTurntable(trackWidth, detailed);
 
     // Switch targets, after FA practice (RGF art. 100): a green disc when the
     // switch is set normal, a yellow triangle on black when it is reversed,
@@ -566,9 +654,12 @@
     // it. Zoomed out, each is one bar, a loco's cab light; from
     // STOCK_SHAPE_K its kind's look. Only those on the screen are drawn.
     const bodyWidth = Math.max(10, 3 * k), inset = 0.5, reach = bodyWidth + 4, shaped = k >= STOCK_SHAPE_K, fine = k >= STOCK_DETAIL_K;
-    const base = ctx.getTransform();
+    const plain = ctx.getTransform(), turning = state.turntable && state.turntable.vehicle;
     ctx.lineCap = "butt";
     for (const id in state.vehicles) {
+      // The loco on a turning turntable is drawn turned with the bridge (#21).
+      const base = id === turning ? turnedAbout(plain) : plain;
+      ctx.setTransform(base);
       const v = state.vehicles[id], type = vehicleType(v), e = vehicleEnds(v);
       const head = endPoint(e.head), tail = endPoint(e.tail);
       const front = toward(head, tail, inset), back = toward(tail, head, inset);
@@ -615,6 +706,7 @@
         ctx.fill();
       }
     }
+    ctx.setTransform(plain);
     // Couplings: dark with no air; with air connected, a larger dot that
     // fills in blue as the air charges. Buffers meeting uncoupled: a ring.
     // The shunter's work under way: an arc round it, filling as it's done.
@@ -1054,9 +1146,19 @@
     for (const id of order) {
       if (flash && flash.id === id) continue;   // its flash stands in for its name
       const c = view.toScreen(NODES[id].x, NODES[id].y), w = ctx.measureText(id).width + 4, n = nameSide(id);
+      // Beside the switch, on its name's side, else the other; then, in a
+      // play view twisted by hand (#96), where those spots can lie on a
+      // diagonal and overlap the switch's own target, out along the same
+      // line just far enough to clear it, on either side. Untwisted views
+      // and the Map place names as before.
+      const gap = r + 3, near = [], far = [];
       for (const side of [1, -1]) {
-        const nx = n.x * side, ny = n.y * side, gap = r + 3;
-        const x = c.x + nx * (gap + w / 2), y = c.y + ny * (gap + h / 2);
+        const nx = n.x * side, ny = n.y * side;
+        const t = Math.min(Math.abs(nx) > 1e-6 ? (gap + w / 2) / Math.abs(nx) : Infinity, Math.abs(ny) > 1e-6 ? (gap + h / 2) / Math.abs(ny) : Infinity);
+        near.push({ x: c.x + nx * (gap + w / 2), y: c.y + ny * (gap + h / 2) });
+        far.push({ x: c.x + nx * t, y: c.y + ny * t });
+      }
+      for (const { x, y } of !onMap && camera.twist ? near.concat(far) : near) {
         const b = { x0: x - w / 2, x1: x + w / 2, y0: y - h / 2, y1: y + h / 2 };
         if (!free(b)) continue;
         used.push(b);

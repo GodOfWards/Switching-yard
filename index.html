@@ -364,8 +364,8 @@
   //                (#22), each holding, for its yard: track nodes,
   //                straight or curved segments between them, switches,
   //                the running tracks, and where track runs on beyond
-  //                the map; the fuel point if it has one, the cars with their
-  //                markings and loads, and where it all starts; the yard
+  //                the map; the fuel point and the turntable if it has
+  //                them, the cars with their markings and loads, and where it all starts; the yard
   //                tracks' blocks, its industries, the
   //                destinations waybills name, the cars' traffic at the
   //                start, the traffic plan's flows and the numbers of cars
@@ -387,7 +387,8 @@
   //                line, the industries' work, the jobs, the arrivals held
   //                outside, the road trains at the east end under way,
   //                the through trains offered, refused line clear
-  //                or running, who holds the main, and the train register.
+  //                or running, who holds the main, the turntable turning,
+  //                and the train register.
   //                Built from WORLD DATA by makeState(); never edits WORLD DATA.
   //   UTILITIES    small geometry, track-walking and lookup helpers.
   //   SIMULATION   advances STATE by one fixed step, step(dt): the clock, and
@@ -395,26 +396,33 @@
   //                motor heat and fuel, and over a skip the locos at
   //                rest), forces, brakes, slack, contact
   //                buffer to buffer, and the shunter's hooking up and
-  //                uncoupling coming due. The events ahead (a job due, a shift change)
+  //                uncoupling coming due, and the turntable's turn. The events
+  //                ahead (a job due, a shift change)
   //                come from here too. The
   //                loop calls it at a fixed rate, so behaviour never depends
   //                on the display's frame rate.
   //   OPERATIONS   the rules of the railway's work, stepped from SIMULATION:
-  //                cars' traffic by the plan, their trips off the map and
-  //                the pool, and their dispositions, the industries'
-  //                set-outs, work and pulls, road trains arriving and
-  //                leaving, jobs opening with them and at shift changes,
-  //                their lines checked against the yard, work done
-  //                off-screen, rough handling, and results; through trains
-  //                offered, held or run past on the main; the road trains
-  //                at the east end offered, accepted on their locked
-  //                routes and driven on sight; and the train
-  //                register of every train run and how late, with the
-  //                knock-on delays: a late build's root and the cars that
-  //                missed their train.
+  //                the game's own choices, the cars' dispositions, jobs
+  //                opening with the road trains and at shift changes,
+  //                their lines checked against the yard, moves, rough
+  //                handling, the events ahead acted on in time order, and
+  //                the industries' set-outs, work and pulls.
+  //   TRAFFIC      the cars' traffic by the plan, their trips off the map
+  //                and the pool; road trains arriving and leaving, the
+  //                builds that feed them, with the knock-on delays: a late
+  //                build's root and the cars that missed their train; work
+  //                done off-screen; and results.
+  //   THROUGH TRAINS
+  //                through trains offered, held or run past on the main,
+  //                the switches padlocked or locked for a run, and the
+  //                train register of every train run and how late.
+  //   EAST END     the road trains at the east end offered, accepted on
+  //                their locked routes and driven on sight. Last, the
+  //                start-up: WORLD DATA checked, then STATE made.
   //   ACTIONS      what the player can do (reverser, levers, Emergency,
   //                Release, sand, throw a switch, connect or part the air,
-  //                hook up or uncouple, set a hand brake, skip ahead, take, hand back
+  //                hook up or uncouple, set a hand brake, turn a loco on the
+  //                turntable, skip ahead, take, hand back
   //                or report a job, ask for the main or report it clear),
   //                and the rules on
   //                when they may. They change STATE; they never draw.
@@ -458,7 +466,7 @@
   // ==================================================
   // CONFIG
   // ==================================================
-  const GAME_CONFIG = { VERSION: "0.30.0" };
+  const GAME_CONFIG = { VERSION: "0.31.1" };
   const STEP_SECONDS = 1 / 60;          // fixed simulation step
   const MAX_STEPS_PER_FRAME = 5;        // drop time rather than spiral after a stall
   const VIEW_MARGIN = 8;                // metres of ground kept around the yard
@@ -468,6 +476,13 @@
   const MAP_WIDEN_MAX = 3;              // the Map's yard step widens across the yard up to this many times; retunable
   const DRAG_START_PX = 8;              // CSS px a press moves before it pans instead of tapping
   const TAP_RADIUS_PX = 32;             // CSS px from a switch or coupling that a tap counts; retunable (a fingertip)
+  // The play view's twist (#96; Tom, 2026-12-26): two fingers turn it once
+  // they have turned TWIST_START, and lifted within TWIST_SNAP of the
+  // automatic turn it snaps back to it. A tap within NORTH_TAP_PX of the
+  // north arrow's middle puts it back. Retunable.
+  const TWIST_START = 8 * Math.PI / 180;    // rad
+  const TWIST_SNAP = 6 * Math.PI / 180;     // rad
+  const NORTH_TAP_PX = 24;                  // CSS px: a thumb-sized target round a small arrow
   // Close switches (#23): a tap with a second switch in reach, at most
   // SWITCH_MENU_SLACK_PX farther than the nearest, opens a menu of them
   // rather than throwing the nearest. After any throw the switch's name and
@@ -496,8 +511,11 @@
   // The play zoom (2.4) draws the outline. Both retunable.
   const STOCK_SHAPE_K = 2;
   const STOCK_DETAIL_K = 4;
-  const SWITCH_DIM_LENGTH = 25;         // m of the unset leg faded past a switch; retunable
+  const SWITCH_DIM_LENGTH = 25;         // m of the unset leg faded past a switch, at close zoom (#29); retunable
   const SWITCH_DIM_STEPS = 5;           // steps the fade is drawn in
+  // The turntable (#21; Tom, 2026-12-26): a loco is turned end for end in
+  // about two game minutes. Retunable.
+  const TURNTABLE_TURN_SECONDS = 2 * 60;
   const G = 9.81;                       // m/s²
 
   // Diesel-electric traction (#117; docs/design/traction.md, figures in
@@ -898,7 +916,8 @@
       // throat; here it ends at a buffer, as a head-shunt. The single-track main
       // line runs alongside, joined to the head-shunt by the yard's one real
       // crossover (switches X1 and X2), and runs on off the map at both ends.
-      // The turntable does not turn; its spur is a dead end. Source and method:
+      // The turntable turns a loco end for end (#21; TURNTABLE below): its
+      // bridge runs on from the spur across the pit. Source and method:
       // docs/reference/junin-yard.md.
       //
       // Track follows OSM's lines, generated by tools/junin_east.py: OSM's
@@ -1072,6 +1091,7 @@
         yard6Bend1:         { x: 279.1, y: -23.65 },
         yard4Bend1:         { x: 356.08, y: -16.37 },
         yard2Bend1:         { x: 432.11, y: -6.14 },
+        turntableFar:       { x: 340.57, y: -191.73 },
       };
       const SEGMENTS = {
         stub2_1:         { a: "J7", b: "stub2Bend1", r: -138.5 },
@@ -1221,6 +1241,7 @@
         yard4_2:         { a: "yard4Bend1", b: "yard4End" },
         yard2_1:         { a: "J3", b: "yard2Bend1", r: -190 },
         yard2_2:         { a: "yard2Bend1", b: "yard2End" },
+        turntableBridge: { a: "turntableSpurEnd", b: "turntableFar" },
       };
       const SWITCHES = {
         J1:  { trunk: "lead_1", legs: ["J1J2_1", "J1J5_1"], normal: "J1J2_1" },
@@ -1322,6 +1343,11 @@
       // Unconfirmed). A loco fuels standing with its middle near this point,
       // `s` metres along `segment`; `where` says where that is, for the player.
       const FUEL_POINT = { segment: "turntableSpur_5", s: 4, where: "by the turntable" };
+      // The turntable (#21): its bridge, a segment as long as the pit is
+      // wide (OSM: about 23 m), that turns a loco standing on it end for end
+      // and lines up with the spur again. The game's, after the one track
+      // OSM shows: no radiating tracks.
+      const TURNTABLE = { bridge: "turntableBridge" };
 
       // Operations (docs/design/). The yard tracks, numbered from the main-line
       // side, each with its switch, its segments from the switch to the buffer,
@@ -1371,6 +1397,7 @@
         { name: "the head-shunt", tracks: ["lead"] },
         { name: "the fan", tracks: ["fan2", "fan3", "fan4", "fan5", "fan6", "fan7", "fan8", "turntableSpur",
           "J10J12", "J11J13", "J13J14", "J13J15", "J14J16", "J14J18", "J15J17", "J17J19"] },
+        { name: "the turntable", tracks: ["turntableBridge"] },
         { name: "the short track", tracks: ["stub2"] },
         { name: "the east throat", tracks: ["T2T1"] },
         { name: "the main line", tracks: ["main", "crossover"] },
@@ -1599,7 +1626,7 @@
       const YARD_ABOUT = "The ladder, the depot fan, and Retiro's trains over the crossover.";
       return {
         NORTH, NODES, SEGMENTS, SWITCHES, MAP_EDGES, CARS, START_TRAINS, PLAYER_LOCO,
-        FUEL_POINT, YARD_TRACKS, ARRIVAL_TRACK, ARRIVAL_OVERFLOW, PLACES, AUTHORITIES,
+        FUEL_POINT, TURNTABLE, YARD_TRACKS, ARRIVAL_TRACK, ARRIVAL_OVERFLOW, PLACES, AUTHORITIES,
         BLOCKS, INDUSTRIES, DESTINATIONS, FLOWS, START_TRAFFIC, TIMETABLE, ROAD_LOCO,
         ROAD_ROUTES, ROAD_WAYS, THROUGH_TIMETABLE, THROUGH_CONSISTS, THROUGH_EDGES, THROUGH_ROUTES, YARD_NAME,
         NETWORK_LINES, SAVE_NAME, YARD_ABOUT, STATION, HOME
@@ -1619,8 +1646,9 @@
       // at R4, facing west. South of the main, SM-10's own track for San Rafael
       // runs through the station and joins the main at R12, with the loop
       // (`siding`) beside it and track 8 off it. Out on SM-9, two tracks by the old Gran
-      // Sud station (S1, S2) leave it at R19, facing east. The main, SM-9 and
-      // SM-10 run on off the map. Source and method:
+      // Sud station (S1, S2) leave it at R19, facing east. South of the main,
+      // east of R16, M, the Minetti flour mill's spur, leaves it at R20 facing
+      // west. The main, SM-9 and SM-10 run on off the map. Source and method:
       // docs/reference/rufino-yard.md.
       //
       // Track is laid from OSM's lines by tools/rufino_east.py, the way
@@ -1630,6 +1658,21 @@
       // are the game's (Tom, 2026-12-14, #144). A segment named name_1,
       // name_2... is one of the pieces of that track, numbered from west to
       // east.
+      //
+      // M and R20 are invented, laid by hand, not by the tool (Tom,
+      // 2026-12-26, #144): the Minetti mill (Molino Iris, milling 1916–1996)
+      // stood south of the main at about +395 to +595 m, but no track to it
+      // remains and its siding isn't documented (docs/reference/
+      // rufino-industries.md). It is drawn to FA practice as a private siding
+      // off a single main: one switch on the main, worked by the yard engine
+      // under the main's authority, facing west so the yard engine, coming
+      // out over the crossover, sets back in with its cars ahead. A curved
+      // strip on today's imagery runs from the mill yard east and north
+      // toward the line (Unconfirmed), as M does. R20 stands 32 m from R17,
+      // the nearest switch, and is numbered after the rest so their names
+      // stand; M runs 176 m, on a 190 m curve and a straight, to a buffer
+      // by the silos. Implementation choices, retunable. Rerunning the tool
+      // drops them, and its main_10 to main_12 are main_10 to main_13 here.
       //
       // The yard is turned 14° from east (a bearing of 104°) so the main line
       // lies along x; NORTH is true north on these axes. Coordinates are metres
@@ -1725,6 +1768,7 @@
         yard1Bend1:     { x: 450.46, y: -7.08 },
         R13:            { x: 451.32, y: -7.08 },
         sm9SidingBend1: { x: 477.07, y: -7.09 },
+        spurMEnd:       { x: 496.38, y: 55.96 },
         R14:            { x: 502.83, y: -7.09 },
         sm9SidingBend3: { x: 503.33, y: -7.09 },
         crossoverBend1: { x: 522.85, y: -4.48 },
@@ -1733,11 +1777,13 @@
         sm9SidingBend4: { x: 559.31, y: -7.39 },
         mainBend8:      { x: 567.72, y: -2.27 },
         sm9SidingBend5: { x: 571.5, y: -7.21 },
+        spurMBend1:     { x: 580.01, y: 15.28 },
         R16:            { x: 592.56, y: -2.73 },
         sm9SidingBend6: { x: 602.86, y: -6.1 },
         R16R17Bend1:    { x: 610.33, y: -4.58 },
         R17:            { x: 627.98, y: -7.76 },
         sm9Bend1:       { x: 632.98, y: -8.67 },
+        R20:            { x: 660, y: -3.84 },
         sm9Bend2:       { x: 712.3, y: -24.24 },
         mainBend10:     { x: 720.33, y: -4.83 },
         mainBend11:     { x: 724.29, y: -4.87 },
@@ -1811,10 +1857,11 @@
         sm10_8:      { a: "sm10Bend7", b: "sm10Bend8" },
         main_9:      { a: "mainBend8", b: "R16", r: 5094.4 },
         sm10_9:      { a: "sm10Bend8", b: "sm10Bend9", r: -186.4 },
-        main_10:     { a: "R16", b: "mainBend10" },
+        main_10:     { a: "R16", b: "R20" },
         sm10_10:     { a: "sm10Bend9", b: "R12", r: 73.6 },
-        main_11:     { a: "mainBend10", b: "mainBend11", r: 300.0 },
-        main_12:     { a: "mainBend11", b: "mainEastEnd" },
+        main_11:     { a: "R20", b: "mainBend10" },
+        main_12:     { a: "mainBend10", b: "mainBend11", r: 300.0 },
+        main_13:     { a: "mainBend11", b: "mainEastEnd" },
         yard4_1:     { a: "R1", b: "yard4Bend1", r: 190 },
         yard4_2:     { a: "yard4Bend1", b: "yard4Bend2" },
         yard4_3:     { a: "yard4Bend2", b: "yard4Bend3", r: 300.0 },
@@ -1850,6 +1897,8 @@
         spurC_4:     { a: "spurCBend3", b: "spurCBend4" },
         spurC_5:     { a: "spurCBend4", b: "spurCBend5", r: -300.0 },
         spurC_6:     { a: "spurCBend5", b: "spurCEnd" },
+        spurM_1:     { a: "spurMEnd", b: "spurMBend1" },
+        spurM_2:     { a: "spurMBend1", b: "R20", r: 190 },
         yard8_1:     { a: "yard8End", b: "yard8Bend1" },
         yard8_2:     { a: "yard8Bend1", b: "yard8Bend2", r: -300.0 },
         yard8_3:     { a: "yard8Bend2", b: "yard8Bend3" },
@@ -1933,6 +1982,7 @@
         R17: { trunk: "sm9_1", legs: ["sm9Siding_7", "R16R17_2"], normal: "R16R17_2" },
         R18: { trunk: "R18R19_1", legs: ["s2_4", "s1_2"], normal: "s2_4" },
         R19: { trunk: "sm9_12", legs: ["sm9_11", "R18R19_13"], normal: "sm9_11" },
+        R20: { trunk: "main_11", legs: ["main_10", "spurM_2"], normal: "main_10" },
       };
       // Ends of track where the line runs on beyond the map: no buffer stop.
       // The loop south of the main (`siding`) runs on west to the west throat,
@@ -1960,6 +2010,8 @@
         car15: { type: "tolva",      number: "66137", loaded: false },
         car16: { type: "tolva",      number: "66251", loaded: false, line: "FCGR" },
         car17: { type: "tolva",      number: "66390", loaded: false },
+        car18: { type: "cubierto",   number: "47586", loaded: false },
+        car19: { type: "tolva",      number: "65932", loaded: true },
       };
       // Laid out as at Junín. Each cut on tracks 1 to 3 stands against the
       // buffer at the cut; on 4, 5 and 7 well clear of both their switches.
@@ -1973,8 +2025,8 @@
         { segment: "R5R7_2", s: 10, dir: 1, vehicles: [{ id: "loco1", type: "rsd35" }] },
         { segment: "yard2_1", s: 2, dir: -1, vehicles: [{ id: "car5" }, { id: "car6" }, { id: "car7" }] },
         { segment: "yard3", s: 2, dir: -1, vehicles: [{ id: "car1" }, { id: "car2" }, { id: "car3" }, { id: "car4" }] },
-        { segment: "yard4_2", s: 120, dir: -1, vehicles: [{ id: "car8" }, { id: "car9" }, { id: "car10" }] },
-        { segment: "yard5_2", s: 150, dir: -1, vehicles: [{ id: "car11" }, { id: "car12" }, { id: "car13" }] },
+        { segment: "yard4_2", s: 120, dir: -1, vehicles: [{ id: "car8" }, { id: "car9" }, { id: "car10" }, { id: "car18" }] },
+        { segment: "yard5_2", s: 150, dir: -1, vehicles: [{ id: "car11" }, { id: "car12" }, { id: "car13" }, { id: "car19" }] },
         { segment: "yard7_7", s: 30, dir: -1, vehicles: [{ id: "car14" }, { id: "car15" }, { id: "car16" }, { id: "car17" }] },
       ];
       const PLAYER_LOCO = "loco1";
@@ -1982,6 +2034,7 @@
       // stands (Tom, 2026-12-14, #144). For now it comes when the tank runs
       // dry, as at Junín.
       const FUEL_POINT = null;
+      const TURNTABLE = null;               // none at Rufino's east end (#21)
 
       // The yard tracks, as at Junín, each with its switch at the ladder and its
       // segments from there to its far end: the buffer at the cut for 1 to 3,
@@ -2003,10 +2056,12 @@
         // The industries' tracks (#144): C, La Cesira's spur, leaves Track 7
         // at R4 facing west, so a set-out runs round by R3 on 6 and 7; S1, out
         // on the Venado Tuerto line, is reached past R19 and set back into
-        // (`setBack`: the switch on a running track it is set back in from).
+        // (`setBack`: the switch on a running track it is set back in from);
+        // M, the mill's, off the main, is reached past R20 the same way.
         spurC: { name: "Track C", number: "C", switch: "R4", segments: ["spurC_1", "spurC_2", "spurC_3", "spurC_4", "spurC_5", "spurC_6"],
                  block: "laCesira", runRound: "R3" },
         s1:    { name: "Track S1", number: "S1", switch: "R18", segments: ["s1_2", "s1_1"], block: "granSud", setBack: "R19" },
+        spurM: { name: "Track M", number: "M", switch: "R20", segments: ["spurM_2", "spurM_1"], block: "minetti", setBack: "R20" },
       };
       const ARRIVAL_TRACK = "yard1";
       // As at Junín: storage, Track 7. Implementation choice, retunable.
@@ -2049,17 +2104,24 @@
         repair:      { name: "Bad order",    ordering: "none" },
         laCesira:    { name: "La Cesira",    ordering: "none" },
         granSud:     { name: "Gran Sud store", ordering: "none" },
+        minetti:     { name: "Minetti mill", ordering: "none" },
       };
-      // The industries at Rufino (#144), both loading hoppers, any hopper on
-      // any spot, as Junín's elevator: La Cesira's railway grain shed on C
+      // The industries at Rufino (#144). Two load hoppers, any hopper on any
+      // spot, as Junín's elevator: La Cesira's railway grain shed on C
       // (real, its FA-era use Unconfirmed: docs/reference/rufino-traffic.md),
       // and on S1 a grain store by the old Gran Sud station, invented and
       // unnamed (Tom, 2026-12-14), to be replaced if research finds the real
-      // one. S2 stays a free track. Rufino's loads in (merchandise and
-      // materials) stay the shift-change placeholder, on the local track.
+      // one. S2 stays a free track. On M, the Minetti flour mill (real,
+      // milling through the FA era; its siding invented: Tom, 2026-12-26,
+      // docs/reference/rufino-industries.md) unloads wheat from hoppers and
+      // loads bagged flour into box cars, any car on any spot, worked by the
+      // next shift change as the others. Rufino's other loads in
+      // (merchandise and materials) stay the shift-change placeholder, on
+      // the local track.
       const INDUSTRIES = {
         laCesira: { name: "La Cesira's grain shed",   short: "La Cesira", track: "spurC", spot: "spot", workTime: null },
         granSud:  { name: "the Gran Sud grain store", short: "Gran Sud",  track: "s1",    spot: "spot", workTime: null },
+        minetti:  { name: "the Minetti flour mill",   short: "Minetti",   track: "spurM", spot: "spot", workTime: null },
       };
       // Where a waybill can send a car, as at Junín. `away` is on Junín's
       // scale (8 days near by, 12 to Retiro from Junín, 16 to Mendoza),
@@ -2082,6 +2144,9 @@
         forLoading:        { name: "Rufino, for loading", block: "storage" },
         laCesira:          { name: "Rufino, La Cesira",  block: "storage" },
         granSud:           { name: "Rufino, the Gran Sud store", block: "storage" },
+        // Loaded hoppers and empty box cars alike, so on the local track, as
+        // Junín's goods shed's. Implementation choice, retunable.
+        minetti:           { name: "Rufino, the Minetti mill", block: "local" },
         stored:            { name: "Storage",            block: "storage" },
       };
       // The traffic plan (#144): Mendoza and the ports, the largest
@@ -2089,10 +2154,14 @@
       // grain off SM-10 for the ports; Rufino's own grain out from its
       // industries (`atHome`), for the ports and Buenos Aires (#144), and some
       // merchandise and materials in. The fuel oil for San Lorenzo runs
-      // through, in its own trains (#143). Sized to the timetable: each side
-      // balances in and out, about 74 cars a week in from the west (one
-      // arrival a day, up to 12 cars), 54 from the ports and 46 from Buenos
-      // Aires. Estimates from docs/reference/rufino-traffic.md, retunable.
+      // through, in its own trains (#143). The Minetti mill has Junín's
+      // Tassara's traffic (Tom, 2026-12-26, #144; #105's figures): bagged
+      // flour to Retiro, 6 box cars a week, and wheat in, 4 hoppers a week,
+      // from Huinca Renancó, in SM-10's wheat country (the game's pick,
+      // retunable). Sized to the timetable: each side balances in and out,
+      // about 78 cars a week in from the west (one arrival a day, up to 12
+      // cars), 54 from the ports and 52 from Buenos Aires. Estimates from
+      // docs/reference/rufino-traffic.md, retunable.
       const FLOWS = {
         wineRosario:    { from: "mendoza",       to: "rosario",           type: "tanque",    load: "wine",                    perWeek: 10 },
         cuyoPorts:      { from: "mendoza",       to: "villaConstitucion", type: "cubierto",  load: "fruit and wine in casks", perWeek: 6 },
@@ -2107,10 +2176,13 @@
         grainGranSud:   { from: "rufino",        to: "rosario",           type: "tolva",     load: "grain",                   perWeek: 6, atHome: "granSud" },
         merchRufino:    { from: "retiro",        to: "rufino",            type: "cubierto",  load: "merchandise",             perWeek: 6 },
         materials:      { from: "venadoTuerto",  to: "rufino",            type: "bordeAlto", load: "materials",               perWeek: 4 },
+        flourMinetti:   { from: "rufino",        to: "retiro",            type: "cubierto",  load: "bagged flour",            perWeek: 6, atHome: "minetti" },
+        wheatMinetti:   { from: "huincaRenanco", to: "rufino",            type: "tolva",     load: "wheat",                   perWeek: 4, atHome: "minetti" },
       };
       // Each starting car's traffic, as at Junín. The departure tracks start
       // with only their own block's cars (2 Buenos Aires, 3 the ports); the
-      // rest give the first shift a sort to do.
+      // rest give the first shift a sort to do, among them an empty box car
+      // and a hopper of wheat for the mill (cars 18 and 19).
       const START_TRAFFIC = {
         car1:  { flow: "grainHuinca" },  car2:  { flow: "grainHuinca" },  car3:  { flow: "grainCesira" },
         car4:  { flow: "grainCesira" },  car5:  { flow: "wineRetiro" },   car6:  { flow: "wineRetiro" },
@@ -2118,6 +2190,7 @@
         car9:  { flow: "merchRufino" },  car10: { flow: "merchSanRafael" }, car11: { flow: "materials" },
         car12: { flow: "materials" },    car13: { waybill: "stored", badOrder: "Flat wheel" }, car14: { flow: "grainCesira" },
         car15: { flow: "grainGranSud" },  car16: { flow: "grainHuinca" },  car17: { waybill: "stored" },
+        car18: { flow: "flourMinetti" },  car19: { flow: "wheatMinetti" },
       };
       // Road trains (#144; Tom, 2026-12-14; retunable), one arrival a shift,
       // as at Junín. Mendoza's and San Rafael's appear at, and vanish from,
@@ -2142,16 +2215,17 @@
       // leave from Track 2 over the crossover and from Track 3 by the siding.
       // A departure's road loco comes from the depot, off the map to the west:
       // along the main through the station and over R16 onto SM-9, where it
-      // reverses clear of R17, then back by the siding onto its train. The
+      // reverses clear of R17, then back by the siding onto its train. Trains
+      // over the crossover have R20, the mill's switch, set for the main. The
       // game's reading of the map; retunable.
       const ROAD_LOCO = "rsd16";
       const SHED_OUT = { from: "mainWestEnd", stop: { clearOf: "R17" },
                          set: { R12: "main_4", R15: "main_7", R16: "R16R17_1", R17: "R16R17_2", R19: "sm9_11" } };
       const ROAD_ROUTES = {
         inJunin: [{ from: "mainEastEnd", stop: "buffer",
-                    set: { R16: "main_10", R15: "crossover_2", R14: "crossover_1", R13: "yard1_2" } }],
+                    set: { R20: "main_10", R16: "main_10", R15: "crossover_2", R14: "crossover_1", R13: "yard1_2" } }],
         outRetiro: [{ from: "yard2End", stop: "edge",
-                      set: { R11: "yard2_4", R13: "R11R13_2", R14: "crossover_1", R15: "crossover_2", R16: "main_10" } }],
+                      set: { R11: "yard2_4", R13: "R11R13_2", R14: "crossover_1", R15: "crossover_2", R16: "main_10", R20: "main_10" } }],
         shedRetiro: [SHED_OUT, { from: "sm9End", stop: "cut",
                                  set: { R19: "sm9_11", R17: "sm9Siding_7", R14: "sm9Siding_3", R13: "R11R13_2", R11: "yard2_4" } }],
         inSm9: [{ from: "sm9End", stop: "buffer",
@@ -2262,7 +2336,7 @@
       const YARD_ABOUT = "Where Mendoza's traffic splits for Buenos Aires and the ports: trains in and out by the crossover and the Venado Tuerto line.";
       return {
         NORTH, NODES, SEGMENTS, SWITCHES, MAP_EDGES, CARS, START_TRAINS, PLAYER_LOCO,
-        FUEL_POINT, YARD_TRACKS, ARRIVAL_TRACK, ARRIVAL_OVERFLOW, PLACES, AUTHORITIES,
+        FUEL_POINT, TURNTABLE, YARD_TRACKS, ARRIVAL_TRACK, ARRIVAL_OVERFLOW, PLACES, AUTHORITIES,
         BLOCKS, INDUSTRIES, DESTINATIONS, FLOWS, START_TRAFFIC, TIMETABLE, ROAD_LOCO,
         ROAD_ROUTES, ROAD_WAYS, THROUGH_TIMETABLE, THROUGH_CONSISTS, THROUGH_EDGES, THROUGH_ROUTES, YARD_NAME,
         NETWORK_LINES, SAVE_NAME, YARD_ABOUT, STATION, HOME
@@ -2315,7 +2389,7 @@
     return Object.prototype.hasOwnProperty.call(YARDS, id) ? id : Object.keys(YARDS)[0];
   })();
   const {
-    NORTH, NODES, SEGMENTS, SWITCHES, MAP_EDGES, CARS, START_TRAINS, PLAYER_LOCO, FUEL_POINT,
+    NORTH, NODES, SEGMENTS, SWITCHES, MAP_EDGES, CARS, START_TRAINS, PLAYER_LOCO, FUEL_POINT, TURNTABLE,
     YARD_TRACKS, ARRIVAL_TRACK, ARRIVAL_OVERFLOW, PLACES, AUTHORITIES, BLOCKS, INDUSTRIES,
     DESTINATIONS, FLOWS, START_TRAFFIC, TIMETABLE, ROAD_LOCO, ROAD_ROUTES, ROAD_WAYS, THROUGH_TIMETABLE,
     THROUGH_CONSISTS, THROUGH_EDGES, THROUGH_ROUTES, YARD_NAME, NETWORK_LINES, SAVE_NAME, STATION, HOME
@@ -2369,13 +2443,15 @@
     // station, each with its vehicles on the map, its speed and the
     // switches it holds locked. `authority` says, for each of AUTHORITIES
     // (the main, and Rufino's branch: #143), whether the player holds it,
-    // and until when. `seed` drives the game's choices of traffic.
+    // and until when. `turntable`, while the turntable (#21) turns a loco,
+    // names it and when the turn is done; null otherwise. `seed` drives the
+    // game's choices of traffic.
     const st = { clock: START_CLOCK, switches: {}, vehicles: {}, trains: {}, air: {}, gaps: {}, work: {}, nextTrain: 1,
                  cars: {}, jobs: [], nextJob: 1, moves: 0, locoSense: 0, lastJob: null, looseMoves: 0, register: [], nextShiftAt: START_CLOCK,
                  timetableAt: START_CLOCK, held: [], roadAt: START_CLOCK, road: [], throughAt: START_CLOCK, through: [],
                  authority: Object.fromEntries(Object.keys(AUTHORITIES).map(a => [a, { held: false, until: null }])),
                  pool: {}, nextCar: 1, poolCount: { joined: 0, left: 0 }, poolSince: START_CLOCK, industries: {},
-                 seed: Math.floor(Math.random() * 2 ** 31), notice: null };
+                 turntable: null, seed: Math.floor(Math.random() * 2 ** 31), notice: null };
     for (const id in SWITCHES) st.switches[id] = { set: SWITCHES[id].normal };
     for (const id in INDUSTRIES) st.industries[id] = { setOut: null, readyAt: null, pull: null };
     state = st;                           // walk() reads the switches as it lays trains out
@@ -2438,7 +2514,7 @@
     for (const id of ids) trailSwitches(state.vehicles[id]);
     return train;
   }
-  let state = null;                     // made once every helper exists, at the end of OPERATIONS
+  let state = null;                     // made once every helper exists, at the end of EAST END
   // Whether the cars or the pool changed since they were last saved. Whatever
   // changes either calls carsChanged(); PERSISTENCE writes them only then.
   let carsDirty = true;
@@ -2491,7 +2567,10 @@
   // moving, whose trail-throughs are flagged (trailedThrough(), #14) unless
   // the switch is a spring switch (`spring: true` in WORLD DATA), which
   // trailing through is normal for.
+  // While the turntable turns (#21), its bridge is out of line: the spur
+  // and the bridge each end at the pit's rim.
   function routeFrom(nodeId, fromSeg, trail) {
+    if (state.turntable && nodeId === SEGMENTS[TURNTABLE.bridge].a) return null;
     const sw = SWITCHES[nodeId];
     if (sw) {
       if (fromSeg === sw.trunk) return state.switches[nodeId].set;
@@ -2540,6 +2619,16 @@
     const half = vehicleType(v).length / 2;
     return { head: walk(v.seg, v.s, v.dir, half, false, nodes),
              tail: walk(v.seg, v.s, -v.dir, half, false, nodes) };
+  }
+  // The turntable's middle (#21): the middle of its bridge, which turns
+  // about it.
+  const turntableMiddle = () => pointOn(TURNTABLE.bridge, segmentLength(TURNTABLE.bridge) / 2);
+  // The turntable's bridge (#21): whether vehicle `v` stands on it at all,
+  // and wholly.
+  function onBridge(v, wholly = false) {
+    if (!TURNTABLE) return false;
+    const e = vehicleEnds(v), on = p => p.seg === TURNTABLE.bridge;
+    return wholly ? on(e.head) && on(e.tail) : on(e.head) || on(e.tail) || v.seg === TURNTABLE.bridge;
   }
   function trainEnds(t) {
     return { head: vehicleEnds(state.vehicles[t.vehicles[0]]).head,
@@ -2867,6 +2956,7 @@
       if (c) hold += c.locoApplied * LOCO_BRAKE_RATIO * weight;
       hold += trainApplied * TRAIN_BRAKE_RATIO * weight * reach[id];
       if (v.handBrake) hold += HAND_BRAKE_FORCE;
+      if (state.turntable && state.turntable.vehicle === id) hold = Infinity;   // held on the turning bridge (#21)
       const radius = SHAPES[v.seg].radius;
       const curve = radius ? CURVE_RESISTANCE / radius * weight : 0;
       out[id] = { pull, hold,
@@ -3114,10 +3204,13 @@
         // faster than DAMAGE_SPEED is damaged as in any hit (#134). The
         // map's edge stops the player's train the same way, with no
         // damage; a through train leaves the map there (stepThrough).
+        // The turntable's pit wall, at the bridge's far end or the spur's end
+        // while it turns (#21), stops a vehicle as a buffer does.
         const into = Math.abs(v.speed), kmh = (into * 3.6).toFixed(0);
+        const stop = TURNTABLE && [SEGMENTS[TURNTABLE.bridge].a, SEGMENTS[TURNTABLE.bridge].b].includes(hit.node) ? "the turntable pit" : "the buffers";
         if (MAP_EDGES.includes(hit.node)) { if (!drivenBy(trainOf(v))) setNotice("The line runs on beyond the map"); }
-        else if (into > DAMAGE_SPEED && damageCar(v.id, into)) setNotice(`${carName(v.id)} damaged on the buffers at ${kmh} km/h: bad order`);
-        else if (into > HARD_HIT_SPEED) setNotice(`Hit the buffers at ${kmh} km/h`);
+        else if (into > DAMAGE_SPEED && damageCar(v.id, into)) setNotice(`${carName(v.id)} damaged on ${stop} at ${kmh} km/h: bad order`);
+        else if (into > HARD_HIT_SPEED) setNotice(`Hit ${stop} at ${kmh} km/h`);
         v.speed = 0;
         continue;
       }
@@ -3171,6 +3264,19 @@
     for (const id of Object.keys(state.trains)) if (state.trains[id]) advance(state.trains[id], dt);
   }
 
+  // The turntable's turn done (#21): the loco on the bridge stands turned
+  // end for end, at the same distance from the pit's middle, its cab the
+  // other way round; the bridge lines up with the spur again.
+  function stepTurntable() {
+    if (!state.turntable || state.clock < state.turntable.done) return;
+    const v = state.vehicles[state.turntable.vehicle];
+    state.turntable = null;
+    if (!v) return;
+    v.s = segmentLength(v.seg) - v.s;
+    v.dir = -v.dir;
+    setNotice("Turned: the loco faces the other way");
+  }
+
   function step(dt) {
     state.clock += dt;
     for (const id in state.vehicles) if (state.vehicles[id].controls) {
@@ -3186,6 +3292,7 @@
     stepTravel = null;
     noteDraggedBrakes();
     stepWork(dt);
+    stepTurntable();
     countMoves();
     stepThrough(dt);
     stepRoad(dt);
@@ -3240,6 +3347,7 @@
       if (full !== null && full < end) out.push({ at: full, kind: "fuelled" });
       else if (c.emptyAt !== null && c.emptyAt + FUEL_RESCUE_SECONDS < end) out.push({ at: c.emptyAt + FUEL_RESCUE_SECONDS, kind: "fuel" });
     }
+    if (state.turntable && state.turntable.done < end) out.push({ at: state.turntable.done, kind: "turned" });
     out.push({ at: end, kind: "shift" });
     return out.sort((a, b) => a.at - b.at);
   }
@@ -3259,18 +3367,12 @@
   // ==================================================
   // OPERATIONS
   // ==================================================
-  // Traffic, dispositions, jobs and results (docs/design/, #48, #49, #50).
-  // Each car is loaded or empty, serves a flow of the traffic plan and has
-  // a waybill from it, is sound or bad order, and keeps a history; it is on
-  // the map or away on a trip, or out in the pool. Its disposition, the
-  // next step the game decides for it, sends it to a block's yard track, or
-  // leaves it where it is. Road trains run to TIMETABLE: an arrival brings
-  // cars back from their trips onto the arrival track, and opens a job to
-  // break it up and one to build the next departure; a departure takes its
-  // block's cars away on their trips. A job's lines are
+  // Dispositions and jobs (docs/design/, #48, #49, #50). A car's
+  // disposition, the next step the game decides for it, sends it to a
+  // block's yard track, or leaves it where it is. A job's lines are
   // checked against the yard as it stands, so a car damaged mid-job
-  // changes its line. A job not taken is done off-screen when due, by
-  // another crew.
+  // changes its line. The events ahead (industries' work, shift changes,
+  // road trains due) are acted on here in time order.
 
   // The game's own choices (which cars get new waybills, and where to)
   // come from `state.seed`, so a saved yard goes on the same way.
@@ -3601,6 +3703,15 @@
     state.jobs.push(j);
     return j;
   }
+  // ==================================================
+  // TRAFFIC
+  // ==================================================
+  // The cars' traffic and the road trains that carry it, stepped from
+  // OPERATIONS: waybills from the traffic plan's flows, trips off the map
+  // and the pool; arrivals let in and the cars they bring; departures, the
+  // builds that feed them and the cars that miss them; work done off-screen
+  // by another crew; and a job's result when the player reports it.
+
   // Issues car `id` its waybill from the plan: by its flow, to where its
   // load goes or, empty, back to where its flow loads. A car with no flow
   // is billed to Junín to unload if loaded; empty, it joins a flow short of
@@ -4027,6 +4138,9 @@
     jobFinished(job, at);
   }
 
+  // ==================================================
+  // THROUGH TRAINS
+  // ==================================================
   // The running lines (#56, #57, #143; docs/design/living-railway.md).
   // Through trains are offered OFFER_LEAD_SECONDS before they reach the
   // map's edge. With every authority their path needs clear (no one holding
@@ -4368,6 +4482,9 @@
     return run ? { at: run.at - OFFER_LEAD_SECONDS, tt: throughEntry(run.tt) } : null;
   }
 
+  // ==================================================
+  // EAST END
+  // ==================================================
   // Road trains at the east end (#78; docs/design/living-railway.md), each
   // on its way's routes (ROAD_WAYS). An arrival is offered
   // OFFER_LEAD_SECONDS before it reaches the map's edge, ROAD_IN_TIME before
@@ -5233,7 +5350,26 @@
     restLocos(at - state.clock);
     state.clock = at;
     stepWork();
+    stepTurntable();
     runEvents(true);
+    return true;
+  }
+
+  // The turntable (#21): a loco standing alone, wholly on the bridge and
+  // still, with no shunter at work on it, is turned end for end over
+  // TURNTABLE_TURN_SECONDS (stepTurntable() finishes it). Locos only.
+  function turnTable() {
+    if (!TURNTABLE) return false;
+    if (state.turntable) { setNotice("The turntable is turning"); return false; }
+    const on = Object.values(state.vehicles).filter(v => onBridge(v));
+    if (!on.length) { setNotice("Run the loco onto the turntable first"); return false; }
+    const v = on[0];
+    if (on.length > 1 || !vehicleType(v).loco || trainOf(v).vehicles.length > 1 || v.run) { setNotice("The turntable takes a loco on its own"); return false; }
+    if (Object.values(state.work).some(w => w.a === v.id || w.b === v.id)) { setNotice("Wait for the shunter"); return false; }
+    if (!onBridge(v, true)) { setNotice("Bring the loco wholly onto the turntable"); return false; }
+    if (v.speed !== 0) { setNotice("Stop the loco on the turntable first"); return false; }
+    state.turntable = { vehicle: v.id, done: state.clock + TURNTABLE_TURN_SECONDS };
+    setNotice(`Turning the loco: about ${Math.round(TURNTABLE_TURN_SECONDS / 60)} min`);
     return true;
   }
 
@@ -5291,7 +5427,7 @@
   // The benchmark page (index.html?bench, CHECKS) saves under keys of its
   // own, never over the player's yard.
   const BENCH = new URLSearchParams(location.search).has("bench");
-  const saveKeyOf = id => `switching-game.${YARDS[id].SAVE_NAME}.18` + (BENCH ? ".bench" : "");
+  const saveKeyOf = id => `switching-game.${YARDS[id].SAVE_NAME}.19` + (BENCH ? ".bench" : "");
   const SAVE_KEY = saveKeyOf(YARD_ID);
   const CARS_KEY = SAVE_KEY + ".cars";
   let saves = 0;
@@ -5381,6 +5517,8 @@
     for (const j of st.jobs) if (!isObj(j) || !Array.isArray(j.cars) || !j.cars.every(id => st.cars[id]) || !Number.isFinite(j.due)
         || !Array.isArray(j.overheats) || !Number.isInteger(j.moves)) return false;
     for (const id in SWITCHES) if (!SWITCHES[id].legs.includes(st.switches[id].set)) return false;
+    if (st.turntable !== null && !(TURNTABLE && isObj(st.turntable) && st.vehicles[st.turntable.vehicle]
+        && st.vehicles[st.turntable.vehicle].seg === TURNTABLE.bridge && Number.isFinite(st.turntable.done))) return false;
     // Every loco, and every car not away, has a vehicle.
     const startIds = {};
     for (const t of START_TRAINS) for (const v of t.vehicles) if (!CARS[v.id]) startIds[v.id] = v.type;
@@ -5466,6 +5604,8 @@
   const PALETTE = {
     bg: "#000",
     trackFar: "#777d80",   // track as one line, zoomed out: steel grey
+    trackSet: "#a4aaac",   // zoomed out, a leg a switch is set to, to the next switch or buffer (#29); retunable
+    trackUnset: "#45494b", // zoomed out, a leg it isn't set to, greyed (#29); retunable
     ties: "#484039",       // dark, so the rails lead and the ties are texture
     rails: "#b5b9b7",
     buffer: "#d6d0c4",
@@ -5485,6 +5625,8 @@
     mapOther: "#3f4344",    // the Map: another yard's lines (#159), fainter than the yard's own
     mapOtherLabel: "#7a827c",  // the Map: their destinations, dimmer than the yard's own labels
     mapFrameFill: "rgba(130, 156, 133, 0.13)",  // the Map: what play shows, the accent faintly
+    pit: "#161817",        // the turntable's pit (#21), a little lighter than the ground
+    pitRim: "#5c6264",     // its ring wall
   };
   const canvas = document.getElementById("yard");
   const ctx = canvas.getContext("2d");
@@ -5525,12 +5667,41 @@
              minY: Math.min(...ys) - VIEW_MARGIN, maxY: Math.max(...ys) + VIEW_MARGIN };
   }
   const BOUNDS = boundsOf(Object.keys(SEGMENTS));
+  // Each switch's legs, each walked to the next switch or buffer (#29),
+  // once, from WORLD DATA: LEG_REACH[switch][leg] is the stretch a run off
+  // the points that way passes, its segments in order, each with the end
+  // it is entered at, and how far of it the switch speaks for. A stretch
+  // that is a leg of the switch at its far end too (a crossover, a yard
+  // track with points at both ends) is shared: each switch speaks for the
+  // half nearer it.
+  const LEG_REACH = {};
+  for (const id in SWITCHES) {
+    LEG_REACH[id] = {};
+    for (const leg of SWITCHES[id].legs) {
+      const segs = [];
+      let node = id, length = 0;
+      for (let seg = leg; seg && !segs.some(e => e.seg === seg);) {
+        const fromA = SEGMENTS[seg].a === node;
+        segs.push({ seg, fromA });
+        length += segmentLength(seg);
+        node = fromA ? SEGMENTS[seg].b : SEGMENTS[seg].a;
+        if (SWITCHES[node] || SEGMENTS_AT[node].length !== 2) break;
+        seg = SEGMENTS_AT[node].find(s => s !== seg);
+      }
+      const last = segs[segs.length - 1].seg, shared = node !== id && SWITCHES[node] && SWITCHES[node].legs.includes(last);
+      LEG_REACH[id][leg] = { segs, reach: shared ? length / 2 : length };
+    }
+  }
   const YARD_BOUNDS = boundsOf(Object.keys(SEGMENTS).filter(id => !RUNNING.has(id)));
 
   // What the screen shows. In play, ZOOM_LEVELS[zoom] px per metre,
   // following the player's loco until a drag pans it to (cx, cy). `map` is
   // the Map's step out (#53), 1 to MAP_STEPS, or 0 in play.
-  const camera = { zoom: START_ZOOM, follow: true, cx: 0, cy: 0, map: 0 };
+  // `twist` is the player's own turn of the play view (#96), radians
+  // clockwise on screen, on top of the automatic quarter turn; a two-finger
+  // twist sets it and a tap on the north arrow puts it back to 0. It isn't
+  // saved, so each session starts from the automatic turn.
+  const camera = { zoom: START_ZOOM, follow: true, cx: 0, cy: 0, map: 0, twist: 0 };
   // The north arrow, in the top right corner: its centre from the right
   // and the top, and its size, in CSS px. The dev labels keep clear of it.
   const NORTH_ARROW = { right: 26, top: 34, size: 10 };
@@ -5545,21 +5716,25 @@
   const makeView = (w, h) => camera.map ? makeMapView(w, h) : makePlayView(w, h);
   // Play: the view centres on the camera's point, which stays inside
   // BOUNDS, so the track never leaves the screen. Following, that point is
-  // the loco, in the middle of the screen wherever it stands (#136).
+  // the loco, in the middle of the screen wherever it stands (#136). The
+  // view turns by `angle`, clockwise on screen: the automatic quarter turn
+  // (−90°, so +x runs up the screen) and the player's twist (#96).
   function makePlayView(w, h) {
     const turned = yardTurned(w, h), k = ZOOM_LEVELS[camera.zoom];
     let cx = camera.cx, cy = camera.cy;
     if (camera.follow) { const p = pointOn(playerLoco().seg, playerLoco().s); cx = p.x; cy = p.y; }
     cx = Math.max(BOUNDS.minX, Math.min(BOUNDS.maxX, cx));
     cy = Math.max(BOUNDS.minY, Math.min(BOUNDS.maxY, cy));
+    const angle = (turned ? -Math.PI / 2 : 0) + camera.twist;
+    // Rounded, so the automatic turns map exactly as before.
+    const cos = Math.round(Math.cos(angle) * 1e12) / 1e12, sin = Math.round(Math.sin(angle) * 1e12) / 1e12;
     return {
-      k, turned, cx, cy,
-      toScreen: turned
-        ? (x, y) => ({ x: w / 2 + (y - cy) * k, y: h / 2 - (x - cx) * k })
-        : (x, y) => ({ x: w / 2 + (x - cx) * k, y: h / 2 + (y - cy) * k }),
-      toWorld: turned
-        ? (sx, sy) => ({ x: cx - (sy - h / 2) / k, y: cy + (sx - w / 2) / k })
-        : (sx, sy) => ({ x: cx + (sx - w / 2) / k, y: cy + (sy - h / 2) / k }),
+      k, turned, angle, cx, cy,
+      toScreen: (x, y) => ({ x: w / 2 + ((x - cx) * cos - (y - cy) * sin) * k, y: h / 2 + ((x - cx) * sin + (y - cy) * cos) * k }),
+      toWorld: (sx, sy) => {
+        const dx = (sx - w / 2) / k, dy = (sy - h / 2) / k;
+        return { x: cx + dx * cos + dy * sin, y: cy - dx * sin + dy * cos };
+      },
     };
   }
   // The Map, kept clear of the buttons and the clock: MAP_INSET is the room
@@ -5924,18 +6099,48 @@
       `<div class="meter"><i style="width:${c.trainApplied * 100}%"></i></div>`;
   }
 
+  // The turntable (#21): how far round its bridge has turned, 0 to π, and
+  // the canvas transform `m` turned that far about the pit's middle on
+  // screen. The view only turns and scales, so a turn on the ground is the
+  // same turn on screen.
+  const turntableAngle = () => state.turntable
+    ? Math.PI * Math.min(1, Math.max(0, 1 - (state.turntable.done - state.clock) / TURNTABLE_TURN_SECONDS)) : 0;
+  function turnedAbout(m) {
+    const c = turntableMiddle(), p = view.toScreen(c.x, c.y);
+    return m.translate(p.x, p.y).rotate(turntableAngle() * 180 / Math.PI).translate(-p.x, -p.y);
+  }
+  // The pit, a ring as wide as the bridge is long, over the bridge's own
+  // track; then the bridge, turned as far as it has gone: zoomed out a line,
+  // close in a deck with its two rails.
+  function drawTurntable(trackWidth, detailed) {
+    const k = view.k, half = segmentLength(TURNTABLE.bridge) / 2, c = turntableMiddle(), p = view.toScreen(c.x, c.y);
+    ctx.fillStyle = PALETTE.pit; ctx.strokeStyle = PALETTE.pitRim; ctx.lineWidth = Math.max(1.5, k * 0.4);
+    ctx.beginPath(); ctx.arc(p.x, p.y, (half + 0.6) * k, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    const plain = ctx.getTransform();
+    ctx.setTransform(turnedAbout(plain));
+    const pts = trackPoints(TURNTABLE.bridge, 0, 2 * half);
+    if (!detailed) polyline(pts, PALETTE.trackFar, trackWidth);
+    else {
+      ctx.lineCap = "butt";
+      polyline(pts, PALETTE.ties, k * TIE_LENGTH * 0.9);                           // the deck
+      for (const side of [-1, 1])                                                  // rails
+        polyline(pts.map(q => ({ x: q.x - q.uy * GAUGE / 2 * side, y: q.y + q.ux * GAUGE / 2 * side })), PALETTE.rails, Math.max(1.2, k * 0.12));
+      ctx.lineCap = "round";
+    }
+    ctx.setTransform(plain);
+  }
+
   // The yard in play, at the camera's zoom.
   function drawYard() {
     const k = view.k;
     const trackWidth = Math.max(3, k);
     const detailed = k >= TRACK_DETAIL_K;
     for (const id of RUNNING) polyline(trackPoints(id, 0, segmentLength(id)), PALETTE.ballast, Math.max(trackWidth * 3, k * TIE_LENGTH * 1.6));
-    // A stretch of track, `s0` to `s1` along segment `id`: zoomed out a
-    // single line; zoomed in two rails on ties.
+    // A stretch of track, `s0` to `s1` along segment `id`, zoomed in: two
+    // rails on ties.
     function drawTrack(id, s0, s1, alpha) {
       const pts = trackPoints(id, s0, s1);
       ctx.globalAlpha = alpha;
-      if (!detailed) { polyline(pts, PALETTE.trackFar, trackWidth); ctx.globalAlpha = 1; return; }
       const half = GAUGE / 2, len = Math.abs(s1 - s0), dir = Math.sign(s1 - s0) || 1;
       ctx.lineCap = "butt";
       ctx.strokeStyle = PALETTE.ties; ctx.lineWidth = Math.max(1.5, k * 0.25);  // ties, in one path
@@ -5951,15 +6156,34 @@
       ctx.lineCap = "round";
       ctx.globalAlpha = 1;
     }
-    // The leg a switch is not set to fades in from the switch, so the route
-    // through the points reads at a glance.
+    // Zoomed out, each switch's legs are drawn to the next switch or buffer
+    // (#29): the leg it is set to a bit brighter, the other greyed, so the
+    // lined routes read at a glance. On a stretch two switches share, each
+    // colours its own half (LEG_REACH), so a crossover lined at one end only
+    // reads half set (retunable). Plain track goes down first, then the
+    // greyed legs, then the set, which draw over the others where legs
+    // overlap at the points.
+    if (!detailed) {
+      for (const id in SEGMENTS) polyline(trackPoints(id, 0, segmentLength(id)), PALETTE.trackFar, trackWidth);
+      for (const on of [false, true]) for (const id in SWITCHES) for (const leg of SWITCHES[id].legs) {
+        if ((leg === state.switches[id].set) !== on) continue;
+        let left = LEG_REACH[id][leg].reach;
+        for (const { seg, fromA } of LEG_REACH[id][leg].segs) {
+          const len = segmentLength(seg), d = Math.min(len, left);
+          polyline(fromA ? trackPoints(seg, 0, d) : trackPoints(seg, len, len - d), on ? PALETTE.trackSet : PALETTE.trackUnset, trackWidth);
+          if ((left -= d) <= 0) break;
+        }
+      }
+    }
+    // Close in, the leg a switch is not set to fades in from the switch, so
+    // the route through the points reads at a glance.
     const dimmed = {};
-    for (const id in SWITCHES) for (const leg of SWITCHES[id].legs)
+    if (detailed) for (const id in SWITCHES) for (const leg of SWITCHES[id].legs)
       if (leg !== state.switches[id].set) (dimmed[leg] = dimmed[leg] || []).push(SEGMENTS[leg].a === id ? "a" : "b");
     // Faded stretches go down first, so the set route draws over them where
     // the legs still overlap. They fade in from the switch in a few steps.
     const solid = [];
-    for (const id in SEGMENTS) {
+    if (detailed) for (const id in SEGMENTS) {
       const len = segmentLength(id), ends = dimmed[id] || [], reach = Math.min(SWITCH_DIM_LENGTH, len / 2);
       const s0 = ends.includes("a") ? reach : 0, s1 = ends.includes("b") ? len - reach : len;
       solid.push([id, s0, s1]);
@@ -5972,10 +6196,12 @@
     for (const [id, s0, s1] of solid) drawTrack(id, s0, s1, 1);
     // Buffer stops at every end of track but the map's edges.
     for (const id in NODES) {
-      if (SEGMENTS_AT[id].length !== 1 || MAP_EDGES.includes(id)) continue;
+      if (SEGMENTS_AT[id].length !== 1 || MAP_EDGES.includes(id) || (TURNTABLE && id === SEGMENTS[TURNTABLE.bridge].b)) continue;
       const seg = SEGMENTS_AT[id][0], p = pointOn(seg, SEGMENTS[seg].a === id ? 0 : segmentLength(seg));
       line(p.x - p.uy * 2, p.y + p.ux * 2, p.x + p.uy * 2, p.y - p.ux * 2, PALETTE.buffer, Math.max(3, k * 0.8));
     }
+
+    if (TURNTABLE) drawTurntable(trackWidth, detailed);
 
     // Switch targets, after FA practice (RGF art. 100): a green disc when the
     // switch is set normal, a yellow triangle on black when it is reversed,
@@ -6026,9 +6252,12 @@
     // it. Zoomed out, each is one bar, a loco's cab light; from
     // STOCK_SHAPE_K its kind's look. Only those on the screen are drawn.
     const bodyWidth = Math.max(10, 3 * k), inset = 0.5, reach = bodyWidth + 4, shaped = k >= STOCK_SHAPE_K, fine = k >= STOCK_DETAIL_K;
-    const base = ctx.getTransform();
+    const plain = ctx.getTransform(), turning = state.turntable && state.turntable.vehicle;
     ctx.lineCap = "butt";
     for (const id in state.vehicles) {
+      // The loco on a turning turntable is drawn turned with the bridge (#21).
+      const base = id === turning ? turnedAbout(plain) : plain;
+      ctx.setTransform(base);
       const v = state.vehicles[id], type = vehicleType(v), e = vehicleEnds(v);
       const head = endPoint(e.head), tail = endPoint(e.tail);
       const front = toward(head, tail, inset), back = toward(tail, head, inset);
@@ -6075,6 +6304,7 @@
         ctx.fill();
       }
     }
+    ctx.setTransform(plain);
     // Couplings: dark with no air; with air connected, a larger dot that
     // fills in blue as the air charges. Buffers meeting uncoupled: a ring.
     // The shunter's work under way: an arc round it, filling as it's done.
@@ -6514,9 +6744,19 @@
     for (const id of order) {
       if (flash && flash.id === id) continue;   // its flash stands in for its name
       const c = view.toScreen(NODES[id].x, NODES[id].y), w = ctx.measureText(id).width + 4, n = nameSide(id);
+      // Beside the switch, on its name's side, else the other; then, in a
+      // play view twisted by hand (#96), where those spots can lie on a
+      // diagonal and overlap the switch's own target, out along the same
+      // line just far enough to clear it, on either side. Untwisted views
+      // and the Map place names as before.
+      const gap = r + 3, near = [], far = [];
       for (const side of [1, -1]) {
-        const nx = n.x * side, ny = n.y * side, gap = r + 3;
-        const x = c.x + nx * (gap + w / 2), y = c.y + ny * (gap + h / 2);
+        const nx = n.x * side, ny = n.y * side;
+        const t = Math.min(Math.abs(nx) > 1e-6 ? (gap + w / 2) / Math.abs(nx) : Infinity, Math.abs(ny) > 1e-6 ? (gap + h / 2) / Math.abs(ny) : Infinity);
+        near.push({ x: c.x + nx * (gap + w / 2), y: c.y + ny * (gap + h / 2) });
+        far.push({ x: c.x + nx * t, y: c.y + ny * t });
+      }
+      for (const { x, y } of !onMap && camera.twist ? near.concat(far) : near) {
         const b = { x0: x - w / 2, x1: x + w / 2, y0: y - h / 2, y1: y + h / 2 };
         if (!free(b)) continue;
         used.push(b);
@@ -6739,25 +6979,60 @@
                       m: () => setMap(camera.map ? 0 : 1) };
 
   // A press on the yard that moves more than DRAG_START_PX pans it; one that
-  // doesn't is a tap, acted on when it lifts.
-  let press = null;
+  // doesn't is a tap, acted on when it lifts. A second finger down turns
+  // the press into a twist (#96): in play, the view turns with the line
+  // between the two fingers, about the middle of the screen, once it has
+  // turned TWIST_START; lifted within TWIST_SNAP of the automatic turn, it
+  // snaps back to it. Neither finger then pans or taps until both lift.
+  let press = null, twist = null;
+  const fingers = {};
+  const fingerAngle = () => { const [a, b] = Object.values(fingers); return Math.atan2(b.y - a.y, b.x - a.x); };
   canvas.addEventListener("pointerdown", e => {
     canvas.setPointerCapture(e.pointerId);
-    press = { id: e.pointerId, x: e.clientX, y: e.clientY, dragging: false, cx: view.cx, cy: view.cy };
+    fingers[e.pointerId] = { x: e.clientX, y: e.clientY };
+    const n = Object.keys(fingers).length;
+    if (n === 1 && !twist) press = { id: e.pointerId, x: e.clientX, y: e.clientY, dragging: false, cx: view.cx, cy: view.cy, view };
+    else if (n === 2) { press = null; twist = { from: fingerAngle(), start: camera.twist, turning: false }; }
   });
   canvas.addEventListener("pointermove", e => {
+    if (fingers[e.pointerId]) fingers[e.pointerId] = { x: e.clientX, y: e.clientY };
+    if (twist) {
+      if (camera.map || Object.keys(fingers).length !== 2) return;   // the Map stays north up
+      const turn = Math.atan2(Math.sin(fingerAngle() - twist.from), Math.cos(fingerAngle() - twist.from));
+      if (!twist.turning) {
+        if (Math.abs(turn) < TWIST_START) return;
+        twist.turning = true; twist.from = fingerAngle();   // turns from here, without a jump
+        return;
+      }
+      camera.twist = twist.start + turn;
+      return;
+    }
     if (!press || e.pointerId !== press.id) return;
     const dx = e.clientX - press.x, dy = e.clientY - press.y;
     if (!press.dragging && Math.hypot(dx, dy) < DRAG_START_PX) return;
     press.dragging = true;
     if (camera.map) return;   // the Map stays put
     camera.follow = false;
-    // Screen motion back into world metres, undoing makeView's turn.
-    camera.cx = press.cx - (view.turned ? -dy : dx) / view.k;
-    camera.cy = press.cy - (view.turned ? dx : dy) / view.k;
+    // The spot first pressed stays under the finger: screen motion back
+    // into world metres through the view as it was then, turn and all.
+    const a = press.view.toWorld(press.x, press.y), b = press.view.toWorld(e.clientX, e.clientY);
+    camera.cx = press.cx - (b.x - a.x);
+    camera.cy = press.cy - (b.y - a.y);
   });
-  canvas.addEventListener("pointercancel", () => { press = null; });
+  function lift(e) {
+    delete fingers[e.pointerId];
+    // A third finger down, then one of the twisting two up: the twist goes
+    // on from the two left, without a jump.
+    if (twist && Object.keys(fingers).length === 2) { twist.from = fingerAngle(); twist.start = camera.twist; }
+    if (twist && !Object.keys(fingers).length) {
+      const off = Math.atan2(Math.sin(camera.twist), Math.cos(camera.twist));
+      camera.twist = Math.abs(off) < TWIST_SNAP ? 0 : off;
+      twist = null;
+    }
+  }
+  canvas.addEventListener("pointercancel", e => { lift(e); press = null; });
   canvas.addEventListener("pointerup", e => {
+    lift(e);
     if (!press || e.pointerId !== press.id) return;
     const tapped = !press.dragging;
     press = null;
@@ -6768,7 +7043,8 @@
   // spot, and on step 3 steps in to the yard.
   // In play, a tap acts on the nearest thing within TAP_RADIUS_PX on screen: a
   // switch (throws it, or, padlocked, opens the menu to ask for the main),
-  // a coupling or buffers meeting (opens its menu) or a car's middle (opens its card). Any tap
+  // a coupling or buffers meeting (opens its menu), the turntable's middle
+  // (turns the loco on it, #21) or a car's middle (opens its card). Any tap
   // closes an open menu or card. Opening a card only shows, so it works
   // while paused. A through train's couplings aren't the player's.
   // When the nearest is a switch and another is in reach, not more than
@@ -6784,6 +7060,13 @@
       else { const p = view.toWorld(tx, ty); Object.assign(camera, { map: 0, follow: false, cx: p.x, cy: p.y }); }
       return;
     }
+    // The north arrow puts a twisted view back to the automatic turn (#96).
+    if (Math.hypot(tx - (screenW - NORTH_ARROW.right), ty - NORTH_ARROW.top) < NORTH_TAP_PX) {
+      menuFor = null; switchMenu = null; cardFor = null; sheet = null; askFor = null;
+      if (skipOpen) closeSkipMenu();
+      camera.twist = 0;
+      return;
+    }
     let best = null, bestD = TAP_RADIUS_PX, bestShows = false, bestSwitch = false;
     const consider = (x, y, act, shows = false, isSwitch = false) => {
       const c = view.toScreen(x, y), d = Math.hypot(c.x - tx, c.y - ty);
@@ -6796,6 +7079,7 @@
       if (d < TAP_RADIUS_PX) reach.push({ id, d });
     }
     for (const c of couplings()) if (!state.vehicles[c.vehicle].run) consider(c.at.x, c.at.y, () => { menuFor = c.key; });
+    if (TURNTABLE) { const m = turntableMiddle(); consider(m.x, m.y, turnTable); }   // turns a loco on it (#21)
     for (const id in state.vehicles) {
       const v = state.vehicles[id];
       if (!v.controls) { const p = pointOn(v.seg, v.s); consider(p.x, p.y, () => { cardFor = id; }, true); }
@@ -6843,7 +7127,7 @@
     switchMenuEl.innerHTML = ids.map(id => `<button data-sw="${id}">${switchDiagram(id, 40)}<span>${id}</span>${padlocked(id) ? LOCK_SVG : ""}</button>`).join("");
     switchMenuEl.classList.toggle("column", column);
   }
-  const switchMenuShown = ids => `${view.turned}|${ids.map(id => `${state.switches[id].set}:${padlocked(id)}`).join("|")}`;
+  const switchMenuShown = ids => `${view.angle}|${ids.map(id => `${state.switches[id].set}:${padlocked(id)}`).join("|")}`;
   function placeSwitchMenu() {
     switchMenuEl.classList.toggle("open", !!switchMenu);
     if (!switchMenu) return;
@@ -7061,6 +7345,7 @@
         : j ? `${j.title} falls due${crew}` : e.industry ? `Work done at ${INDUSTRIES[e.industry].name}<small>A pull job opens</small>`
         : e.kind === "fuelled" ? `Loco fuelled<small>A full tank, and sand</small>`
         : e.kind === "fuel" ? `Fuel brought out<small>The engine runs again</small>`
+        : e.kind === "turned" ? `Loco turned<small>On the turntable</small>`
         : `Shift change<small>The next jobs open</small>`;
       html += `<button class="event" data-at="${e.at}"><b>${clockText(e.at)}</b><span>${text}</span>${dayNote(e.at)}</button>`;
     }
@@ -7473,7 +7758,7 @@
   // ==================================================
   // What WORLD DATA names that doesn't exist, as a list of problems: every
   // id a table names must be in the table it names. Run at every start,
-  // before the yard is built (end of OPERATIONS); a problem shows in the
+  // before the yard is built (end of EAST END); a problem shows in the
   // console and as a notice.
   function worldProblems() {
     const out = [], has = (table, id) => Object.prototype.hasOwnProperty.call(table, id);
@@ -7490,6 +7775,13 @@
       need(sw.legs.length === 2 && sw.legs.includes(sw.normal), `switch ${id}: normal ${sw.normal} isn't one of its two legs`);
     }
     for (const id of MAP_EDGES) need(has(NODES, id), `map edge ${id}: node doesn't exist`);
+    if (TURNTABLE) {                      // a bridge out to the pit's far rim (#21)
+      const b = SEGMENTS[TURNTABLE.bridge];
+      need(!!b, `turntable: bridge ${TURNTABLE.bridge} doesn't exist`);
+      if (b) need(!b.r, `turntable: bridge ${TURNTABLE.bridge} isn't straight`);
+      if (b) need(!SWITCHES[b.a] && !SWITCHES[b.b] && !MAP_EDGES.includes(b.b) && SEGMENTS_AT[b.b].length === 1,
+        `turntable: bridge ${TURNTABLE.bridge} must end in the pit, at no switch or edge`);
+    }
     const numbers = new Set();
     for (const id in CARS) {
       const c = CARS[id];
@@ -7608,6 +7900,9 @@
       if (!state.vehicles[id] || state.vehicles[id].train !== tid) out.push(`train ${tid} lists ${id}, which isn't in it`);
     }
     for (const id in state.vehicles) if (!seen[id]) out.push(`vehicle ${id} is in no train`);
+    const tt = state.turntable;
+    if (tt && !(state.vehicles[tt.vehicle] && onBridge(state.vehicles[tt.vehicle], true) && state.vehicles[tt.vehicle].speed === 0))
+      out.push(`the turntable turns ${tt.vehicle}, which isn't standing wholly on its bridge`);
     return out;
   }
 
@@ -7715,7 +8010,7 @@
     moveLocoBrake, moveTrainBrake, emergency, release, trainEnds, toggleAir, toggleHandBrake, brakeReach, skipTo, eventsAhead,
     takeJob, handBack, reportDone, ROAD_LEGS, ROAD_IN_TIME, ROAD_OUT_TIME, LOCO_RUN_TIME, jobStatus, dispositionOf, dispositionMet, blockInOrder, damageCar, TRACK_GEOM,
     get paused() { return paused; }, togglePause, askForAuthority, reportClear, homeSignal, THROUGH_PATHS, padlocked, NODES, get view() { return view; }, saveYard, loadYard, newYard, fitsYard, SAVE_KEY, worldProblems, stateProblems,
-    setSand, atFuelPoint, restLocos, FUEL_POINT, ADHESION };
+    setSand, atFuelPoint, restLocos, FUEL_POINT, ADHESION, turnTable, onBridge, TURNTABLE };
 })();
 </script>
 </body>

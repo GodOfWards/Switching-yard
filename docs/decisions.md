@@ -3,6 +3,57 @@
 Design calls Tom has made, newest first, with where they were made. The
 values these produced live in CONFIG and WORLD DATA in `index.html`.
 
+## 2026-12-26: A crossover lined at one end reads half and half (#29)
+
+Made in the "Build the quick UI changes" project thread, on a decision
+card, while building the route highlight. Rule in
+[design/view.md](design/view.md).
+
+- **A stretch with a switch at each end, such as a crossover, is coloured
+  half by each switch** when zoomed out: lined from one end only, it reads
+  half bright, half grey. Chosen, as recommended, over bright all the way
+  when either end is set toward it, and over grey unless both ends agree
+  (which leaves a Rufino track thrown into from one end grey). Shipped
+  in 0.30.1 (PR #184).
+
+## 2026-12-26: The whole-network map (#179)
+
+Made in the "Argentina-scale map calls" project thread, on three decision
+cards. Rules and the scope in [design/network-scale.md](design/network-scale.md).
+
+- **How far: every station switchable is the goal**: every broad-gauge
+  line drivable at 1:1 and every station on it playable. Chosen over the
+  recommended Map now with a one-line trial later, the Map only, or
+  drivable lines only. Ends the two-tier rule of 2026-10-08 (#52) as the
+  stages arrive. The thread read it as the end point, built in the
+  scope's stage order (Map, then Junín–Rufino, then wider lines, then
+  stations); Tom didn't contest that, but it isn't his call. Making the
+  long runs fun is designed later (#187).
+- **One file**, everything parsed at start; past a measured limit
+  (retunable: `index.html` over about 5 MB or a 2 s load on Tom's phone),
+  regions are stored as text inside it and parsed when the player nears
+  them. Keeps the one-file rule of 2026-10-08. Chosen, as recommended,
+  over parsing everything always or separate region files.
+- **A station generated from OSM is playable as it comes**, with default
+  operations, and marked in the game as generated; research upgrades it.
+  Chosen, as recommended, over a light era check before it opens, or
+  scenery and timetable stops only. Asked in the thread first what
+  Junín's yard took to build.
+
+## 2026-12-26: The Minetti mill comes onto Rufino's map (#144)
+
+Made in the Rufino industries research thread, on a decision card.
+Research in [reference/rufino-industries.md](reference/rufino-industries.md).
+
+- **Rufino's real Minetti flour mill (Molino Iris, milling 1916–1996) goes
+  on the map on an invented spur**, drawn to FA practice and marked
+  invented, since no track to it remains. Its traffic is Junín's
+  Tassara's: bagged flour in box cars to Retiro, 6 a week, and wheat in
+  hoppers, 4 a week (retunable). Chosen over an off-map destination like
+  Tassara and over leaving the mill out. Where the spur leaves and its
+  switch's name were left to the build: Track M, off the main at R20
+  (PR 200).
+
 ## 2026-12-26: Open design calls: fuel, bad order, derailment, UI (#59, #60, #14, #29, #37, #21, #96, #176)
 
 Made in the design-calls project thread, all as recommended: the first

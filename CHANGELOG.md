@@ -2,6 +2,56 @@
 
 Newest first. One entry per version bump.
 
+## 0.31.1
+
+**Changed**
+- Code health (#211): the operations code is split into four smaller
+  sections (operations, traffic, through trains, east end), with no change
+  to play.
+
+## 0.31.0
+
+**Added**
+- Junín's turntable turns (#21). Run the loco alone onto the turntable,
+  stop it wholly on the bridge and tap the pit: it's turned end for end in
+  about two minutes and comes off the same spur facing the other way. Skip
+  can jump to the end of the turn.
+
+**Changed**
+- Saves from before this version start a fresh yard, as the saved shape
+  changed.
+
+## 0.30.3
+
+**Added**
+- Rufino's Minetti flour mill (#144), the real mill south of the main, on
+  an invented spur: Track M, off the main at R20 east of R16. It unloads
+  wheat from Huinca Renancó (4 hoppers a week) and loads bagged flour for
+  Retiro (6 box cars a week). A set-out holds the main, goes out past R20
+  and sets back in. Its cars wait on Track 6.
+
+**Changed**
+- Saves of Rufino from earlier versions start a fresh yard.
+
+## 0.30.2
+
+**Added**
+- Turn the view by hand (#96): in play, twist two fingers to turn the yard
+  any way round, as in a phone's maps; tap the north arrow to put it back.
+  Labels stay upright. Each visit starts from the usual turn, and the Map
+  stays as it was.
+
+## 0.30.1
+
+**Changed**
+- Zoomed out, the track shows where each switch leads (#29): the leg a
+  switch is set to is drawn a bit brighter and the leg it isn't set to
+  greyed, each all the way to the next switch or buffer. A stretch with a
+  switch at each end, such as a crossover, is coloured half by each, so
+  one lined from one end only reads half bright, half grey. This replaces
+  the short fade of the unset leg at those zooms; close in, the rails and
+  ties are drawn as before.
+
 ## 0.30.0
 
 **Added**

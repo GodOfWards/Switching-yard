@@ -81,25 +81,60 @@
                       m: () => setMap(camera.map ? 0 : 1) };
 
   // A press on the yard that moves more than DRAG_START_PX pans it; one that
-  // doesn't is a tap, acted on when it lifts.
-  let press = null;
+  // doesn't is a tap, acted on when it lifts. A second finger down turns
+  // the press into a twist (#96): in play, the view turns with the line
+  // between the two fingers, about the middle of the screen, once it has
+  // turned TWIST_START; lifted within TWIST_SNAP of the automatic turn, it
+  // snaps back to it. Neither finger then pans or taps until both lift.
+  let press = null, twist = null;
+  const fingers = {};
+  const fingerAngle = () => { const [a, b] = Object.values(fingers); return Math.atan2(b.y - a.y, b.x - a.x); };
   canvas.addEventListener("pointerdown", e => {
     canvas.setPointerCapture(e.pointerId);
-    press = { id: e.pointerId, x: e.clientX, y: e.clientY, dragging: false, cx: view.cx, cy: view.cy };
+    fingers[e.pointerId] = { x: e.clientX, y: e.clientY };
+    const n = Object.keys(fingers).length;
+    if (n === 1 && !twist) press = { id: e.pointerId, x: e.clientX, y: e.clientY, dragging: false, cx: view.cx, cy: view.cy, view };
+    else if (n === 2) { press = null; twist = { from: fingerAngle(), start: camera.twist, turning: false }; }
   });
   canvas.addEventListener("pointermove", e => {
+    if (fingers[e.pointerId]) fingers[e.pointerId] = { x: e.clientX, y: e.clientY };
+    if (twist) {
+      if (camera.map || Object.keys(fingers).length !== 2) return;   // the Map stays north up
+      const turn = Math.atan2(Math.sin(fingerAngle() - twist.from), Math.cos(fingerAngle() - twist.from));
+      if (!twist.turning) {
+        if (Math.abs(turn) < TWIST_START) return;
+        twist.turning = true; twist.from = fingerAngle();   // turns from here, without a jump
+        return;
+      }
+      camera.twist = twist.start + turn;
+      return;
+    }
     if (!press || e.pointerId !== press.id) return;
     const dx = e.clientX - press.x, dy = e.clientY - press.y;
     if (!press.dragging && Math.hypot(dx, dy) < DRAG_START_PX) return;
     press.dragging = true;
     if (camera.map) return;   // the Map stays put
     camera.follow = false;
-    // Screen motion back into world metres, undoing makeView's turn.
-    camera.cx = press.cx - (view.turned ? -dy : dx) / view.k;
-    camera.cy = press.cy - (view.turned ? dx : dy) / view.k;
+    // The spot first pressed stays under the finger: screen motion back
+    // into world metres through the view as it was then, turn and all.
+    const a = press.view.toWorld(press.x, press.y), b = press.view.toWorld(e.clientX, e.clientY);
+    camera.cx = press.cx - (b.x - a.x);
+    camera.cy = press.cy - (b.y - a.y);
   });
-  canvas.addEventListener("pointercancel", () => { press = null; });
+  function lift(e) {
+    delete fingers[e.pointerId];
+    // A third finger down, then one of the twisting two up: the twist goes
+    // on from the two left, without a jump.
+    if (twist && Object.keys(fingers).length === 2) { twist.from = fingerAngle(); twist.start = camera.twist; }
+    if (twist && !Object.keys(fingers).length) {
+      const off = Math.atan2(Math.sin(camera.twist), Math.cos(camera.twist));
+      camera.twist = Math.abs(off) < TWIST_SNAP ? 0 : off;
+      twist = null;
+    }
+  }
+  canvas.addEventListener("pointercancel", e => { lift(e); press = null; });
   canvas.addEventListener("pointerup", e => {
+    lift(e);
     if (!press || e.pointerId !== press.id) return;
     const tapped = !press.dragging;
     press = null;
@@ -110,7 +145,8 @@
   // spot, and on step 3 steps in to the yard.
   // In play, a tap acts on the nearest thing within TAP_RADIUS_PX on screen: a
   // switch (throws it, or, padlocked, opens the menu to ask for the main),
-  // a coupling or buffers meeting (opens its menu) or a car's middle (opens its card). Any tap
+  // a coupling or buffers meeting (opens its menu), the turntable's middle
+  // (turns the loco on it, #21) or a car's middle (opens its card). Any tap
   // closes an open menu or card. Opening a card only shows, so it works
   // while paused. A through train's couplings aren't the player's.
   // When the nearest is a switch and another is in reach, not more than
@@ -126,6 +162,13 @@
       else { const p = view.toWorld(tx, ty); Object.assign(camera, { map: 0, follow: false, cx: p.x, cy: p.y }); }
       return;
     }
+    // The north arrow puts a twisted view back to the automatic turn (#96).
+    if (Math.hypot(tx - (screenW - NORTH_ARROW.right), ty - NORTH_ARROW.top) < NORTH_TAP_PX) {
+      menuFor = null; switchMenu = null; cardFor = null; sheet = null; askFor = null;
+      if (skipOpen) closeSkipMenu();
+      camera.twist = 0;
+      return;
+    }
     let best = null, bestD = TAP_RADIUS_PX, bestShows = false, bestSwitch = false;
     const consider = (x, y, act, shows = false, isSwitch = false) => {
       const c = view.toScreen(x, y), d = Math.hypot(c.x - tx, c.y - ty);
@@ -138,6 +181,7 @@
       if (d < TAP_RADIUS_PX) reach.push({ id, d });
     }
     for (const c of couplings()) if (!state.vehicles[c.vehicle].run) consider(c.at.x, c.at.y, () => { menuFor = c.key; });
+    if (TURNTABLE) { const m = turntableMiddle(); consider(m.x, m.y, turnTable); }   // turns a loco on it (#21)
     for (const id in state.vehicles) {
       const v = state.vehicles[id];
       if (!v.controls) { const p = pointOn(v.seg, v.s); consider(p.x, p.y, () => { cardFor = id; }, true); }
@@ -185,7 +229,7 @@
     switchMenuEl.innerHTML = ids.map(id => `<button data-sw="${id}">${switchDiagram(id, 40)}<span>${id}</span>${padlocked(id) ? LOCK_SVG : ""}</button>`).join("");
     switchMenuEl.classList.toggle("column", column);
   }
-  const switchMenuShown = ids => `${view.turned}|${ids.map(id => `${state.switches[id].set}:${padlocked(id)}`).join("|")}`;
+  const switchMenuShown = ids => `${view.angle}|${ids.map(id => `${state.switches[id].set}:${padlocked(id)}`).join("|")}`;
   function placeSwitchMenu() {
     switchMenuEl.classList.toggle("open", !!switchMenu);
     if (!switchMenu) return;
@@ -403,6 +447,7 @@
         : j ? `${j.title} falls due${crew}` : e.industry ? `Work done at ${INDUSTRIES[e.industry].name}<small>A pull job opens</small>`
         : e.kind === "fuelled" ? `Loco fuelled<small>A full tank, and sand</small>`
         : e.kind === "fuel" ? `Fuel brought out<small>The engine runs again</small>`
+        : e.kind === "turned" ? `Loco turned<small>On the turntable</small>`
         : `Shift change<small>The next jobs open</small>`;
       html += `<button class="event" data-at="${e.at}"><b>${clockText(e.at)}</b><span>${text}</span>${dayNote(e.at)}</button>`;
     }

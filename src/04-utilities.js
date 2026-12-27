@@ -45,7 +45,10 @@
   // moving, whose trail-throughs are flagged (trailedThrough(), #14) unless
   // the switch is a spring switch (`spring: true` in WORLD DATA), which
   // trailing through is normal for.
+  // While the turntable turns (#21), its bridge is out of line: the spur
+  // and the bridge each end at the pit's rim.
   function routeFrom(nodeId, fromSeg, trail) {
+    if (state.turntable && nodeId === SEGMENTS[TURNTABLE.bridge].a) return null;
     const sw = SWITCHES[nodeId];
     if (sw) {
       if (fromSeg === sw.trunk) return state.switches[nodeId].set;
@@ -94,6 +97,16 @@
     const half = vehicleType(v).length / 2;
     return { head: walk(v.seg, v.s, v.dir, half, false, nodes),
              tail: walk(v.seg, v.s, -v.dir, half, false, nodes) };
+  }
+  // The turntable's middle (#21): the middle of its bridge, which turns
+  // about it.
+  const turntableMiddle = () => pointOn(TURNTABLE.bridge, segmentLength(TURNTABLE.bridge) / 2);
+  // The turntable's bridge (#21): whether vehicle `v` stands on it at all,
+  // and wholly.
+  function onBridge(v, wholly = false) {
+    if (!TURNTABLE) return false;
+    const e = vehicleEnds(v), on = p => p.seg === TURNTABLE.bridge;
+    return wholly ? on(e.head) && on(e.tail) : on(e.head) || on(e.tail) || v.seg === TURNTABLE.bridge;
   }
   function trainEnds(t) {
     return { head: vehicleEnds(state.vehicles[t.vehicles[0]]).head,

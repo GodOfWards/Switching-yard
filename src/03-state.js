@@ -47,13 +47,15 @@
     // station, each with its vehicles on the map, its speed and the
     // switches it holds locked. `authority` says, for each of AUTHORITIES
     // (the main, and Rufino's branch: #143), whether the player holds it,
-    // and until when. `seed` drives the game's choices of traffic.
+    // and until when. `turntable`, while the turntable (#21) turns a loco,
+    // names it and when the turn is done; null otherwise. `seed` drives the
+    // game's choices of traffic.
     const st = { clock: START_CLOCK, switches: {}, vehicles: {}, trains: {}, air: {}, gaps: {}, work: {}, nextTrain: 1,
                  cars: {}, jobs: [], nextJob: 1, moves: 0, locoSense: 0, lastJob: null, looseMoves: 0, register: [], nextShiftAt: START_CLOCK,
                  timetableAt: START_CLOCK, held: [], roadAt: START_CLOCK, road: [], throughAt: START_CLOCK, through: [],
                  authority: Object.fromEntries(Object.keys(AUTHORITIES).map(a => [a, { held: false, until: null }])),
                  pool: {}, nextCar: 1, poolCount: { joined: 0, left: 0 }, poolSince: START_CLOCK, industries: {},
-                 seed: Math.floor(Math.random() * 2 ** 31), notice: null };
+                 turntable: null, seed: Math.floor(Math.random() * 2 ** 31), notice: null };
     for (const id in SWITCHES) st.switches[id] = { set: SWITCHES[id].normal };
     for (const id in INDUSTRIES) st.industries[id] = { setOut: null, readyAt: null, pull: null };
     state = st;                           // walk() reads the switches as it lays trains out
@@ -116,7 +118,7 @@
     for (const id of ids) trailSwitches(state.vehicles[id]);
     return train;
   }
-  let state = null;                     // made once every helper exists, at the end of OPERATIONS
+  let state = null;                     // made once every helper exists, at the end of EAST END
   // Whether the cars or the pool changed since they were last saved. Whatever
   // changes either calls carsChanged(); PERSISTENCE writes them only then.
   let carsDirty = true;

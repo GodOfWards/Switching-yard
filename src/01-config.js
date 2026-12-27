@@ -1,7 +1,7 @@
   // ==================================================
   // CONFIG
   // ==================================================
-  const GAME_CONFIG = { VERSION: "0.30.0" };
+  const GAME_CONFIG = { VERSION: "0.31.1" };
   const STEP_SECONDS = 1 / 60;          // fixed simulation step
   const MAX_STEPS_PER_FRAME = 5;        // drop time rather than spiral after a stall
   const VIEW_MARGIN = 8;                // metres of ground kept around the yard
@@ -11,6 +11,13 @@
   const MAP_WIDEN_MAX = 3;              // the Map's yard step widens across the yard up to this many times; retunable
   const DRAG_START_PX = 8;              // CSS px a press moves before it pans instead of tapping
   const TAP_RADIUS_PX = 32;             // CSS px from a switch or coupling that a tap counts; retunable (a fingertip)
+  // The play view's twist (#96; Tom, 2026-12-26): two fingers turn it once
+  // they have turned TWIST_START, and lifted within TWIST_SNAP of the
+  // automatic turn it snaps back to it. A tap within NORTH_TAP_PX of the
+  // north arrow's middle puts it back. Retunable.
+  const TWIST_START = 8 * Math.PI / 180;    // rad
+  const TWIST_SNAP = 6 * Math.PI / 180;     // rad
+  const NORTH_TAP_PX = 24;                  // CSS px: a thumb-sized target round a small arrow
   // Close switches (#23): a tap with a second switch in reach, at most
   // SWITCH_MENU_SLACK_PX farther than the nearest, opens a menu of them
   // rather than throwing the nearest. After any throw the switch's name and
@@ -39,8 +46,11 @@
   // The play zoom (2.4) draws the outline. Both retunable.
   const STOCK_SHAPE_K = 2;
   const STOCK_DETAIL_K = 4;
-  const SWITCH_DIM_LENGTH = 25;         // m of the unset leg faded past a switch; retunable
+  const SWITCH_DIM_LENGTH = 25;         // m of the unset leg faded past a switch, at close zoom (#29); retunable
   const SWITCH_DIM_STEPS = 5;           // steps the fade is drawn in
+  // The turntable (#21; Tom, 2026-12-26): a loco is turned end for end in
+  // about two game minutes. Retunable.
+  const TURNTABLE_TURN_SECONDS = 2 * 60;
   const G = 9.81;                       // m/s²
 
   // Diesel-electric traction (#117; docs/design/traction.md, figures in
