@@ -27,6 +27,20 @@ cards. Rules and the scope in [design/network-scale.md](design/network-scale.md)
   scenery and timetable stops only. Asked in the thread first what
   Junín's yard took to build.
 
+## 2026-12-26: The Minetti mill comes onto Rufino's map (#144)
+
+Made in the Rufino industries research thread, on a decision card.
+Research in [reference/rufino-industries.md](reference/rufino-industries.md).
+
+- **Rufino's real Minetti flour mill (Molino Iris, milling 1916–1996) goes
+  on the map on an invented spur**, drawn to FA practice and marked
+  invented, since no track to it remains. Its traffic is Junín's
+  Tassara's: bagged flour in box cars to Retiro, 6 a week, and wheat in
+  hoppers, 4 a week (retunable). Chosen over an off-map destination like
+  Tassara and over leaving the mill out. Where the spur leaves and its
+  switch's name were left to the build: Track M, off the main at R20
+  (PR 200).
+
 ## 2026-12-26: Open design calls: fuel, bad order, derailment, UI (#59, #60, #14, #29, #37, #21, #96, #176)
 
 Made in the design-calls project thread, all as recommended: the first
