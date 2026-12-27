@@ -2,6 +2,17 @@
 
 Newest first. One entry per version bump.
 
+## 0.31.4
+
+**Fixed**
+- Switch names keep off the track (#203): where track runs beside a
+  switch, its name moves to the other side or round it, but never nearer
+  another switch than its own. R17's name at Rufino no longer sits on
+  Track M, and more names show on the Map.
+- A track's number disc no longer covers a switch (#203): where it would,
+  as M at the R16/R17/R20 junction on the Map, it moves on along its track
+  until it is clear.
+
 ## 0.31.3
 
 **Changed**
