@@ -2,6 +2,13 @@
 
 Newest first. One entry per version bump.
 
+## 0.31.2
+
+**Added**
+- Slack you can feel (#37): a hard run-in or run-out in your train shows
+  "Slack ran in" or "Slack ran out", and the phone gives a short buzz
+  where the browser can (not on an iPhone).
+
 ## 0.31.1
 
 **Changed**
