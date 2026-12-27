@@ -61,7 +61,8 @@
   //                builds that feed them, with the knock-on delays: a late
   //                build's root and the cars that missed their train; work
   //                done off-screen; and results.
-  //   THROUGH TRAINS through trains offered, held or run past on the main,
+  //   THROUGH TRAINS
+  //                through trains offered, held or run past on the main,
   //                the switches padlocked or locked for a run, and the
   //                train register of every train run and how late.
   //   EAST END     the road trains at the east end offered, accepted on

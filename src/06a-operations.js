@@ -1,18 +1,12 @@
   // ==================================================
   // OPERATIONS
   // ==================================================
-  // Traffic, dispositions, jobs and results (docs/design/, #48, #49, #50).
-  // Each car is loaded or empty, serves a flow of the traffic plan and has
-  // a waybill from it, is sound or bad order, and keeps a history; it is on
-  // the map or away on a trip, or out in the pool. Its disposition, the
-  // next step the game decides for it, sends it to a block's yard track, or
-  // leaves it where it is. Road trains run to TIMETABLE: an arrival brings
-  // cars back from their trips onto the arrival track, and opens a job to
-  // break it up and one to build the next departure; a departure takes its
-  // block's cars away on their trips. A job's lines are
+  // Dispositions and jobs (docs/design/, #48, #49, #50). A car's
+  // disposition, the next step the game decides for it, sends it to a
+  // block's yard track, or leaves it where it is. A job's lines are
   // checked against the yard as it stands, so a car damaged mid-job
-  // changes its line. A job not taken is done off-screen when due, by
-  // another crew.
+  // changes its line. The events ahead (industries' work, shift changes,
+  // road trains due) are acted on here in time order.
 
   // The game's own choices (which cars get new waybills, and where to)
   // come from `state.seed`, so a saved yard goes on the same way.

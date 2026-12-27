@@ -3,7 +3,7 @@
   // ==================================================
   // What WORLD DATA names that doesn't exist, as a list of problems: every
   // id a table names must be in the table it names. Run at every start,
-  // before the yard is built (end of OPERATIONS); a problem shows in the
+  // before the yard is built (end of EAST END); a problem shows in the
   // console and as a notice.
   function worldProblems() {
     const out = [], has = (table, id) => Object.prototype.hasOwnProperty.call(table, id);

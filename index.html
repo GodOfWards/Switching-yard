@@ -410,7 +410,8 @@
   //                builds that feed them, with the knock-on delays: a late
   //                build's root and the cars that missed their train; work
   //                done off-screen; and results.
-  //   THROUGH TRAINS through trains offered, held or run past on the main,
+  //   THROUGH TRAINS
+  //                through trains offered, held or run past on the main,
   //                the switches padlocked or locked for a run, and the
   //                train register of every train run and how late.
   //   EAST END     the road trains at the east end offered, accepted on
@@ -2485,7 +2486,7 @@
     for (const id of ids) trailSwitches(state.vehicles[id]);
     return train;
   }
-  let state = null;                     // made once every helper exists, at the end of OPERATIONS
+  let state = null;                     // made once every helper exists, at the end of EAST END
   // Whether the cars or the pool changed since they were last saved. Whatever
   // changes either calls carsChanged(); PERSISTENCE writes them only then.
   let carsDirty = true;
@@ -3277,18 +3278,12 @@
   // ==================================================
   // OPERATIONS
   // ==================================================
-  // Traffic, dispositions, jobs and results (docs/design/, #48, #49, #50).
-  // Each car is loaded or empty, serves a flow of the traffic plan and has
-  // a waybill from it, is sound or bad order, and keeps a history; it is on
-  // the map or away on a trip, or out in the pool. Its disposition, the
-  // next step the game decides for it, sends it to a block's yard track, or
-  // leaves it where it is. Road trains run to TIMETABLE: an arrival brings
-  // cars back from their trips onto the arrival track, and opens a job to
-  // break it up and one to build the next departure; a departure takes its
-  // block's cars away on their trips. A job's lines are
+  // Dispositions and jobs (docs/design/, #48, #49, #50). A car's
+  // disposition, the next step the game decides for it, sends it to a
+  // block's yard track, or leaves it where it is. A job's lines are
   // checked against the yard as it stands, so a car damaged mid-job
-  // changes its line. A job not taken is done off-screen when due, by
-  // another crew.
+  // changes its line. The events ahead (industries' work, shift changes,
+  // road trains due) are acted on here in time order.
 
   // The game's own choices (which cars get new waybills, and where to)
   // come from `state.seed`, so a saved yard goes on the same way.
@@ -7608,7 +7603,7 @@
   // ==================================================
   // What WORLD DATA names that doesn't exist, as a list of problems: every
   // id a table names must be in the table it names. Run at every start,
-  // before the yard is built (end of OPERATIONS); a problem shows in the
+  // before the yard is built (end of EAST END); a problem shows in the
   // console and as a notice.
   function worldProblems() {
     const out = [], has = (table, id) => Object.prototype.hasOwnProperty.call(table, id);

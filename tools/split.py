@@ -17,9 +17,9 @@ splitting that branch's base and head and applying the difference to src/:
     python tools/build.py
 
 It writes src/shell.html (the page, with build markers where the style and
-the script's sections go), src/style.css, and one src/NN-<section>.js per
-ARCHITECTURE section, in order. A section is the banner line before its
-name ("  // ====") up to the next section's banner. It stops without
+the script's sections go), src/style.css, and one .js file per ARCHITECTURE
+section, named and ordered as in build.py's SECTIONS. A section is the
+banner line before its name ("  // ====") up to the next section's banner. It stops without
 writing anything if a section is missing, so a renamed banner is noticed.
 """
 import pathlib
