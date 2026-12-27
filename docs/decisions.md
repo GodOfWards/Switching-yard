@@ -3,6 +3,17 @@
 Design calls Tom has made, newest first, with where they were made. The
 values these produced live in CONFIG and WORLD DATA in `index.html`.
 
+## 2026-12-26: A crossover lined at one end reads half and half (#29)
+
+Made in the "Build the quick UI changes" project thread, on a decision
+card, while building the route highlight. Rule in [design/view.md](design/view.md).
+
+- **A stretch with a switch at each end, such as a crossover, is coloured
+  half by each switch** when zoomed out: lined from one end only, it reads
+  half bright, half grey. Chosen, as recommended, over bright all the way
+  when either end is set toward it, and over grey unless both ends agree
+  (which leaves a Rufino track thrown into from one end grey). Shipped in 0.30.1 (PR #184).
+
 ## 2026-12-26: The whole-network map (#179)
 
 Made in the "Argentina-scale map calls" project thread, on three decision
