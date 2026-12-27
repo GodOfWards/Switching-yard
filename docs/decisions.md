@@ -14,13 +14,15 @@ decision cards, each as recommended.
   going out past the switch and setting back in, as a run-round track has
   `RUN_ROUND_MOVES` (2026-12-14, #132). A 1-car set-out played in the
   fewest moves (5) then scores valid. Retunable. Chosen over 3 (one move of
-  slack, as the run-round allowance has) and over leaving par as it is.
+  slack, since the run-round allowance was set to the moves taken in
+  practice, not the fewest) and over leaving par as it is.
   The rule goes into [design/results.md](design/results.md) with the
   build.
 - **Lines open only on demand aren't their own state on the Map, for now**
   (#179): about 5,000 km of FA lines were worked only on demand from 1980
   (Müller 2012, [reference/fa-line-dating.md](reference/fa-line-dating.md)),
-  but the game's year isn't fixed past 1977 and no source names the lines.
+  but the game is set in 1977 or later with no year fixed, so it may be
+  before 1980, and no source names the lines.
   They're drawn as open. Revisit if a year after 1980 is fixed or a list
   of the lines is found. Chosen over a state used only for lines a source
   names, and over guessing the lines and marking them invented. Rule in

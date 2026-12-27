@@ -152,8 +152,9 @@ What the sources above distinguish, for any line in 1977 or later:
 | Open for freight and passengers | Main lines and some branches, to March 1993 | Secondary |
 
 Tom's call (2026-12-27, #179): the game's Map doesn't show "open on
-demand" apart from "open" for now, since the game's year isn't fixed past
-1977 and no source names the lines
+demand" apart from "open" for now, since the game is set in 1977 or later
+with no year fixed, so it may be before 1980, and no source names the
+lines
 ([network-scale.md](../design/network-scale.md)).
 
 ## Open

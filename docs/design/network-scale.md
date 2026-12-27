@@ -36,8 +36,8 @@ two-tier rule and keep the one-file rule; the last from 2026-12-27 (#179).
   loses the mark.
 - **Lines open only on demand are drawn as open** (Tom, 2026-12-27,
   #179), not as a state of their own, for now: the state only exists from
-  1980, the game's year isn't fixed past 1977, and no source names the
-  lines ([fa-line-dating.md](../reference/fa-line-dating.md)). Revisited
+  1980, the game is set in 1977 or later with no year fixed, so it may be
+  before 1980, and no source names the lines ([fa-line-dating.md](../reference/fa-line-dating.md)). Revisited
   if a year after 1980 is fixed or a list of the lines is found.
 
 ## Open
