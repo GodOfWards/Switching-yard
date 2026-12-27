@@ -40,7 +40,7 @@ geometry and these figures are in
 | Line (OSM `ref`, FA's 1985 code) | From – to | Length | Track today | Stations on it (OSM) | In 1977 | Evidence | Status | Tag |
 |---|---|---|---|---|---|---|---|---|
 | SM-B, *SM (B) Pilar–Junín* | Chacabuco – **Rawson** (SM-4) | 33.9 km | In use | Cucha Cucha, San Patricio | **Open** | The BAP main line; the *Aconcagua* (*El Cuyano* from 1992) to March 1993 ([aconcagua.md](aconcagua.md)); FA inspection stations either side in 1988 (Junín, and Mercedes beyond Rawson). For this segment that is an inference: it is the only line between them | Secondary | sourced |
-| SM-6, *Chacabuco–Mayor J. Orellano* | Chacabuco – **Mayor J. Orellano**, a dead end once SM-8 closed | 149.7 km | 66.8 km in use, 82.9 disused | Coliqueo, Gregorio Villafañe, Irala, Morse, Baigorrita, Bermúdez, Triunvirato, El Dorado, Günther | Probably open | A diversion for *El Cuyano*; passengers "into the 1980s" by local accounts ([rail-network-fa-era.md](rail-network-fa-era.md)). The San Martín closed only 62 km from March 1976 to July 1978 (World Bank 1979, Table 2.1), so likely open then | Unconfirmed | analogue |
+| SM-6, *Chacabuco–Mayor J. Orellano* | Chacabuco – **Mayor J. Orellano**, a dead end once SM-8 closed | 149.7 km | 66.8 km in use, 82.9 disused | Coliqueo, Gregorio Villafañe, Irala, Morse, Baigorrita, Bermúdez, Triunvirato, El Dorado, Günther | Probably open | A diversion for *El Cuyano* ([rail-network-fa-era.md](rail-network-fa-era.md)). The San Martín closed only 62 km from March 1976 to July 1978 (World Bank 1979, Table 2.1), so likely open then | Unconfirmed | analogue |
 | SM-4, *Rawson–Arribeños* | Arribeños – **Rawson** (SM-B) | 129.5 km | Disused | Ham, Ascensión, La Angelita, Sol de Mayo, Los Indios, Inés Indart, Coronel Isleño, Monroe, Ingeniero Silveyra | **Open** | Trains until 10 March 1993 (endesvio, Inés Indart); the San Martín's 62 km of closures to July 1978 agree (analogue) | Secondary | sourced |
 | SM-7, *Saforcada–Santa Isabel* | Arribeños – **Santa Isabel** (GM-46) | 46.5 km | In use | Teodelina, Villa Cañás | **Open** | Joined to GM-46 in 1954 as a through route to Rosario; freight today | Secondary | sourced |
 | SM-C, *SM (C) Junín–Villa Mercedes* | Laboulaye – **Vicuña Mackenna** (SM-15) | 93.8 km | In use | Guardia Vieja, Curapaligüe, Riobamba, Gavilán, General Levalle, La Cautiva, General Soler | **Open** | Main line; Mendoza–Rufino the densest freight section of 1977 (World Bank 1979 ¶2.32) | Confirmed | sourced |
@@ -56,7 +56,7 @@ the map, in the GeoJSON as `fa_1977: closed`):
 
 | Line | Where | Closed | Source | Status |
 |---|---|---|---|---|
-| SM-8 Alberdi–Mayor J. Orellano–H. Bouchard | Leaves SM-6 at Orellano | 1976, by one cited line; **conflicts with the World Bank's 62 km for the whole San Martín** to July 1978 ([fa-line-dating.md](fa-line-dating.md), Cases) | [rail-network-fa-era.md](rail-network-fa-era.md) | Secondary, doubtful |
+| SM-8 Alberdi–Mayor J. Orellano–H. Bouchard | Leaves SM-6 at Orellano | 1976, from a town history, perhaps only the end of passenger trains; locals at Emilio V. Bunge recall passenger trains into the 1980s; **conflicts with the World Bank's 62 km for the whole San Martín** to July 1978. Not settled (#208) | [rail-network-fa-era.md](rail-network-fa-era.md), SM-8 | Unconfirmed |
 | GM-44 Carmen–Guatimozín | Leaves GM-13 at Carmen; 27.4 km disused in OSM | 1977, "desactivado del servicio de pasajeros y de cargas" | Guatimozín local history site | Secondary |
 | G-6 Pergamino–Vedia (metre gauge) | Crosses SM-7 near Arribeños | 28 Oct 1961 | [rail-network-fa-era.md](rail-network-fa-era.md) | Secondary |
 
@@ -125,7 +125,8 @@ step out. From OSM and the 1985 code list; **not dated**.
   [rufino-history.md](rufino-history.md). FA's 1985 list still gives it a
   code, which proves nothing (see [fa-line-dating.md](fa-line-dating.md)).
 - **SM-8's real closing date**, against the World Bank's 62 km for the
-  San Martín ([fa-line-dating.md](fa-line-dating.md)): #208.
+  San Martín: searched 2026-12-27 (#208), not settled
+  ([rail-network-fa-era.md](rail-network-fa-era.md), SM-8).
 - **SM-12's and SM-6's last trains.** The book by María Julia García and
   Roberto Tarditi, *Historia de Adelia María y del ramal ferroviario
   Laboulaye-Sampacho 1925-1935* (reissued 2020), covers SM-12's start
