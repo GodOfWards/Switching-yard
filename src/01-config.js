@@ -1,7 +1,7 @@
   // ==================================================
   // CONFIG
   // ==================================================
-  const GAME_CONFIG = { VERSION: "0.31.1" };
+  const GAME_CONFIG = { VERSION: "0.31.2" };
   const STEP_SECONDS = 1 / 60;          // fixed simulation step
   const MAX_STEPS_PER_FRAME = 5;        // drop time rather than spiral after a stall
   const VIEW_MARGIN = 8;                // metres of ground kept around the yard
@@ -187,6 +187,16 @@
   const DRAFT_GEAR_DAMPING = 0.5;       // share of critical damping; friction draft gears soak up a lot; estimated, retunable
   const SLACK_SUBSTEPS = 8;             // keeps the spring stable: about 0.1 rad of its swing a substep
   const HARD_HIT_RESTITUTION = 0.3;     // retunable
+  // A hard run-in or run-out (#37; Tom, 2026-12-26): a coupling in the
+  // player's train whose force passes SLACK_FELT_FORCE, bunched or
+  // stretched, shows a notice and buzzes the phone for SLACK_BUZZ_MS where
+  // it can, once a blow. A third of the draft gear's rating: above any
+  // steady pull (an RSD-35 starts at about 190 kN) or braking, and above a
+  // careful 2 km/h coupling; reached when cars run in at about 3 km/h
+  // against a stop or a cut. Retunable.
+  const SLACK_FELT_FORCE = DRAFT_GEAR_FORCE / 3;  // N, ≈ 740 kN
+  const SLACK_SETTLE_SECONDS = 3;       // s a coupling stays calm before it counts again; retunable
+  const SLACK_BUZZ_MS = 60;             // ms; retunable
   // The clock runs at real time, one game second a step-second, and counts
   // seconds from midnight before day 1. Shifts are SHIFT_HOURS long from
   // FIRST_SHIFT_HOUR; a new yard starts at the first. Skip jumps, with
