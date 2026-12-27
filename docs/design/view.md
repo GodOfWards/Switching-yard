@@ -20,9 +20,16 @@ and the Big-map lab are linked there.
 - **Switches show their names** (#139), so a job sheet's "run round via
   J5" can be followed: each switch's id beside it, on the side away from
   its diverging leg, in play and on the Map's two yard steps, where a dot
-  marks each switch. A name that would cover a switch, a track number, a
-  coupling, the arrows or another name is left out, so a crowded view
-  thins itself out; the switch a taken job runs round by is placed first.
+  marks each switch. Where track runs there, the name goes to the other
+  side or round the switch, off the track if it can (#203). A name that
+  would cover a switch, a track number, a coupling, the arrows or another
+  name is left out, so a crowded view thins itself out; the switch a
+  taken job runs round by is placed first.
+- **Each yard track's number sits on a disc just past its clearance
+  mark** (12 m). Where the disc would cover a switch at the zoom shown,
+  as at a junction on the Map's yard step, it moves on along its track
+  until it is clear of the switches and of the discs already placed
+  (#203; retunable).
 - **Close switches ask which** (#23; Tom, 2026-12-24). A tap squarely on
   one switch throws it. A tap with a second switch in reach, not much
   farther than the nearest, opens a small menu over the spot instead, a

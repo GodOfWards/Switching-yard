@@ -207,6 +207,58 @@
     ctx.strokeStyle = colour; ctx.lineWidth = width;
     ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
   }
+  // The length of the piece a to q inside box b (Liang–Barsky clipping).
+  function lengthInside(a, q, b) {
+    const dx = q.x - a.x, dy = q.y - a.y;
+    if (Math.max(a.x, q.x) < b.x0 || Math.min(a.x, q.x) > b.x1 || Math.max(a.y, q.y) < b.y0 || Math.min(a.y, q.y) > b.y1) return 0;
+    let t0 = 0, t1 = 1;
+    const clip = (p, r) => {
+      if (p === 0) return r >= 0;
+      const t = r / p;
+      if (p < 0) t0 = Math.max(t0, t); else t1 = Math.min(t1, t);
+      return t0 < t1;
+    };
+    if (!clip(-dx, a.x - b.x0) || !clip(dx, b.x1 - a.x) || !clip(-dy, a.y - b.y0) || !clip(dy, b.y1 - a.y)) return 0;
+    return (t1 - t0) * Math.hypot(dx, dy);
+  }
+  // All the track as straight pieces, world points [a, q], once: what the
+  // switch names keep off (#203). Curves go in pieces of up to 8 m, off the
+  // arc by under 0.2 m on the sharpest yard curve: finer than a label needs.
+  const TRACK_PIECES = Object.keys(SEGMENTS).flatMap(id => {
+    const len = segmentLength(id), n = SHAPES[id].radius ? Math.ceil(len / 8) : 1, out = [];
+    for (let i = 0; i < n; i++) out.push([pointOn(id, len * i / n), pointOn(id, len * (i + 1) / n)]);
+    return out;
+  });
+  // The pieces on the screen in this view, filed in a grid of PIECE_CELL px
+  // squares by where they run, and how much of them lies inside a screen
+  // box: trackInside(b).
+  const PIECE_CELL = 32;
+  let pieceMemo = { view: null, grid: null };
+  function trackInside(b) {
+    if (pieceMemo.view !== view) {
+      const grid = new Map(), cell = v => Math.floor(v / PIECE_CELL);
+      for (const [a, q] of TRACK_PIECES) {
+        const A = view.toScreen(a.x, a.y), Q = view.toScreen(q.x, q.y), piece = [A, Q];
+        const x0 = Math.max(-PIECE_CELL, Math.min(A.x, Q.x)), x1 = Math.min(screenW + PIECE_CELL, Math.max(A.x, Q.x));
+        const y0 = Math.max(-PIECE_CELL, Math.min(A.y, Q.y)), y1 = Math.min(screenH + PIECE_CELL, Math.max(A.y, Q.y));
+        if (x0 > x1 || y0 > y1) continue;   // off the screen
+        for (let i = cell(x0); i <= cell(x1); i++) for (let j = cell(y0); j <= cell(y1); j++) {
+          const key = i * 4096 + j;
+          if (!grid.has(key)) grid.set(key, []);
+          grid.get(key).push(piece);
+        }
+      }
+      pieceMemo = { view, grid };
+    }
+    const cell = v => Math.floor(v / PIECE_CELL), seen = new Set();
+    let sum = 0;
+    for (let i = cell(b.x0); i <= cell(b.x1); i++) for (let j = cell(b.y0); j <= cell(b.y1); j++)
+      for (const piece of pieceMemo.grid.get(i * 4096 + j) || []) {
+        if (seen.has(piece)) continue;
+        seen.add(piece); sum += lengthInside(piece[0], piece[1], b);
+      }
+    return sum;
+  }
   function polyline(points, colour, width) {
     ctx.strokeStyle = colour; ctx.lineWidth = width;
     ctx.beginPath();
@@ -735,7 +787,7 @@
     for (const id in YARD_TRACKS) {
       const g = TRACK_GEOM[id], p = trackPoint(id, g.fouling), h = GAUGE * 1.2;
       line(p.x - p.uy * h, p.y + p.ux * h, p.x + p.uy * h, p.y - p.ux * h, PALETTE.buffer, Math.max(1.5, k * 0.3));
-      const at = trackPoint(id, g.fouling + 12), c = view.toScreen(at.x, at.y), r = Math.max(8, Math.min(12, k * 2));
+      const c = trackBadges()[id].c, r = trackDiscR();
       ctx.fillStyle = PALETTE.label; ctx.strokeStyle = PALETTE.trackFar; ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.arc(c.x, c.y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.fillStyle = PALETTE.light; ctx.font = `600 ${Math.round(r * 1.1)}px system-ui, sans-serif`;
@@ -891,20 +943,9 @@
         for (const [x, y] of pts) { const q = S(x, y); pieces.push([a, q]); a = q; } };
       for (const l of NETWORK_LINES) addLine(STATION, l.points);
       for (const n of NEIGHBOURS) for (const l of n.lines) addLine(n.station, l.points);
-      // The length of the piece a to q inside box b (Liang–Barsky clipping).
-      const inside = (a, q, b) => {
-        const dx = q.x - a.x, dy = q.y - a.y; let t0 = 0, t1 = 1;
-        for (const [p, r] of [[-dx, a.x - b.x0], [dx, b.x1 - a.x], [-dy, a.y - b.y0], [dy, b.y1 - a.y]]) {
-          if (p === 0) { if (r < 0) return 0; continue; }
-          const t = r / p;
-          if (p < 0) t0 = Math.max(t0, t); else t1 = Math.min(t1, t);
-          if (t0 >= t1) return 0;
-        }
-        return (t1 - t0) * Math.hypot(dx, dy);
-      };
       const covers = b => placed.reduce((sum, o) =>
         sum + o.weight * Math.max(0, Math.min(b.x1, o.x1) - Math.max(b.x0, o.x0)) * Math.max(0, Math.min(b.y1, o.y1) - Math.max(b.y0, o.y0)), 0)
-        + MAP_LABEL_ON_LINE * pieces.reduce((sum, [a, q]) => sum + inside(a, q, b), 0);
+        + MAP_LABEL_ON_LINE * pieces.reduce((sum, [a, q]) => sum + lengthInside(a, q, b), 0);
       for (const l of NETWORK_LINES) {
         ctx.setLineDash(l.closed ? [5, 5] : []);
         path(l.points.map(([x, y]) => ({ x, y })), l.closed ? PALETTE.mapClosed : PALETTE.trackFar, 2.5);
@@ -978,7 +1019,7 @@
       }
       ctx.lineCap = "round";
       if (step === 1) for (const id in YARD_TRACKS) {
-        const at = trackPoint(id, TRACK_GEOM[id].fouling + 12), c = S(at.x, at.y);
+        const c = trackBadges()[id].c;
         ctx.fillStyle = PALETTE.label; ctx.strokeStyle = PALETTE.trackFar; ctx.lineWidth = 1.5;
         ctx.beginPath(); ctx.arc(c.x, c.y, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         ctx.fillStyle = PALETTE.light; ctx.font = "600 10px system-ui, sans-serif";
@@ -1010,6 +1051,45 @@
     const L = { x: l[0].x + l[1].x, y: l[0].y + l[1].y };
     const dot = L.x * t.x + L.y * t.y, pl = { x: L.x - dot * t.x, y: L.y - dot * t.y }, pn = Math.hypot(pl.x, pl.y);
     return pn > 1e-3 ? { x: -pl.x / pn, y: -pl.y / pn } : { x: -t.y, y: t.x };
+  }
+
+  // The sizes on screen of a switch's target and a yard track's number
+  // disc, as they are drawn: in play by the zoom, on the Map fixed.
+  const switchTargetR = () => camera.map ? 4 : Math.max(6, view.k * 1.6) * 1.2;
+  const trackDiscR = () => camera.map ? 9 : Math.max(8, Math.min(12, view.k * 2));
+  // Where each yard track's number disc goes (#203): BADGE_PAST metres past
+  // its fouling point, or, where a disc there would cover a switch's target
+  // at this zoom (on the Map's yard step a junction is a few px across), on
+  // along the track to the first spot clear of every target and of the
+  // discs placed so far, never past the track's end; failing that, where
+  // it was. Discs that move keep off the others, so moving one never puts
+  // it on another; discs that start on each other are #168's. By track id:
+  // the world point `p` and the screen point `c`. Worked out once for each
+  // view.
+  const BADGE_PAST = 12;   // m; retunable
+  let badgeMemo = { view: null, at: null };
+  function trackBadges() {
+    if (badgeMemo.view === view) return badgeMemo.at;
+    const discR = trackDiscR(), clearance = switchTargetR() + discR + 2, ds = Math.max(1, 4 / view.k);   // a step of 4 px
+    const targets = Object.keys(SWITCHES).map(id => view.toScreen(NODES[id].x, NODES[id].y)), placed = [];
+    const offTargets = c => targets.every(t => Math.hypot(t.x - c.x, t.y - c.y) >= clearance);
+    const clear = c => offTargets(c) && placed.every(o => Math.hypot(o.x - c.x, o.y - c.y) >= discR * 2 + 4);
+    const at = {}, moving = [];
+    for (const id in YARD_TRACKS) {
+      const p = trackPoint(id, TRACK_GEOM[id].fouling + BADGE_PAST), c = view.toScreen(p.x, p.y);
+      at[id] = { p, c };
+      if (offTargets(c)) placed.push(c); else moving.push(id);
+    }
+    for (const id of moving) {
+      const g = TRACK_GEOM[id], last = g.length - discR / view.k;
+      for (let s = g.fouling + BADGE_PAST + ds; s <= last; s += ds) {
+        const p = trackPoint(id, s), c = view.toScreen(p.x, p.y);
+        if (clear(c)) { at[id] = { p, c }; break; }
+      }
+      placed.push(at[id].c);
+    }
+    badgeMemo = { view, at };
+    return at;
   }
 
   // Where the yard is clear of what stands over its top: below the clock,
@@ -1113,7 +1193,9 @@
 
   // Switch names (#139), so a job sheet's "run round via J5" can be
   // followed: each switch's id beside its target, on the side away from
-  // its diverging leg, or else the other side. In play and on the Map's
+  // its diverging leg, or else the other side, or else round it, off the
+  // track where it can be (#203): the first of those spots with no track
+  // under it, or failing that the one with least. In play and on the Map's
   // yard steps, where a dot marks each switch; the dev overlay shows its
   // own. A name that would cover a switch target, a track disc, a padlock,
   // a coupling, the north arrow, the arrow to the loco or another name,
@@ -1125,14 +1207,14 @@
     const free = b => b.x0 >= 0 && b.x1 <= screenW && b.y0 >= MAP_INSET.top && b.y1 <= screenH &&
       !used.some(o => b.x0 < o.x1 && b.x1 > o.x0 && b.y0 < o.y1 && b.y1 > o.y0);
     const keep = (c, r) => used.push({ x0: c.x - r, x1: c.x + r, y0: c.y - r, y1: c.y + r });
-    const r = onMap ? 4 : Math.max(6, k * 1.6) * 1.2, discR = onMap ? 9 : Math.max(8, Math.min(12, k * 2));
+    const r = switchTargetR(), discR = trackDiscR();
     for (const id in SWITCHES) {
       const c = view.toScreen(NODES[id].x, NODES[id].y);
       keep(c, r);
       if (onMap) { ctx.fillStyle = PALETTE.light; ctx.beginPath(); ctx.arc(c.x, c.y, 2, 0, Math.PI * 2); ctx.fill(); }
       if (!onMap && padlocked(id)) keep({ x: c.x + r * 1.3, y: c.y - r * 1.3 }, Math.max(7, r * 0.9));
     }
-    for (const id in YARD_TRACKS) { const at = trackPoint(id, TRACK_GEOM[id].fouling + 12); keep(view.toScreen(at.x, at.y), discR); }
+    for (const id in YARD_TRACKS) keep(trackBadges()[id].c, discR);
     { const A = NORTH_ARROW, ar = A.size * 2 + 8; used.push({ x0: screenW - A.right - ar, x1: screenW - A.right + ar, y0: A.top - ar, y1: A.top + ar }); }
     const a = locoArrow();
     if (a) { keep({ x: a.ax, y: a.ay }, a.size * 1.2); used.push({ x0: a.tx - 24, x1: a.tx + 24, y0: a.ty - 8, y1: a.ty + 8 }); }
@@ -1141,31 +1223,43 @@
     if (flash) used.push(flash.box);
     const first = new Set(openJobs().filter(j => j.taken).map(jobRunRound).filter(Boolean));
     const order = [...first, ...Object.keys(SWITCHES).filter(id => !first.has(id))];
+    // The track on the screen, as pieces, and how far it is drawn either
+    // side of its line, rails and ties close in.
+    const halfTrack = onMap ? 1 : k >= TRACK_DETAIL_K ? k * TIE_LENGTH / 2 : Math.max(3, k) / 2;
     ctx.font = `600 ${px}px system-ui, sans-serif`;
     ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
     for (const id of order) {
       if (flash && flash.id === id) continue;   // its flash stands in for its name
       const c = view.toScreen(NODES[id].x, NODES[id].y), w = ctx.measureText(id).width + 4, n = nameSide(id);
-      // Beside the switch, on its name's side, else the other; then, in a
-      // play view twisted by hand (#96), where those spots can lie on a
-      // diagonal and overlap the switch's own target, out along the same
-      // line just far enough to clear it, on either side. Untwisted views
-      // and the Map place names as before.
-      const gap = r + 3, near = [], far = [];
+      // Beside the switch, on its name's side, else the other; then round
+      // it (to either side, above, below, the corners), nearest its name's
+      // side first; then, in a play view twisted by hand (#96), where the
+      // first two can lie on a diagonal and overlap the switch's own
+      // target, out along the same line just far enough to clear it.
+      const gap = r + 3, near = [], far = [], g2 = gap * 0.75;
       for (const side of [1, -1]) {
         const nx = n.x * side, ny = n.y * side;
         const t = Math.min(Math.abs(nx) > 1e-6 ? (gap + w / 2) / Math.abs(nx) : Infinity, Math.abs(ny) > 1e-6 ? (gap + h / 2) / Math.abs(ny) : Infinity);
         near.push({ x: c.x + nx * (gap + w / 2), y: c.y + ny * (gap + h / 2) });
         far.push({ x: c.x + nx * t, y: c.y + ny * t });
       }
-      for (const { x, y } of !onMap && camera.twist ? near.concat(far) : near) {
+      const round = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]
+        .map(([sx, sy]) => ({ x: c.x + sx * ((sy ? g2 : gap) + w / 2), y: c.y + sy * ((sx ? g2 : gap) + h / 2), lean: (sx * n.x + sy * n.y) / Math.hypot(sx, sy) }))
+        .sort((p, q) => q.lean - p.lean);
+      // How much track a box lies across, the track's width counted.
+      const onTrack = b => trackInside({ x0: b.x0 - halfTrack, x1: b.x1 + halfTrack, y0: b.y0 - halfTrack, y1: b.y1 + halfTrack });
+      let best = null, least = Infinity;
+      for (const { x, y } of near.concat(round, !onMap && camera.twist ? far : [])) {
         const b = { x0: x - w / 2, x1: x + w / 2, y0: y - h / 2, y1: y + h / 2 };
         if (!free(b)) continue;
-        used.push(b);
-        ctx.strokeStyle = PALETTE.bg; ctx.lineWidth = 3; ctx.strokeText(id, x, y + 0.5);
-        ctx.fillStyle = PALETTE.light; ctx.fillText(id, x, y + 0.5);
-        break;
+        const across = onTrack(b);
+        if (across < least - 0.5) { best = { b, x, y }; least = across; }
+        if (across < 0.5) break;
       }
+      if (!best) continue;
+      used.push(best.b);
+      ctx.strokeStyle = PALETTE.bg; ctx.lineWidth = 3; ctx.strokeText(id, best.x, best.y + 0.5);
+      ctx.fillStyle = PALETTE.light; ctx.fillText(id, best.x, best.y + 0.5);
     }
     ctx.textAlign = "start"; ctx.textBaseline = "alphabetic";
   }
@@ -1222,7 +1316,7 @@
       const A = NORTH_ARROW, r = A.size * 2 + 8;
       used.push({ x0: screenW - A.right - r, x1: screenW - A.right + r, y0: A.top - r, y1: A.top + r });
     }
-    for (const id in YARD_TRACKS) { const at = trackPoint(id, TRACK_GEOM[id].fouling + 12); keep(at.x, at.y, discR); }
+    for (const id in YARD_TRACKS) { const at = trackBadges()[id].p; keep(at.x, at.y, discR); }
     if (!camera.map) {
       const cs = couplings(), ring = Math.max(2.5, k * 0.5) * 2.4 + 2;
       for (const c of cs) keep(c.at.x, c.at.y, ring);   // the rings too
@@ -1244,7 +1338,7 @@
       label(`${id} → ${set}`, NODES[id].x, NODES[id].y, set === SWITCHES[id].normal ? PALETTE.switchNormal : PALETTE.switchReversed, swR + h / 2 + 1);
     }
     for (const id in YARD_TRACKS) {
-      const at = trackPoint(id, TRACK_GEOM[id].fouling + 12);
+      const at = trackBadges()[id].p;
       label(id, at.x, at.y, PALETTE.light, discR + h / 2 + 1);
     }
     if (!camera.map) for (const id in SEGMENTS) {
