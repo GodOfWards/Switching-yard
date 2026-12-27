@@ -6799,10 +6799,10 @@
     const flash = switchFlashLabel();
     if (flash) used.push(flash.box);
     // A name is read as the nearest switch's, so a spot nearer another
-    // switch than its own (by more than 2 px) is never taken.
+    // switch than its own is never taken.
     const dots = Object.keys(SWITCHES).map(o => ({ id: o, c: view.toScreen(NODES[o].x, NODES[o].y) }));
     const boxTo = (b, c) => Math.hypot(Math.max(b.x0 - c.x, 0, c.x - b.x1), Math.max(b.y0 - c.y, 0, c.y - b.y1));
-    const ownNearest = (b, id, c) => { const own = boxTo(b, c) - 2; return dots.every(d => d.id === id || boxTo(b, d.c) >= own); };
+    const ownNearest = (b, id, c) => { const own = boxTo(b, c); return dots.every(d => d.id === id || boxTo(b, d.c) >= own); };
     const first = new Set(openJobs().filter(j => j.taken).map(jobRunRound).filter(Boolean));
     const order = [...first, ...Object.keys(SWITCHES).filter(id => !first.has(id))];
     // The track on the screen, as pieces, and how far it is drawn either
