@@ -2,6 +2,14 @@
 
 Newest first. One entry per version bump.
 
+## 0.31.3
+
+**Changed**
+- Fairer par for set-back tracks (#204): set-outs and pulls on Rufino's
+  S1 and Track M, which you reach by going out past the switch and
+  setting back in, now allow 2 moves more, so a short job done well no
+  longer scores "inefficient".
+
 ## 0.31.2
 
 **Added**

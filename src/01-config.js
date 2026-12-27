@@ -1,7 +1,7 @@
   // ==================================================
   // CONFIG
   // ==================================================
-  const GAME_CONFIG = { VERSION: "0.31.2" };
+  const GAME_CONFIG = { VERSION: "0.31.3" };
   const STEP_SECONDS = 1 / 60;          // fixed simulation step
   const MAX_STEPS_PER_FRAME = 5;        // drop time rather than spiral after a stall
   const VIEW_MARGIN = 8;                // metres of ground kept around the yard
@@ -302,6 +302,11 @@
   // running round them (#132; Tom, 2026-12-14): the set-out played
   // through took 7 at the least, 9 in practice, against a par of 3.
   const RUN_ROUND_MOVES = 6;            // retunable
+  // A job at an industry whose track is set back into from a running line
+  // (a yard track's `setBack`) has these moves more in its par: out past
+  // the switch, and set back in (#204; Tom, 2026-12-27). A 1-car set-out
+  // played well takes 5 moves, against a par of 3 without them.
+  const SET_BACK_MOVES = 2;             // retunable
   // The train register (#62, RITO art. 41): a train less than
   // ON_TIME_SECONDS late shows on time, and the register keeps
   // REGISTER_DAYS days, today's and yesterday's.
