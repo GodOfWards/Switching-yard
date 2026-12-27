@@ -53,18 +53,23 @@
   //                loop calls it at a fixed rate, so behaviour never depends
   //                on the display's frame rate.
   //   OPERATIONS   the rules of the railway's work, stepped from SIMULATION:
-  //                cars' traffic by the plan, their trips off the map and
-  //                the pool, and their dispositions, the industries'
-  //                set-outs, work and pulls, road trains arriving and
-  //                leaving, jobs opening with them and at shift changes,
-  //                their lines checked against the yard, work done
-  //                off-screen, rough handling, and results; through trains
-  //                offered, held or run past on the main; the road trains
-  //                at the east end offered, accepted on their locked
-  //                routes and driven on sight; and the train
-  //                register of every train run and how late, with the
-  //                knock-on delays: a late build's root and the cars that
-  //                missed their train.
+  //                the game's own choices, the cars' dispositions, jobs
+  //                opening with the road trains and at shift changes,
+  //                their lines checked against the yard, moves, rough
+  //                handling, the events ahead acted on in time order, and
+  //                the industries' set-outs, work and pulls.
+  //   TRAFFIC      the cars' traffic by the plan, their trips off the map
+  //                and the pool; road trains arriving and leaving, the
+  //                builds that feed them, with the knock-on delays: a late
+  //                build's root and the cars that missed their train; work
+  //                done off-screen; and results.
+  //   THROUGH TRAINS
+  //                through trains offered, held or run past on the main,
+  //                the switches padlocked or locked for a run, and the
+  //                train register of every train run and how late.
+  //   EAST END     the road trains at the east end offered, accepted on
+  //                their locked routes and driven on sight. Last, the
+  //                start-up: WORLD DATA checked, then STATE made.
   //   ACTIONS      what the player can do (reverser, levers, Emergency,
   //                Release, sand, throw a switch, connect or part the air,
   //                hook up or uncouple, set a hand brake, turn a loco on the

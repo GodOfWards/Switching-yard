@@ -118,7 +118,7 @@
     for (const id of ids) trailSwitches(state.vehicles[id]);
     return train;
   }
-  let state = null;                     // made once every helper exists, at the end of OPERATIONS
+  let state = null;                     // made once every helper exists, at the end of EAST END
   // Whether the cars or the pool changed since they were last saved. Whatever
   // changes either calls carsChanged(); PERSISTENCE writes them only then.
   let carsDirty = true;

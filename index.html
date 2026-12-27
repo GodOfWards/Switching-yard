@@ -402,18 +402,23 @@
   //                loop calls it at a fixed rate, so behaviour never depends
   //                on the display's frame rate.
   //   OPERATIONS   the rules of the railway's work, stepped from SIMULATION:
-  //                cars' traffic by the plan, their trips off the map and
-  //                the pool, and their dispositions, the industries'
-  //                set-outs, work and pulls, road trains arriving and
-  //                leaving, jobs opening with them and at shift changes,
-  //                their lines checked against the yard, work done
-  //                off-screen, rough handling, and results; through trains
-  //                offered, held or run past on the main; the road trains
-  //                at the east end offered, accepted on their locked
-  //                routes and driven on sight; and the train
-  //                register of every train run and how late, with the
-  //                knock-on delays: a late build's root and the cars that
-  //                missed their train.
+  //                the game's own choices, the cars' dispositions, jobs
+  //                opening with the road trains and at shift changes,
+  //                their lines checked against the yard, moves, rough
+  //                handling, the events ahead acted on in time order, and
+  //                the industries' set-outs, work and pulls.
+  //   TRAFFIC      the cars' traffic by the plan, their trips off the map
+  //                and the pool; road trains arriving and leaving, the
+  //                builds that feed them, with the knock-on delays: a late
+  //                build's root and the cars that missed their train; work
+  //                done off-screen; and results.
+  //   THROUGH TRAINS
+  //                through trains offered, held or run past on the main,
+  //                the switches padlocked or locked for a run, and the
+  //                train register of every train run and how late.
+  //   EAST END     the road trains at the east end offered, accepted on
+  //                their locked routes and driven on sight. Last, the
+  //                start-up: WORLD DATA checked, then STATE made.
   //   ACTIONS      what the player can do (reverser, levers, Emergency,
   //                Release, sand, throw a switch, connect or part the air,
   //                hook up or uncouple, set a hand brake, turn a loco on the
@@ -461,7 +466,7 @@
   // ==================================================
   // CONFIG
   // ==================================================
-  const GAME_CONFIG = { VERSION: "0.31.0" };
+  const GAME_CONFIG = { VERSION: "0.31.1" };
   const STEP_SECONDS = 1 / 60;          // fixed simulation step
   const MAX_STEPS_PER_FRAME = 5;        // drop time rather than spiral after a stall
   const VIEW_MARGIN = 8;                // metres of ground kept around the yard
@@ -2499,7 +2504,7 @@
     for (const id of ids) trailSwitches(state.vehicles[id]);
     return train;
   }
-  let state = null;                     // made once every helper exists, at the end of OPERATIONS
+  let state = null;                     // made once every helper exists, at the end of EAST END
   // Whether the cars or the pool changed since they were last saved. Whatever
   // changes either calls carsChanged(); PERSISTENCE writes them only then.
   let carsDirty = true;
@@ -3323,18 +3328,12 @@
   // ==================================================
   // OPERATIONS
   // ==================================================
-  // Traffic, dispositions, jobs and results (docs/design/, #48, #49, #50).
-  // Each car is loaded or empty, serves a flow of the traffic plan and has
-  // a waybill from it, is sound or bad order, and keeps a history; it is on
-  // the map or away on a trip, or out in the pool. Its disposition, the
-  // next step the game decides for it, sends it to a block's yard track, or
-  // leaves it where it is. Road trains run to TIMETABLE: an arrival brings
-  // cars back from their trips onto the arrival track, and opens a job to
-  // break it up and one to build the next departure; a departure takes its
-  // block's cars away on their trips. A job's lines are
+  // Dispositions and jobs (docs/design/, #48, #49, #50). A car's
+  // disposition, the next step the game decides for it, sends it to a
+  // block's yard track, or leaves it where it is. A job's lines are
   // checked against the yard as it stands, so a car damaged mid-job
-  // changes its line. A job not taken is done off-screen when due, by
-  // another crew.
+  // changes its line. The events ahead (industries' work, shift changes,
+  // road trains due) are acted on here in time order.
 
   // The game's own choices (which cars get new waybills, and where to)
   // come from `state.seed`, so a saved yard goes on the same way.
@@ -3665,6 +3664,15 @@
     state.jobs.push(j);
     return j;
   }
+  // ==================================================
+  // TRAFFIC
+  // ==================================================
+  // The cars' traffic and the road trains that carry it, stepped from
+  // OPERATIONS: waybills from the traffic plan's flows, trips off the map
+  // and the pool; arrivals let in and the cars they bring; departures, the
+  // builds that feed them and the cars that miss them; work done off-screen
+  // by another crew; and a job's result when the player reports it.
+
   // Issues car `id` its waybill from the plan: by its flow, to where its
   // load goes or, empty, back to where its flow loads. A car with no flow
   // is billed to Junín to unload if loaded; empty, it joins a flow short of
@@ -4091,6 +4099,9 @@
     jobFinished(job, at);
   }
 
+  // ==================================================
+  // THROUGH TRAINS
+  // ==================================================
   // The running lines (#56, #57, #143; docs/design/living-railway.md).
   // Through trains are offered OFFER_LEAD_SECONDS before they reach the
   // map's edge. With every authority their path needs clear (no one holding
@@ -4432,6 +4443,9 @@
     return run ? { at: run.at - OFFER_LEAD_SECONDS, tt: throughEntry(run.tt) } : null;
   }
 
+  // ==================================================
+  // EAST END
+  // ==================================================
   // Road trains at the east end (#78; docs/design/living-railway.md), each
   // on its way's routes (ROAD_WAYS). An arrival is offered
   // OFFER_LEAD_SECONDS before it reaches the map's edge, ROAD_IN_TIME before
@@ -7702,7 +7716,7 @@
   // ==================================================
   // What WORLD DATA names that doesn't exist, as a list of problems: every
   // id a table names must be in the table it names. Run at every start,
-  // before the yard is built (end of OPERATIONS); a problem shows in the
+  // before the yard is built (end of EAST END); a problem shows in the
   // console and as a notice.
   function worldProblems() {
     const out = [], has = (table, id) => Object.prototype.hasOwnProperty.call(table, id);
