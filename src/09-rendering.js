@@ -1379,11 +1379,21 @@
   // yard. Written only when it changes.
   const devPanel = document.getElementById("devPanel"), devHead = document.getElementById("devHead");
   const devBody = document.getElementById("devBody");
-  let devHeadText = "", devBodyHtml = "", devProblems = [], devCheckedAt = -Infinity;
+  // In landscape the panel runs down to --dev-foot above the yard's foot
+  // (#219): 8 px, or 8 px above the Jobs button where the two would meet,
+  // as on a narrow phone on its side. Measured again only when the screen's
+  // size or the Jobs button's label changes, as nameButtonBoxes() is.
+  let devHeadText = "", devBodyHtml = "", devProblems = [], devCheckedAt = -Infinity, devFoot = { key: null, px: 8 };
   function renderDevPanel() {
     devPanel.classList.toggle("open", dev.on);
     if (!dev.on) return;
-    devPanel.style.top = `${54 + 38 * ((jobChip.classList.contains("open") ? 1 : 0) + (mainChip.classList.contains("open") ? 1 : 0))}px`;
+    devPanel.style.setProperty("--dev-top", `${54 + 38 * ((jobChip.classList.contains("open") ? 1 : 0) + (mainChip.classList.contains("open") ? 1 : 0))}px`);
+    const jobsBox = nameButtonBoxes()[1];                 // 2 px round the Jobs button, in the yard's px
+    if (devFoot.key !== nameButtons.key) {
+      const right = devPanel.getBoundingClientRect().right - canvas.getBoundingClientRect().left;
+      devFoot = { key: nameButtons.key, px: jobsBox.x0 < right ? screenH - jobsBox.y0 + 6 : 8 };
+      devPanel.style.setProperty("--dev-foot", `${devFoot.px}px`);
+    }
     const now = performance.now();
     if (now - devCheckedAt >= DEV_PROBLEMS_SECONDS * 1000) { devProblems = stateProblems(); devCheckedAt = now; }
     const head = `${dev.folded ? "▸" : "▾"} ${clockText(state.clock)}:${pad2(Math.floor(state.clock % 60))} · ${devProblems.length} problem${devProblems.length === 1 ? "" : "s"}`;

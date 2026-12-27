@@ -2,6 +2,14 @@
 
 Newest first. One entry per version bump.
 
+## 0.31.5
+
+**Fixed**
+- The dev overlay's panel shows the job lines on a phone on its side
+  (#219): in landscape it now runs down to the foot of the yard instead
+  of stopping at a third of its height, stopping short of the Jobs button
+  where the two would meet, so moves and par show without scrolling.
+
 ## 0.31.4
 
 **Fixed**
