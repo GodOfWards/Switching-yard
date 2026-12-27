@@ -92,8 +92,11 @@ than of the line. Nothing found makes Alberdi or Orellano a junction in
 
 The line: BAP, Alberdi (on SM-C) to Buchardo, now Hipólito Bouchard (on
 SM-10), 168 km; Alberdi–Germania opened 15 August 1905, on to Buchardo
-1 December 1905 (Germania local history; La Nación 2005). Germania was
-renamed Mayor José Orellano in 1948, and SM-6 from Chacabuco reached it
+1 December 1905 (Germania local history; FA's *Boletín Semanal de
+Servicio* n° 1026 of 12 October 1968, as Plataforma14 quotes it, for
+Bunge; villegas.gob.ar and La Nación 2005 give 30 November 1905 for the
+Pichincha–Bunge section). Germania's station was renamed Mayor José
+Orellano in 1948 (the town is still Germania), and SM-6 from Chacabuco reached it
 on 1 December 1909, so Orellano splits SM-8 into a 26 km stub to
 Alberdi and about 140 km on to Bouchard. Stations: Alberdi Viejo,
 Trigales, Mayor José Orellano, Ingeniero Balbín, Pichincha, Blaquier,
@@ -102,12 +105,14 @@ Bunge, Gondra (closed 1949, Plataforma14).
 
 | What | Says | Source | Status | Tag |
 |---|---|---|---|---|
-| The branch "cerró en 1976" | One line, no detail | es.wikipedia *Ramal ferroviario Alberdi-Hipólito Bouchard*, citing a General Villegas municipal page, *Reseña histórica* (villegas.gov.ar, `id=816`, filed under `catid=106:pichincha`; archived 2016 at web.archive.org, which this environment can't open) | Secondary | sourced, weak |
-| Germania: "Desde 1976 la localidad no dispone de transporte ferroviario" | No trains *for the town*, i.e. likely passengers: Germania is also SM-6's end, and SM-6 is thought open after 1976 (above) | es.wikipedia *Germania (Buenos Aires)*, uncited | Secondary | sourced, weak |
+| The branch "cerró en 1976" | One line, no detail | es.wikipedia *Ramal ferroviario Alberdi-Hipólito Bouchard*, citing a General Villegas municipal page, *Reseña histórica* (villegas.gov.ar, `id=816`, filed under `catid=106:pichincha`; archived 2016 at web.archive.org, which this environment can't open) | Secondary | sourced |
+| Germania: "Desde 1976 la localidad no dispone de transporte ferroviario" | No trains *for the town*, i.e. likely passengers: Germania is also SM-6's end, and SM-6 is thought open after 1976 (above) | es.wikipedia *Germania (Buenos Aires)*, uncited | Secondary | sourced |
 | Pichincha "se clausuró en 1977" | The **station** closed in 1977. A station closing isn't the line closing: FA closed 374 stations on open lines from 1976 to 1978 (World Bank 1979 ¶2.03) | Plataforma14, *El atajo del B.A.P.* (trip June 2012, published December 2014) | Secondary | sourced |
-| Emilio V. Bunge: "Según los lugareños, los últimos trenes de pasajeros pasaron en los 80's" | Passenger trains past Bunge into the 1980s; local memory, no year | Same | Unconfirmed | sourced, weak |
-| An attempt to run trains from Alberdi when Laguna La Picasa flooded the main line failed: "descarriló la máquina exploradora" | The track was still down, in poor shape, decades later. Written by 2014, so an earlier flood than the one that closed SM-C from 2017 to 2021 (notife.com, 2021); the year isn't said | Same | Secondary | sourced |
-| Track today | `disused`, not `abandoned` or `razed`, on both mapped pieces (Orellano–Alberdi 25.7 km; Orellano–near Santa Eleodora 65.2 km): **the rails were left down**, as on a third of the 1976–78 closures (World Bank 1979 ¶2.03). Says nothing about the year | OSM 2026-12-26 ([rail-network-next-ring.md](rail-network-next-ring.md)) | Confirmed for today | analogue |
+| Emilio V. Bunge: "Según los lugareños, los últimos trenes de pasajeros pasaron en los 80's" | Passenger trains past Bunge into the 1980s; local memory, no year | Same | Unconfirmed | sourced |
+| An attempt to run trains from Alberdi when Laguna La Picasa flooded the main line failed: "descarriló la máquina exploradora" | The track was still down, in poor shape, decades later. Told by the *puestero* living in Pichincha station on the June 2012 trip, so local memory, and an earlier flood than the one that closed SM-C from 2017 to 2021 (notife.com, 2021); the year isn't said | Same | Unconfirmed | sourced |
+| At the junction with SM-10 near Bouchard (km 292): "El empalme está desconectado, con lo cual sólo recorren los trenes la vía a Rufino"; intact on the authors' 2007 visit, lifted by 2011 | SM-8 was still joined to the network into the 2000s, so its rails were kept, not written off | Same | Secondary | sourced |
+| The branch "bajo operación de Trenes Argentinos Cargas", *Servicios de cargas*, 88 km | If SM-8 went to ALL in the 1990s concession, it was on FA's books at the end, which points against the whole line closing in 1976 (evidence 3 in [fa-line-dating.md](fa-line-dating.md)). Worth little: a templated stub infobox (evidence 4), sourced only to the CNRT's ALL network map (archived 2013, not opened). Its 88 km is close to the 90.9 km OSM still maps, so it may be the part handed over | es.wikipedia *Ramal ferroviario Alberdi-Hipólito Bouchard*, infobox | Unconfirmed | analogue |
+| Track today | `disused`, not `abandoned` or `razed`, on both mapped pieces (Orellano–Alberdi 25.7 km; Orellano–near Santa Eleodora 65.2 km): **the rails were left down**, as on a third of the 1976–78 closures (World Bank 1979 ¶2.03; that comparison is analogue). Says nothing about the year | OSM 2026-12-26 ([rail-network-next-ring.md](rail-network-next-ring.md)) | Confirmed for today | n/a |
 | San Martín route-km closed March 1976 – July 1978 | **62 km.** SM-8 alone is 168 km | World Bank 1979, Table 2.1 | Confirmed | sourced |
 
 What fits all of it, none of it proven:
@@ -117,8 +122,11 @@ What fits all of it, none of it proven:
   62 km both. Nothing found dates it within the year.
 - **Passengers ended in 1976, freight ran on**, and the line closed after
   July 1978 (in the 1979–81 wave, when 10,405 km had closed by 1981, World
-  Bank 1989). Fits the Germania and Bunge lines and the Pichincha station
-  closing in 1977; doesn't fit "cerró" if that meant the line.
+  Bank 1989). Fits the Germania and Bunge lines, the Pichincha station
+  closing in 1977, and the concession hints above; doesn't fit "cerró" if
+  that meant the line. FA cut intercity passenger train-km by 45% from 1976
+  to 1978 (World Bank 1979 ¶2.03), so passengers going first is common
+  (analogue).
 - **Only a stub closed in the window.** Alberdi–Orellano (25.7 km in OSM)
   and SM-5's Junín end (closed 1977, while Pergamino–Rojas carries freight
   today, above) would come to roughly the 62 km. This is a coincidence of
@@ -127,8 +135,10 @@ What fits all of it, none of it proven:
 For 1977 the game keeps SM-8 closed (`tools/rail_network.py`, `CLOSED`),
 **Unconfirmed**, as Tom's #142 call already assumes. What would settle it:
 the archived Villegas page (the source of the 1976), an FA timetable of
-1976–78 showing or not showing trains to Buchardo, Map IBRD 13699, or the
-1977–79 closure decrees.
+1976–78 showing or not showing trains to Buchardo, FA's weekly *Boletín
+Semanal de Servicio* for 1976–78 (it announced station and service
+changes; Plataforma14 quotes issue 1026 of 1968), the CNRT's ALL network
+map (archived 2013), Map IBRD 13699, or the 1977–79 closure decrees.
 
 ### Did FA use the SM ramal codes? Probably yes, from 1985
 
@@ -162,7 +172,7 @@ are OSM track today; "Junín graph" says how each touches the first ring.
 | SM-C | Junín–Rufino–Mendoza (main line) | 1886 | **Open** | Main line, freight today | Confirmed |
 | SM-7 | Saforcada–Santa Isabel, 103 km | 1901–02 | **Open** | Above | Secondary |
 | SM-5 | Junín–Pergamino, 88 km | 1885 | **Closed** (1977) | Above | Secondary |
-| SM-6 | Chacabuco–Mayor José Orellano, 153 km; leaves SM-B at Chacabuco | 1909 | Probably open | Diversion route; passenger "into the 1980s" | Unconfirmed |
+| SM-6 | Chacabuco–Mayor José Orellano, 153 km; leaves SM-B at Chacabuco | 1909 | Probably open | Diversion route; the San Martín closed only 62 km to July 1978 | Unconfirmed |
 | SM-4 | Rawson–Arribeños, 132 km; meets SM-B at Rawson, crosses SM-5 8 km past Rafael Obligado, meets SM-7 at Arribeños | 1912 | **Open** | Trains until 10 March 1993 (endesvio blog, Inés Indart); never worked by ALL after concession, abandoned by 2014 | Secondary |
 | SM-8 | Alberdi–Hipólito Bouchard (Buchardo), 168 km; meets SM-C at Alberdi and SM-6 at Orellano | 1905 | **Closed** (1976?) | Wikipedia, one cited line; may be the end of passenger trains; conflicts with the World Bank's San Martín total (above, #208) | Unconfirmed |
 | SM-10 | Rufino–Monte Comán (via Buchardo) | — | **Open** | *El Sanrafaelino* Retiro–Junín–San Rafael; passengers to 1993 | Secondary |
