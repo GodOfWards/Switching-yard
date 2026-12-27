@@ -229,6 +229,7 @@
       if (c) hold += c.locoApplied * LOCO_BRAKE_RATIO * weight;
       hold += trainApplied * TRAIN_BRAKE_RATIO * weight * reach[id];
       if (v.handBrake) hold += HAND_BRAKE_FORCE;
+      if (state.turntable && state.turntable.vehicle === id) hold = Infinity;   // held on the turning bridge (#21)
       const radius = SHAPES[v.seg].radius;
       const curve = radius ? CURVE_RESISTANCE / radius * weight : 0;
       out[id] = { pull, hold,
@@ -449,10 +450,13 @@
         // faster than DAMAGE_SPEED is damaged as in any hit (#134). The
         // map's edge stops the player's train the same way, with no
         // damage; a through train leaves the map there (stepThrough).
+        // The turntable's pit wall, at the bridge's far end or the spur's end
+        // while it turns (#21), stops a vehicle as a buffer does.
         const into = Math.abs(v.speed), kmh = (into * 3.6).toFixed(0);
+        const stop = TURNTABLE && [SEGMENTS[TURNTABLE.bridge].a, SEGMENTS[TURNTABLE.bridge].b].includes(hit.node) ? "the turntable pit" : "the buffers";
         if (MAP_EDGES.includes(hit.node)) { if (!drivenBy(trainOf(v))) setNotice("The line runs on beyond the map"); }
-        else if (into > DAMAGE_SPEED && damageCar(v.id, into)) setNotice(`${carName(v.id)} damaged on the buffers at ${kmh} km/h: bad order`);
-        else if (into > HARD_HIT_SPEED) setNotice(`Hit the buffers at ${kmh} km/h`);
+        else if (into > DAMAGE_SPEED && damageCar(v.id, into)) setNotice(`${carName(v.id)} damaged on ${stop} at ${kmh} km/h: bad order`);
+        else if (into > HARD_HIT_SPEED) setNotice(`Hit ${stop} at ${kmh} km/h`);
         v.speed = 0;
         continue;
       }
@@ -506,6 +510,19 @@
     for (const id of Object.keys(state.trains)) if (state.trains[id]) advance(state.trains[id], dt);
   }
 
+  // The turntable's turn done (#21): the loco on the bridge stands turned
+  // end for end, at the same distance from the pit's middle, its cab the
+  // other way round; the bridge lines up with the spur again.
+  function stepTurntable() {
+    if (!state.turntable || state.clock < state.turntable.done) return;
+    const v = state.vehicles[state.turntable.vehicle];
+    state.turntable = null;
+    if (!v) return;
+    v.s = segmentLength(v.seg) - v.s;
+    v.dir = -v.dir;
+    setNotice("Turned: the loco faces the other way");
+  }
+
   function step(dt) {
     state.clock += dt;
     for (const id in state.vehicles) if (state.vehicles[id].controls) {
@@ -521,6 +538,7 @@
     stepTravel = null;
     noteDraggedBrakes();
     stepWork(dt);
+    stepTurntable();
     countMoves();
     stepThrough(dt);
     stepRoad(dt);
@@ -575,6 +593,7 @@
       if (full !== null && full < end) out.push({ at: full, kind: "fuelled" });
       else if (c.emptyAt !== null && c.emptyAt + FUEL_RESCUE_SECONDS < end) out.push({ at: c.emptyAt + FUEL_RESCUE_SECONDS, kind: "fuel" });
     }
+    if (state.turntable && state.turntable.done < end) out.push({ at: state.turntable.done, kind: "turned" });
     out.push({ at: end, kind: "shift" });
     return out.sort((a, b) => a.at - b.at);
   }

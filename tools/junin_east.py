@@ -293,6 +293,26 @@ def name_all(P, G, sw, edges, order, pieces, main_ends):
     return nodes, segs, sws, [names[n] + "End" for n in main_ends]
 
 
+def turntable_bridge(path, nodes, segs):
+    """The turntable's bridge (#21): a straight segment on from the spur's
+    end across the pit, as long as the pit is wide (OSM's railway=turntable
+    ring, its mean diameter), in line with the spur's last straight piece."""
+    root = ET.parse(path).getroot()
+    ll = {n.get("id"): (float(n.get("lon")), float(n.get("lat"))) for n in root.iter("node")}
+    ring = next([nd.get("ref") for nd in w.iter("nd")] for w in root.iter("way")
+                if any(t.get("k") == "railway" and t.get("v") == "turntable" for t in w.iter("tag")))
+    pts = [project(*ll[r]) for r in dict.fromkeys(ring)]
+    c = (sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts))
+    diameter = 2 * sum(math.dist(p, c) for p in pts) / len(pts)
+    last = [sg for sid, sg in segs.items() if sid.startswith("turntableSpur") and sg["b"] == "turntableSpurEnd"][0]
+    assert not last["r"], "the spur's last piece is straight"
+    end, prev = nodes["turntableSpurEnd"], nodes[last["a"]]
+    far = add(end, unit(sub(end, prev)), diameter)
+    nodes["turntableFar"] = (round(far[0], 2), round(far[1], 2))
+    segs["turntableBridge"] = dict(a="turntableSpurEnd", b="turntableFar", r=0, edge=last["edge"])
+    return round(diameter, 1)
+
+
 def main():
     P, adj, main, throat = read(sys.argv[1])
     G, main_ends = slice_graph(P, adj, main, throat)
@@ -308,6 +328,7 @@ def main():
     pieces, moved = lay(P, sw, edges, order)
     nodes, segs, sws, edge_nodes = name_all(P, G, sw, edges, order, pieces, main_ends)
     print("Switches moved out (OSM node, metres):", moved, file=sys.stderr)
+    print("Turntable pit, m across:", turntable_bridge(sys.argv[1], nodes, segs), file=sys.stderr)
     out = ["  const NODES = {"]
     w = max(map(len, nodes)) + 2
     out += ["    %s{ x: %s, y: %s }," % ((k + ":").ljust(w), x, y) for k, (x, y) in nodes.items()]

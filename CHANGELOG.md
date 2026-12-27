@@ -2,6 +2,18 @@
 
 Newest first. One entry per version bump.
 
+## 0.31.0
+
+**Added**
+- Junín's turntable turns (#21). Run the loco alone onto the turntable,
+  stop it wholly on the bridge and tap the pit: it's turned end for end in
+  about two minutes and comes off the same spur facing the other way. Skip
+  can jump to the end of the turn.
+
+**Changed**
+- Saves from before this version start a fresh yard, as the saved shape
+  changed.
+
 ## 0.30.3
 
 **Added**
