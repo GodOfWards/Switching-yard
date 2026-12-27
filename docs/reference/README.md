@@ -51,7 +51,7 @@ game builds on them are in [../design/](../design/README.md).
 | [rufino-crew-changes.md](rufino-crew-changes.md) | Whether trains changed crews at Rufino in the FA era: a relay town, but Junín crews ran on to Laboulaye |
 | [rail-network-rufino.md](rail-network-rufino.md) | The lines out of Rufino to their next junction, from OpenStreetMap |
 | [rail-network-junin.md](rail-network-junin.md) | The lines out of Junín to their next junction, from OpenStreetMap, and how they were extracted (`tools/rail_network.py`) |
-| [rail-network-fa-era.md](rail-network-fa-era.md) | Which lines around Junín were open in 1977, the second ring of lines, SM-B's real next junction, FA's ramal codes; `rail-network-fa-era.json` |
+| [rail-network-fa-era.md](rail-network-fa-era.md) | Which lines around Junín were open in 1977, the second ring of lines, SM-B's real next junction, FA's ramal codes, SM-8's unsettled closing date; `rail-network-fa-era.json` |
 | [rail-network-next-ring.md](rail-network-next-ring.md) | The next ring of lines beyond Junín's and Rufino's, to their next junctions: lengths, stations, FA's 1985 codes, which were open in 1977, FA's 1988 inspection stations there; `rail-network-next-ring.geojson` |
 | [fa-line-dating.md](fa-line-dating.md) | Dating any FA-era line, network-wide: FA's 1985 branch codes and how OSM's refs follow them, the closure waves (1961, 1976–82, 1993), the evidence for whether a line was open in 1977 and how much each kind is worth, the states a line could be in |
 | [network-scale.md](network-scale.md) | How big the FA network was (34,123 route-km in 1978 by gauge and railway, traffic density; other years), how densely OSM draws track, and what a browser allows for loading data and canvas memory |

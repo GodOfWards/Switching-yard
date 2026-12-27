@@ -71,7 +71,7 @@ the totals above.
 | G-6 Pergamino–Vedia (metre gauge) | 28 Oct 1961 | [rail-network-fa-era.md](rail-network-fa-era.md) | Secondary |
 | GM-5 San Nicolás–Pergamino | Dec 1961 | Same | Secondary |
 | SM-5 Junín–Pergamino, 88 km | 1961, reopened for freight 1964, closed 1977 | Same | Secondary |
-| SM-8 Alberdi–Mayor J. Orellano–H. Bouchard, 168 km | 1976 | Same | Secondary, one cited line |
+| SM-8 Alberdi–Mayor J. Orellano–H. Bouchard, 168 km | 1976, perhaps only passengers (#208) | Same | Unconfirmed |
 | S-7 Chamaicó–Bowen | Decree 2294/77, 5 Aug 1977 | Same | Secondary |
 | GM-44 Carmen–Guatimozín, 73 km | 1977, "desactivado del servicio de pasajeros y de cargas" | [rail-network-next-ring.md](rail-network-next-ring.md) | Secondary |
 
@@ -80,7 +80,10 @@ them they come to 256 km, against 62 km closed on the whole San Martín
 from March 1976 to July 1978. So one of the dates is wrong, a line closed
 before March 1976 or after July 1978, or it was counted under another
 railway (SM-5 was moved from the Mitre to the San Martín in 1949, and may
-have gone back). Not settled; see Not found.
+have gone back). Not settled: #208 (2026-12-27) found no decree or
+timetable for SM-8, traced its 1976 to a municipal town history, and found
+local accounts of passenger trains on it into the 1980s; the readings that
+fit are in [rail-network-fa-era.md](rail-network-fa-era.md), SM-8.
 
 ## How to tell whether a line was open in the game's years
 
@@ -114,7 +117,14 @@ and era reports, then other lines of the same years, then today).
    ([rufino-traffic.md](rufino-traffic.md)). A phrase like "desafectado
    por el gobierno de Carlos Menem" (Jovita, Del Campillo) dates a closure
    to 1989–99 and is worth more than an infobox. Status **Secondary**,
-   tag **sourced** or **analogue** by what it says.
+   tag **sourced** or **analogue** by what it says. **Read a closing year
+   for what closed**: a town history's "the railway closed in 1976" or "the
+   town has had no trains since 1976" often means the last passenger
+   train, and a station closing isn't its line closing (FA closed 374
+   stations on lines that stayed open, 1976–78, World Bank 1979 ¶2.03).
+   SM-8 is the case ([rail-network-fa-era.md](rail-network-fa-era.md)).
+   A town's local memory ("the last trains ran in the 80s") is a lead,
+   **Unconfirmed**.
 5. **OSM's track state.** `rail` today supports open in 1977 (as in 3).
    `disused` alone says nothing about 1977. `abandoned` or `razed` says
    the track was lifted, not when; since about two thirds of the 1976–78
@@ -154,8 +164,11 @@ design question for Tom (in Open below). Nothing here decides it.
 
 - **Map IBRD 13699** (World Bank 1979): every line's state in 1978.
 - **Why SM-8 (1976) and SM-5 (1977) add up to more than the San
-  Martín's 62 km closed to July 1978** (Cases above). SM-8's date rests on
-  one cited line in its Wikipedia article. Filed as #208.
+  Martín's 62 km closed to July 1978** (Cases above). Searched 2026-12-27
+  for #208: SM-8's 1976 comes from a General Villegas municipal page
+  (archived 2016, not opened here) and may be the end of passenger
+  trains; no decree, timetable or dated last train found
+  ([rail-network-fa-era.md](rail-network-fa-era.md), SM-8).
 - **The 1977–79 closure decrees and their annexes.** Decree 547/77 is
   named in one search summary only ([rail-network-fa-era.md](rail-network-fa-era.md)).
 - **FA's 1985 rules** that set the branch codes, or any printed FA list.
