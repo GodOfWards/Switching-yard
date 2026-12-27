@@ -33,6 +33,7 @@ WORLD DATA in `index.html`.
 | Yard size | About 22 km of yard track, 48 ways, on a site about 2 km by 600 m running ENE along the main line | OSM, measured from the export | Secondary |
 | Topology | Connected: 61 junctions, no gaps between ways | OSM export, checked by script | Secondary |
 | Turntable | One, north-east of the station, at the end of a spur off the fan | OSM `railway=turntable` | Secondary |
+| Turntable size | About 23 m across: the mean diameter of OSM's ring (way 219515017, 24 nodes), measured 2026-12-26 by `tools/junin_east.py`. The spur's end node sits on the ring, about 11.5 m from its middle. Long enough for an RSD-35 (14 m) or an RSD-16 (17.1 m) | OSM, measured | Secondary |
 | What the fan is | A locomotive depot, judged from the turntable and the dead-end fan. OSM doesn't name it | Inference | Unconfirmed: a track plan or a local history source would confirm it |
 | Workshops | The Villa Talleres workshops, about 800 m north of the station, have no track in OSM | OSM | Secondary |
 | Switches | Only 7 nodes are tagged `railway=switch`; the rest are inferred from where ways join | OSM | Secondary |

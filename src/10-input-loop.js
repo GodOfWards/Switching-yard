@@ -145,7 +145,8 @@
   // spot, and on step 3 steps in to the yard.
   // In play, a tap acts on the nearest thing within TAP_RADIUS_PX on screen: a
   // switch (throws it, or, padlocked, opens the menu to ask for the main),
-  // a coupling or buffers meeting (opens its menu) or a car's middle (opens its card). Any tap
+  // a coupling or buffers meeting (opens its menu), the turntable's middle
+  // (turns the loco on it, #21) or a car's middle (opens its card). Any tap
   // closes an open menu or card. Opening a card only shows, so it works
   // while paused. A through train's couplings aren't the player's.
   // When the nearest is a switch and another is in reach, not more than
@@ -180,6 +181,7 @@
       if (d < TAP_RADIUS_PX) reach.push({ id, d });
     }
     for (const c of couplings()) if (!state.vehicles[c.vehicle].run) consider(c.at.x, c.at.y, () => { menuFor = c.key; });
+    if (TURNTABLE) { const m = turntableMiddle(); consider(m.x, m.y, turnTable); }   // turns a loco on it (#21)
     for (const id in state.vehicles) {
       const v = state.vehicles[id];
       if (!v.controls) { const p = pointOn(v.seg, v.s); consider(p.x, p.y, () => { cardFor = id; }, true); }
@@ -445,6 +447,7 @@
         : j ? `${j.title} falls due${crew}` : e.industry ? `Work done at ${INDUSTRIES[e.industry].name}<small>A pull job opens</small>`
         : e.kind === "fuelled" ? `Loco fuelled<small>A full tank, and sand</small>`
         : e.kind === "fuel" ? `Fuel brought out<small>The engine runs again</small>`
+        : e.kind === "turned" ? `Loco turned<small>On the turntable</small>`
         : `Shift change<small>The next jobs open</small>`;
       html += `<button class="event" data-at="${e.at}"><b>${clockText(e.at)}</b><span>${text}</span>${dayNote(e.at)}</button>`;
     }
