@@ -1199,7 +1199,8 @@
   // yard steps, where a dot marks each switch; the dev overlay shows its
   // own. A name that would cover a switch target, a track disc, a padlock,
   // a coupling, the north arrow, the arrow to the loco or another name,
-  // or sit under the clock, is left out, so a crowded view thins itself;
+  // or sit under the clock, the buttons at the top left or the Jobs
+  // button, is left out, so a crowded view thins itself;
   // a taken job's run-round switch is placed first, so it shows if it can.
   function drawSwitchNames() {
     if (camera.map === 3) return;
@@ -1216,6 +1217,9 @@
     }
     for (const id in YARD_TRACKS) keep(trackBadges()[id].c, discR);
     { const A = NORTH_ARROW, ar = A.size * 2 + 8; used.push({ x0: screenW - A.right - ar, x1: screenW - A.right + ar, y0: A.top - ar, y1: A.top + ar }); }
+    { const cr = canvas.getBoundingClientRect();   // the column of buttons at the top left, and the Jobs button
+      for (const el of [zoomEl, jobsBtn]) { const q = el.getBoundingClientRect();
+        used.push({ x0: q.left - cr.left - 2, x1: q.right - cr.left + 2, y0: q.top - cr.top - 2, y1: q.bottom - cr.top + 2 }); } }
     const a = locoArrow();
     if (a) { keep({ x: a.ax, y: a.ay }, a.size * 1.2); used.push({ x0: a.tx - 24, x1: a.tx + 24, y0: a.ty - 8, y1: a.ty + 8 }); }
     if (!onMap) for (const cp of couplings()) keep(view.toScreen(cp.at.x, cp.at.y), Math.max(2.5, k * 0.5) * 2.4 + 2);
