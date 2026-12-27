@@ -471,6 +471,13 @@
   const MAP_WIDEN_MAX = 3;              // the Map's yard step widens across the yard up to this many times; retunable
   const DRAG_START_PX = 8;              // CSS px a press moves before it pans instead of tapping
   const TAP_RADIUS_PX = 32;             // CSS px from a switch or coupling that a tap counts; retunable (a fingertip)
+  // The play view's twist (#96; Tom, 2026-12-26): two fingers turn it once
+  // they have turned TWIST_START, and lifted within TWIST_SNAP of the
+  // automatic turn it snaps back to it. A tap within NORTH_TAP_PX of the
+  // north arrow's middle puts it back. Retunable.
+  const TWIST_START = 8 * Math.PI / 180;    // rad
+  const TWIST_SNAP = 6 * Math.PI / 180;     // rad
+  const NORTH_TAP_PX = 24;                  // CSS px: a thumb-sized target round a small arrow
   // Close switches (#23): a tap with a second switch in reach, at most
   // SWITCH_MENU_SLACK_PX farther than the nearest, opens a menu of them
   // rather than throwing the nearest. After any throw the switch's name and
@@ -5591,7 +5598,11 @@
   // What the screen shows. In play, ZOOM_LEVELS[zoom] px per metre,
   // following the player's loco until a drag pans it to (cx, cy). `map` is
   // the Map's step out (#53), 1 to MAP_STEPS, or 0 in play.
-  const camera = { zoom: START_ZOOM, follow: true, cx: 0, cy: 0, map: 0 };
+  // `twist` is the player's own turn of the play view (#96), radians
+  // clockwise on screen, on top of the automatic quarter turn; a two-finger
+  // twist sets it and a tap on the north arrow puts it back to 0. It isn't
+  // saved, so each session starts from the automatic turn.
+  const camera = { zoom: START_ZOOM, follow: true, cx: 0, cy: 0, map: 0, twist: 0 };
   // The north arrow, in the top right corner: its centre from the right
   // and the top, and its size, in CSS px. The dev labels keep clear of it.
   const NORTH_ARROW = { right: 26, top: 34, size: 10 };
@@ -5606,21 +5617,25 @@
   const makeView = (w, h) => camera.map ? makeMapView(w, h) : makePlayView(w, h);
   // Play: the view centres on the camera's point, which stays inside
   // BOUNDS, so the track never leaves the screen. Following, that point is
-  // the loco, in the middle of the screen wherever it stands (#136).
+  // the loco, in the middle of the screen wherever it stands (#136). The
+  // view turns by `angle`, clockwise on screen: the automatic quarter turn
+  // (−90°, so +x runs up the screen) and the player's twist (#96).
   function makePlayView(w, h) {
     const turned = yardTurned(w, h), k = ZOOM_LEVELS[camera.zoom];
     let cx = camera.cx, cy = camera.cy;
     if (camera.follow) { const p = pointOn(playerLoco().seg, playerLoco().s); cx = p.x; cy = p.y; }
     cx = Math.max(BOUNDS.minX, Math.min(BOUNDS.maxX, cx));
     cy = Math.max(BOUNDS.minY, Math.min(BOUNDS.maxY, cy));
+    const angle = (turned ? -Math.PI / 2 : 0) + camera.twist;
+    // Rounded, so the automatic turns map exactly as before.
+    const cos = Math.round(Math.cos(angle) * 1e12) / 1e12, sin = Math.round(Math.sin(angle) * 1e12) / 1e12;
     return {
-      k, turned, cx, cy,
-      toScreen: turned
-        ? (x, y) => ({ x: w / 2 + (y - cy) * k, y: h / 2 - (x - cx) * k })
-        : (x, y) => ({ x: w / 2 + (x - cx) * k, y: h / 2 + (y - cy) * k }),
-      toWorld: turned
-        ? (sx, sy) => ({ x: cx - (sy - h / 2) / k, y: cy + (sx - w / 2) / k })
-        : (sx, sy) => ({ x: cx + (sx - w / 2) / k, y: cy + (sy - h / 2) / k }),
+      k, turned, angle, cx, cy,
+      toScreen: (x, y) => ({ x: w / 2 + ((x - cx) * cos - (y - cy) * sin) * k, y: h / 2 + ((x - cx) * sin + (y - cy) * cos) * k }),
+      toWorld: (sx, sy) => {
+        const dx = (sx - w / 2) / k, dy = (sy - h / 2) / k;
+        return { x: cx + dx * cos + dy * sin, y: cy - dx * sin + dy * cos };
+      },
     };
   }
   // The Map, kept clear of the buttons and the clock: MAP_INSET is the room
@@ -6630,9 +6645,19 @@
     for (const id of order) {
       if (flash && flash.id === id) continue;   // its flash stands in for its name
       const c = view.toScreen(NODES[id].x, NODES[id].y), w = ctx.measureText(id).width + 4, n = nameSide(id);
+      // Beside the switch, on its name's side, else the other; then, in a
+      // play view twisted by hand (#96), where those spots can lie on a
+      // diagonal and overlap the switch's own target, out along the same
+      // line just far enough to clear it, on either side. Untwisted views
+      // and the Map place names as before.
+      const gap = r + 3, near = [], far = [];
       for (const side of [1, -1]) {
-        const nx = n.x * side, ny = n.y * side, gap = r + 3;
-        const x = c.x + nx * (gap + w / 2), y = c.y + ny * (gap + h / 2);
+        const nx = n.x * side, ny = n.y * side;
+        const t = Math.min(Math.abs(nx) > 1e-6 ? (gap + w / 2) / Math.abs(nx) : Infinity, Math.abs(ny) > 1e-6 ? (gap + h / 2) / Math.abs(ny) : Infinity);
+        near.push({ x: c.x + nx * (gap + w / 2), y: c.y + ny * (gap + h / 2) });
+        far.push({ x: c.x + nx * t, y: c.y + ny * t });
+      }
+      for (const { x, y } of !onMap && camera.twist ? near.concat(far) : near) {
         const b = { x0: x - w / 2, x1: x + w / 2, y0: y - h / 2, y1: y + h / 2 };
         if (!free(b)) continue;
         used.push(b);
@@ -6855,25 +6880,60 @@
                       m: () => setMap(camera.map ? 0 : 1) };
 
   // A press on the yard that moves more than DRAG_START_PX pans it; one that
-  // doesn't is a tap, acted on when it lifts.
-  let press = null;
+  // doesn't is a tap, acted on when it lifts. A second finger down turns
+  // the press into a twist (#96): in play, the view turns with the line
+  // between the two fingers, about the middle of the screen, once it has
+  // turned TWIST_START; lifted within TWIST_SNAP of the automatic turn, it
+  // snaps back to it. Neither finger then pans or taps until both lift.
+  let press = null, twist = null;
+  const fingers = {};
+  const fingerAngle = () => { const [a, b] = Object.values(fingers); return Math.atan2(b.y - a.y, b.x - a.x); };
   canvas.addEventListener("pointerdown", e => {
     canvas.setPointerCapture(e.pointerId);
-    press = { id: e.pointerId, x: e.clientX, y: e.clientY, dragging: false, cx: view.cx, cy: view.cy };
+    fingers[e.pointerId] = { x: e.clientX, y: e.clientY };
+    const n = Object.keys(fingers).length;
+    if (n === 1 && !twist) press = { id: e.pointerId, x: e.clientX, y: e.clientY, dragging: false, cx: view.cx, cy: view.cy, view };
+    else if (n === 2) { press = null; twist = { from: fingerAngle(), start: camera.twist, turning: false }; }
   });
   canvas.addEventListener("pointermove", e => {
+    if (fingers[e.pointerId]) fingers[e.pointerId] = { x: e.clientX, y: e.clientY };
+    if (twist) {
+      if (camera.map || Object.keys(fingers).length !== 2) return;   // the Map stays north up
+      const turn = Math.atan2(Math.sin(fingerAngle() - twist.from), Math.cos(fingerAngle() - twist.from));
+      if (!twist.turning) {
+        if (Math.abs(turn) < TWIST_START) return;
+        twist.turning = true; twist.from = fingerAngle();   // turns from here, without a jump
+        return;
+      }
+      camera.twist = twist.start + turn;
+      return;
+    }
     if (!press || e.pointerId !== press.id) return;
     const dx = e.clientX - press.x, dy = e.clientY - press.y;
     if (!press.dragging && Math.hypot(dx, dy) < DRAG_START_PX) return;
     press.dragging = true;
     if (camera.map) return;   // the Map stays put
     camera.follow = false;
-    // Screen motion back into world metres, undoing makeView's turn.
-    camera.cx = press.cx - (view.turned ? -dy : dx) / view.k;
-    camera.cy = press.cy - (view.turned ? dx : dy) / view.k;
+    // The spot first pressed stays under the finger: screen motion back
+    // into world metres through the view as it was then, turn and all.
+    const a = press.view.toWorld(press.x, press.y), b = press.view.toWorld(e.clientX, e.clientY);
+    camera.cx = press.cx - (b.x - a.x);
+    camera.cy = press.cy - (b.y - a.y);
   });
-  canvas.addEventListener("pointercancel", () => { press = null; });
+  function lift(e) {
+    delete fingers[e.pointerId];
+    // A third finger down, then one of the twisting two up: the twist goes
+    // on from the two left, without a jump.
+    if (twist && Object.keys(fingers).length === 2) { twist.from = fingerAngle(); twist.start = camera.twist; }
+    if (twist && !Object.keys(fingers).length) {
+      const off = Math.atan2(Math.sin(camera.twist), Math.cos(camera.twist));
+      camera.twist = Math.abs(off) < TWIST_SNAP ? 0 : off;
+      twist = null;
+    }
+  }
+  canvas.addEventListener("pointercancel", e => { lift(e); press = null; });
   canvas.addEventListener("pointerup", e => {
+    lift(e);
     if (!press || e.pointerId !== press.id) return;
     const tapped = !press.dragging;
     press = null;
@@ -6899,6 +6959,13 @@
       if (skipOpen) closeSkipMenu();
       if (camera.map === 3) setMap(1);
       else { const p = view.toWorld(tx, ty); Object.assign(camera, { map: 0, follow: false, cx: p.x, cy: p.y }); }
+      return;
+    }
+    // The north arrow puts a twisted view back to the automatic turn (#96).
+    if (Math.hypot(tx - (screenW - NORTH_ARROW.right), ty - NORTH_ARROW.top) < NORTH_TAP_PX) {
+      menuFor = null; switchMenu = null; cardFor = null; sheet = null; askFor = null;
+      if (skipOpen) closeSkipMenu();
+      camera.twist = 0;
       return;
     }
     let best = null, bestD = TAP_RADIUS_PX, bestShows = false, bestSwitch = false;
@@ -6961,7 +7028,7 @@
     switchMenuEl.innerHTML = ids.map(id => `<button data-sw="${id}">${switchDiagram(id, 40)}<span>${id}</span>${padlocked(id) ? LOCK_SVG : ""}</button>`).join("");
     switchMenuEl.classList.toggle("column", column);
   }
-  const switchMenuShown = ids => `${view.turned}|${ids.map(id => `${state.switches[id].set}:${padlocked(id)}`).join("|")}`;
+  const switchMenuShown = ids => `${view.angle}|${ids.map(id => `${state.switches[id].set}:${padlocked(id)}`).join("|")}`;
   function placeSwitchMenu() {
     switchMenuEl.classList.toggle("open", !!switchMenu);
     if (!switchMenu) return;

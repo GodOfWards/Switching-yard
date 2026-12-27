@@ -14,6 +14,14 @@ Newest first. One entry per version bump.
 - Saves from before this version start a fresh yard, as the saved shape
   changed.
 
+## 0.30.2
+
+**Added**
+- Turn the view by hand (#96): in play, twist two fingers to turn the yard
+  any way round, as in a phone's maps; tap the north arrow to put it back.
+  Labels stay upright. Each visit starts from the usual turn, and the Map
+  stays as it was.
+
 ## 0.30.1
 
 **Changed**
