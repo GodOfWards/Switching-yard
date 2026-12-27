@@ -151,14 +151,14 @@ What the sources above distinguish, for any line in 1977 or later:
 | Open for freight | Most branches after the 1977 passenger cuts | Secondary |
 | Open for freight and passengers | Main lines and some branches, to March 1993 | Secondary |
 
-Whether the game's Map shows "open on demand" apart from "open" is a
-design question for Tom (in Open below). Nothing here decides it.
+Tom's call (2026-12-27, #179): the game's Map doesn't show "open on
+demand" apart from "open" for now, since the game's year isn't fixed past
+1977 and no source names the lines
+([network-scale.md](../design/network-scale.md)).
 
 ## Open
 
-- **For Tom: does the country Map show lines open only on demand as their
-  own state?** The sources give about 5,000 km of them from 1980, but
-  don't say which lines. Putting the question on #179 for stage 1.
+- None.
 
 ## Not found
 

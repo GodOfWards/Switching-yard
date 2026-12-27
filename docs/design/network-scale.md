@@ -8,8 +8,8 @@ the options, and Tom's calls on them. The facts it rests on are in
 ## Rules
 
 Tom's calls ([decisions.md](../decisions.md)). The first four are from
-2026-10-08 (#52); the last three from 2026-12-26 (#179), which change the
-two-tier rule and keep the one-file rule.
+2026-10-08 (#52); the next three from 2026-12-26 (#179), which change the
+two-tier rule and keep the one-file rule; the last from 2026-12-27 (#179).
 
 - **"Active" means track in the FA era**: OSM `rail` plus `disused`.
 - **Two tiers, for now**: the network is a line graph, and full switching
@@ -34,6 +34,11 @@ two-tier rule and keep the one-file rule.
   operations, and **marked in the game as generated**. Any station can
   later be researched and built up by hand, as Junín and Rufino were, and
   loses the mark.
+- **Lines open only on demand are drawn as open** (Tom, 2026-12-27,
+  #179), not as a state of their own, for now: the state only exists from
+  1980, the game's year isn't fixed past 1977, and no source names the
+  lines ([fa-line-dating.md](../reference/fa-line-dating.md)). Revisited
+  if a year after 1980 is fixed or a list of the lines is found.
 
 ## Open
 
