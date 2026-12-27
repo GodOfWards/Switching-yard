@@ -176,9 +176,11 @@
      reaches past its text to a thumb's size. */
   #version { padding: 12px 16px; margin: -12px -16px; -webkit-touch-callout: none; touch-action: manipulation; }
   /* The dev overlay's panel (#42): monospace, top left under the clock and
-     the chips, at most a third of the yard's height, scrolling inside; its
-     header folds it to one line, with Save state beside it. */
-  #devPanel { position: absolute; display: none; top: 54px; left: 52px; width: min(360px, calc(100% - 104px));
+     the chips (--dev-top, set by RENDERING), at most a third of the yard's
+     height, scrolling inside; its header folds it to one line, with Save
+     state beside it. A phone on its side reaches down to the yard's foot
+     instead (#219), below. */
+  #devPanel { position: absolute; display: none; top: var(--dev-top, 54px); left: 52px; width: min(360px, calc(100% - 104px));
     max-height: 33%; flex-direction: column; box-sizing: border-box; border-radius: 12px;
     border: 1px solid var(--line); background: var(--overlay); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
     font: 11px/1.35 ui-monospace, Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
@@ -280,4 +282,7 @@
     #revLever { grid-area: revL; } #thrLever { grid-area: thrL; } #lbLever { grid-area: lbL; } #tbLever { grid-area: tbL; }
     #revDown { grid-area: revDown; } #thrDown { grid-area: thrDown; } #lbDown { grid-area: lbDown; } #tbDown { grid-area: tbDown; }
     #emergBtn { grid-area: emerg; } #releaseBtn { grid-area: release; }
+    /* A third of so short a yard holds the panel's header and a few rows,
+       so it may run down to 8 px above the yard's foot (#219). */
+    #devPanel { max-height: calc(100% - var(--dev-top, 54px) - 8px); }
   }
