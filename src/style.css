@@ -178,8 +178,8 @@
   /* The dev overlay's panel (#42): monospace, top left under the clock and
      the chips (--dev-top, set by RENDERING), at most a third of the yard's
      height, scrolling inside; its header folds it to one line, with Save
-     state beside it. A phone on its side reaches down to the yard's foot
-     instead (#219), below. */
+     state beside it. A phone on its side reaches down towards the yard's
+     foot instead (#219), below. */
   #devPanel { position: absolute; display: none; top: var(--dev-top, 54px); left: 52px; width: min(360px, calc(100% - 104px));
     max-height: 33%; flex-direction: column; box-sizing: border-box; border-radius: 12px;
     border: 1px solid var(--line); background: var(--overlay); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
@@ -283,6 +283,7 @@
     #revDown { grid-area: revDown; } #thrDown { grid-area: thrDown; } #lbDown { grid-area: lbDown; } #tbDown { grid-area: tbDown; }
     #emergBtn { grid-area: emerg; } #releaseBtn { grid-area: release; }
     /* A third of so short a yard holds the panel's header and a few rows,
-       so it may run down to 8 px above the yard's foot (#219). */
-    #devPanel { max-height: calc(100% - var(--dev-top, 54px) - 8px); }
+       so it may run down to the yard's foot, short of the Jobs button
+       (--dev-foot, set by RENDERING) (#219). */
+    #devPanel { max-height: calc(100% - var(--dev-top, 54px) - var(--dev-foot, 8px)); }
   }
