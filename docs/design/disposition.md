@@ -11,8 +11,9 @@ formation are related but distinct processes.
   incorporated into another train; or simply remain where it is.
 - **Not moving a car can be the correct decision.**
 - **The game decides dispositions**, as a yardmaster's instructions; the
-  player carries them out. The player may take over the yardmaster's role
-  later.
+  player carries them out. The player taking over the yardmaster's role
+  waits until something needs it (Tom, 2026-12-27, #60), and gets its own
+  issue then.
 - **Cars aren't sent straight to their ultimate destination track** on
   arrival: the disposition decides the next step only.
 
@@ -44,5 +45,3 @@ formation are related but distinct processes.
 - How the game decides, from real FA practice: #45 (classification and
   sorting research). The *Manual de Formación y Afectación de los Trenes*
   and Junín's own track roles are still not found.
-- When and how the player takes the yardmaster's role (#60; proposed:
-  later, nothing needs it yet).

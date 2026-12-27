@@ -415,10 +415,15 @@
   // The switch a job's cars are run round by first, or null: a set-out's
   // or a pull's at an industry whose track has `runRound` (#132).
   const jobRunRound = job => (job.industry && YARD_TRACKS[INDUSTRIES[job.industry].track].runRound) || null;
+  // The switch a job's cars are set back in past, or null: a set-out's or
+  // a pull's at an industry whose track has `setBack` (#204).
+  const jobSetBack = job => (job.industry && YARD_TRACKS[INDUSTRIES[job.industry].track].setBack) || null;
   // A job's par: PAR_PER_CAR_AND_BLOCK for each car and each block it
-  // handles, and RUN_ROUND_MOVES where its cars are run round. Its moves
-  // are its own, `moves` (countMoves()).
-  const jobPar = job => PAR_PER_CAR_AND_BLOCK * (job.cars.length + job.blocks) + (jobRunRound(job) ? RUN_ROUND_MOVES : 0);
+  // handles, RUN_ROUND_MOVES where its cars are run round, and
+  // SET_BACK_MOVES where they are set back in. Its moves are its own,
+  // `moves` (countMoves()).
+  const jobPar = job => PAR_PER_CAR_AND_BLOCK * (job.cars.length + job.blocks) +
+    (jobRunRound(job) ? RUN_ROUND_MOVES : 0) + (jobSetBack(job) ? SET_BACK_MOVES : 0);
   // Assesses a job the player reports done at `at` (docs/design/results.md):
   // correctness, ordering, moves against par, timeliness, and the cars
   // damaged while it was worked.

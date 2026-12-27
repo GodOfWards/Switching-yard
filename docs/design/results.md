@@ -79,7 +79,10 @@ an economy or reward system.
   out"), and the phone
   vibrates briefly where it can (not on iPhone, whose Safari has no web
   vibration). How hard counts is a CONFIG constant, retunable. No other
-  consequence.
+  consequence. It fires on hard blows, a buffer or a cut met at about 2
+  to 5 km/h (a coupling force past a third of the draft gear's, about
+  740 kN), and stays quiet on ordinary starts and stops, which with tight
+  couplings never pass about 240 kN (Tom, 2026-12-27, #37).
 - **Efficiency** is measured against a simple par, not the best possible
   solution: a job is "inefficient" when its moves exceed 1.5 × (cars
   handled + blocks). Retunable.
@@ -88,6 +91,12 @@ an economy or reward system.
   ([jobs.md](jobs.md)), has 6 moves more in its par (`RUN_ROUND_MOVES`,
   retunable). The set-out played through took 7 moves at the least and 9
   in practice.
+- **Par allows for a set-back** (Tom, 2026-12-27, #204): a set-out or a
+  pull on a track set back into from a running line, Rufino's S1 and
+  Track M (`setBack` in WORLD DATA), has 2 moves more in its par
+  (`SET_BACK_MOVES`, retunable): out past the switch, and set back in. A
+  1-car set-out played well takes 5 moves, against a par of 3 without
+  them.
 - **A move is a change of direction** of the player's loco, so stopping to
   throw a switch, uncouple or set a brake isn't one (Tom, 2026-11-24, #62).
 - **A move goes to one job** (Tom, 2026-12-14, #132), however many are
