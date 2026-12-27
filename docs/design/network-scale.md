@@ -110,7 +110,7 @@ invented, because the real ones weren't found.
     for every metre of track and comparing them (`04-utilities.js:146`–
     `:156`). At 34,000 km that is about 34 million objects, a memory
     problem as well as a time one.
-  - OPERATIONS' `buildLeg` (`06-operations.js:963`) samples every metre of
+  - EAST END's `buildLeg` (`06d-east-end.js:36`) samples every metre of
     every segment off a road train's path each time a leg is built, during
     play.
   - Input checks every switch on a tap (`10-input-loop.js:136`).

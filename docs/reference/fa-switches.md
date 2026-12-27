@@ -154,8 +154,9 @@ move pushes a switch over. Points for the flag-and-log build to watch:
   standing across it. That only fires if a switch was set against a
   vehicle standing on it. Every path that sets a switch refuses that with
   `nodeOccupied`: the player's `throwSwitch` (`src/07-actions.js`) and the
-  station's setters in `src/06-operations.js` (`lockThrough`,
-  `padlockSwitches`, `stepThrough`, `setLeg`, `stepRoad`). So today it
+  station's setters in `src/06c-through-trains.js` (`lockThrough`,
+  `padlockSwitches`, `stepThrough`) and `src/06d-east-end.js` (`setLeg`,
+  `stepRoad`). So today it
   fires only for a real trail; a build should still log only the vehicle
   end leading the move, and not while trains are being laid (`layTrain`).
 - **Between two cars.** `nodeOccupied` counts a node under a vehicle, not
