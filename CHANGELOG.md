@@ -2,6 +2,13 @@
 
 Newest first. One entry per version bump.
 
+## 0.30.4
+
+**Changed**
+- Code health (#211): the operations code is split into four smaller
+  sections (operations, traffic, through trains, east end), with no change
+  to play.
+
 ## 0.30.3
 
 **Added**
