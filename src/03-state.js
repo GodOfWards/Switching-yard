@@ -73,7 +73,7 @@
       const t = START_TRAFFIC[id] || {}, car = CARS[id];
       st.cars[id] = { type: car.type, number: car.number, line: car.line || null, loaded: car.loaded,
                       service: t.flow ? serviceOf(car.type, t.flow) : pickService(car.type), flow: t.flow || null, waybill: t.waybill || null, spot: null,
-                      badOrder: t.badOrder ? { label: "blue", why: t.badOrder, fixAt: null } : null,
+                      badOrder: t.badOrder ? { label: "blue", why: t.badOrder, fixAt: null, shop: null } : null,
                       away: st.vehicles[id] ? null : START_CLOCK, trip: null, history: [] };
       if (st.vehicles[id]) {
         if (t.flow) st.cars[id].waybill = flowWaybill(id);

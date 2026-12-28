@@ -46,8 +46,17 @@ formation are related but distinct processes.
     on: off the map it's repaired at its destination, and at home it goes
     to the repair track once unloaded. It's never set out for loading.
     Rufino follows Junín's rules.
-  - Still to build (#274): which damage needs the shop, and which shop.
-    Until then, all bad order is repaired in the yard.
+  - **Shop work as built (#274)**, each an implementation choice,
+    retunable: a car that had a red label needs the shop. Once it's fixed
+    where it stands, it keeps its blue label and is billed to a wagon shop:
+    Palmira for a car whose waybill was toward Mendoza (at Rufino, San
+    Rafael's line too), Alianza otherwise. It leaves on the next departure
+    that way, loaded or empty, and comes back repaired after its trip and
+    a week in the shop (`SHOP_TIME`). A blue label from a lighter hit stays
+    light repair in the yard. Alianza stands in Junín's Retiro block order
+    between Membrillar and Retiro. Off-screen crews put a car for another
+    block at the buffer end of a block-ordered track, behind the block's
+    own cars.
 
 ## Open
 

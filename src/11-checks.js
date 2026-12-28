@@ -67,6 +67,14 @@
     for (const id in INDUSTRIES) need(!has(YARD_TRACKS, INDUSTRIES[id].track) || spotSpan(id, null).near >= TRACK_GEOM[INDUSTRIES[id].track].fouling,
       `industry ${id}: its ${INDUSTRY_SPOTS} spots don't fit clear of ${YARD_TRACKS[INDUSTRIES[id].track].name}'s fouling point`);
     for (const id in DESTINATIONS) need(has(BLOCKS, DESTINATIONS[id].block), `destination ${id}: block ${DESTINATIONS[id].block} doesn't exist`);
+    // The wagon shops (#274): exactly one takes the cars no other serves,
+    // and each serves blocks that exist.
+    const shops = Object.keys(DESTINATIONS).filter(d => DESTINATIONS[d].shop);
+    need(shops.filter(d => DESTINATIONS[d].shop.fallback).length === 1, "destinations: no single fallback wagon shop");
+    for (const d of shops) {
+      need(!!DESTINATIONS[d].away, `wagon shop ${d}: not a station away`);
+      for (const b of DESTINATIONS[d].shop.serves || []) need(has(BLOCKS, b), `wagon shop ${d}: serves block ${b}, which doesn't exist`);
+    }
     for (const id in DESTINATIONS) need(!DESTINATIONS[id].side || TIMETABLE.some(tt => tt.arrives && tt.side === DESTINATIONS[id].side),
       `destination ${id}: no arrival comes from side ${DESTINATIONS[id].side}`);
     for (const id in FLOWS) {

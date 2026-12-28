@@ -624,7 +624,7 @@
       // from the ladder end; one with ordering `none` only needs its cars there,
       // and one in `exact` order each car on its own spot.
       const BLOCKS = {
-        retiro:  { name: "Retiro",    ordering: "block", groups: ["ohiggins", "membrillar", "retiro"] },
+        retiro:  { name: "Retiro",    ordering: "block", groups: ["ohiggins", "membrillar", "alianza", "retiro"] },
         mendoza: { name: "Mendoza",   ordering: "none" },
         local:   { name: "Local",     ordering: "none" },
         empties: { name: "Empties",   ordering: "none" },
@@ -675,6 +675,14 @@
         materials:  { name: "Junín, the materials track", block: "empties" },
         stored:     { name: "Storage",            block: "storage" },
         tassara:    { name: "Molinos Tassara",    block: "local",   away: 2 * DAY, westEnd: true },
+        // The wagon shops a car is billed to for shop work (#274; MR 4-001
+        // Annex 8, docs/reference/fa-yard-operations.md): Alianza, the San
+        // Martín's wagon shop near Retiro, and Palmira's repair sidings near
+        // Mendoza, each its nearby station's trip plus SHOP_TIME (assumed,
+        // retunable). A car goes to the shop whose block, or `serves`, its
+        // waybill's block is; otherwise to the `fallback` one.
+        alianza:    { name: "Alianza, the wagon shop", block: "retiro",  away: 12 * DAY + SHOP_TIME, shop: { fallback: true } },
+        palmira:    { name: "Palmira, the repair sidings", block: "mendoza", away: 16 * DAY + SHOP_TIME, shop: {} },
       };
       // The traffic plan (#50): each flow carries `load` in cars of kind
       // `type` from one station to another, `perWeek` loaded cars a week, and
@@ -1359,6 +1367,10 @@
         // Junín's goods shed's. Implementation choice, retunable.
         minetti:           { name: "Rufino, the Minetti mill", block: "local" },
         stored:            { name: "Storage",            block: "storage" },
+        // The wagon shops (#274), as Junín's: Palmira also takes the San
+        // Rafael line's side, which leaves the main west of Rufino.
+        alianza:           { name: "Alianza, the wagon shop", block: "buenosAires", away: 13 * DAY + SHOP_TIME, shop: { fallback: true } },
+        palmira:           { name: "Palmira, the repair sidings", block: "mendoza", away: 15 * DAY + SHOP_TIME, shop: { serves: ["sanRafael"] } },
       };
       // The traffic plan (#144): Mendoza and the ports, the largest
       // wagonload flow; Mendoza and Buenos Aires; Buenos Aires and San Rafael;

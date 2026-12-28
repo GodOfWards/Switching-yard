@@ -354,6 +354,11 @@
   const DAMAGE_SPEED = HARD_HIT_SPEED;  // retunable
   const RED_LABEL_SPEED = 10 / 3.6;     // m/s; retunable
   const RED_FIX_TIME = 2 * HOUR;        // s of game time; retunable
+  // Once fixed, a car that had a red label needs the shop, which the yard
+  // can't do: it's billed away to a wagon shop (#274; WORLD DATA's shop
+  // destinations), whose trip is its nearby station's plus SHOP_TIME in
+  // the shop. Invented, retunable.
+  const SHOP_TIME = 7 * DAY;
   // A car in the loco's train moving faster than this with its hand brake
   // on is being dragged: a notice says so (#134).
   const HAND_BRAKE_DRAG_SPEED = 2 / 3.6;  // m/s; retunable
