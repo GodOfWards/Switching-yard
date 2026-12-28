@@ -96,9 +96,12 @@ trains that turn off the main or stop
   signal, where that's clear), one standing at Rufino waits at its stand
   for its way on. Its cause reads "Way not clear", the yard's delay. It
   follows absolute block: the station sends no train into a section it
-  hasn't made sure is clear (RITO art. 62). One already running that
-  comes on something left on its way still stops on sight. The station doesn't put a switch
-  back while anything not its own (the overrunning train, or a cut)
+  hasn't made sure is clear (RITO art. 62). "Ahead" is read from its
+  head, or its edge while off the map, up to its stand and the sighting
+  margin past it on the way in, and to its path's end on the way on; one
+  already running that comes on something left on its way still stops on
+  sight (implementation choices, retunable). The station doesn't put a
+  switch back while anything not its own (the overrunning train, or a cut)
   stands on that switch's authority's track (Tom, 2026-12-28, #270): a
   hand switch isn't reset with a train out beyond it, so after an overrun
   through R17 the way back to the SM-9 siding stays as the train left it.
