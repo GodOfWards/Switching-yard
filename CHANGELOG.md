@@ -11,6 +11,14 @@ Newest first. One entry per version bump.
   result that said they were where they belong. Saved yards start
   fresh with this version.
 
+## 0.34.4
+
+**Fixed**
+- Through trains wait for a clear way (#279): a through train isn't
+  sent toward your train while it stands on the train's path, coming in
+  or going on ("Way not clear", the yard's delay), so after an overrun
+  onto Rufino's branch R17 is never set behind you.
+
 ## 0.34.3
 
 **Fixed**

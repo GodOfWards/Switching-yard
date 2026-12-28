@@ -3,6 +3,21 @@
 Design calls Tom has made, newest first, with where they were made. The
 values these produced live in CONFIG and WORLD DATA in `index.html`.
 
+## 2026-12-28: A through train is held while the way ahead isn't clear (#279)
+
+Made in the "Fix the dead stop at Rufino's branch limit" thread ("Agreed",
+on Claude's suggestion).
+
+- **A through train is held while anything not the station's stands
+  anywhere on its path ahead** (#279), in either direction: off the map
+  (or at the east home signal) coming in, at its stand going on. "Way not
+  clear", the yard's delay. Absolute block: the station sends no train
+  into a section it hasn't made sure is clear (RITO 1993 art. 62,
+  Sourced; read onto the station's own running tracks, Analogue). It
+  replaces #269's hold, which covered only the train's length and
+  stopping distance from its edge, and keeps R17 from being set behind an
+  overrunning loco.
+
 ## 2026-12-28: The way back after an overrun; a shunting-limit board at the edge (#270, #268)
 
 Made in the "Fix the dead stop at Rufino's branch limit" thread ("Yes",
