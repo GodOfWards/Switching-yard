@@ -29,9 +29,8 @@ Files beside this one:
 ## Decided (Tom)
 
 - **2026-12-28, decision card: Palmira is the third yard** (#243), over
-  Laboulaye, the Buenos Aires end and holding off. Its entry in
-  [../decisions.md](../decisions.md) follows once #248, which edits that
-  file, has merged.
+  Laboulaye, the Buenos Aires end and holding off. In
+  [../decisions.md](../decisions.md).
 
 ## Summary
 
