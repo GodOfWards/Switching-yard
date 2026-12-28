@@ -322,7 +322,7 @@ GT22CW** (Tom, 2026-12-28; #242), so its engine is an EMD 12-645E3, a
 two-stroke V12 running 315 to 900 rpm (figures above). The measurements
 are Unconfirmed: one analysis.
 
-- **Harmonic spacing** (autocorrelation of the log spectrum, 15–800 Hz):
+- **Harmonic spacing** (autocorrelation of the log spectrum over 15–800 Hz, spacings searched from 6 Hz):
   `motor_idle7` 15.1 Hz and `motor_idle8` 16.5 Hz, both clean, and matching
   the envelope's modulation; `idle6` 26.5 Hz. Lower notches don't resolve
   cleanly (`idle1–3` about 37–40 Hz, `idle5–6` 26–27, `idle4` 88).
@@ -397,5 +397,5 @@ instead.
 - A 251 notch-rpm table, its firing order, its V angle and turbo blade count (ALCo or
   Fairbanks Morse manuals, Indian Railways WDM-2/WDM-3 handbooks).
 - How long `motor_up2–7` and `motor_down1–7` (the GT22CW set) take a
-  notch (not measured yet), and what the low notches' 26–40 Hz lines are.
+  notch (not measured yet), and what `idle4`'s 88 Hz and `idle5–6`'s 26–27 Hz lines are.
 - Wikimedia Commons, once its search answers.
