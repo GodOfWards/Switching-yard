@@ -2,12 +2,21 @@
 
 Newest first. One entry per version bump.
 
-## 0.33.3
+## 0.33.4
 
 **Changed**
 - Spring switch mark checked (#196): the world check flags a switch
   whose `spring` mark isn't true or false, and WORLD DATA's switch
   format documents the mark. No change in play.
+
+## 0.33.3
+
+**Changed**
+- The engine is made live as it plays (#236), where the browser allows
+  (an AudioWorklet: https, or `localhost` as on a phone's local
+  server), so its firings follow the rpm smoothly through a run-up or
+  run-down. Elsewhere, and under `?audio` recordings, it plays its loops
+  as before.
 
 ## 0.33.2
 

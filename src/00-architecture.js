@@ -95,7 +95,8 @@
   //                (buffers meeting, slack, hook-ups and uncouplings,
   //                switches thrown) and the player's loco's engine at
   //                the rpm SIMULATION keeps, heard from the camera; the on/off button. The
-  //                sounds are made in code; ?audio tries recordings from
+  //                sounds are made in code, the engine live where the browser
+  //                allows (an AudioWorklet); ?audio tries recordings from
   //                a local audio/ folder over them.
   //   INPUT / LOOP keyboard, buttons and taps to ACTIONS; the fixed-step loop,
   //                and Pause, which holds the loop's steps and the player's
