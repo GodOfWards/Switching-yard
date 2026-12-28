@@ -3697,7 +3697,7 @@
     logCar(id, "Fixed where it stood: blue label", at);
   }
   // Why a red-labelled car can't be moved, as a notice.
-  const redNotice = id => `${carName(id)} has a red label: it stays where it stands until fixed, at ${clockText(state.cars[id].badOrder.fixAt)}`;
+  const redNotice = id => `${carName(id)}: red label, stays until ${clockText(state.cars[id].badOrder.fixAt)}`;
 
   // Acts, in time order, on every industry's work done, shift change,
   // road train and east-end road train's start the clock has reached, then
@@ -4272,8 +4272,9 @@
   // there and it are laid out again as one cut from the buffer, it at the
   // ladder end, or in its group's place for a block in block order, or by
   // its spot from the buffer for one in exact order. Not done, and false,
-  // when a vehicle on the track is moving, is the loco or reaches off it,
-  // or when the cut wouldn't stand clear.
+  // when a vehicle on the track is moving, is the loco, reaches off it or
+  // has a red label (#273: it doesn't move from where it stands), or when
+  // the cut wouldn't stand clear.
   function setOnTrack(trackId, id) {
     const g = TRACK_GEOM[trackId], trains = new Set();
     for (const vid in state.vehicles) {
@@ -4283,7 +4284,7 @@
     const there = [];
     for (const tid of trains) for (const vid of state.trains[tid].vehicles) {
       const v = state.vehicles[vid], e = vehicleEnds(v);
-      if (v.controls || v.speed !== 0 || !g.segs[e.head.seg] || !g.segs[e.tail.seg]) return false;
+      if (v.controls || v.speed !== 0 || redLabel(vid) || !g.segs[e.head.seg] || !g.segs[e.tail.seg]) return false;
       if (vid !== id) there.push({ vid, d: trackOffset(trackId, v.seg, v.s) });
     }
     const cut = there.sort((a, b) => b.d - a.d).map(o => o.vid).concat(id);   // from the buffer
@@ -8442,12 +8443,16 @@
       `<small class="traffic">${c.waybill ? `Waybill: ${DESTINATIONS[c.waybill].name}` : "No waybill"} · ${next}</small>` +
       (c.badOrder ? `<small class="warn">${labelText(c.badOrder)}</small>` : "") +
       `<div class="history">${c.history.slice(-3).reverse().map(e => `${dayClock(e.at)} · ${e.text}`).join("<br>")}</div>`;
-    handBrakeBtn.textContent = v.handBrake ? "Release hand brake" : "Set hand brake";
+    // A red-labelled car's hand brake is locked on until it's fixed (#273).
+    handBrakeBtn.textContent = redLabel(cardFor) ? `Hand brake locked until ${clockText(c.badOrder.fixAt)}`
+      : v.handBrake ? "Release hand brake" : "Set hand brake";
     handBrakeBtn.classList.toggle("on", v.handBrake);
-    // Beside the car, kept on screen and clear of the zoom buttons.
+    // Beside the car, kept on screen and clear of the zoom buttons: above
+    // it, or below it where there's no room above, but never off the
+    // bottom (a labelled car's card is taller: #273).
     const w = carCard.offsetWidth, h = carCard.offsetHeight;
     carCard.style.left = `${Math.max(52, Math.min(screenW - w - 8, p.x - w / 2))}px`;
-    carCard.style.top = `${p.y - h - 24 < 8 ? p.y + 24 : p.y - h - 24}px`;
+    carCard.style.top = `${Math.max(8, p.y - h - 24 < 8 ? Math.min(p.y + 24, screenH - h - 8) : p.y - h - 24)}px`;
   }
   handBrakeBtn.addEventListener("pointerdown", e => {
     e.preventDefault(); e.stopPropagation();

@@ -376,8 +376,9 @@
   // there and it are laid out again as one cut from the buffer, it at the
   // ladder end, or in its group's place for a block in block order, or by
   // its spot from the buffer for one in exact order. Not done, and false,
-  // when a vehicle on the track is moving, is the loco or reaches off it,
-  // or when the cut wouldn't stand clear.
+  // when a vehicle on the track is moving, is the loco, reaches off it or
+  // has a red label (#273: it doesn't move from where it stands), or when
+  // the cut wouldn't stand clear.
   function setOnTrack(trackId, id) {
     const g = TRACK_GEOM[trackId], trains = new Set();
     for (const vid in state.vehicles) {
@@ -387,7 +388,7 @@
     const there = [];
     for (const tid of trains) for (const vid of state.trains[tid].vehicles) {
       const v = state.vehicles[vid], e = vehicleEnds(v);
-      if (v.controls || v.speed !== 0 || !g.segs[e.head.seg] || !g.segs[e.tail.seg]) return false;
+      if (v.controls || v.speed !== 0 || redLabel(vid) || !g.segs[e.head.seg] || !g.segs[e.tail.seg]) return false;
       if (vid !== id) there.push({ vid, d: trackOffset(trackId, v.seg, v.s) });
     }
     const cut = there.sort((a, b) => b.d - a.d).map(o => o.vid).concat(id);   // from the buffer

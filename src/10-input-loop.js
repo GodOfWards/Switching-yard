@@ -422,12 +422,16 @@
       `<small class="traffic">${c.waybill ? `Waybill: ${DESTINATIONS[c.waybill].name}` : "No waybill"} · ${next}</small>` +
       (c.badOrder ? `<small class="warn">${labelText(c.badOrder)}</small>` : "") +
       `<div class="history">${c.history.slice(-3).reverse().map(e => `${dayClock(e.at)} · ${e.text}`).join("<br>")}</div>`;
-    handBrakeBtn.textContent = v.handBrake ? "Release hand brake" : "Set hand brake";
+    // A red-labelled car's hand brake is locked on until it's fixed (#273).
+    handBrakeBtn.textContent = redLabel(cardFor) ? `Hand brake locked until ${clockText(c.badOrder.fixAt)}`
+      : v.handBrake ? "Release hand brake" : "Set hand brake";
     handBrakeBtn.classList.toggle("on", v.handBrake);
-    // Beside the car, kept on screen and clear of the zoom buttons.
+    // Beside the car, kept on screen and clear of the zoom buttons: above
+    // it, or below it where there's no room above, but never off the
+    // bottom (a labelled car's card is taller: #273).
     const w = carCard.offsetWidth, h = carCard.offsetHeight;
     carCard.style.left = `${Math.max(52, Math.min(screenW - w - 8, p.x - w / 2))}px`;
-    carCard.style.top = `${p.y - h - 24 < 8 ? p.y + 24 : p.y - h - 24}px`;
+    carCard.style.top = `${Math.max(8, p.y - h - 24 < 8 ? Math.min(p.y + 24, screenH - h - 8) : p.y - h - 24)}px`;
   }
   handBrakeBtn.addEventListener("pointerdown", e => {
     e.preventDefault(); e.stopPropagation();

@@ -197,7 +197,7 @@
     logCar(id, "Fixed where it stood: blue label", at);
   }
   // Why a red-labelled car can't be moved, as a notice.
-  const redNotice = id => `${carName(id)} has a red label: it stays where it stands until fixed, at ${clockText(state.cars[id].badOrder.fixAt)}`;
+  const redNotice = id => `${carName(id)}: red label, stays until ${clockText(state.cars[id].badOrder.fixAt)}`;
 
   // Acts, in time order, on every industry's work done, shift change,
   // road train and east-end road train's start the clock has reached, then
