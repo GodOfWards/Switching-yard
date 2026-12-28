@@ -7,6 +7,15 @@ Period: the FA era, about 1948–1993. Statuses follow
 Researched 2026-12-22. Tom's call on it is in
 [../decisions.md](../decisions.md) (2026-12-22): main-line freights run
 through; trains turning onto a branch change crews.
+The stand's length was researched 2026-12-28 ([below](#how-long-the-stand-takes)).
+
+## Decided (Tom)
+
+- **2026-12-22** (project chat): main-line freights run through Rufino;
+  only trains turning onto a branch change crews.
+- **2026-12-28** (project thread, "10 minutes", #249): the crew-change
+  stand is **10 minutes**, from the derived estimate below. Assumed;
+  retunable.
 
 ## Answer
 
@@ -112,6 +121,45 @@ fit.
   directly: "did Junín–Laboulaye freights change crew at Rufino?"
 - The local paper *Noticias* (Rufino, 1952–2021).
 
+## How long the stand takes
+
+Researched 2026-12-28. The game had `CREW_CHANGE_STAND = 15 * 60` s,
+Assumed with no source; Tom set it to 10 minutes from this (#249).
+
+**No source gives the length of an FA crew change**, at Rufino or
+anywhere. The RITO sets out what happens but no times, and no FA
+working timetable was found. What there is:
+
+| # | Fact | Source | Status |
+|---|---|---|---|
+| 12 | What a relief involves under FA rules: the outgoing man stays until relieved and hands over all news (art. 5); drivers taking duty at a station without a depot get the temporary speed restrictions there (art. 452 d 1, 454 a); reliefs are written on the line-clear ticket (art. 49); the station reports the crew's names and the time they took duty to the Control Office (art. 219 b 2, for freight trains too). **No brake test** is required for a crew change (art. 450 covers attaching locos and cars) | RITO 1993 | Confirmed (as rules) |
+| 13 | An FA freight crew was a **driver and an assistant** on the loco, plus a **guard** at the rear (RGF art. 72, the loco's crew; RITO art. 219 b 2, the guard's van; art. 484 d, guards at relay stations) | RGF 1995, RITO 1993 | Confirmed (as rules) |
+| 14 | A crew taking duty today **inspects the loco** first: outside, cab, engine room, supplies | Argentine government, *Manual de buenas prácticas: conductores de trenes de carga*, July 2023, block 2.2 | Confirmed, but modern |
+| 15 | British freight timetables allow **2 minutes** for a "Traincrew change" (DRS intermodal trains at Crewe, Carlisle, Newcastle, Derby, Wembley) | ORR, DRS track access contract, schedule 5 table, Dec 2025 | Confirmed, but one driver, relief waiting at the signal, modern UK |
+| 16 | US long-distance passenger trains average **20 minutes** at stops with a crew change **or** servicing | FRA Long-Distance Service Study, working group meeting 3, Feb 2024, p. 116, via en.wikipedia *Long-distance Amtrak routes* | Secondary, passenger, includes servicing |
+
+**Derived estimate: about 10 minutes** for a diesel freight with the
+relief crew waiting at the station. Unconfirmed, built from the steps
+above:
+
+| Step | Time | Basis |
+|---|---|---|
+| Drivers' handover: news, train papers, speed restrictions | 2–3 min | art. 5, 452, 454 |
+| New crew's check of the loco | 3–5 min | the 2023 manual's walk-round, shortened for a loco already running |
+| Guard's change at the rear of a 22-tank train, about 300 m back | 4–5 min walk, done at the same time | train length on the map |
+| Station's report to Control, line clear for the next section | 1–2 min, at the same time | RITO art. 219 |
+
+So 15 minutes is on the long side for a crew change alone, but not
+unreasonable once a late relief, a slow walk-round or a wait for the
+line clear is allowed for. It would fit better if the stand also
+covered a **loco change**. That is a possible lead for *El
+Sanrafaelino*: a 1984 forum post (read only through a search summary)
+says an RSD-35 took the train on from Rufino to San Rafael
+([rufino-history.md](rufino-history.md) §4). Unconfirmed.
+
+Steam-era stands (to about 1979) would have been longer, with water and
+fire to see to, but the game runs diesels.
+
 ## Sources
 
 - Sagastume, G. (2021). Doctoral thesis on Junín's railway workers,
@@ -132,3 +180,12 @@ fit.
   wwwcronicaferroviaria.blogspot.com/2019/11/el-dia-que-nos-afanamos-un-tren.html.
 - Repo: `docs/reference/rufino-history.md`, `rufino-traffic.md`,
   `rail-network-rufino.md`.
+- Argentine government (Comisión Cuatripartita), *Manual de buenas
+  prácticas: conductores de trenes de carga*, July 2023,
+  argentina.gob.ar/sites/default/files/mbp_conductores_de_trenes_de_carga_web_julio2023_corregido.pdf.
+- Office of Rail and Road, Direct Rail Services track access contract,
+  17th supplemental agreement, schedule 5 table, Dec 2025,
+  orr.gov.uk/sites/default/files/2025-12/drs-ltd-s22a-17th-supplemental-agreement-sch-5-table.pdf.
+- FRA, *Long-Distance Service Study*, regional working group meeting 3,
+  Feb 2024, p. 116, as cited by en.wikipedia, "Long-distance Amtrak routes".
+- *Reglamento General de Ferrocarriles* (RGF), 1995 text, art. 72.
