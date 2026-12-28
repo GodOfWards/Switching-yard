@@ -2,6 +2,29 @@
 
 Newest first. One entry per version bump.
 
+## 0.33.2
+
+**Fixed**
+- Emergency ends a wheel slip (#181): after an emergency stop from a
+  slip, opening the throttle again gives power, instead of nothing
+  until the throttle was notched down.
+
+## 0.33.1
+
+**Changed**
+- Shorter crew changes at Rufino (#249): fuel-oil trains and *El
+  Sanrafaelino* stand 10 minutes for a new crew, not 15, so the loop is
+  free sooner.
+
+## 0.33.0
+
+**Changed**
+- Pull follows the engine (#239): opening the throttle wide, the train
+  pulls harder as the engine runs up, over about 12 seconds from idle
+  to full, instead of reaching full pull in about 4 while the engine
+  still sounds half-way up. Coming down, the pull still drops at once.
+  Saves from earlier versions don't carry over.
+
 ## 0.32.3
 
 **Changed**

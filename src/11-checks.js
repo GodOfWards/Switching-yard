@@ -251,11 +251,19 @@
     return { flows, cars: Object.keys(state.cars).length, pool: Object.keys(state.pool).length,
              joinedAWeek: +(state.poolCount.joined / weeks).toFixed(1), leftAWeek: +(state.poolCount.left / weeks).toFixed(1) };
   }
-  window.switching = { get state() { return state; }, step, traffic, throwSwitch, uncouple, hookUp, meetings, moveReverser, moveThrottle,
+  // Runs the clock `seconds` on the game's fixed step, as the loop does,
+  // whatever a check asks for: a longer step stiffens the couplings'
+  // spring past what SLACK_SUBSTEPS keeps stable, so a cut shoved against
+  // a buffer gains speed it never has in play (#206). Rounded to whole
+  // steps, at least one.
+  function runFor(seconds = STEP_SECONDS) {
+    for (let n = Math.max(1, Math.round(seconds / STEP_SECONDS)); n > 0; n--) step(STEP_SECONDS);
+  }
+  window.switching = { get state() { return state; }, step: runFor, traffic, throwSwitch, uncouple, hookUp, meetings, moveReverser, moveThrottle,
     moveLocoBrake, moveTrainBrake, emergency, release, trainEnds, toggleAir, toggleHandBrake, brakeReach, skipTo, eventsAhead,
     takeJob, handBack, reportDone, ROAD_LEGS, ROAD_IN_TIME, ROAD_OUT_TIME, LOCO_RUN_TIME, jobStatus, dispositionOf, dispositionMet, blockInOrder, damageCar, TRACK_GEOM,
     get paused() { return paused; }, togglePause, askForAuthority, reportClear, homeSignal, THROUGH_PATHS, padlocked, NODES, get view() { return view; }, saveYard, loadYard, newYard, fitsYard, SAVE_KEY, worldProblems, stateProblems,
     setSand, atFuelPoint, restLocos, FUEL_POINT, ADHESION, turnTable, onBridge, TURNTABLE,
     get sound() { return { on: soundOn, running: !!audio && audio.ctx.state === "running", ready: Object.keys(soundBuffers),
-                           recorded: Object.keys(soundBuffers).filter(k => soundBuffers[k].recorded), engineRpm: Math.round(engine.rpm), voices }; },
+                           recorded: Object.keys(soundBuffers).filter(k => soundBuffers[k].recorded), engineRpm: Math.round(playerLoco().controls.rpm), voices }; },
     toggleSound, soundCues };

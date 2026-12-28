@@ -40,9 +40,11 @@
     c.emergency = false;
   }
   // Emergency: power off, both brakes full, the train brake at its fastest.
+  // Shutting the throttle ends a wheel slip, as notching down does (#181).
   function emergency() {
     const c = playerLoco().controls;
     c.throttle = 0; c.locoBrake = LOCO_BRAKE_NOTCHES; c.trainBrake = TRAIN_BRAKE_NOTCHES; c.emergency = true;
+    c.slip = false;
   }
   // Release: both brake levers off.
   function release() {

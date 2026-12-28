@@ -3,6 +3,33 @@
 Design calls Tom has made, newest first, with where they were made. The
 values these produced live in CONFIG and WORLD DATA in `index.html`.
 
+## 2026-12-28: Palmira is the third yard (#243)
+
+Made in the project chat, on a decision card.
+
+- **Palmira (Mendoza), at the end of the main line SM-D, is the third
+  yard** after Junín and Rufino. Chosen over Laboulaye (the next junction
+  west of Rufino, the cheaper pick), the Buenos Aires end (Caseros, Santos
+  Lugares, La Paternal) and holding off. It adds what Junín and Rufino
+  lack: making up loaded wine and general trains at their origin
+  (Secondary; the fuel-oil trains came through from the refinery). The
+  candidates are in [reference/next-yard.md](reference/next-yard.md) and
+  [reference/rail-network-next-ring.md](reference/rail-network-next-ring.md).
+- Its research is in [reference/palmira-yard.md](reference/palmira-yard.md)
+  and [reference/palmira-traffic.md](reference/palmira-traffic.md); its
+  FA-era routes lean on network stage 1's dating (#245). The design comes
+  next, as an issue like #144.
+
+## 2026-12-28: Pull follows the engine's rpm (#239)
+
+Made in the project chat, answering the issue's question.
+
+- **Pulling power depends on the engine's rpm** (#239): on a notch-up the
+  load waits for the engine to run up, instead of reaching the notch's in
+  about 4 s whatever the engine is doing. The simulation keeps the rpm on
+  the fixed step, and the sound reads it. Chosen over leaving the physics
+  alone (sound and pull disagreeing) and over a faster sound-only ramp.
+
 ## 2026-12-28: Sound, made in code and matched to Tom's recordings (#228)
 
 Made in the "Add sound to the game" project thread.
