@@ -482,7 +482,7 @@
   // ==================================================
   // CONFIG
   // ==================================================
-  const GAME_CONFIG = { VERSION: "0.32.0" };
+  const GAME_CONFIG = { VERSION: "0.32.1" };
   const STEP_SECONDS = 1 / 60;          // fixed simulation step
   const MAX_STEPS_PER_FRAME = 5;        // drop time rather than spiral after a stall
   const VIEW_MARGIN = 8;                // metres of ground kept around the yard
@@ -5868,24 +5868,24 @@
     if (!clip(-dx, a.x - b.x0) || !clip(dx, b.x1 - a.x) || !clip(-dy, a.y - b.y0) || !clip(dy, b.y1 - a.y)) return 0;
     return (t1 - t0) * Math.hypot(dx, dy);
   }
-  // All the track as straight pieces, world points [a, q], once: what the
-  // switch names keep off (#203). Curves go in pieces of up to 8 m, off the
+  // All the track as straight pieces, world points [a, q] and the segment's
+  // id, once: what the switch names (#203) and padlocks (#227) keep off. Curves go in pieces of up to 8 m, off the
   // arc by under 0.2 m on the sharpest yard curve: finer than a label needs.
   const TRACK_PIECES = Object.keys(SEGMENTS).flatMap(id => {
     const len = segmentLength(id), n = SHAPES[id].radius ? Math.ceil(len / 8) : 1, out = [];
-    for (let i = 0; i < n; i++) out.push([pointOn(id, len * i / n), pointOn(id, len * (i + 1) / n)]);
+    for (let i = 0; i < n; i++) out.push([pointOn(id, len * i / n), pointOn(id, len * (i + 1) / n), id]);
     return out;
   });
   // The pieces on the screen in this view, filed in a grid of PIECE_CELL px
   // squares by where they run, and how much of them lies inside a screen
-  // box: trackInside(b).
+  // box: trackInside(b), leaving out the segments in the set `skip`.
   const PIECE_CELL = 32;
   let pieceMemo = { view: null, grid: null };
-  function trackInside(b) {
+  function trackInside(b, skip = null) {
     if (pieceMemo.view !== view) {
       const grid = new Map(), cell = v => Math.floor(v / PIECE_CELL);
-      for (const [a, q] of TRACK_PIECES) {
-        const A = view.toScreen(a.x, a.y), Q = view.toScreen(q.x, q.y), piece = [A, Q];
+      for (const [a, q, id] of TRACK_PIECES) {
+        const A = view.toScreen(a.x, a.y), Q = view.toScreen(q.x, q.y), piece = [A, Q, id];
         const x0 = Math.max(-PIECE_CELL, Math.min(A.x, Q.x)), x1 = Math.min(screenW + PIECE_CELL, Math.max(A.x, Q.x));
         const y0 = Math.max(-PIECE_CELL, Math.min(A.y, Q.y)), y1 = Math.min(screenH + PIECE_CELL, Math.max(A.y, Q.y));
         if (x0 > x1 || y0 > y1) continue;   // off the screen
@@ -5901,7 +5901,7 @@
     let sum = 0;
     for (let i = cell(b.x0); i <= cell(b.x1); i++) for (let j = cell(b.y0); j <= cell(b.y1); j++)
       for (const piece of pieceMemo.grid.get(i * 4096 + j) || []) {
-        if (seen.has(piece)) continue;
+        if (seen.has(piece) || (skip && skip.has(piece[2]))) continue;
         seen.add(piece); sum += lengthInside(piece[0], piece[1], b);
       }
     return sum;
@@ -6231,6 +6231,11 @@
     ctx.setTransform(plain);
   }
 
+  // A hand brake's band (#225) is HAND_BRAKE_BAND_M long along the car but
+  // no more than HAND_BRAKE_BAND_PX on the screen, and stands out past the
+  // car's sides by at most HAND_BRAKE_OVERHANG_PX, so close in it stays a
+  // stripe, not a block. Retunable.
+  const HAND_BRAKE_BAND_M = 1.5, HAND_BRAKE_BAND_PX = 6, HAND_BRAKE_OVERHANG_PX = 5;
   // The yard in play, at the camera's zoom.
   function drawYard() {
     const k = view.k;
@@ -6327,7 +6332,7 @@
       // Padlocked, lying for the main (or the branch, #143) or locked for a
       // road or through train's route (#78): a small lock beside it.
       if (padlocked(id)) {
-        const lx = c.x + r * 1.3, ly = c.y - r * 1.3, w = Math.max(7, r * 0.9);
+        const { x: lx, y: ly, w } = padlockSpot(id);
         ctx.strokeStyle = PALETTE.light; ctx.lineWidth = Math.max(1.5, w * 0.18);
         ctx.beginPath(); ctx.arc(lx, ly - w * 0.25, w * 0.3, Math.PI, 0); ctx.stroke();
         ctx.fillStyle = PALETTE.light; ctx.fillRect(lx - w / 2, ly - w * 0.25, w, w * 0.65);
@@ -6387,9 +6392,10 @@
         ctx.fillText(type.code, m.x, m.y + 0.5);
         ctx.textAlign = "start"; ctx.textBaseline = "alphabetic";
       }
-      if (v.handBrake) {                                  // a hand brake set: a light band at the middle
-        const mid = toward(head, tail, type.length / 2), along = toward(head, tail, type.length / 2 + 1.5);
-        line(mid.x, mid.y, along.x, along.y, PALETTE.light, bodyWidth * 1.3);
+      if (v.handBrake) {                                  // a hand brake set: a light band across its middle
+        const half = Math.min(HAND_BRAKE_BAND_M, HAND_BRAKE_BAND_PX / k) / 2;
+        const a = toward(head, tail, type.length / 2 - half), b = toward(head, tail, type.length / 2 + half);
+        line(a.x, a.y, b.x, b.y, PALETTE.light, bodyWidth + Math.min(bodyWidth * 0.3, HAND_BRAKE_OVERHANG_PX * 2));
       }
       if (v.controls && v.controls.reverser) {            // arrow off the end the reverser points to
         const toHead = v.controls.reverser * v.flip > 0;
@@ -6434,7 +6440,9 @@
     for (const id in YARD_TRACKS) {
       const g = TRACK_GEOM[id], p = trackPoint(id, g.fouling), h = GAUGE * 1.2;
       line(p.x - p.uy * h, p.y + p.ux * h, p.x + p.uy * h, p.y - p.ux * h, PALETTE.buffer, Math.max(1.5, k * 0.3));
-      const c = trackBadges()[id].c, r = trackDiscR();
+      const badge = trackBadges()[id], r = trackDiscR();
+      if (!badge) continue;
+      const c = badge.c;
       ctx.fillStyle = PALETTE.label; ctx.strokeStyle = PALETTE.trackFar; ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.arc(c.x, c.y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.fillStyle = PALETTE.light; ctx.font = `600 ${Math.round(r * 1.1)}px system-ui, sans-serif`;
@@ -6666,7 +6674,9 @@
       }
       ctx.lineCap = "round";
       if (step === 1) for (const id in YARD_TRACKS) {
-        const c = trackBadges()[id].c;
+        const badge = trackBadges()[id];
+        if (!badge) continue;
+        const c = badge.c;
         ctx.fillStyle = PALETTE.label; ctx.strokeStyle = PALETTE.trackFar; ctx.lineWidth = 1.5;
         ctx.beginPath(); ctx.arc(c.x, c.y, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         ctx.fillStyle = PALETTE.light; ctx.font = "600 10px system-ui, sans-serif";
@@ -6710,33 +6720,79 @@
   // along the track to the first spot clear of every target and of the
   // discs placed so far, never past the track's end; failing that, where
   // it was. Discs that move keep off the others, so moving one never puts
-  // it on another; discs that start on each other are #168's. By track id:
-  // the world point `p` and the screen point `c`. Worked out once for each
-  // view.
+  // it on another; discs that start on each other are #168's. A disc under
+  // the buttons at the top left or the Jobs button moves on the same way
+  // (#210), or else back toward its fouling point, and failing a clear
+  // spot is left out, so a button never half hides a number. By track id: the world point `p` and the screen point
+  // `c`, or null where it's left out. Worked out once for each view.
   const BADGE_PAST = 12;   // m; retunable
   let badgeMemo = { view: null, at: null };
   function trackBadges() {
     if (badgeMemo.view === view) return badgeMemo.at;
     const discR = trackDiscR(), clearance = switchTargetR() + discR + 2, ds = Math.max(1, 4 / view.k);   // a step of 4 px
     const targets = Object.keys(SWITCHES).map(id => view.toScreen(NODES[id].x, NODES[id].y)), placed = [];
+    // The column of buttons reaches to the screen's left edge, so a disc
+    // moved out from under it never stops as a sliver in the gap; one
+    // wholly off the screen isn't under it and stays off.
+    const buttons = nameButtonBoxes().map((b, i) => i === 0 ? { ...b, x0: 0 } : b);
+    const offButtons = c => buttons.every(b => c.x + discR <= b.x0 || c.x - discR >= b.x1 || c.y + discR <= b.y0 || c.y - discR >= b.y1);
     const offTargets = c => targets.every(t => Math.hypot(t.x - c.x, t.y - c.y) >= clearance);
-    const clear = c => offTargets(c) && placed.every(o => Math.hypot(o.x - c.x, o.y - c.y) >= discR * 2 + 4);
+    const clear = c => offTargets(c) && offButtons(c) && placed.every(o => Math.hypot(o.x - c.x, o.y - c.y) >= discR * 2 + 4);
     const at = {}, moving = [];
     for (const id in YARD_TRACKS) {
       const p = trackPoint(id, TRACK_GEOM[id].fouling + BADGE_PAST), c = view.toScreen(p.x, p.y);
       at[id] = { p, c };
-      if (offTargets(c)) placed.push(c); else moving.push(id);
+      if (offTargets(c) && offButtons(c)) placed.push(c); else moving.push(id);
     }
     for (const id of moving) {
-      const g = TRACK_GEOM[id], last = g.length - discR / view.k;
+      const g = TRACK_GEOM[id], last = g.length - discR / view.k, under = !offButtons(at[id].c);
+      // A disc moved from under a button takes only a spot wholly on the
+      // screen, so it shows or is left out, never parked just off an edge.
+      const fits = c => clear(c) && (!under || (c.x - discR >= 0 && c.x + discR <= screenW && c.y - discR >= 0 && c.y + discR <= screenH));
+      let found = false;
       for (let s = g.fouling + BADGE_PAST + ds; s <= last; s += ds) {
         const p = trackPoint(id, s), c = view.toScreen(p.x, p.y);
-        if (clear(c)) { at[id] = { p, c }; break; }
+        if (fits(c)) { at[id] = { p, c }; found = true; break; }
       }
-      placed.push(at[id].c);
+      // Under a button, it may also step back toward the fouling point.
+      for (let s = g.fouling + BADGE_PAST - ds; under && !found && s >= g.fouling + discR / view.k; s -= ds) {
+        const p = trackPoint(id, s), c = view.toScreen(p.x, p.y);
+        if (fits(c)) { at[id] = { p, c }; found = true; }
+      }
+      if (!found && under) at[id] = null;
+      else placed.push(at[id].c);
     }
     badgeMemo = { view, at };
     return at;
+  }
+
+  // Where a padlocked switch's lock goes (#227): beside its target, off
+  // the track where it can be, so it reads as that switch's and never
+  // lies over stock on the next track. Tried at the corners on the switch
+  // name's side, then straight out on that side, then the same on the
+  // other side; the first with no track under it (stock counted as wide
+  // as it's drawn), or failing that the one with least. PADLOCK_MAX_PX
+  // keeps it small close in. Screen point `x`, `y` and size `w`, by switch
+  // id, worked out once for each view. Retunable.
+  const PADLOCK_MAX_PX = 12;
+  let padlockMemo = { view: null, at: {} };
+  function padlockSpot(id) {
+    if (padlockMemo.view !== view) padlockMemo = { view, at: {} };
+    if (padlockMemo.at[id]) return padlockMemo.at[id];
+    const k = view.k, r = Math.max(6, k * 1.6), w = Math.min(PADLOCK_MAX_PX, Math.max(7, r * 0.9));
+    const c = view.toScreen(NODES[id].x, NODES[id].y), n = nameSide(id), t = { x: -n.y, y: n.x };
+    const half = Math.max(10, 3 * k) / 2 + 2;   // half the stock's drawn width, and a little
+    const own = new Set([SWITCHES[id].trunk, ...SWITCHES[id].legs]);   // its own track isn't the next track
+    const out = (a, b) => { const x = n.x * a + t.x * b, y = n.y * a + t.y * b, d = Math.hypot(x, y); return { x: x / d, y: y / d }; };
+    const dirs = [1, -1].flatMap(a => [out(a, 1), out(a, -1), out(a, 0)]);
+    let best = null, least = Infinity;
+    for (const d of dirs) {
+      const reach = r + w * 0.6 + 2, x = c.x + d.x * reach, y = c.y + d.y * reach;
+      const across = trackInside({ x0: x - w / 2 - half, x1: x + w / 2 + half, y0: y - w / 2 - half, y1: y + w / 2 + half }, own);
+      if (across < least - 0.5) { best = { x, y, w }; least = across; }
+      if (across < 0.5) break;
+    }
+    return (padlockMemo.at[id] = best);
   }
 
   // Where the yard is clear of what stands over its top: below the clock,
@@ -6876,9 +6932,9 @@
       const c = view.toScreen(NODES[id].x, NODES[id].y);
       keep(c, r);
       if (onMap) { ctx.fillStyle = PALETTE.light; ctx.beginPath(); ctx.arc(c.x, c.y, 2, 0, Math.PI * 2); ctx.fill(); }
-      if (!onMap && padlocked(id)) keep({ x: c.x + r * 1.3, y: c.y - r * 1.3 }, Math.max(7, r * 0.9));
+      if (!onMap && padlocked(id)) { const l = padlockSpot(id); keep(l, l.w * 0.6); }
     }
-    for (const id in YARD_TRACKS) keep(trackBadges()[id].c, discR);
+    for (const id in YARD_TRACKS) if (trackBadges()[id]) keep(trackBadges()[id].c, discR);
     { const A = NORTH_ARROW, ar = A.size * 2 + 8; used.push({ x0: screenW - A.right - ar, x1: screenW - A.right + ar, y0: A.top - ar, y1: A.top + ar }); }
     used.push(...nameButtonBoxes());
     const a = locoArrow();
@@ -6986,7 +7042,7 @@
       const A = NORTH_ARROW, r = A.size * 2 + 8;
       used.push({ x0: screenW - A.right - r, x1: screenW - A.right + r, y0: A.top - r, y1: A.top + r });
     }
-    for (const id in YARD_TRACKS) { const at = trackBadges()[id].p; keep(at.x, at.y, discR); }
+    for (const id in YARD_TRACKS) { const b = trackBadges()[id]; if (b) keep(b.p.x, b.p.y, discR); }
     if (!camera.map) {
       const cs = couplings(), ring = Math.max(2.5, k * 0.5) * 2.4 + 2;
       for (const c of cs) keep(c.at.x, c.at.y, ring);   // the rings too
@@ -7008,8 +7064,9 @@
       label(`${id} → ${set}`, NODES[id].x, NODES[id].y, set === SWITCHES[id].normal ? PALETTE.switchNormal : PALETTE.switchReversed, swR + h / 2 + 1);
     }
     for (const id in YARD_TRACKS) {
-      const at = trackBadges()[id].p;
-      label(id, at.x, at.y, PALETTE.light, discR + h / 2 + 1);
+      const b = trackBadges()[id];
+      if (!b) continue;
+      label(id, b.p.x, b.p.y, PALETTE.light, discR + h / 2 + 1);
     }
     if (!camera.map) for (const id in SEGMENTS) {
       const p = pointOn(id, segmentLength(id) / 2);
