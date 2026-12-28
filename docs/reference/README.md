@@ -29,6 +29,11 @@ game builds on them are in [../design/](../design/README.md).
   so geometry and tags are downloaded from the OSM API for the same area
   and checked against ORM's rendering of track use, switches, speeds and
   signals. Say which date the data was taken.
+- **Research is general FA-era practice, with each yard as a case** (Tom,
+  2026-12-26): what is researched for one yard will be needed for every
+  yard made playable, so write it as practice that applies network-wide,
+  and keep yard-specific facts clearly apart from the general rules
+  ([../decisions.md](../decisions.md#2026-12-26-how-research-is-done-193-266)).
 - **Tom's design calls** that a file's facts led to go at the top of that
   file under **Decided (Tom)**, dated, and in `../decisions.md`.
 - **When a figure here and a figure in the game disagree,** say so in the
