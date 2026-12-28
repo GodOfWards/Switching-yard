@@ -7188,9 +7188,14 @@
   const ENGINE_RAMP_EASE = 25;                  // rpm/s²
   const ENGINE_LOAD_GAIN = 0.25;
   const engineNotchRpm = n => ENGINE_RPM[0] + (n - 1) / 7 * (ENGINE_RPM[1] - ENGINE_RPM[0]);
+  // The rpm a made loop really runs at: its notch's, rounded to whole
+  // cycles of two turns in ENGINE_LOOP samples, so it loops seamlessly.
+  const engineLoopRpm = n => Math.round(ENGINE_LOOP / SOUND_RATE * engineNotchRpm(n) / 120) * 120 * SOUND_RATE / ENGINE_LOOP;
   const ENGINE_CYLINDERS = 6;
   const ENGINE_FIRING = [1, 5, 3, 6, 2, 4];     // an inline six's usual order: analogue
-  const ENGINE_EXHAUST_HZ = [[80, 4, 2], [30, 3, 1]];   // [Hz, Q, mix]: a 1.5 m stack, a 4 m manifold, invented
+  const ENGINE_ROAR = 0.3;                      // the burn's noise on each pulse, to the pulse's peak: invented
+  const ENGINE_BLOCK_NOISE = 0.1;               // the block's own noise between pulses: invented
+  const ENGINE_EXHAUST_HZ = [[80, 4, 0.2], [30, 3, 0.1]];   // [Hz, Q, mix]: a 1.5 m stack, a 4 m manifold, invented
   // Each cue kind: which sounds (one picked at random), how loud and how
   // fast, from the cue's strength. A hit's strength is its closing speed
   // (a hard hit at HARD_HIT_SPEED is full volume, and from 40% of it a
@@ -7330,7 +7335,9 @@
   // seamlessly: the RSD-35's inline-six four-stroke (an ALCO 6-251-D) at
   // about its notch's rpm, adjusted so the loop holds whole cycles of two
   // turns (#240, docs/reference/diesel-sound.md). Each cylinder fires once
-  // a cycle, in ENGINE_FIRING's order, 120° apart: a pressure pulse that
+  // a cycle, in ENGINE_FIRING's order, 120° apart (each cylinder's
+  // traits are drawn on their own, so the order only matters once each
+  // has its own exhaust, #236): a pressure pulse that
   // rises in a millisecond and dies in a few, with a little roar riding
   // on it. Each cylinder has its own strength, decay and timing (the
   // cycle's slow lope); each firing varies a little more. The pulses ring
@@ -7344,9 +7351,8 @@
   const ENGINE_LOOP = 1 << 16;                  // samples, about 3 s
   function makeEngine(n) {
     const rnd = soundRandom(1000 + n), share = (n - 1) / 7, len = ENGINE_LOOP, sr = SOUND_RATE;
-    const rpm = engineNotchRpm(n);
-    const cycles = Math.round(len / sr * rpm / 120), firings = cycles * ENGINE_CYLINDERS, gap = len / firings;
-    const out = new Float32Array(len).map(() => 0.02 * (2 * rnd() - 1));
+    const cycles = Math.round(engineLoopRpm(n) * len / sr / 120), firings = cycles * ENGINE_CYLINDERS, gap = len / firings;
+    const out = new Float32Array(len).map(() => ENGINE_BLOCK_NOISE * (2 * rnd() - 1));
     // A pulse kernel per cylinder: rise, decay, then a one-pole low-pass
     // at about 400 Hz; and its roar, noise under a longer decay.
     const size = Math.round(0.06 * sr), lp = Math.exp(-2 * Math.PI * 400 / sr);
@@ -7363,10 +7369,10 @@
       const c = cyl[ENGINE_FIRING[k % ENGINE_CYLINDERS] - 1], a = c.gain * (0.93 + 0.14 * rnd());
       const at = Math.round((k + c.shift * ENGINE_CYLINDERS + 0.02 * (rnd() - 0.5)) * gap + len);
       for (let j = 0; j < size; j++)
-        out[(at + j) % len] += a * (c.kernel[j] + 0.03 * (2 * rnd() - 1) * Math.exp(-j / roarTau));
+        out[(at + j) % len] += a * (c.kernel[j] + ENGINE_ROAR * (2 * rnd() - 1) * Math.exp(-j / roarTau));
     }
-    // The exhaust: each resonance a two-pole band-pass, run twice round
-    // the loop so it wraps seamlessly, mixed in with the pulses.
+    // The exhaust: each resonance a two-pole resonant low-pass, run twice
+    // round the loop so it wraps seamlessly, mixed in with the pulses.
     const rung = Float32Array.from(out);
     for (const [hz, q, mix] of ENGINE_EXHAUST_HZ) {
       const w = 2 * Math.PI * hz / sr, r = Math.exp(-w / (2 * q)), b1 = 2 * r * Math.cos(w), b2 = -r * r;
@@ -7399,10 +7405,11 @@
   // text, through a Blob URL, so the game stays one file. Where a Worker
   // can't start, they're made on the main thread, one a frame.
   function soundWorkerScript() {
-    const consts = { SOUND_RATE, SOUND_BANDS, SOUND_TARGETS, ENGINE_RPM, ENGINE_CYLINDERS, ENGINE_FIRING, ENGINE_EXHAUST_HZ, ENGINE_LOOP };
+    const consts = { SOUND_RATE, SOUND_BANDS, SOUND_TARGETS, ENGINE_RPM, ENGINE_CYLINDERS, ENGINE_FIRING, ENGINE_ROAR, ENGINE_BLOCK_NOISE, ENGINE_EXHAUST_HZ, ENGINE_LOOP };
     return [
       ...Object.entries(consts).map(([k, v]) => `const ${k} = ${JSON.stringify(v)};`),
       `const engineNotchRpm = ${engineNotchRpm};`,
+      `const engineLoopRpm = ${engineLoopRpm};`,
       ...[soundRandom, fft, shapeTo, scaleTo, rms, strike, makeHit, makeSwitch, makeEngine, makeFromSpec].map(String),
       "onmessage = e => { for (const [name, spec] of e.data) { const x = makeFromSpec(spec); postMessage({ name, x }, [x.buffer]); } };",
     ].join("\n");
@@ -7565,7 +7572,8 @@
       }
       const share = n === lo ? Math.cos(f * Math.PI / 2) : n === lo + 1 ? Math.sin(f * Math.PI / 2) : 0;
       glide(`loop${n}`, loop.gain.gain, share * running, 0.05);
-      if (share) glide(`rate${n}`, loop.src.playbackRate, Math.max(0.5, engine.rpm / engineNotchRpm(n)), 0.05);
+      const own = s.recorded ? engineNotchRpm(n) : engineLoopRpm(n);   // so the two heard fire together
+      if (share) glide(`rate${n}`, loop.src.playbackRate, Math.max(0.5, engine.rpm / own), 0.05);
     }
   }
 
