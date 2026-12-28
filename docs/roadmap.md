@@ -41,14 +41,15 @@ line is an issue; a row marked "issue to file" gets one before it starts.
 | 5 | **Disposition: bad-order labels and shop work** (designed: blue and red labels, shop work billed to Alianza or Palmira) | mechanic | #60 | L | 1 |
 | 6 | **Derailment, step 2**: a trailed-through switch is damaged and the next move over it derails; rerail and repair. Waits for Tom's go (below) | mechanic | #14 | M–L | 5 (shares the label and hit code) |
 | 7 | **Network stage 1: every FA-era line as data** (research, no game change), continuing #52; its first pull request is the rail-walk T-junction fix, as both change `tools/rail_network.py` | research, code-health | #245, #202 | M (dating L, can trail) | — |
-| 8 | **Network stage 3: compact track and a spatial index** (no game change seen) | code-health | #246 | M | 2 |
+| 8 | **Network stage 3: compact track and a spatial index** (no game change seen) | code-health | #246 | M | 2, 6 (it also touches `04-utilities.js` and `05-simulation.js`, as 1, 5 and 6 do) |
 | 9 | **Third yard: research** the one Tom picks (#243), worked back from OSM and old aerials per his 2026-12-26 method | research | #243 | M–L | Tom's pick |
 | 10 | **Third yard: design**, an issue like #144 | design (Tom) | issue to file | M | 9 |
 | 11 | **Network stage 2: the Map's fourth step, Argentina** | ui | issue to file (#179 stage 2) | M | 7 |
 
 Steps 7 and 9 are research and block nothing, so they can run beside
-1 to 6. Step 8 waits for the screen bugs because both touch rendering
-and input. If Tom picks Palmira, step 9 leans on step 7's dating of the
+1 to 6. Step 8 touches rendering, input, utilities and simulation, so it
+goes after the screen bugs (2) and after 1, 5 and 6, which change
+`04-utilities.js` and `05-simulation.js`. If Tom picks Palmira, step 9 leans on step 7's dating of the
 lines round it.
 
 ## Later
@@ -102,8 +103,8 @@ In the order the plan reaches them; none blocks steps 1 to 5.
 
 ```
 #239 ── 1 ── 5 ── 6
-2 ─┬─ 3
-   └─ 8 ── 14 ── 15
+2 ── 3
+2, 6 ── 8 ── 14 ── 15
 #202 ── 7 ─┬─ 11
            └╌ 9 (if Palmira)
 Tom's pick ── 9 ── 10 ── 12
