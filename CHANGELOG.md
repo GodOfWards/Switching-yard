@@ -2,6 +2,18 @@
 
 Newest first. One entry per version bump.
 
+## 0.32.0
+
+**Added**
+- Sound (#228): the loco's engine, which runs up and down with the
+  throttle; buffers meeting, between cars or against a buffer stop,
+  louder the harder they hit; slack running in and out; hook-ups and
+  uncouplings; and switches thrown. Sounds are heard from where the
+  screen looks, so zooming out quietens the yard, and they pan across
+  the screen. The speaker button under Pause turns sound off or on, and
+  the game remembers the choice. Nothing plays until the first touch,
+  and a phone on silent stays silent.
+
 ## 0.31.6
 
 **Changed**

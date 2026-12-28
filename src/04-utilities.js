@@ -201,3 +201,21 @@
   // A length of time, `s` seconds, as minutes, or hours and minutes.
   const lateText = s => s >= HOUR ? `${Math.floor(s / HOUR)} h ${Math.floor(s % HOUR / 60)} min` : `${Math.ceil(s / 60)} min`;
 
+
+  // Sound cues (#228): what SIMULATION and ACTIONS leave for SOUND to play,
+  // display only and never saved. Each is a kind, a place in metres, a
+  // strength (its meaning set by the kind), a key that a repeat of the same
+  // blow shares (made the kind's own, so a hit and a coupling on one pair
+  // stay apart), and the clock when it fell; SOUND plays only recent ones,
+  // so cues from a skip or the benchmark are dropped. A cue whose key is
+  // already waiting joins it, keeping the stronger; at most SOUND_CUES_MAX
+  // wait, so nothing grows while nothing plays them.
+  const soundCues = [];
+  const SOUND_CUES_MAX = 32;
+  const SOUND_HIT_MIN = 0.1;            // m/s closing: slower, buffers meet unheard; retunable
+  function cue(kind, p, strength = 1, key = "") {
+    key = `${kind}:${key}`;
+    const waiting = soundCues.find(q => q.key === key);
+    if (waiting) waiting.strength = Math.max(waiting.strength, strength);
+    else if (soundCues.length < SOUND_CUES_MAX) soundCues.push({ kind, x: p.x, y: p.y, strength, key, at: state.clock });
+  }

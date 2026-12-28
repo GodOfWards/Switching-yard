@@ -30,6 +30,8 @@
   #zoom #mapBtn.on { color: var(--accent); border-color: var(--accent); }
   #zoom #pauseBtn { margin-top: 8px; font-size: 14px; }
   #zoom #pauseBtn.on { color: var(--accent); border-color: var(--accent); }
+  #zoom #soundBtn svg { display: block; margin: auto; }
+  #zoom #soundBtn.off { color: var(--muted); }
   #zoom #newYardBtn { margin-top: 8px; font-size: 16px; }
   /* The clock, then Skip, across the top of the yard between the zoom
      buttons and the north arrow; Skip's menu opens beneath them. */

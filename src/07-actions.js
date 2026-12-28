@@ -59,6 +59,7 @@
     if (nodeOccupied(swId)) { setNotice("A train is on that switch"); return false; }
     const sw = SWITCHES[swId], cur = state.switches[swId];
     cur.set = cur.set === sw.legs[0] ? sw.legs[1] : sw.legs[0];
+    cue("switch", NODES[swId], 1, swId);
     return true;
   }
   // The vehicle coupled behind `vehicleId` in its train, or null.
