@@ -2,6 +2,20 @@
 
 Newest first. One entry per version bump.
 
+## 0.32.1
+
+**Fixed**
+- A hand brake's band stays a stripe close in (#225): at the closest zoom
+  notches it had grown into a big white block across the car. It is now
+  a narrow band across the car's middle at every zoom.
+- A padlock no longer sits on the next track (#227): a locked switch's
+  lock goes beside it on the side with no other track, so it reads as
+  that switch's and stays off stock alongside, such as the loco beside X2
+  at Junín.
+- A track's number disc no longer hides under the buttons (#210): where it
+  would sit under the zoom buttons or the Jobs button, it moves on along
+  its track, or is left out if there's no room.
+
 ## 0.32.0
 
 **Added**
