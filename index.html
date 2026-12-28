@@ -7573,7 +7573,7 @@
       const share = n === lo ? Math.cos(f * Math.PI / 2) : n === lo + 1 ? Math.sin(f * Math.PI / 2) : 0;
       glide(`loop${n}`, loop.gain.gain, share * running, 0.05);
       const own = s.recorded ? engineNotchRpm(n) : engineLoopRpm(n);   // so the two heard fire together
-      if (share) glide(`rate${n}`, loop.src.playbackRate, Math.max(0.5, engine.rpm / own), 0.05);
+      glide(`rate${n}`, loop.src.playbackRate, Math.max(0.5, engine.rpm / own), 0.05);   // silent ones too, ready to come in
     }
   }
 
