@@ -2,6 +2,13 @@
 
 Newest first. One entry per version bump.
 
+## 0.33.3
+
+**Changed**
+- Spring switch mark checked (#196): the world check flags a switch
+  whose `spring` mark isn't true or false, and WORLD DATA's switch
+  format documents the mark. No change in play.
+
 ## 0.33.2
 
 **Fixed**
