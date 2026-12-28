@@ -18,6 +18,7 @@
         need(SEGMENTS[seg].a === id || SEGMENTS[seg].b === id, `switch ${id}: segment ${seg} doesn't end at it`);
       }
       need(sw.legs.length === 2 && sw.legs.includes(sw.normal), `switch ${id}: normal ${sw.normal} isn't one of its two legs`);
+      need(sw.spring === undefined || typeof sw.spring === "boolean", `switch ${id}: spring must be true or false`);
     }
     for (const id of MAP_EDGES) need(has(NODES, id), `map edge ${id}: node doesn't exist`);
     if (TURNTABLE) {                      // a bridge out to the pit's far rim (#21)
