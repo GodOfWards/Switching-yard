@@ -48,6 +48,7 @@ the end.
 | Rated speed by rating letter | 1,000, 1,050 or 1,100 rpm (Fairbanks Morse 251 rating table) | [Scribd copy](https://www.scribd.com/document/412645870/Fairbanks-Morse-ALCO-251), read through a search summary only | Unconfirmed |
 | Game's engine rpm | idle 400, notch 8 1,025 (`ENGINE_RPM`) | Code | Assumed, near the above |
 | Rpm at each notch, 251 | **not found** | — | — |
+| GM GT22CW (the source of Tom's recordings) engine | EMD **12-645E3**, two-stroke V12, 2,475 hp; 315 rpm minimum, 900 maximum | [Wikipedia: EMD GT22 Series](https://en.wikipedia.org/wiki/EMD_GT22_Series); [The Diesel Shop: GT22CU and GT22CW](https://thedieselshop.us/Data%20EMD%20GT22CU.HTML); that the recordings are a GT22CW: Tom, 2026-12-28 | Secondary (figures); Confirmed (source, Tom) |
 | EMD 16-645E3, for comparison | idle 315 rpm (low idle 200), notch 8 900; two-stroke | [Wikipedia: EMD 645](https://en.wikipedia.org/wiki/EMD_645); [PMC table](https://pmc.ncbi.nlm.nih.gov/articles/PMC7312617/table/ijerph-17-03788-t001) | Secondary |
 | Firing order, 251 | **not found**. Inline sixes commonly fire 1-5-3-6-2-4 at even 120° intervals | general four-stroke practice ([Wikipedia: Firing order](https://en.wikipedia.org/wiki/Firing_order)) | Assumed (analogue) |
 | V angle, 251 V engines | **not found**. A V12 fires evenly (every 60°) only at a 60° V or with split crankpins; otherwise unevenly, which is part of its sound | general engine practice | Assumed (analogue): even 60° until found |
@@ -74,6 +75,7 @@ below are worked from that rule.
 | 6-251, 4-stroke (RSD-35) | 20 Hz at 400 rpm | 51 Hz at 1,025 | 6.7–17 Hz | 3.3–8.5 Hz |
 | 12-251, 4-stroke (RSD-16, if 12) | 40 Hz | 103 Hz | 6.7–17 Hz | 3.3–8.5 Hz |
 | 16-251, 4-stroke | 53 Hz | 137 Hz | 6.7–17 Hz | 3.3–8.5 Hz |
+| 12-645, 2-stroke (GT22CW) | 63 Hz at 315 | 180 Hz at 900 | 5.3–15 Hz | — |
 | 16-645, 2-stroke (EMD) | 84 Hz at 315 | 240 Hz at 900 | 5.3–15 Hz | — |
 
 This is the main reason an ALCo six "chugs" while an EMD 16 "chants": at
@@ -308,31 +310,29 @@ Wikimedia Commons could not be searched: its API answered "too busy" and
 ## Tom's recordings, measured (2026-12-28)
 
 Measured by the sound thread on Tom's private `tren` set, numbers only,
-at 11 kHz; the audio stays out of the repo. Unconfirmed: one analysis,
-and the files' source is unknown.
+at 11 kHz; the audio stays out of the repo. **The set is from a GM
+GT22CW** (Tom, 2026-12-28; #242), so its engine is an EMD 12-645E3, a
+two-stroke V12 running 315 to 900 rpm (figures above). The measurements
+are Unconfirmed: one analysis.
 
 - **Harmonic spacing** (autocorrelation of the log spectrum, 15–800 Hz):
   `motor_idle7` 15.1 Hz and `motor_idle8` 16.5 Hz, both clean, and matching
   the envelope's modulation; `idle6` 26.5 Hz. Lower notches don't resolve
   cleanly (`idle1–3` about 37–40 Hz, `idle5–6` 26–27, `idle4` 88).
   `motor_gt22`: 32.6 Hz at idle, 28.3 Hz in the run.
-- **What that suggests: inconclusive.** 15–16.5 Hz at the top notches
-  fits a two-stroke's crank order at about 900–990 rpm (an EMD 645), but
-  a four-stroke 251 near its rated ~1,000 rpm has its 1st (crank) order
-  at the same 15–16.7 Hz, strong whenever something repeats once a turn
-  (on an inline six, the cylinder pairs sharing a crankpin fire 360°
-  apart). The low notches, if anything, point the other way: `idle1–3` at
-  37–40 Hz is what a four-stroke V12 fires at idling at 400 rpm (a
-  12-251), while a 16-645 idling fires at 84 Hz. `motor_gt22`'s 32.6 Hz
-  fits neither cleanly. What would decide it, from the same files:
-  - **the strongest low line at each notch**, which is the firing
-    frequency: a 6-251 runs 20–51 Hz, a 12-251 40–103 Hz, a 16-645
-    84–240 Hz;
-  - **whether half-order lines are present** (half the crank rate and its
-    odd multiples): only a four-stroke has them.
-
-  Until then, `SOUND_TARGETS.engine`'s band levels are a starting EQ of
-  unknown engine type, not the ALCo's truth.
+- **Read against the GT22CW's engine.** 15–16.5 Hz at the top notches is
+  the 12-645's crank order near its 900 rpm maximum (900 / 60 = 15 Hz),
+  as a two-stroke's spacing should be. The low notches' 26–40 Hz and
+  `motor_gt22`'s 28–33 Hz don't match its idle firing (63 Hz at 315 rpm)
+  or crank order (5.3 Hz); they may be a sub-multiple of the firing or
+  the room, and stay unexplained (Unconfirmed). The analysis the doc
+  first offered, a four-stroke 251, is set aside.
+- **What it means for the game** (Code): `SOUND_TARGETS.engine`, the band
+  levels the code-made engine is shaped to, are a 12-645's colour. They
+  stand in for the RSD-35's ALCo 251, whose rhythm the model makes
+  (#240). Under `?audio`, the player's RSD-35 is heard with a GT22CW's
+  engine. The set would suit GT22CWs if the game runs them: FA did
+  ([aconcagua.md](aconcagua.md), [train-physics.md](train-physics.md)).
 - **A notch change** (`motor_up1` only, 2.8 s): loudness within ±1 dB,
   the spectral centroid falls from about 1.3 to 0.8 kHz and rises again
   (the bog, perhaps); pitch tracking inconclusive.
@@ -341,8 +341,10 @@ and the files' source is unknown.
   1.04 at idle8). `motor_gt22` has a strong one: +24 dB at 1.54 kHz at
   idle and 2.65 kHz at full, in the range assumed above for a turbo.
 
-PR 237 (#234) ramps the rpm at 60 rpm/s up and 45 down, pitching the
-loops by rpm / notch rpm; the timbre work is #236.
+Since this was written (Code): the rpm ramps on the working curve and
+lives in the simulation, where it also caps the pull (#234, #239,
+v0.33.0); the made engine is the inline six firing pressure pulses
+(#240, v0.32.3); live synthesis is #236.
 
 ## Step plan
 
@@ -366,7 +368,8 @@ request.
    lagging spool and whine; the notch-up bog and the notch-down hang.
 5. **Polish and a second voice**: valve clicks, fan, blowers, the distance
    low-pass; the same model with twelve cylinders for the RSD-16 on
-   through trains.
+   through trains. A two-stroke V12 like Tom's GT22CW set (the 12-645
+   above) would be a third, if the game runs GT22CWs.
 
 Check each step by ear against Tom's recordings on his phone (`?audio`),
 and by spectrogram with the sound thread's tools: the firing frequency
@@ -376,8 +379,6 @@ and its harmonics at each notch, and how long a notch change takes.
 
 - A 251 notch-rpm table, its firing order, its V angle and turbo blade count (ALCo or
   Fairbanks Morse manuals, Indian Railways WDM-2/WDM-3 handbooks).
-- Where Tom's `tren` engine set came from, and what engine it is: the
-  measurements above are inconclusive; the two checks listed there would
-  settle it. How long `motor_up2–7` and
-  `motor_down1–7` take a notch (not measured yet).
+- How long `motor_up2–7` and `motor_down1–7` (the GT22CW set) take a
+  notch (not measured yet), and what the low notches' 26–40 Hz lines are.
 - Wikimedia Commons, once its search answers.
