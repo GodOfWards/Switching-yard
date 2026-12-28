@@ -2,7 +2,7 @@
 
 Newest first. One entry per version bump.
 
-## 0.34.1
+## 0.34.2
 
 **Fixed**
 - The main-line chip no longer cuts off where a train is going on a
@@ -12,6 +12,17 @@ Newest first. One entry per version bump.
 - The dev overlay's panel lists the jobs right after the clock, taken
   ones first (#223), so they show without scrolling on the smallest
   phones on their side.
+
+## 0.34.1
+
+**Changed**
+- Blowers and fuel follow the engine (#247): the traction motor blowers
+  turn with the engine's rpm, and fuel burns by its rpm and load,
+  instead of jumping with the throttle notch, so both lag a notch change
+  as the engine runs up or down, and the blowers in the lower notches
+  turn at the engine's slower speed, so the motors warm a little faster
+  there. Steady running burns the same as before; a slipping or tripped
+  engine burns less.
 
 ## 0.34.0
 

@@ -38,18 +38,21 @@ number is retunable.
 - **Sand** goes on while its button is held, from a box that empties
   slowly and is refilled with the fuel.
 - **Traction motors heat** with the square of their current and cool by
-  their blowers, which turn with the engine: fastest in the top notch,
-  half as fast at idle. The **load meter** shows the current as a share of
+  their blowers, which turn with the engine: fastest at full rpm, half as
+  fast at idle, following the rpm as it runs up and down, not the notch
+  (Tom, 2026-12-28, #247). The **load meter** shows the current as a share of
   continuous, with a red mark at continuous and ticks for the 60, 30, 15,
   10 and 5 minute bands past it; above continuous it names the band.
 - **At the heat limit, a protective trip** (Tom): power cuts until the
   motors cool to 80 %. It counts as rough handling on the jobs being
   worked.
 - **Fuel:** a gauge by the speed. The engine idles all shift, and burns by
-  the notch in use. Below a quarter tank a **"Fuel the loco"** task shows
-  on the board (not a job: nobody else does it, and it isn't assessed). The
-  loco fills, and its sand box with it, standing at the fuel point beside
-  the turntable. Run dry, the engine stops and fuel is brought out an hour
+  what it is doing, its rpm and load, not the notch (Tom, 2026-12-28,
+  #247): a steady notch burns the notch's rate, idle the idle rate, and
+  a slipping or tripped engine less. Below a quarter tank a **"Fuel the
+  loco"** task shows on the board (not a job: nobody else does it, and
+  it isn't assessed). The loco fills, and its sand box with it, standing
+  at the fuel point beside the turntable. Run dry, the engine stops and fuel is brought out an hour
   later.
 - **Skipping needs the throttle shut** as well as everything standing;
   over a skip the motors cool, the engine idles and a loco at the fuel

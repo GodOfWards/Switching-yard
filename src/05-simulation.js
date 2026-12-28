@@ -110,11 +110,16 @@
     const p = pointOn(v.seg, v.s), f = pointOn(FUEL_POINT.segment, FUEL_POINT.s);
     return v.speed === 0 && Math.hypot(p.x - f.x, p.y - f.y) <= FUEL_REACH;
   }
-  // The share of full fuel burn at the throttle's notch: idle when the
-  // throttle is shut or the motors are tripped, as the load is off.
+  // Litres an hour loco controls `c` burn now (CONFIG, #247): the idle
+  // rate scaled by rpm with no load, up to the full-load burn at that rpm
+  // (NOTCH_FUEL read at the rpm, as the power is) by the load as a share
+  // of the power there.
   function burnRate(c, tr) {
     if (c.fuel <= 0) return 0;
-    return c.throttle && !c.tripped ? tr.topBurn * NOTCH_FUEL[c.throttle - 1] : tr.idleBurn;
+    const full = tr.topBurn * notchesAt(NOTCH_FUEL, c.rpm);
+    const none = tr.idleBurn * c.rpm / ENGINE_RPM[0], power = rpmPower(c.rpm);
+    const share = power > 0 ? Math.min(1, c.load / power) : 0;
+    return none + Math.max(0, full - none) * share;
   }
   // Burns `litres` from loco `v`'s tank, with the notice when it falls
   // low, and stops its engine when it runs dry at `at`.
@@ -164,14 +169,16 @@
     c.rpm = Math.max(0, c.rpm + c.rpmRate * dt);
     if (Math.abs(gap) < 0.5 && Math.abs(c.rpmRate) <= ENGINE_RAMP_EASE * dt) Object.assign(c, { rpm: target, rpmRate: 0 });
   }
-  // The share of full power the engine can give at `rpm`: NOTCH_POWER
-  // read between the notches' rpm, and falling to nothing below idle.
-  function rpmPower(rpm) {
+  // A notch table (NOTCH_POWER, NOTCH_FUEL) read at `rpm`: between the
+  // notches' rpm, and falling to nothing below idle.
+  function notchesAt(table, rpm) {
     const at = engineNotchAt(rpm);
-    if (at <= 0) return NOTCH_POWER[0] * Math.max(0, rpm / ENGINE_RPM[0]);
+    if (at <= 0) return table[0] * Math.max(0, rpm / ENGINE_RPM[0]);
     const lo = Math.min(THROTTLE_NOTCHES - 2, Math.floor(at)), f = Math.min(1, at - lo);
-    return NOTCH_POWER[lo] + (NOTCH_POWER[lo + 1] - NOTCH_POWER[lo]) * f;
+    return table[lo] + (table[lo + 1] - table[lo]) * f;
   }
+  // The share of full power the engine can give at `rpm`.
+  function rpmPower(rpm) { return notchesAt(NOTCH_POWER, rpm); }
   function stepTraction(v, dt) {
     const c = v.controls, tr = tractionOf(v);
     if (!tr) return;
@@ -200,7 +207,7 @@
     c.pull = c.slip ? Math.min(ask, SLIP_SHARE * grip) : ask;
     if (sanding(c)) c.sand = Math.max(0, c.sand - dt / SAND_BOX_SECONDS);
     // Heat: the current share squared in, the blowers' cooling out.
-    const r = c.pull / tr.continuous, b = BLOWER_IDLE + (1 - BLOWER_IDLE) * (running ? c.throttle : 0) / THROTTLE_NOTCHES;
+    const r = c.pull / tr.continuous, b = BLOWER_IDLE + (1 - BLOWER_IDLE) * engineShare(c.rpm);
     c.heat = Math.max(0, c.heat + (r * r - b * c.heat) / MOTOR_HEAT_SECONDS * dt);
     checkTrip(c);
     burnFuel(v, tr, burnRate(c, tr) * dt / HOUR, state.clock);
