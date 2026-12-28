@@ -7115,7 +7115,8 @@
   // to full, evenly between (#234). The engine's rpm runs toward its
   // notch's at up to ENGINE_RAMP_UP or ENGINE_RAMP_DOWN, as a diesel's
   // governor runs it up or down, easing in and out: its rate changes by
-  // at most ENGINE_RAMP_EASE each second and slows as it nears the notch's
+  // at most ENGINE_RAMP_EASE each second (but stops at once when the
+  // notch is turned back) and slows as it nears the notch's
   // (Open Rails' curve, its J invented; about 3.6 s a notch and 12.6 s
   // idle to full, docs/reference/diesel-sound.md); all the loops play,
   // and the two whose rpm it lies between are heard, crossfaded by where
@@ -7448,6 +7449,7 @@
     const gap = target - engine.rpm;
     const want = Math.sign(gap) * Math.min(gap > 0 ? ENGINE_RAMP_UP : ENGINE_RAMP_DOWN,
                                            Math.sqrt(2 * ENGINE_RAMP_EASE * Math.abs(gap)));
+    if (engine.rate * want < 0) engine.rate = 0;  // turned back: stops at once, then eases
     engine.rate += Math.max(-ENGINE_RAMP_EASE * dt, Math.min(ENGINE_RAMP_EASE * dt, want - engine.rate));
     engine.rpm = Math.max(0, engine.rpm + engine.rate * dt);
     if (Math.abs(gap) < 0.5 && Math.abs(engine.rate) < ENGINE_RAMP_EASE * dt) { engine.rpm = target; engine.rate = 0; }
