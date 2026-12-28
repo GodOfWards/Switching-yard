@@ -385,7 +385,8 @@
   // load, the loops carry on.
   function startLive(eq) {
     const { ctx, engineBus } = audio;
-    if (!ctx.audioWorklet || audio.live) return;
+    if (!ctx.audioWorklet || audio.live || audio.livePending) return;
+    audio.livePending = true;                   // the loops hold off meanwhile
     const url = URL.createObjectURL(new Blob([engineWorkletScript()], { type: "text/javascript" }));
     ctx.audioWorklet.addModule(url).then(() => {
       const node = new AudioWorkletNode(ctx, "engine", { numberOfInputs: 0, outputChannelCount: [1], processorOptions: { eq } });
@@ -394,7 +395,7 @@
       node.connect(gain).connect(engineBus);
       audio.live = { node, gain, rpm: node.parameters.get("rpm") };
     }).catch(why => console.warn(`sound: the live engine didn't start (${why}); it plays its loops`))
-      .finally(() => URL.revokeObjectURL(url));
+      .finally(() => { URL.revokeObjectURL(url); audio.livePending = false; });
   }
   // Tom's recordings, by the sound each stands in for (#228), under audio/.
   const LOCAL_AUDIO = new URLSearchParams(location.search).has("audio");
@@ -427,7 +428,7 @@
     master.gain.value = 0;
     master.connect(limit).connect(ctx.destination);
     if (enginePan) engineBus.connect(enginePan).connect(master); else engineBus.connect(master);
-    audio = { ctx, master, engineBus, enginePan, toMake: Object.keys(SOUND_MAKERS), worker: null, live: null, set: {} };
+    audio = { ctx, master, engineBus, enginePan, toMake: Object.keys(SOUND_MAKERS), worker: null, live: null, livePending: false, set: {} };
     try {
       const url = URL.createObjectURL(new Blob([soundWorkerScript()], { type: "text/javascript" })), worker = new Worker(url);
       worker.onmessage = e => {
@@ -521,7 +522,8 @@
   // if it can be, and Tom's recordings aren't standing in for it;
   // otherwise its loops, and a loop whose sound is new (made, or a
   // recording arrived) starts again with it. Whichever isn't heard fades
-  // out (the loops stop).
+  // out (the loops stop). While the live engine is starting, the loops
+  // wait for it.
   function runEngine(rpm) {
     engine.rpm = rpm;
     const recorded = Object.keys(soundBuffers).some(name => name.startsWith("engine-") && soundBuffers[name].recorded);
@@ -530,7 +532,7 @@
       glide("liveRpm", audio.live.rpm, rpm, 0.05);
       glide("live", audio.live.gain.gain, live ? 1 : 0, 0.05);
     }
-    if (live) {
+    if (live || (audio.livePending && !recorded)) {
       for (const n in engine.loops) {
         const t = audio.ctx.currentTime;
         engine.loops[n].gain.gain.setTargetAtTime(0, t, 0.05);
