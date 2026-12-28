@@ -4483,7 +4483,8 @@
     // Up to its stand, and the sighting margin past it that it would stop
     // short by (ROAD_SIGHT_MARGIN), until it has stood; then to its end.
     const ahead = r.vehicles.length ? throughEnds(r).head || 0 : 0, upTo = p.stand && !onward(r) ? p.stand.head + ROAD_SIGHT_MARGIN : p.leg.length;
-    if (legHits(p.leg, ahead, upTo, r).some(h => !state.vehicles[h.id].run)) return { way: true };
+    const inWay = legHits(p.leg, ahead, upTo, r).filter(h => !state.vehicles[h.id].run).map(h => h.id);
+    if (inWay.length) return { way: true, ids: inWay };
     const road = state.road.find(o => auths.some(a => roadHolds(o, a)));
     if (road) return { road };
     const need = throughNeeds(r);
@@ -4516,30 +4517,68 @@
     return yardBlocks(on) ? on : null;
   }
 
+  // When what the yard holds a through train for, its block `b`, can be
+  // cleared by the player, if it can't now (#292; Tom, 2026-12-28), or
+  // null: with anything in the train's way, or on the track of the
+  // authority it waits for, nothing moves while their loco is out of fuel,
+  // until fuel is brought out; and a red-labelled car (#273) stays there
+  // until it's fixed. The later of those.
+  function clearableAt(b) {
+    const ids = b.way ? b.ids : b.authority ? Object.keys(state.vehicles).filter(id => {
+      const v = state.vehicles[id], e = vehicleEnds(v);
+      return !v.run && [v, e.head, e.tail].some(q => AUTHORITY_OF[q.seg] === b.authority);
+    }) : [];
+    if (!ids.length) return null;
+    const c = playerLoco().controls, times = c.emptyAt !== null ? [c.emptyAt + FUEL_RESCUE_SECONDS] : [];
+    for (const id of ids) { const bo = state.cars[id] && state.cars[id].badOrder; if (bo && bo.label === "red") times.push(bo.fixAt); }
+    return times.length ? Math.max(...times) : null;
+  }
+  // The trains the yard holds on what the player can't clear, each with
+  // when they can: a skip runs past them, but no further than that.
+  function heldUnclearable() {
+    const out = [];
+    for (const r of state.through) {
+      if (r.status !== "held" && !(r.status === "standing" && r.heldBy)) continue;
+      const b = yardBlockAhead(r), at = b ? clearableAt(b) : null;
+      if (at !== null) out.push({ r, at });
+    }
+    return out;
+  }
+
   // A skip never runs past a through train the yard is holding (#283;
   // Tom, 2026-12-28). It is refused while one waits, for an authority, a
-  // road train or its way not clear, at its stand or off the map's edge,
-  // or while one running would be held before it is through; this gives
-  // the notice that says so, naming the train and why ("7103 waiting: way
-  // not clear", or "7103 coming in: …" for one still running), or null.
-  // One held only for another through train isn't the yard's.
+  // road train or its way not clear, at its stand or off the map's edge
+  // (one held for another through train too, if the yard would hold it
+  // next), or while one running would be held before it is through; this
+  // gives the notice that says so, naming the train and why ("7103
+  // waiting: way not clear", "7103 coming in: …" for one still running
+  // in, "… leaving: …" for one gone on from its stand), or null. A train
+  // waiting on what the player can't clear doesn't refuse it (#292): it
+  // stays held through the skip, its whole wait the yard's, and the skip
+  // stops when the player can clear it (throughHeldDue()). One running
+  // still does, since it would be sent on through.
   function throughSkipRefusal() {
-    const text = (r, how, cause) => `${throughEntry(r.tt).number} ${how}: ${cause.replace(/^./, c => c.toLowerCase())}`;
     for (const r of state.through) {
-      if (r.heldBy && r.heldBy !== "through") return text(r, "waiting", r.cause);
-      const b = r.status === "running" && yardBlockAhead(r);
-      if (b) return text(r, "coming in", heldCause(b));
+      const running = r.status === "running";
+      if (!running && r.status !== "held" && !(r.status === "standing" && r.heldBy)) continue;
+      const b = yardBlockAhead(r);
+      if (!b || (!running && clearableAt(b) !== null)) continue;
+      const how = !running ? "waiting" : r.stood ? "leaving" : "coming in";
+      return `${throughEntry(r.tt).number} ${how}: ${heldCause(b).replace(/^./, c => c.toLowerCase())}`;
     }
     return null;
   }
   // The soonest time before `at` that a through train comes due, to reach
   // the map or to set off from its stand, that the yard would hold then,
-  // as things stand now; or null. A skip toward `at` stops there, so the
-  // train is held at its time, not sent on, nor held only from the skip's
-  // end with the time skipped not counted.
+  // as things stand now, or that the player can clear what one is held
+  // for; or null. A skip toward `at` stops there, so the train is held
+  // at its time, not sent on, nor held only from the skip's end with the
+  // time skipped not counted.
   function throughHeldDue(at) {
     let due = null;
     const consider = (r, when) => { if (when > state.clock && when < at && (due === null || when < due) && yardBlockAhead(r)) due = when; };
+    // One held on what the player can't clear: when they can (#292).
+    for (const h of heldUnclearable()) if (h.at > state.clock && h.at < at && (due === null || h.at < due)) due = h.at;
     for (const r of state.through) {
       if (r.status === "offered") consider(r, r.enters);
       else if (r.status === "standing" && !r.heldBy) consider(r, r.until);

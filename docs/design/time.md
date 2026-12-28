@@ -24,8 +24,18 @@ The clock underneath is #70.
   a time later than when such a train comes due (to reach the map, or to
   set off from its stand) stops at that time. Its whole wait counts as the
   yard's delay. A train held only for another through train doesn't stop
-  a skip; through trains running clear, or standing to their time with
-  their way on clear, pass on during a skip as before. Refusing rather
-  than skipping up to the hold, and the wording, are retunable.
+  a skip, unless the yard would hold it next; through trains running
+  clear, or standing to their time with their way on clear, pass on
+  during a skip as before. Refusing rather than skipping up to the hold,
+  and the wording, are retunable.
+- **Unless the player can't clear the way** (#292; Tom, 2026-12-28): when
+  a held train waits on something the player can't move now (their loco
+  out of fuel, or a red-labelled car, in the train's way or on the track
+  of the authority it waits for), the skip is allowed. The train stays
+  held and its whole wait is the yard's, and the skip stops when the way
+  can be cleared: when fuel is brought out, or the red car is fixed. A
+  train still running in toward such a hold refuses the skip until it
+  stands, since it would otherwise be sent on through. Stopping there
+  rather than running on to the chosen event is retunable.
 - **Jobs not taken that fall due during a skip are done off-screen**, and
   the skip warns first which jobs it hands to other crews.
