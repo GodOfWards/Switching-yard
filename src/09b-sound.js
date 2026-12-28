@@ -1,0 +1,376 @@
+  // ==================================================
+  // SOUND
+  // ==================================================
+  // What the player hears (#228). Display only, like RENDERING: it never
+  // holds rules, and nothing of it is saved but the player's on/off, kept
+  // apart from the save under SOUND_KEY (so SAVE_KEY is untouched). Each
+  // frame, sound() plays the cues SIMULATION and ACTIONS left in soundCues
+  // (UTILITIES) and keeps the player's loco's engine at its notch.
+  //
+  // Every sound is made here, in code, when the audio starts: no
+  // recordings ship. For trying recordings out, a page opened with
+  // ?audio (served over http, as on Tom's phone) also fetches the files
+  // LOCAL_SOUNDS names from an audio/ folder beside index.html, kept out
+  // of the repository (.gitignore), and each one found takes its sound's
+  // place; an engine recording is looped with LOCAL_LOOP_FADE across its
+  // seam. Without ?audio nothing is fetched, so no missing file is asked
+  // for.
+
+  // A browser plays nothing before the player touches the page, so the
+  // audio starts on the first touch or key, and every control is one. On
+  // an iPhone on silent it stays silent: Web Audio's default there, kept
+  // (implementation choice, retunable). It falls quiet while paused, on
+  // the Map and with the page hidden; the benchmark never starts it.
+  //
+  // Where a sound is heard from: the player listens from above the
+  // middle of the screen, SOUND_HEIGHT_PX / zoom metres up, so a sound
+  // falls off with its distance from there, and zooming out quietens the
+  // whole yard. At START_ZOOM a sound under the middle is at full volume;
+  // zooming in never makes it louder. It pans with its place across the
+  // screen, up to SOUND_PAN_MAX.
+  const SOUND_KEY = "switching-yard-sound";    // localStorage: "off", or on
+  const SOUND_VOLUME = 0.8;                     // the whole mix; retunable
+  const SOUND_HEIGHT_PX = 200;                  // retunable
+  const SOUND_PAN_MAX = 0.6;                    // retunable
+  const SOUND_VOICES = 12;                      // one-shots at once; more are dropped
+  const SOUND_FRESH_SECONDS = 0.5;              // game seconds a cue may wait before it's stale
+  const SOUND_REPEAT_SECONDS = 0.25;            // the same key again sooner is the same blow
+  const SOUND_RATE = 22050;                     // Hz, the sounds made here
+  // The engine: a loop per notch, engine-1 (idle and notch 1) to
+  // engine-8. A new notch fades in over about SOUND_NOTCH_FADE as the old
+  // one fades out, like the engine running up or down. Out of fuel, it's
+  // quiet. Made here, a V12 four-stroke turning ENGINE_RPM, idle to
+  // full: invented, near an ALCo 251's; retunable.
+  const SOUND_ENGINE_GAIN = 0.7;                // retunable
+  const SOUND_NOTCH_FADE = 1.5;                 // s; retunable
+  const ENGINE_RPM = [400, 1025];
+  const ENGINE_CYLINDERS = 12;
+  // Each cue kind: which sounds (one picked at random), how loud and how
+  // fast, from the cue's strength. A hit's strength is its closing speed
+  // (a hard hit at HARD_HIT_SPEED is full volume, and from 40% of it a
+  // heavy blow); slack's, its force over SLACK_FELT_FORCE. Retunable.
+  const SOUND_SETS = {
+    hit: ["hit-1", "hit-2", "hit-3", "hit-4"],
+    knock: ["knock-1", "knock-2", "knock-3", "knock-4"],
+    switch: ["switch-1", "switch-2", "switch-3"],
+  };
+  const CUE_SOUNDS = {
+    hit: s => { const f = Math.min(1, s / HARD_HIT_SPEED); return { set: f > 0.4 ? "hit" : "knock", gain: 0.3 + 0.7 * f, rate: 1 }; },
+    slack: s => ({ set: "hit", gain: Math.min(1, 0.4 + 0.3 * s), rate: 0.9 }),
+    couple: () => ({ set: "knock", gain: 0.8, rate: 1 }),
+    uncouple: () => ({ set: "knock", gain: 0.45, rate: 1.2 }),
+    switch: () => ({ set: "switch", gain: 0.7, rate: 1 }),
+  };
+
+  // Making the sounds. Each is a Float32Array at SOUND_RATE, from a seeded
+  // random source, so every load sounds the same. Each is built rough
+  // (thumps, bursts of noise, ringing steel) and then shaped by an FFT so
+  // its spectrum, band by band over SOUND_BANDS, matches a target. The
+  // targets were measured from Tom's recordings (#228), which stay
+  // private: only these levels, in dB of each band's share of the whole,
+  // are taken from them. Retunable.
+  const SOUND_BANDS = [30, 60, 120, 250, 500, 1000, 2000, 4000, 8000, 11025];   // Hz, band edges
+  const SOUND_TARGETS = {
+    engine: [                                   // idle (and notch 1) to notch 8
+      [-21.5, -11.6, -15.8, -8.7, -4.8, -6.0, -11.7, -9.6, -23.5],
+      [-17.3, -6.5, -11.9, -11.6, -7.3, -6.4, -12.1, -8.4, -29.9],
+      [-25.2, -6.3, -19.4, -15.6, -5.8, -7.2, -8.1, -9.6, -29.6],
+      [-25.2, -6.6, -9.1, -11.1, -7.3, -7.9, -10.4, -9.4, -16.2],
+      [-28.5, -10.9, -6.3, -11.7, -10.1, -6.8, -9.9, -7.1, -21.2],
+      [-22.0, -3.9, -7.6, -10.7, -9.4, -9.5, -13.2, -13.1, -24.2],
+      [-26.9, -14.0, -5.0, -10.2, -9.6, -8.2, -11.0, -7.0, -22.1],
+      [-27.8, -14.4, -5.1, -9.7, -10.4, -7.5, -10.9, -7.2, -19.7],
+    ],
+    hit: [-6.8, -4.7, -10.1, -8.8, -12.3, -13.3, -15.4, -18.4, -28.3],
+    knock: [-6.8, -6.9, -12.8, -7.9, -12.5, -12.0, -13.9, -18.1, -24.3],
+    switch: [-22.8, -6.4, -6.3, -6.3, -7.4, -12.8, -14.3, -19.6, -31.4],
+  };
+  function soundRandom(seed) {
+    return () => {
+      seed = (seed + 0x6D2B79F5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  // An FFT in place, of a power-of-two length; `inverse` scales by 1/n.
+  function fft(re, im, inverse = false) {
+    const n = re.length;
+    for (let i = 1, j = 0; i < n; i++) {
+      let bit = n >> 1;
+      for (; j & bit; bit >>= 1) j ^= bit;
+      j ^= bit;
+      if (i < j) { [re[i], re[j]] = [re[j], re[i]]; [im[i], im[j]] = [im[j], im[i]]; }
+    }
+    for (let len = 2; len <= n; len <<= 1) {
+      const ang = (inverse ? 2 : -2) * Math.PI / len, wr = Math.cos(ang), wi = Math.sin(ang);
+      for (let i = 0; i < n; i += len) {
+        let cr = 1, ci = 0;
+        for (let j = 0; j < len / 2; j++) {
+          const a = i + j, b = a + len / 2, tr = re[b] * cr - im[b] * ci, ti = re[b] * ci + im[b] * cr;
+          re[b] = re[a] - tr; im[b] = im[a] - ti; re[a] += tr; im[a] += ti;
+          [cr, ci] = [cr * wr - ci * wi, cr * wi + ci * wr];
+        }
+      }
+    }
+    if (inverse) for (let i = 0; i < n; i++) { re[i] /= n; im[i] /= n; }
+  }
+  // `x` shaped so each band's share of its energy is `target` (dB). A loop
+  // has a power-of-two length and is shaped round, so it stays seamless;
+  // a one-shot is padded to twice its length first. Each band's gain is
+  // spread across it smoothly, on a log scale, and held within ±30 dB.
+  function shapeTo(x, target, loop = false) {
+    let n = 1;
+    while (n < x.length * (loop ? 1 : 2)) n <<= 1;
+    const re = new Float64Array(n), im = new Float64Array(n), hz = i => i * SOUND_RATE / n;
+    re.set(x);
+    fft(re, im);
+    const bands = SOUND_BANDS.length - 1, energy = new Float64Array(bands);
+    let total = 0;
+    for (let i = 1, b = -1; i <= n / 2; i++) {
+      while (b < bands && hz(i) >= SOUND_BANDS[b + 1]) b++;
+      const p = re[i] * re[i] + im[i] * im[i];
+      if (b >= 0 && b < bands) energy[b] += p;
+      total += p;
+    }
+    const gains = Array.from(energy, (e, b) => Math.max(-30, Math.min(30, target[b] - 10 * Math.log10(e / total + 1e-12))));
+    const centres = gains.map((_, b) => Math.sqrt(SOUND_BANDS[b] * SOUND_BANDS[b + 1]));
+    for (let i = 1, k = 0; i <= n / 2; i++) {
+      const f = hz(i);
+      while (k < bands && centres[k] <= f) k++;
+      const db = k === bands ? gains[bands - 1] : k === 0 ? gains[0]
+        : gains[k - 1] + (gains[k] - gains[k - 1]) * Math.log(f / centres[k - 1]) / Math.log(centres[k] / centres[k - 1]);
+      const g = 10 ** (db / 20);
+      re[i] *= g; im[i] *= g;
+      if (i < n / 2) { re[n - i] = re[i]; im[n - i] = -im[i]; }
+    }
+    re[0] = 0; im[0] = 0;
+    fft(re, im, true);
+    return Float32Array.from(re.subarray(0, x.length));
+  }
+  const scaleTo = (x, peak) => { const m = x.reduce((m, v) => Math.max(m, Math.abs(v)), 1e-9); return x.map(v => v * peak / m); };
+  const rms = x => Math.sqrt(x.reduce((s, v) => s + v * v, 0) / x.length);
+
+  // Struck steel, starting `at` seconds into `out`: a burst of noise and a
+  // few inharmonic modes, ringing down fast and then slowly (`fast` and
+  // `slow`, s), as a blow does on a car's frame.
+  function strike(out, at, rnd, { f0, fast, slow, gain = 1 }) {
+    const start = Math.round(at * SOUND_RATE);
+    const modes = [1, 2.32, 4.11, 6.3, 8.9, 12.7].map((r, i) => ({ f: f0 * r * (0.96 + 0.08 * rnd()), a: (0.5 + rnd()) / (1 + i) }));
+    for (let i = start; i < out.length; i++) {
+      const t = (i - start) / SOUND_RATE, env = (0.8 * Math.exp(-t / fast) + 0.2 * Math.exp(-t / slow)) * Math.min(1, t / 0.002);
+      let v = 1.5 * (2 * rnd() - 1);
+      for (const m of modes) v += m.a * Math.sin(2 * Math.PI * m.f * t);
+      out[i] += gain * env * v;
+    }
+  }
+  // Buffers meeting hard (a heavy blow and its rebound through the draft
+  // gear) or a knock: a gentle touch, a knuckle closing.
+  function makeHit(seed, heavy) {
+    const rnd = soundRandom(seed), out = new Float32Array(Math.round((heavy ? 0.6 : 0.4) * SOUND_RATE));
+    strike(out, 0.005, rnd, { f0: (heavy ? 120 : 220) + 60 * rnd(), fast: heavy ? 0.045 : 0.04, slow: heavy ? 0.3 : 0.18 });
+    if (heavy) strike(out, 0.035 + 0.03 * rnd(), rnd, { f0: 150 + 60 * rnd(), fast: 0.03, slow: 0.15, gain: 0.4 });
+    return scaleTo(shapeTo(out, SOUND_TARGETS[heavy ? "hit" : "knock"]), 0.9);
+  }
+  // A switch thrown: the lever's latch, a brief slide of the points, and
+  // the blade closing against the stock rail.
+  function makeSwitch(seed) {
+    const rnd = soundRandom(seed), out = new Float32Array(Math.round(0.6 * SOUND_RATE));
+    for (let i = 0; i < 0.04 * SOUND_RATE; i++) out[i] = 0.15 * Math.sin(Math.PI * i / (0.04 * SOUND_RATE)) * (2 * rnd() - 1);
+    strike(out, 0.04, rnd, { f0: 160 + 50 * rnd(), fast: 0.07, slow: 0.22 });
+    return scaleTo(shapeTo(out, SOUND_TARGETS.switch), 0.9);
+  }
+  // The engine at notch `n` (1 to 8), ENGINE_LOOP samples that loop
+  // seamlessly: a V12 four-stroke at about its notch's rpm, adjusted so
+  // the loop holds whole turns. Each firing is a burst of exhaust, mostly
+  // its own cylinder's (the same every turn, which gives the engine its
+  // beat) and partly new; under it the block's own noise, over it a
+  // turbocharger's whine (added after shaping, so it stays a tone). Each
+  // notch is about a decibel louder than the last, as in the recordings.
+  const ENGINE_LOOP = 1 << 16;                  // samples, about 3 s
+  function makeEngine(n) {
+    const rnd = soundRandom(1000 + n), share = (n - 1) / 7, len = ENGINE_LOOP;
+    const rpm = ENGINE_RPM[0] + share * (ENGINE_RPM[1] - ENGINE_RPM[0]);
+    const cycles = Math.round(len / SOUND_RATE * rpm / 120), firings = cycles * ENGINE_CYLINDERS, gap = len / firings;
+    const pulse = Math.round(0.08 * SOUND_RATE), out = new Float32Array(len).map(() => 0.2 * (2 * rnd() - 1));
+    const decay = Float32Array.from({ length: pulse }, (_, j) => Math.exp(-j / SOUND_RATE / 0.015));
+    const cyl = Array.from({ length: ENGINE_CYLINDERS }, () => {
+      const a = 0.7 + 0.6 * rnd();
+      return decay.map(d => a * (2 * rnd() - 1) * d);
+    });
+    for (let k = 0; k < firings; k++) {
+      const own = cyl[k % ENGINE_CYLINDERS], a = 0.85 + 0.3 * rnd(), at = Math.round((k + 0.06 * (rnd() - 0.5)) * gap + len);
+      for (let j = 0; j < pulse; j++) out[(at + j) % len] += a * (0.75 * own[j] + 0.35 * (2 * rnd() - 1) * decay[j]);
+    }
+    const shaped = shapeTo(out, SOUND_TARGETS.engine[n - 1], true), whine = Math.round(1800 + 2000 * share) * len / SOUND_RATE;
+    const level = 10 ** ((n - 8) / 20) * 0.15 / rms(shaped);
+    for (let i = 0; i < len; i++) shaped[i] = shaped[i] * level + (0.004 + 0.008 * share) * Math.sin(2 * Math.PI * Math.round(whine) * i / len);
+    return shaped;
+  }
+  // Every sound, by name, and how to make it, in the order they're made:
+  // one a frame, the short ones first, so no frame stalls for long.
+  const SOUND_MAKERS = {
+    ...Object.fromEntries(SOUND_SETS.switch.map((name, i) => [name, () => makeSwitch(30 + i)])),
+    ...Object.fromEntries(SOUND_SETS.knock.map((name, i) => [name, () => makeHit(20 + i, false)])),
+    ...Object.fromEntries(SOUND_SETS.hit.map((name, i) => [name, () => makeHit(10 + i, true)])),
+    ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map(n => [`engine-${n}`, () => makeEngine(n)])),
+  };
+  // Tom's recordings, by the sound each stands in for (#228), under audio/.
+  const LOCAL_AUDIO = new URLSearchParams(location.search).has("audio");
+  const LOCAL_SOUNDS = {
+    ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map(n => [`engine-${n}`, `tren/motor_idle${n}.wav`])),
+    ...Object.fromEntries(SOUND_SETS.hit.map((name, i) => [name, `tren/grab_golpe_${["04", "08", "12", "20"][i]}.wav`])),
+    ...Object.fromEntries(SOUND_SETS.knock.map((name, i) => [name, `tren/grab_golpe_${["07", "11", "05", "25"][i]}.wav`])),
+    ...Object.fromEntries(SOUND_SETS.switch.map((name, i) => [name, `tren/cambio${i + 1}.wav`])),
+  };
+  const LOCAL_LOOP_FADE = 0.25;                 // s
+
+  let soundOn = (() => { try { return localStorage.getItem(SOUND_KEY) !== "off"; } catch (e) { return true; } })();
+  let audio = null, engine = null, voices = 0;
+  const soundBuffers = {}, lastHeard = {};
+  const soundBtn = document.getElementById("soundBtn");
+
+  // The audio graph, made once on the first touch: the engine's own gain
+  // and pan, into the mix. The sounds are made a frame at a time after it
+  // (makeSound()); with ?audio, the recordings are fetched over them.
+  function startAudio() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (audio || !AC) return;
+    const ctx = new AC(), master = ctx.createGain(), engineBus = ctx.createGain();
+    const enginePan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+    master.gain.value = 0;
+    master.connect(ctx.destination);
+    if (enginePan) engineBus.connect(enginePan).connect(master); else engineBus.connect(master);
+    audio = { ctx, master, engineBus, enginePan, toMake: Object.keys(SOUND_MAKERS) };
+    if (LOCAL_AUDIO) for (const name in LOCAL_SOUNDS) {
+      fetch(`audio/${LOCAL_SOUNDS[name]}`)
+        .then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status))
+        .then(bytes => ctx.decodeAudioData(bytes))
+        .then(buffer => {
+          if (name.startsWith("engine-")) buffer = loopRecording(buffer);
+          soundBuffers[name] = { buffer, loopStart: 0, loopEnd: buffer.duration, recorded: true };
+          if (engine && name === `engine-${engine.n}`) engine.n = -1;   // the next frame fades to it
+        })
+        .catch(why => console.warn(`sound: no audio/${LOCAL_SOUNDS[name]} (${why})`));
+    }
+  }
+  // The next sound still to make, unless a recording stands in for it.
+  function makeSound() {
+    const name = audio.toMake.shift();
+    if (!name || (soundBuffers[name] && soundBuffers[name].recorded)) return;
+    const x = SOUND_MAKERS[name](), buffer = audio.ctx.createBuffer(1, x.length, SOUND_RATE);
+    buffer.getChannelData(0).set(x);
+    soundBuffers[name] = { buffer, loopStart: 0, loopEnd: buffer.duration };
+  }
+  // A recording made a seamless loop: its last LOCAL_LOOP_FADE seconds
+  // faded into its first, at equal power.
+  function loopRecording(rec) {
+    const x = rec.getChannelData(0), fade = Math.round(LOCAL_LOOP_FADE * rec.sampleRate), len = x.length - fade;
+    if (len <= fade) return rec;
+    const out = audio.ctx.createBuffer(1, len, rec.sampleRate), y = out.getChannelData(0);
+    y.set(x.subarray(0, len));
+    for (let i = 0; i < fade; i++) {
+      const a = (i / fade) * Math.PI / 2;
+      y[i] = x[i] * Math.sin(a) + x[len + i] * Math.cos(a);
+    }
+    return out;
+  }
+  // A touch or a key wakes the audio, if sound is on.
+  function wakeAudio() {
+    if (!soundOn || BENCH) return;
+    startAudio();
+    if (audio && audio.ctx.state !== "running") audio.ctx.resume();
+  }
+  for (const type of ["pointerdown", "touchend", "click", "keydown"]) document.addEventListener(type, wakeAudio, true);
+
+  // The on/off button, under Pause: a speaker, struck out when off.
+  const SPEAKER = '<path d="M3 6h3l4-3v10l-4-3H3z" fill="currentColor"/>';
+  const SPEAKER_ON = `<svg viewBox="0 0 16 16" width="18" height="18">${SPEAKER}<path d="M12 5.5a3.5 3.5 0 0 1 0 5M13.5 3.5a6 6 0 0 1 0 9" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>`;
+  const SPEAKER_OFF = `<svg viewBox="0 0 16 16" width="18" height="18">${SPEAKER}<path d="M11.5 6l4 4M15.5 6l-4 4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>`;
+  function showSoundBtn() {
+    soundBtn.classList.toggle("off", !soundOn);
+    soundBtn.innerHTML = soundOn ? SPEAKER_ON : SPEAKER_OFF;
+    soundBtn.setAttribute("aria-label", soundOn ? "Sound off" : "Sound on");
+  }
+  function toggleSound() {
+    soundOn = !soundOn;
+    try { localStorage.setItem(SOUND_KEY, soundOn ? "on" : "off"); } catch (e) { /* private browsing: this visit only */ }
+    if (soundOn) wakeAudio(); else if (audio) audio.ctx.suspend();
+    showSoundBtn();
+  }
+  soundBtn.addEventListener("click", toggleSound);
+  showSoundBtn();
+
+  // How loud and where across the screen a sound at world point `p` is.
+  function hearing(p) {
+    const k = view.k || ZOOM_LEVELS[START_ZOOM], s = view.toScreen(p.x, p.y);
+    const dx = (s.x - screenW / 2) / k, dy = (s.y - screenH / 2) / k;
+    const gain = Math.min(1, SOUND_HEIGHT_PX / ZOOM_LEVELS[START_ZOOM] / Math.hypot(dx, dy, SOUND_HEIGHT_PX / k));
+    const pan = Math.max(-1, Math.min(1, (s.x - screenW / 2) / (screenW / 2))) * SOUND_PAN_MAX;
+    return { gain, pan };
+  }
+
+  // The engine's loop for notch file `n` (1 to 8), or none for 0, faded
+  // across from the one playing.
+  function setEngine(n) {
+    if ((engine ? engine.n : 0) === n) return;
+    const { ctx, engineBus } = audio, t = ctx.currentTime, tau = SOUND_NOTCH_FADE / 3;
+    if (engine) {
+      engine.gain.gain.cancelScheduledValues(t);
+      engine.gain.gain.setTargetAtTime(0, t, tau);
+      engine.src.stop(t + SOUND_NOTCH_FADE * 2);
+      engine = null;
+    }
+    const s = n && soundBuffers[`engine-${n}`];
+    if (!s) return;
+    const src = ctx.createBufferSource(), gain = ctx.createGain();
+    Object.assign(src, { buffer: s.buffer, loop: true, loopStart: s.loopStart, loopEnd: s.loopEnd });
+    gain.gain.setValueAtTime(0, t);
+    gain.gain.setTargetAtTime(1, t, tau);
+    src.connect(gain).connect(engineBus);
+    src.start(t, s.loopStart + Math.random() * (s.loopEnd - s.loopStart));
+    engine = { n, src, gain };
+  }
+
+  // One cue played, if a voice is free and its sound is ready.
+  function playCue(q) {
+    const how = CUE_SOUNDS[q.kind] && CUE_SOUNDS[q.kind](q.strength), set = how && SOUND_SETS[how.set];
+    const s = set && soundBuffers[set[Math.floor(Math.random() * set.length)]];
+    if (!s || voices >= SOUND_VOICES) return;
+    const { ctx, master } = audio, h = hearing(q);
+    const src = ctx.createBufferSource(), gain = ctx.createGain();
+    src.buffer = s.buffer;
+    src.playbackRate.value = how.rate * (0.95 + 0.1 * Math.random());
+    gain.gain.value = how.gain * h.gain;
+    let out = src.connect(gain);
+    if (ctx.createStereoPanner) { const pan = ctx.createStereoPanner(); pan.pan.value = h.pan; out = out.connect(pan); }
+    out.connect(master);
+    voices++;
+    src.onended = () => { voices--; };
+    src.start();
+  }
+
+  // Each frame: the mix up or down, the engine at its notch and place, and
+  // the fresh cues played, a blow heard again within SOUND_REPEAT_SECONDS
+  // played once. Without running audio, the cues are dropped.
+  function sound() {
+    const cues = soundCues.splice(0);
+    if (!audio || audio.ctx.state !== "running") return;
+    makeSound();
+    const { ctx, master, engineBus, enginePan } = audio, t = ctx.currentTime, wall = performance.now() / 1000;
+    const quiet = paused || !!camera.map || document.hidden;
+    master.gain.setTargetAtTime(quiet ? 0 : SOUND_VOLUME, t, 0.05);
+    const loco = playerLoco(), c = loco.controls;
+    setEngine(c.fuel > 0 ? Math.max(1, c.throttle) : 0);
+    const h = hearing(pointOn(loco.seg, loco.s));
+    engineBus.gain.setTargetAtTime(SOUND_ENGINE_GAIN * h.gain, t, 0.1);
+    if (enginePan) enginePan.pan.setTargetAtTime(h.pan, t, 0.1);
+    if (quiet) return;
+    for (const q of cues) {
+      if (q.at > state.clock || state.clock - q.at > SOUND_FRESH_SECONDS) continue;
+      if (wall - (lastHeard[q.key] || -Infinity) < SOUND_REPEAT_SECONDS) continue;
+      lastHeard[q.key] = wall;
+      playCue(q);
+    }
+    for (const key in lastHeard) if (wall - lastHeard[key] > SOUND_REPEAT_SECONDS) delete lastHeard[key];
+  }

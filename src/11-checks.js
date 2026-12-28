@@ -255,4 +255,7 @@
     moveLocoBrake, moveTrainBrake, emergency, release, trainEnds, toggleAir, toggleHandBrake, brakeReach, skipTo, eventsAhead,
     takeJob, handBack, reportDone, ROAD_LEGS, ROAD_IN_TIME, ROAD_OUT_TIME, LOCO_RUN_TIME, jobStatus, dispositionOf, dispositionMet, blockInOrder, damageCar, TRACK_GEOM,
     get paused() { return paused; }, togglePause, askForAuthority, reportClear, homeSignal, THROUGH_PATHS, padlocked, NODES, get view() { return view; }, saveYard, loadYard, newYard, fitsYard, SAVE_KEY, worldProblems, stateProblems,
-    setSand, atFuelPoint, restLocos, FUEL_POINT, ADHESION, turnTable, onBridge, TURNTABLE };
+    setSand, atFuelPoint, restLocos, FUEL_POINT, ADHESION, turnTable, onBridge, TURNTABLE,
+    get sound() { return { on: soundOn, running: !!audio && audio.ctx.state === "running", ready: Object.keys(soundBuffers),
+                           recorded: Object.keys(soundBuffers).filter(k => soundBuffers[k].recorded), engine: engine && engine.n, voices }; },
+    toggleSound, soundCues };

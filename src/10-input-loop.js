@@ -851,6 +851,7 @@
     // can: Safari on iOS has no web vibration, so there it's the notice alone.
     if (state.notice && state.notice.buzz) { state.notice.buzz = false; if (navigator.vibrate) navigator.vibrate(SLACK_BUZZ_MS); }
     render();
+    sound();
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);

@@ -3,6 +3,24 @@
 Design calls Tom has made, newest first, with where they were made. The
 values these produced live in CONFIG and WORLD DATA in `index.html`.
 
+## 2026-12-28: Sound, made in code and matched to Tom's recordings (#228)
+
+Made in the "Add sound to the game" project thread.
+
+- **The game gets sound** (#228): engine, buffers meeting, slack,
+  couplings and switches first, heard from the camera, with an on/off
+  button.
+- **Tom's own recordings stay private**, out of the public repository.
+  The shipped sounds are made in code, shaped to the spectra measured
+  from his recordings (only those band levels are taken from them). For
+  trying the recordings out, a page opened with `?audio` loads them from
+  a local `audio/` folder beside `index.html`, which `.gitignore` keeps
+  out of the repository. Chosen over committing the recordings (not
+  sure they may be published) and over sounds made in code with no
+  reference.
+- Still open on the issue: whether sound is on by default, where the
+  button sits, and a horn control.
+
 ## 2026-12-27: Par for set-back tracks, on-demand lines, the yardmaster's role (#204, #179, #60)
 
 Made in the "Recommend answers to the open design calls" project thread, on

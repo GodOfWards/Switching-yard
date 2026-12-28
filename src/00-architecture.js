@@ -90,6 +90,13 @@
   //                out) that is display only; and the dev overlay (#42),
   //                ids and hidden figures over the yard and a panel of
   //                STATE, for troubleshooting. It never holds rules.
+  //   SOUND        what the player hears (#228), display only like
+  //                RENDERING: the cues SIMULATION and ACTIONS leave
+  //                (buffers meeting, slack, hook-ups and uncouplings,
+  //                switches thrown) and the player's loco's engine by
+  //                notch, heard from the camera; the on/off button. The
+  //                sounds are made in code; ?audio tries recordings from
+  //                a local audio/ folder over them.
   //   INPUT / LOOP keyboard, buttons and taps to ACTIONS; the fixed-step loop,
   //                and Pause, which holds the loop's steps and the player's
   //                actions but not the camera; when to save; the dev
