@@ -378,7 +378,7 @@
     if (engine.rate * want < 0) engine.rate = 0;  // turned back: stops at once, then eases
     engine.rate += Math.max(-ENGINE_RAMP_EASE * dt, Math.min(ENGINE_RAMP_EASE * dt, want - engine.rate));
     engine.rpm = Math.max(0, engine.rpm + engine.rate * dt);
-    if (Math.abs(gap) < 0.5 && Math.abs(engine.rate) < ENGINE_RAMP_EASE * dt) { engine.rpm = target; engine.rate = 0; }
+    if (Math.abs(gap) < 0.5 && Math.abs(engine.rate) <= ENGINE_RAMP_EASE * dt) { engine.rpm = target; engine.rate = 0; }
     // Where the rpm lies: between notch `lo` and the next, `f` of the way.
     const at = Math.max(0, Math.min(7, (engine.rpm - ENGINE_RPM[0]) / (ENGINE_RPM[1] - ENGINE_RPM[0]) * 7));
     const lo = Math.min(7, Math.floor(at)) + 1, f = at - (lo - 1);
