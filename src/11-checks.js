@@ -72,7 +72,7 @@
     const shops = Object.keys(DESTINATIONS).filter(d => DESTINATIONS[d].shop);
     need(shops.filter(d => DESTINATIONS[d].shop.fallback).length === 1, "destinations: no single fallback wagon shop");
     for (const d of shops) {
-      need(!!DESTINATIONS[d].away, `wagon shop ${d}: not a station away`);
+      need(has(DESTINATIONS, DESTINATIONS[d].near) && !!DESTINATIONS[DESTINATIONS[d].near].away, `wagon shop ${d}: near ${DESTINATIONS[d].near}, not a station away`);
       for (const b of DESTINATIONS[d].shop.serves || []) need(has(BLOCKS, b), `wagon shop ${d}: serves block ${b}, which doesn't exist`);
     }
     for (const id in DESTINATIONS) need(!DESTINATIONS[id].side || TIMETABLE.some(tt => tt.arrives && tt.side === DESTINATIONS[id].side),

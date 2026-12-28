@@ -33,7 +33,7 @@
   // away). Placeholder rule until #45, but for bad order (#273): a car with
   // a red label stays where it stands; one with a blue label goes to
   // repair empty, and loaded runs on to its destination as any other,
-  // unless it needs the shop, when its waybill is the shop's (#274); one
+  // and an empty one that needs repair away is billed there (#274); one
   // set out at an industry, to that industry's track; otherwise its
   // waybill's destination decides.
   function dispositionOf(id) {
@@ -48,8 +48,8 @@
   // card and the job sheet say it.
   const labelOf = id => { const c = state.cars[id]; return c && c.badOrder ? c.badOrder.label : null; };
   const redLabel = id => labelOf(id) === "red";
-  const labelText = b => b.label === "red" ? `Red label, do not move: ${b.why}; fixed by ${clockText(b.fixAt)}`
-    : `Blue label, do not load: ${b.why}${b.shop ? `; for the shop at ${DESTINATIONS[b.shop].name}` : ""}`;
+  const labelText = (b, loaded) => b.label === "red" ? `Red label, do not move: ${b.why}; fixed by ${clockText(b.fixAt)}`
+    : `Blue label, do not load: ${b.why}${b.shop ? `; for repair at ${DESTINATIONS[b.shop].name}${loaded ? " once empty" : ""}` : ""}`;
   const blockTracks = block => Object.keys(YARD_TRACKS).filter(t => YARD_TRACKS[t].block === block);
   const inPlayerTrain = v => v.train === playerLoco().train;
   // The yard track a vehicle's middle is on, or null.
@@ -197,20 +197,30 @@
   }
   // Red-labelled car `id` is fixed where it stands at `at`: its label is
   // swapped for a blue one, and its hand brake may be let off again. It
-  // needs the shop (#274), so it's billed to one (shopFor()), leaves any
-  // industry it was set out at, and joins the builds open for its new
-  // block, as if it had been for it when they opened (openBuild()), so an
-  // east-end road loco takes it with the rest.
+  // needs repair away (#274), at the place shopFor() picks: empty, it's
+  // billed there now; loaded, it runs on to its destination first, *para
+  // talleres una vez vacío* (RITO art. 417, MR 4-001 art. 8). Unloaded at
+  // home, it's billed there then (rebill()); off the map, it's repaired at
+  // its destination (resolveTrip()).
   function fixRed(id, at) {
     const c = state.cars[id], b = c.badOrder;
     Object.assign(b, { label: "blue", fixAt: null, shop: shopFor(id) });
-    Object.assign(c, { waybill: b.shop, spot: null });
-    logCar(id, "Fixed where it stood: blue label", at);
-    logCar(id, `Waybill: ${DESTINATIONS[b.shop].name}, for the shop`, at);
-    const block = DESTINATIONS[b.shop].block;
-    for (const j of openJobs()) if (j.kind === "build" && j.block === block && !j.cars.includes(id)) j.cars.push(id);
+    logCar(id, `Fixed where it stood: blue label${c.loaded ? `, for repair at ${DESTINATIONS[b.shop].name} once empty` : ""}`, at);
+    if (!c.loaded) toShop(id, at);
   }
-  // The wagon shop car `id` goes to (#274): the one on the side of its
+  // Empty car `id`, needing repair away, is billed there at `at`: it leaves
+  // any industry it was set out at, and joins the builds open for that
+  // block that aren't taken or full, as if it had been for them when they
+  // opened (openBuild()), so an east-end road loco takes it with the rest.
+  function toShop(id, at) {
+    const c = state.cars[id], b = c.badOrder;
+    Object.assign(c, { waybill: b.shop, spot: null });
+    logCar(id, `Waybill: ${DESTINATIONS[b.shop].name}, for repair`, at);
+    const block = DESTINATIONS[b.shop].block;
+    for (const j of openJobs())
+      if (j.kind === "build" && j.block === block && !j.taken && j.cars.length < DEPARTURE_MAX_CARS && !j.cars.includes(id)) j.cars.push(id);
+  }
+  // Where car `id` is repaired away (#274): the one on the side of its
   // waybill's station, by its block (a shop's own, or one it `serves`);
   // otherwise the `fallback` one.
   function shopFor(id) {
@@ -392,7 +402,7 @@
       const c = state.cars[id];
       if (!c.spot || c.spot.industry !== ind) continue;
       const v = state.vehicles[id], n = c.spot.n;
-      if ((!c.badOrder || (c.loaded && !c.badOrder.shop)) && !redLabel(id) && v.speed === 0 && dispositionMet(id)) {
+      if ((!c.badOrder || c.loaded) && !redLabel(id) && v.speed === 0 && dispositionMet(id)) {
         const f = FLOWS[c.flow], where = `at ${spec.name}${n ? `, ${spec.spot} ${n}` : ""}`;
         if (f && c.loaded && f.to === HOME) { c.loaded = false; logCar(id, `Unloaded ${where}`, at); }
         else if (f && !c.loaded && f.from === HOME) { c.loaded = true; logCar(id, `Loaded ${where}`, at); }

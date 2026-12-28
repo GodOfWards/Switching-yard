@@ -836,10 +836,11 @@
   const DAMAGE_SPEED = HARD_HIT_SPEED;  // retunable
   const RED_LABEL_SPEED = 10 / 3.6;     // m/s; retunable
   const RED_FIX_TIME = 2 * HOUR;        // s of game time; retunable
-  // Once fixed, a car that had a red label needs the shop, which the yard
-  // can't do: it's billed away to a wagon shop (#274; WORLD DATA's shop
-  // destinations), whose trip is its nearby station's plus SHOP_TIME in
-  // the shop. Invented, retunable.
+  // Once fixed, a car that had a red label needs more than light repair,
+  // which the yard can't do: it's billed away, once empty, to Alianza's
+  // shop or Palmira's repair sidings (#274; WORLD DATA's `shop`
+  // destinations), whose trip is its nearby station's plus SHOP_TIME there.
+  // Invented, retunable.
   const SHOP_TIME = 7 * DAY;
   // A car in the loco's train moving faster than this with its hand brake
   // on is being dragged: a notice says so (#134).
@@ -1534,15 +1535,17 @@
         materials:  { name: "Junín, the materials track", block: "empties" },
         stored:     { name: "Storage",            block: "storage" },
         tassara:    { name: "Molinos Tassara",    block: "local",   away: 2 * DAY, westEnd: true },
-        // The wagon shops a car is billed to for shop work (#274; MR 4-001
-        // Annex 8, docs/reference/fa-yard-operations.md): Alianza, the San
-        // Martín's wagon shop near Retiro, and Palmira's repair sidings near
-        // Mendoza, each its nearby station's trip plus SHOP_TIME (assumed,
-        // retunable). A car goes to the shop whose block, or `serves`, its
+        // Where a car needing more than light repair is billed (#274; MR
+        // 4-001 Annex 8, docs/reference/fa-yard-operations.md): Alianza, the
+        // San Martín's wagon shop (taller, 570), near Retiro, and Palmira's
+        // repair sidings (desvío, 583), near Mendoza. Each one's `away` is
+        // its `near` station's plus SHOP_TIME, set below (assumed,
+        // retunable). A car goes to the one whose block, or `serves`, its
         // waybill's block is; otherwise to the `fallback` one.
-        alianza:    { name: "Alianza", block: "retiro",  away: 12 * DAY + SHOP_TIME, shop: { fallback: true } },
-        palmira:    { name: "Palmira", block: "mendoza", away: 16 * DAY + SHOP_TIME, shop: {} },
+        alianza:    { name: "Alianza", block: "retiro",  near: "retiro",  shop: { fallback: true } },
+        palmira:    { name: "Palmira", block: "mendoza", near: "mendoza", shop: {} },
       };
+      for (const d of Object.values(DESTINATIONS)) if (d.shop) d.away = DESTINATIONS[d.near].away + SHOP_TIME;
       // The traffic plan (#50): each flow carries `load` in cars of kind
       // `type` from one station to another, `perWeek` loaded cars a week, and
       // each car goes back empty to where it was loaded. Stations are
@@ -2226,11 +2229,12 @@
         // Junín's goods shed's. Implementation choice, retunable.
         minetti:           { name: "Rufino, the Minetti mill", block: "local" },
         stored:            { name: "Storage",            block: "storage" },
-        // The wagon shops (#274), as Junín's: Palmira also takes the San
-        // Rafael line's side, which leaves the main west of Rufino.
-        alianza:           { name: "Alianza", block: "buenosAires", away: 13 * DAY + SHOP_TIME, shop: { fallback: true } },
-        palmira:           { name: "Palmira", block: "mendoza", away: 15 * DAY + SHOP_TIME, shop: { serves: ["sanRafael"] } },
+        // Repair away (#274), as Junín's: Palmira also takes the San Rafael
+        // line's side, which leaves the main west of Rufino.
+        alianza:           { name: "Alianza", block: "buenosAires", near: "retiro",  shop: { fallback: true } },
+        palmira:           { name: "Palmira", block: "mendoza",     near: "mendoza", shop: { serves: ["sanRafael"] } },
       };
+      for (const d of Object.values(DESTINATIONS)) if (d.shop) d.away = DESTINATIONS[d.near].away + SHOP_TIME;
       // The traffic plan (#144): Mendoza and the ports, the largest
       // wagonload flow; Mendoza and Buenos Aires; Buenos Aires and San Rafael;
       // grain off SM-10 for the ports; Rufino's own grain out from its
@@ -3555,7 +3559,7 @@
   // away). Placeholder rule until #45, but for bad order (#273): a car with
   // a red label stays where it stands; one with a blue label goes to
   // repair empty, and loaded runs on to its destination as any other,
-  // unless it needs the shop, when its waybill is the shop's (#274); one
+  // and an empty one that needs repair away is billed there (#274); one
   // set out at an industry, to that industry's track; otherwise its
   // waybill's destination decides.
   function dispositionOf(id) {
@@ -3570,8 +3574,8 @@
   // card and the job sheet say it.
   const labelOf = id => { const c = state.cars[id]; return c && c.badOrder ? c.badOrder.label : null; };
   const redLabel = id => labelOf(id) === "red";
-  const labelText = b => b.label === "red" ? `Red label, do not move: ${b.why}; fixed by ${clockText(b.fixAt)}`
-    : `Blue label, do not load: ${b.why}${b.shop ? `; for the shop at ${DESTINATIONS[b.shop].name}` : ""}`;
+  const labelText = (b, loaded) => b.label === "red" ? `Red label, do not move: ${b.why}; fixed by ${clockText(b.fixAt)}`
+    : `Blue label, do not load: ${b.why}${b.shop ? `; for repair at ${DESTINATIONS[b.shop].name}${loaded ? " once empty" : ""}` : ""}`;
   const blockTracks = block => Object.keys(YARD_TRACKS).filter(t => YARD_TRACKS[t].block === block);
   const inPlayerTrain = v => v.train === playerLoco().train;
   // The yard track a vehicle's middle is on, or null.
@@ -3719,20 +3723,30 @@
   }
   // Red-labelled car `id` is fixed where it stands at `at`: its label is
   // swapped for a blue one, and its hand brake may be let off again. It
-  // needs the shop (#274), so it's billed to one (shopFor()), leaves any
-  // industry it was set out at, and joins the builds open for its new
-  // block, as if it had been for it when they opened (openBuild()), so an
-  // east-end road loco takes it with the rest.
+  // needs repair away (#274), at the place shopFor() picks: empty, it's
+  // billed there now; loaded, it runs on to its destination first, *para
+  // talleres una vez vacío* (RITO art. 417, MR 4-001 art. 8). Unloaded at
+  // home, it's billed there then (rebill()); off the map, it's repaired at
+  // its destination (resolveTrip()).
   function fixRed(id, at) {
     const c = state.cars[id], b = c.badOrder;
     Object.assign(b, { label: "blue", fixAt: null, shop: shopFor(id) });
-    Object.assign(c, { waybill: b.shop, spot: null });
-    logCar(id, "Fixed where it stood: blue label", at);
-    logCar(id, `Waybill: ${DESTINATIONS[b.shop].name}, for the shop`, at);
-    const block = DESTINATIONS[b.shop].block;
-    for (const j of openJobs()) if (j.kind === "build" && j.block === block && !j.cars.includes(id)) j.cars.push(id);
+    logCar(id, `Fixed where it stood: blue label${c.loaded ? `, for repair at ${DESTINATIONS[b.shop].name} once empty` : ""}`, at);
+    if (!c.loaded) toShop(id, at);
   }
-  // The wagon shop car `id` goes to (#274): the one on the side of its
+  // Empty car `id`, needing repair away, is billed there at `at`: it leaves
+  // any industry it was set out at, and joins the builds open for that
+  // block that aren't taken or full, as if it had been for them when they
+  // opened (openBuild()), so an east-end road loco takes it with the rest.
+  function toShop(id, at) {
+    const c = state.cars[id], b = c.badOrder;
+    Object.assign(c, { waybill: b.shop, spot: null });
+    logCar(id, `Waybill: ${DESTINATIONS[b.shop].name}, for repair`, at);
+    const block = DESTINATIONS[b.shop].block;
+    for (const j of openJobs())
+      if (j.kind === "build" && j.block === block && !j.taken && j.cars.length < DEPARTURE_MAX_CARS && !j.cars.includes(id)) j.cars.push(id);
+  }
+  // Where car `id` is repaired away (#274): the one on the side of its
   // waybill's station, by its block (a shop's own, or one it `serves`);
   // otherwise the `fallback` one.
   function shopFor(id) {
@@ -3914,7 +3928,7 @@
       const c = state.cars[id];
       if (!c.spot || c.spot.industry !== ind) continue;
       const v = state.vehicles[id], n = c.spot.n;
-      if ((!c.badOrder || (c.loaded && !c.badOrder.shop)) && !redLabel(id) && v.speed === 0 && dispositionMet(id)) {
+      if ((!c.badOrder || c.loaded) && !redLabel(id) && v.speed === 0 && dispositionMet(id)) {
         const f = FLOWS[c.flow], where = `at ${spec.name}${n ? `, ${spec.spot} ${n}` : ""}`;
         if (f && c.loaded && f.to === HOME) { c.loaded = false; logCar(id, `Unloaded ${where}`, at); }
         else if (f && !c.loaded && f.from === HOME) { c.loaded = true; logCar(id, `Loaded ${where}`, at); }
@@ -3951,10 +3965,10 @@
   // load goes or, empty, back to where its flow loads. A car with no flow
   // is billed to Junín to unload if loaded; empty, it joins a flow short of
   // cars, or goes to storage.
-  // A car billed to a wagon shop (#274) keeps that waybill.
+  // A car needing repair away (#274) is billed there instead, once empty.
   function rebill(id, at) {
     const c = state.cars[id];
-    if (c.badOrder && c.badOrder.shop) return;
+    if (c.badOrder && c.badOrder.shop && !c.loaded) { if (c.waybill !== c.badOrder.shop) toShop(id, at); return; }
     if (!c.flow && !c.loaded) c.flow = flowFor(id, { shortOnly: true });
     c.waybill = c.flow ? flowWaybill(id) : c.loaded ? HOME : "stored";
     logCar(id, `Waybill: ${DESTINATIONS[c.waybill].name}`, at);
@@ -4318,7 +4332,7 @@
   // there and it are laid out again as one cut from the buffer, it at the
   // ladder end, or in its group's place for a block in block order, or by
   // its spot from the buffer for one in exact order. In block order, a car
-  // there for another block (one labelled since, or billed to a shop:
+  // there for another block (one labelled since, or billed to repair away:
   // #273, #274) goes to the buffer end, behind the block's cars, so an
   // east-end road loco can take them (implementation choice, retunable). Not done, and false,
   // when a vehicle on the track is moving, is the loco, reaches off it or
@@ -5784,10 +5798,11 @@
       // and serves only flows of it.
       && (c.flow === null || c.service === (VEHICLE_TYPES[c.type].oneService ? FLOWS[c.flow].load : null))
       // A bad-order label (#273): blue, or red with when it's fixed; and
-      // the wagon shop it's billed to, or null (#274).
+      // where it's repaired away, or null: billed there unless still loaded
+      // (#274).
       && (c.badOrder === null || (isObj(c.badOrder) && typeof c.badOrder.why === "string"
           && (c.badOrder.label === "blue" ? c.badOrder.fixAt === null : c.badOrder.label === "red" && Number.isFinite(c.badOrder.fixAt))
-          && (c.badOrder.shop === null || (!!DESTINATIONS[c.badOrder.shop] && !!DESTINATIONS[c.badOrder.shop].shop && c.waybill === c.badOrder.shop))))
+          && (c.badOrder.shop === null || (!!DESTINATIONS[c.badOrder.shop] && !!DESTINATIONS[c.badOrder.shop].shop && (c.loaded || c.waybill === c.badOrder.shop)))))
       && (c.away === null ? c.trip === null : Number.isFinite(c.away))
       && (c.spot === null || (isObj(c.spot) && !!INDUSTRIES[c.spot.industry]
           && (c.spot.n === null || (Number.isInteger(c.spot.n) && c.spot.n >= 1 && c.spot.n <= INDUSTRY_SPOTS))));
@@ -8493,7 +8508,7 @@
     carText.innerHTML = `<b>${car.line || "FA"} ${car.number}</b>${type.name} · ${loadedNow(cardFor) ? `loaded${c.flow ? `, ${FLOWS[c.flow].load}` : ""}` : "empty"}` +
       `<small>${car.line ? "" : `${type.code} ${FA_OPERATING_CODE} · `}T ${kg(type.tare, 5)} K · C ${kg(type.carga, 6)} K</small>` +
       `<small class="traffic">${c.waybill ? `Waybill: ${DESTINATIONS[c.waybill].name}` : "No waybill"} · ${next}</small>` +
-      (c.badOrder ? `<small class="warn">${labelText(c.badOrder)}</small>` : "") +
+      (c.badOrder ? `<small class="warn">${labelText(c.badOrder, c.loaded)}</small>` : "") +
       `<div class="history">${c.history.slice(-3).reverse().map(e => `${dayClock(e.at)} · ${e.text}`).join("<br>")}</div>`;
     // A red-labelled car's hand brake is locked on until it's fixed (#273).
     handBrakeBtn.textContent = redLabel(cardFor) ? `Hand brake locked until ${clockText(c.badOrder.fixAt)}`
@@ -8754,7 +8769,7 @@
     const tap = !l.away && state.cars[id] && state.cars[id].away === null;
     return `<div class="line${l.met ? " met" : ""}"${tap ? ` data-car="${id}"` : ""}><div class="tick">${l.met ? "✓" : ""}</div>` +
       `<div><b>${l.name}</b><small>${VEHICLE_TYPES[l.type].name} · ${l.loaded ? "loaded" : "empty"}</small>` +
-      `${l.badOrder ? `<small class="warn">${labelText(l.badOrder)}</small>` : ""}</div>` +
+      `${l.badOrder ? `<small class="warn">${labelText(l.badOrder, l.loaded)}</small>` : ""}</div>` +
       `<div class="where"><span>${to}</span><small>${where}</small></div></div>`;
   }
   function resultHtml(j) {
@@ -9032,7 +9047,7 @@
     const shops = Object.keys(DESTINATIONS).filter(d => DESTINATIONS[d].shop);
     need(shops.filter(d => DESTINATIONS[d].shop.fallback).length === 1, "destinations: no single fallback wagon shop");
     for (const d of shops) {
-      need(!!DESTINATIONS[d].away, `wagon shop ${d}: not a station away`);
+      need(has(DESTINATIONS, DESTINATIONS[d].near) && !!DESTINATIONS[DESTINATIONS[d].near].away, `wagon shop ${d}: near ${DESTINATIONS[d].near}, not a station away`);
       for (const b of DESTINATIONS[d].shop.serves || []) need(has(BLOCKS, b), `wagon shop ${d}: serves block ${b}, which doesn't exist`);
     }
     for (const id in DESTINATIONS) need(!DESTINATIONS[id].side || TIMETABLE.some(tt => tt.arrives && tt.side === DESTINATIONS[id].side),

@@ -47,16 +47,20 @@ formation are related but distinct processes.
     to the repair track once unloaded. It's never set out for loading.
     Rufino follows Junín's rules.
   - **Shop work as built (#274)**, each an implementation choice,
-    retunable: a car that had a red label needs the shop. Once it's fixed
-    where it stands, it keeps its blue label and is billed to a wagon shop:
-    Palmira for a car whose waybill was toward Mendoza (at Rufino, San
-    Rafael's line too), Alianza otherwise. It leaves on the next departure
-    that way, loaded or empty, and comes back repaired after its trip and
-    a week in the shop (`SHOP_TIME`). A blue label from a lighter hit stays
-    light repair in the yard. Alianza stands in Junín's Retiro block order
-    between Membrillar and Retiro. Off-screen crews put a car for another
-    block at the buffer end of a block-ordered track, behind the block's
-    own cars.
+    retunable unless marked: a car that had a red label needs more than
+    light repair. Once it's fixed where it stands, it keeps its blue label
+    and is marked for repair away: at Palmira's repair sidings for a car
+    whose waybill was toward Mendoza (at Rufino, San Rafael's line too),
+    otherwise at Alianza's wagon shop. Empty, it's billed there and leaves
+    on the next departure that way. Loaded, it goes to its destination
+    first, *para talleres una vez vacío* (RITO art. 417, MR 4-001 art. 8,
+    Confirmed): off the map it's repaired there, and at home it's billed
+    away once unloaded. It comes back repaired after its nearby station's
+    trip and a week there (`SHOP_TIME`). A blue label from a lighter hit
+    stays light repair in the yard. Alianza stands in Junín's Retiro block
+    order between Membrillar and Retiro. Off-screen crews put a car for
+    another block at the buffer end of a block-ordered track, behind the
+    block's own cars.
 
 ## Open
 

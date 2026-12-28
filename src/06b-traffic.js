@@ -11,10 +11,10 @@
   // load goes or, empty, back to where its flow loads. A car with no flow
   // is billed to Junín to unload if loaded; empty, it joins a flow short of
   // cars, or goes to storage.
-  // A car billed to a wagon shop (#274) keeps that waybill.
+  // A car needing repair away (#274) is billed there instead, once empty.
   function rebill(id, at) {
     const c = state.cars[id];
-    if (c.badOrder && c.badOrder.shop) return;
+    if (c.badOrder && c.badOrder.shop && !c.loaded) { if (c.waybill !== c.badOrder.shop) toShop(id, at); return; }
     if (!c.flow && !c.loaded) c.flow = flowFor(id, { shortOnly: true });
     c.waybill = c.flow ? flowWaybill(id) : c.loaded ? HOME : "stored";
     logCar(id, `Waybill: ${DESTINATIONS[c.waybill].name}`, at);
@@ -378,7 +378,7 @@
   // there and it are laid out again as one cut from the buffer, it at the
   // ladder end, or in its group's place for a block in block order, or by
   // its spot from the buffer for one in exact order. In block order, a car
-  // there for another block (one labelled since, or billed to a shop:
+  // there for another block (one labelled since, or billed to repair away:
   // #273, #274) goes to the buffer end, behind the block's cars, so an
   // east-end road loco can take them (implementation choice, retunable). Not done, and false,
   // when a vehicle on the track is moving, is the loco, reaches off it or

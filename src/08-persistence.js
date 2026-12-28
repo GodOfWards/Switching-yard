@@ -99,10 +99,11 @@
       // and serves only flows of it.
       && (c.flow === null || c.service === (VEHICLE_TYPES[c.type].oneService ? FLOWS[c.flow].load : null))
       // A bad-order label (#273): blue, or red with when it's fixed; and
-      // the wagon shop it's billed to, or null (#274).
+      // where it's repaired away, or null: billed there unless still loaded
+      // (#274).
       && (c.badOrder === null || (isObj(c.badOrder) && typeof c.badOrder.why === "string"
           && (c.badOrder.label === "blue" ? c.badOrder.fixAt === null : c.badOrder.label === "red" && Number.isFinite(c.badOrder.fixAt))
-          && (c.badOrder.shop === null || (!!DESTINATIONS[c.badOrder.shop] && !!DESTINATIONS[c.badOrder.shop].shop && c.waybill === c.badOrder.shop))))
+          && (c.badOrder.shop === null || (!!DESTINATIONS[c.badOrder.shop] && !!DESTINATIONS[c.badOrder.shop].shop && (c.loaded || c.waybill === c.badOrder.shop)))))
       && (c.away === null ? c.trip === null : Number.isFinite(c.away))
       && (c.spot === null || (isObj(c.spot) && !!INDUSTRIES[c.spot.industry]
           && (c.spot.n === null || (Number.isInteger(c.spot.n) && c.spot.n >= 1 && c.spot.n <= INDUSTRY_SPOTS))));
