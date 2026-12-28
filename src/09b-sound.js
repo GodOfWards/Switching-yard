@@ -8,13 +8,13 @@
   // (UTILITIES) and plays the player's loco's engine at its rpm.
   //
   // Every sound is made here, in code, when the audio starts (in a Worker
-  // where it can, so the game doesn't stall): no recordings ship. For trying recordings out, a page opened with
-  // ?audio (served over http, as on Tom's phone) also fetches the files
-  // LOCAL_SOUNDS names from an audio/ folder beside index.html, kept out
-  // of the repository (.gitignore), and each one found takes its sound's
-  // place; an engine recording is looped with LOCAL_LOOP_FADE across its
-  // seam. Without ?audio nothing is fetched, so no missing file is asked
-  // for.
+  // where it can, so the game doesn't stall): no recordings ship. For
+  // trying recordings out, a page opened with ?audio (served over http,
+  // as on Tom's phone) also fetches the files LOCAL_SOUNDS names from an
+  // audio/ folder beside index.html, kept out of the repository
+  // (.gitignore), and each one found takes its sound's place; an engine
+  // recording is looped with LOCAL_LOOP_FADE across its seam. Without
+  // ?audio nothing is fetched, so no missing file is asked for.
 
   // A browser plays nothing before the player touches the page, so the
   // audio starts on the first touch or key, and every control is one. On
@@ -210,9 +210,11 @@
   // the recordings. The pulse, roar, lope and exhaust figures are
   // invented, to tune by ear; all retunable.
   const ENGINE_EQ_Q = 1.4;                      // about an octave
-  const ENGINE_EQ_PASSES = 4;
-  const ENGINE_HIGHPASS = 40;
-  const ENGINE_EQ_RATE = 48000;                 // Hz: phones' usual rate, which the live engine plays at; the top band's filter sits too near the top at SOUND_RATE                   // Hz: below the recordings' second band                   // rounds of measuring and correcting each notch's gains
+  const ENGINE_EQ_PASSES = 4;                   // rounds of measuring and correcting each notch's gains
+  const ENGINE_HIGHPASS = 40;                   // Hz: under the lowest band's middle, taking off the pulses' mean
+  // Hz: phones' usual rate, which the live engine plays at; at SOUND_RATE
+  // the top band's filter sits too near the top to measure it by.
+  const ENGINE_EQ_RATE = 48000;
   // An engine's state at sample rate `sr`, its cylinders drawn from `seed`.
   function engineVoice(sr, seed) {
     const rnd = soundRandom(seed), bands = SOUND_BANDS.length - 1;
@@ -366,7 +368,8 @@
   // engineRender() at the rpm set on its `rpm` parameter, through
   // engineEq()'s table, made as text through a Blob URL like the Worker.
   // An AudioWorklet runs only in a secure context (https, or localhost
-  // as on Tom's phone); elsewhere the engine plays its loops.
+  // as on Tom's phone); elsewhere the engine plays its loops. Set to an
+  // rpm of 0 (not heard) it rests, making nothing.
   function engineWorkletScript() {
     const consts = { SOUND_RATE, SOUND_BANDS, ENGINE_RPM, THROTTLE_NOTCHES, ENGINE_CYLINDERS, ENGINE_FIRING, ENGINE_ROAR, ENGINE_BLOCK_NOISE, ENGINE_EXHAUST_HZ, ENGINE_EQ_Q, ENGINE_HIGHPASS };
     return [
@@ -376,7 +379,7 @@
       `registerProcessor("engine", class extends AudioWorkletProcessor {
         static get parameterDescriptors() { return [{ name: "rpm", defaultValue: 0, minValue: 0, automationRate: "k-rate" }]; }
         constructor(o) { super(); this.st = engineVoice(sampleRate, 1); this.eq = o.processorOptions.eq; }
-        process(inputs, outputs, params) { if (outputs[0][0]) engineRender(this.st, params.rpm[0], this.eq, outputs[0][0]); return true; }
+        process(inputs, outputs, params) { if (outputs[0][0] && params.rpm[0] > 1) engineRender(this.st, params.rpm[0], this.eq, outputs[0][0]); return true; }
       });`,
     ].join("\n");
   }
@@ -385,7 +388,10 @@
   // load, the loops carry on.
   function startLive(eq) {
     const { ctx, engineBus } = audio;
-    if (!ctx.audioWorklet || audio.live || audio.livePending) return;
+    // Below SOUND_RATE the top band's filter would sit past the top of
+    // the rate and blow up (a headset in hands-free mode can run at 16
+    // kHz), so there the loops play.
+    if (!ctx.audioWorklet || ctx.sampleRate < SOUND_RATE || audio.live || audio.livePending) return;
     audio.livePending = true;                   // the loops hold off meanwhile
     const url = URL.createObjectURL(new Blob([engineWorkletScript()], { type: "text/javascript" }));
     ctx.audioWorklet.addModule(url).then(() => {
@@ -461,6 +467,8 @@
     soundBuffers[name] = { buffer, loopStart: 0, loopEnd: buffer.duration };
   }
   // Without the Worker, the next sound still to make, on the main thread.
+  // One a frame; engine-eq alone holds its frame for about half a second
+  // (a few on a phone), but a browser without Workers is rare.
   function makeSound() {
     if (audio.worker || !audio.toMake.length) return;
     const name = audio.toMake.shift();
@@ -529,7 +537,7 @@
     const recorded = Object.keys(soundBuffers).some(name => name.startsWith("engine-") && soundBuffers[name].recorded);
     const live = audio.live && !recorded;
     if (audio.live) {
-      glide("liveRpm", audio.live.rpm, rpm, 0.05);
+      glide("liveRpm", audio.live.rpm, live ? rpm : 0, 0.05);
       glide("live", audio.live.gain.gain, live ? 1 : 0, 0.05);
     }
     if (live || (audio.livePending && !recorded)) {
