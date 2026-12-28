@@ -2,6 +2,20 @@
 
 Newest first. One entry per version bump.
 
+## 0.36.1
+
+**Fixed**
+- A skip no longer runs past a through train the yard is holding
+  (#283). While one waits for the main, a road train or a clear way,
+  the skip is refused with a notice such as "7103 waiting: way not
+  clear". A skip past such a train's time stops there, and its whole
+  wait counts as the yard's delay. If what holds it is something you
+  can't move (your loco out of fuel, or a red-labelled car), the skip is
+  allowed and stops when fuel comes or the car is fixed (#292).
+- A long notice wraps onto a second line instead of running off the
+  screen (#277). Dragging three or more hand brakes reads "Dragging 5
+  cars: hand brakes on".
+
 ## 0.36.0
 
 **Added**
