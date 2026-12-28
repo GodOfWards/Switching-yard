@@ -3,6 +3,26 @@
 Design calls Tom has made, newest first, with where they were made. The
 values these produced live in CONFIG and WORLD DATA in `index.html`.
 
+## 2026-12-28: Passing a limit is an overrun; blowers and fuel follow rpm (#261, #247)
+
+Made in the project chat ("Go ahead", on the coordinator's suggestions).
+
+- **Passing the limit of authority is an overrun, not a hit** (#261). A
+  limit is an authority limit, not a buffer: running past it breaks the
+  rules, it doesn't hit anything (FA practice: passing a limit without
+  permission). The hard stop goes; the train rolls on under its own
+  physics, and the overrun is shown with its cause and noted on the jobs
+  being worked. "Hit" stays for real objects: buffers, cars and fouled
+  switches. Where the track beyond a limit is a stub or the map's edge, a
+  physical buffer stop that registers a hit goes there instead; at
+  Rufino's branch limit (R17) SM-9 runs on about 820 m, so none is
+  needed. Rules in [design/living-railway.md](design/living-railway.md)
+  and [design/results.md](design/results.md).
+- **Traction motor blowers and fuel burn follow the engine's rpm** (#247),
+  fuel with the load as well, not the throttle notch, as pull and sound
+  already do (#239). Low priority: a few seconds' difference at each notch
+  change.
+
 ## 2026-12-28: Palmira is the third yard (#243)
 
 Made in the project chat, on a decision card.

@@ -483,7 +483,7 @@
   // ==================================================
   // CONFIG
   // ==================================================
-  const GAME_CONFIG = { VERSION: "0.33.4" };
+  const GAME_CONFIG = { VERSION: "0.34.0" };
   const STEP_SECONDS = 1 / 60;          // fixed simulation step
   const MAX_STEPS_PER_FRAME = 5;        // drop time rather than spiral after a stall
   const VIEW_MARGIN = 8;                // metres of ground kept around the yard
@@ -771,9 +771,6 @@
   const DAYLIGHT_FROM = 6 * HOUR;
   const DAYLIGHT_TO = 20 * HOUR;
   const AUTHORITY_MINUTES = [10, 20, 30];  // retunable
-  // The player's train stops this far short of the limit of what it holds
-  // (#143), so it never creeps over it; retunable.
-  const LIMIT_SHORT = 0.5;              // m
   // A through train that stops (#143) stands with its middle abreast the
   // station building: PASSENGER_STAND for its passengers, CREW_CHANGE_STAND
   // for a new crew (with its passengers too, if it has any). Both
@@ -795,6 +792,11 @@
   const YARD_SPEED = 15 / 3.6;          // m/s; Assumed: no FA switching speed found; retunable
   const ROAD_DECEL = 0.3;               // m/s²; estimated, retunable
   const ROAD_SIGHT_MARGIN = 10;         // m; retunable
+  // A through train still off the map is held while anything stands
+  // within its length and this far ahead of where it would be laid
+  // (#261): what it needs to stop on sight from THROUGH_SPEED at
+  // ROAD_DECEL, ROAD_SIGHT_MARGIN short (about 216 m).
+  const THROUGH_CLEAR_IN = THROUGH_SPEED ** 2 / (2 * ROAD_DECEL) + ROAD_SIGHT_MARGIN;
   const ROAD_STAND_CLEAR = 5;           // m; retunable
   const LOCO_OFF_SHED = 20 * 60;        // s; retunable
   const DEPARTURE_CHECK = 10 * 60;      // s, brake test and paperwork; Assumed, retunable
@@ -986,8 +988,11 @@
       // Track joins smoothly: where segments meet, the curves are laid out so
       // the directions match. A switch sits on a node: `trunk` is the
       // single-track side, `legs` the two diverging routes, and `normal` the leg
-      // it starts set to. A node with only one segment is the end of track, with
-      // a buffer stop, unless it is in MAP_EDGES.
+      // it starts set to. An optional `spring: true` marks a spring switch, which
+      // a move trails through without being flagged (#14); it still stays where
+      // it was pushed, as lying back isn't built yet. None at Junín or Rufino
+      // (docs/reference/fa-switches.md). A node with only one segment is the end
+      // of track, with a buffer stop, unless it is in MAP_EDGES.
       const NORTH = { x: 0.352, y: -0.936 };  // unit vector: (sin 20.6°, −cos 20.6°)
       const NODES = {
         J7:                 { x: 235.56, y: -28.73 },
@@ -3088,13 +3093,9 @@
   // An end facing it up to DRAFT_GEAR_TRAVEL behind still counts, touching:
   // a coupling parted while bunched leaves its two ends pressed that far
   // into each other. Looking ahead never pushes switches over.
-  // With `limit`, for the train with the player's loco in it (a cut
-  // rolling free isn't stopped), the way onto a running
-  // track under an authority the player doesn't hold ends where that track
-  // begins (#143), LIMIT_SHORT before it: at Rufino R17 lies for SM-9 from
-  // the main's link, so a move from the main onto the branch, or back,
-  // needs both.
-  function findObstacle(end, dist, selfId, limit = false) {
+  // The limit of an authority the player doesn't hold is no obstacle: a
+  // train runs past it, and that is an overrun (noteLimits()).
+  function findObstacle(end, dist, selfId) {
     const others = [];
     for (const id in state.trains) {
       if (id === selfId) continue;
@@ -3102,12 +3103,6 @@
       others.push({ train: id, which: "head", ...e.head }, { train: id, which: "tail", ...e.tail });
     }
     let { seg, s, travel } = end, gone = 0;
-    // An end a hair over the limit (left there by rounding) goes no further.
-    const a0 = limit && AUTHORITY_OF[seg];
-    if (a0 && !state.authority[a0].held && (travel > 0 ? s : segmentLength(seg) - s) < LIMIT_SHORT) {
-      const entry = travel > 0 ? SEGMENTS[seg].a : SEGMENTS[seg].b, back = routeFrom(entry, seg, false);
-      if (back && AUTHORITY_OF[back] !== a0) return { kind: "limit", authority: a0, node: entry, gap: 0 };
-    }
     for (;;) {
       const len = segmentLength(seg), room = travel > 0 ? len - s : s;
       const reach = Math.min(room, dist - gone);
@@ -3123,8 +3118,6 @@
       const nodeId = travel > 0 ? SEGMENTS[seg].b : SEGMENTS[seg].a;
       const next = routeFrom(nodeId, seg, false);
       if (!next) return { kind: "buffer", node: nodeId, gap: gone };
-      const a = limit && AUTHORITY_OF[next];
-      if (a && a !== AUTHORITY_OF[seg] && !state.authority[a].held) return { kind: "limit", authority: a, node: nodeId, gap: Math.max(0, gone - LIMIT_SHORT) };
       travel = SEGMENTS[next].a === nodeId ? 1 : -1;
       s = travel > 0 ? 0 : segmentLength(next);
       seg = next;
@@ -3273,7 +3266,7 @@
     ids.forEach((id, i) => {
       const v = state.vehicles[id], d = v.speed * dt;
       const lead = i === 0 && d > 0 ? "head" : i === last && d < 0 ? "tail" : null;
-      const hit = lead && findObstacle(vehicleEnds(v)[lead], Math.abs(d), t.id, t.id === playerLoco().train);
+      const hit = lead && findObstacle(vehicleEnds(v)[lead], Math.abs(d), t.id);
       moved[id] = hit ? Math.sign(d) * hit.gap : d;
       if (stepTravel) stepTravel[id] = (stepTravel[id] || 0) + Math.abs(moved[id]);
       moveVehicle(v, moved[id]);
@@ -3285,12 +3278,6 @@
       if (mine) noteSlack(state.vehicles[ids[i]], state.vehicles[ids[i + 1]], dt);
     }
     for (const { v, lead, hit, other } of hits) {
-      if (hit.kind === "limit") {
-        // The limit of what the player holds: the train stops there.
-        if (Math.abs(v.speed) > 0) setNotice(`Ask the station for the ${AUTHORITIES[hit.authority].name} first`);
-        v.speed = 0;
-        continue;
-      }
       if (hit.kind === "buffer") {
         // A buffer stop: the vehicle stops against it, and a car meeting it
         // faster than DAMAGE_SPEED is damaged as in any hit (#134). The
@@ -3341,6 +3328,36 @@
     if (!state.notice || state.notice.text === text) setNotice(text);
   }
 
+  // Passing the limit of authority (#261; Tom, 2026-12-28). The player's
+  // train isn't stopped where a running track under an authority the
+  // player doesn't hold begins: it runs on as its physics takes it, and
+  // going onto that track is an overrun, not a hit (hits are for buffers,
+  // cars and switches). It is shown and logged: a notice naming the
+  // authority, with a buzz; a line on the browser console with where and
+  // how fast; and a line on the jobs being worked (`limitsPassed`). It
+  // counts once each time the train goes on: again only after the whole
+  // train has been off that authority's track, or the player has held it.
+  // `limitsOn` holds the authorities not held that the train stood on at
+  // the last step, for the state `limitsOf`; a yard loaded or begun again
+  // is taken as it stands, with no overrun. Never saved.
+  let limitsOn = new Set(), limitsOf = null;
+  function noteLimits() {
+    const loco = playerLoco(), on = new Set();
+    for (const id of trainOf(loco).vehicles) {
+      const v = state.vehicles[id], e = vehicleEnds(v);
+      for (const p of [v, e.head, e.tail]) { const a = AUTHORITY_OF[p.seg]; if (a && !state.authority[a].held) on.add(a); }
+    }
+    const passed = limitsOf === state ? [...on].filter(a => !limitsOn.has(a)) : [];
+    limitsOn = on; limitsOf = state;
+    for (const a of passed) {
+      const name = AUTHORITIES[a].name, kmh = (Math.abs(loco.speed) * 3.6).toFixed(1);
+      console.info(`Limit passed: the ${name} on day ${dayOf(state.clock)} at ${clockText(state.clock)}:${pad2(Math.floor(state.clock % 60))}, ` +
+        `the player's train at ${kmh} km/h, without the ${name}'s authority`);
+      for (const j of openJobs()) if (j.taken) j.limitsPassed.push({ authority: a, at: Math.round(state.clock) });
+      setNotice(`Passed the ${name} limit without authority`, true);
+    }
+  }
+
   // One substep: coupler forces, then speeds, then moves.
   function substep(forces, dt) {
     for (const id in state.trains) {
@@ -3384,6 +3401,7 @@
     settleStanding();
     stepTravel = null;
     noteDraggedBrakes();
+    noteLimits();
     stepWork(dt);
     stepTurntable();
     countMoves();
@@ -3792,7 +3810,7 @@
     const blockOrder = Object.keys(BLOCKS);
     job.cars.sort((a, b) => blockOrder.indexOf(dispositionOf(a)) - blockOrder.indexOf(dispositionOf(b)));
     const j = { id: "job" + state.nextJob++, blocks: new Set(job.cars.map(dispositionOf)).size,
-                taken: false, moves: 0, damaged: [], trainsHeld: [], overruns: [], overheats: [], result: null, ...job };
+                taken: false, moves: 0, damaged: [], trainsHeld: [], overruns: [], overheats: [], limitsPassed: [], result: null, ...job };
     state.jobs.push(j);
     return j;
   }
@@ -4355,12 +4373,17 @@
   // holding an authority that stretch needs (`authority`; a train that
   // stands needs only its way in to come in, and waits there for its way
   // on), a road train holding one
-  // or on its way or locking a switch it needs (`road`), or another
-  // through train doing so (`through`).
+  // or on its way or locking a switch it needs (`road`), another
+  // through train doing so (`through`), or, while it is still off the map,
+  // anything else standing where it would be laid or within its stopping
+  // distance ahead (THROUGH_CLEAR_IN; `way`: the player's train past a
+  // limit it doesn't hold, #261, or a cut), so it is never laid over it
+  // nor made to stop faster than it can.
   function throughBlock(r) {
     const p = pathOf(r), auths = onward(r) ? p.after : p.before;
     const mine = auths.find(a => state.authority[a].held);
     if (mine) return { authority: mine };
+    if (!r.vehicles.length && legHits(p.leg, 0, p.len + THROUGH_CLEAR_IN, r).some(h => !state.vehicles[h.id].run)) return { way: true };
     const road = state.road.find(o => auths.some(a => roadHolds(o, a)));
     if (road) return { road };
     const need = throughNeeds(r);
@@ -4392,7 +4415,8 @@
         r.status = "refused";
         r.cause = `Held at ${waitsAt(tt)} by night`;
         setNotice(`${tt.number} held at ${waitsAt(tt)}: night`);
-      } else setNotice(b.authority ? `Clear the ${AUTHORITIES[b.authority].name} for ${throughName(tt)}` : `${throughName(tt)} held for ${roadName(b.road)}`);
+      } else setNotice(b.authority ? `Clear the ${AUTHORITIES[b.authority].name} for ${throughName(tt)}` : b.way ? `Clear the way in for ${throughName(tt)}`
+        : `${throughName(tt)} held for ${roadName(b.road)}`);
     }
     for (const r of state.through) {
       const tt = throughEntry(r.tt), p = pathOf(r);
@@ -4425,12 +4449,13 @@
   }
   // Notes what holds a through train, as the register will name it if
   // the yard made it late: an authority held (or kept past its time), a
-  // road train, or another through train, which isn't the yard's.
+  // road train, its way in not clear, or another through train, which
+  // isn't the yard's.
   function noteHeld(r, b) {
-    r.heldBy = b.through ? "through" : b.road ? "road" : "authority";
+    r.heldBy = b.through ? "through" : b.road ? "road" : b.way ? "way" : "authority";
     const a = b.authority;
     if (b.through && r.cause) return;
-    r.cause = b.road ? `Held for ${roadName(b.road)}` : b.through ? `Held for ${throughEntry(b.through.tt).number}`
+    r.cause = b.road ? `Held for ${roadName(b.road)}` : b.through ? `Held for ${throughEntry(b.through.tt).number}` : b.way ? "Way in not clear"
       : state.clock > state.authority[a].until ? `${authorityTitle(a)} kept past its time` : `Held for the ${AUTHORITIES[a].name}`;
   }
   // A through train's way is clear: one held goes on, from the home
@@ -5481,7 +5506,7 @@
     const j = jobById(jobId);
     if (!j || j.result || j.taken) return false;
     if (!openJobs().some(o => o.taken)) state.looseMoves = 0;   // moves made with no job taken are no job's
-    Object.assign(j, { taken: true, moves: 0, damaged: [], trainsHeld: [], overruns: [], overheats: [] });
+    Object.assign(j, { taken: true, moves: 0, damaged: [], trainsHeld: [], overruns: [], overheats: [], limitsPassed: [] });
     return true;
   }
   function handBack(jobId) {
@@ -5528,7 +5553,7 @@
   // The benchmark page (index.html?bench, CHECKS) saves under keys of its
   // own, never over the player's yard.
   const BENCH = new URLSearchParams(location.search).has("bench");
-  const saveKeyOf = id => `switching-game.${YARDS[id].SAVE_NAME}.20` + (BENCH ? ".bench" : "");
+  const saveKeyOf = id => `switching-game.${YARDS[id].SAVE_NAME}.21` + (BENCH ? ".bench" : "");
   const SAVE_KEY = saveKeyOf(YARD_ID);
   const CARS_KEY = SAVE_KEY + ".cars";
   let saves = 0;
@@ -5585,7 +5610,7 @@
         && ["offered", "refused", "held", "running", "standing"].includes(r.status) && Number.isFinite(r.speed) && Array.isArray(r.vehicles)
         && Array.isArray(r.locks) && r.locks.every(id => SWITCHES[id]) && typeof r.stood === "boolean"
         && ["waited", "waitYard", "waitOther", "checkedAt"].every(k => Number.isFinite(r[k]))
-        && (r.status !== "standing" || Number.isFinite(r.until)) && [null, "authority", "road", "through"].includes(r.heldBy))) return false;
+        && (r.status !== "standing" || Number.isFinite(r.until)) && [null, "authority", "road", "through", "way"].includes(r.heldBy))) return false;
     if (!Number.isInteger(st.nextCar) || !isObj(st.poolCount) || !Number.isInteger(st.poolCount.joined)
         || !Number.isInteger(st.poolCount.left) || !Number.isFinite(st.poolSince)) return false;
     // A car is in the traffic or in the pool, never both; one in the pool
@@ -5616,7 +5641,8 @@
           && Number.isFinite(t.back) && typeof t.pool === "boolean")) return false;
     }
     for (const j of st.jobs) if (!isObj(j) || !Array.isArray(j.cars) || !j.cars.every(id => st.cars[id]) || !Number.isFinite(j.due)
-        || !Array.isArray(j.overheats) || !Number.isInteger(j.moves)) return false;
+        || !Array.isArray(j.overheats) || !Number.isInteger(j.moves)
+        || !Array.isArray(j.limitsPassed) || !j.limitsPassed.every(l => isObj(l) && !!AUTHORITIES[l.authority] && Number.isFinite(l.at))) return false;
     for (const id in SWITCHES) if (!SWITCHES[id].legs.includes(st.switches[id].set)) return false;
     if (st.turntable !== null && !(TURNTABLE && isObj(st.turntable) && st.vehicles[st.turntable.vehicle]
         && st.vehicles[st.turntable.vehicle].seg === TURNTABLE.bridge && Number.isFinite(st.turntable.done))) return false;
@@ -8564,7 +8590,8 @@
       `${j.damaged.length ? `<small class="warn">Rough handling: ${j.damaged.map(carName).join(", ")} damaged, bad order</small>` : ""}` +
       `${j.trainsHeld.length ? `<small class="warn">Main line: ${j.trainsHeld.map(h => `${h.number} held ${lateText(h.delay)}`).join(", ")}</small>` : ""}` +
       `${j.overruns.length ? `<small class="warn">Main kept past the time asked: ${j.overruns.map(lateText).join(", ")}</small>` : ""}` +
-      `${j.overheats.length ? `<small class="warn">Rough handling: traction motors overheated at ${j.overheats.map(clockText).join(", ")}, power cut</small>` : ""}</div>`;
+      `${j.overheats.length ? `<small class="warn">Rough handling: traction motors overheated at ${j.overheats.map(clockText).join(", ")}, power cut</small>` : ""}` +
+      `${j.limitsPassed.length ? `<small class="warn">Limit passed without authority: ${j.limitsPassed.map(l => `${AUTHORITIES[l.authority].name} at ${clockText(l.at)}`).join(", ")}</small>` : ""}</div>`;
   }
   // Junín's train register (#62), reached from the board: the trains of
   // the last REGISTER_DAYS days by shift, newest first, each with its
@@ -8767,6 +8794,7 @@
         need(SEGMENTS[seg].a === id || SEGMENTS[seg].b === id, `switch ${id}: segment ${seg} doesn't end at it`);
       }
       need(sw.legs.length === 2 && sw.legs.includes(sw.normal), `switch ${id}: normal ${sw.normal} isn't one of its two legs`);
+      need(sw.spring === undefined || typeof sw.spring === "boolean", `switch ${id}: spring must be true or false`);
     }
     for (const id of MAP_EDGES) need(has(NODES, id), `map edge ${id}: node doesn't exist`);
     if (TURNTABLE) {                      // a bridge out to the pit's far rim (#21)

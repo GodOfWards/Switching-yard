@@ -691,7 +691,8 @@
       `${j.damaged.length ? `<small class="warn">Rough handling: ${j.damaged.map(carName).join(", ")} damaged, bad order</small>` : ""}` +
       `${j.trainsHeld.length ? `<small class="warn">Main line: ${j.trainsHeld.map(h => `${h.number} held ${lateText(h.delay)}`).join(", ")}</small>` : ""}` +
       `${j.overruns.length ? `<small class="warn">Main kept past the time asked: ${j.overruns.map(lateText).join(", ")}</small>` : ""}` +
-      `${j.overheats.length ? `<small class="warn">Rough handling: traction motors overheated at ${j.overheats.map(clockText).join(", ")}, power cut</small>` : ""}</div>`;
+      `${j.overheats.length ? `<small class="warn">Rough handling: traction motors overheated at ${j.overheats.map(clockText).join(", ")}, power cut</small>` : ""}` +
+      `${j.limitsPassed.length ? `<small class="warn">Limit passed without authority: ${j.limitsPassed.map(l => `${AUTHORITIES[l.authority].name} at ${clockText(l.at)}`).join(", ")}</small>` : ""}</div>`;
   }
   // Junín's train register (#62), reached from the board: the trains of
   // the last REGISTER_DAYS days by shift, newest first, each with its

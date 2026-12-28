@@ -74,6 +74,17 @@ an economy or reward system.
   may take `spring: true`. A spring switch trailed through lies back once
   clear and isn't damaged: that follows from the research, not from Tom's
   call, and is retunable ([fa-switches.md](../reference/fa-switches.md)).
+- **Passing a limit of authority is an overrun, not a hit** (Tom,
+  2026-12-28, #261). The player's train runs on past the limit of a
+  running track whose authority the player doesn't hold
+  ([living-railway.md](living-railway.md)). Each time it goes on it shows
+  a notice ("Passed the branch limit without authority") with a buzz,
+  writes a line on the browser console with where and how fast, and the
+  jobs being worked note it under the result ("Limit passed without
+  authority: branch at 06:05"). Like a motor overheat, it doesn't change
+  the outcome. Implementation choices, retunable: the buzz, the wording,
+  and counting again only once the whole train has been off that
+  authority's track.
 - **A hard slack run-in can be felt** (Tom, 2026-12-26, #37): a hard
   run-in or run-out shows a short notice ("Slack ran in", "Slack ran
   out"), and the phone
