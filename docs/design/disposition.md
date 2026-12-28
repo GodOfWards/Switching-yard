@@ -34,11 +34,19 @@ formation are related but distinct processes.
     or Palmira toward Mendoza, on the next departure that way.
   - The same rules hold at Rufino, with its own repair track (Track 8).
     Whether Rufino was an inspection station isn't checked.
-  - Implementation choices, retunable: the red-label hit speed, how long
-    a red car takes to fix, which damage needs the shop, which shop, and
-    Rufino following Junín's rules.
-  - Until that's built, a bad-order car goes to the repair track and is
-    repaired at the next shift change.
+  - **As built (#273)**, each an implementation choice, retunable: a hit
+    over 5 km/h (`DAMAGE_SPEED`) gives a blue label, over 10 km/h
+    (`RED_LABEL_SPEED`) a red one, and a blue car hit that hard turns red.
+    A red car's hand brake goes on at the hit and can't be let off, and
+    the shunter won't hook up to a train holding it; uncoupling it is
+    allowed. It's fixed where it stands two hours later (`RED_FIX_TIME`).
+    A blue car on the repair track is repaired at the next shift change;
+    a loaded one runs on: off the map it's repaired at its destination,
+    and at home it goes to the repair track once unloaded. It's never set
+    out for loading. Rufino
+    follows Junín's rules.
+  - Still to build (#274): which damage needs the shop, and which shop.
+    Until then, all bad order is repaired in the yard.
 
 ## Open
 

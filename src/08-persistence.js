@@ -23,7 +23,7 @@
   // The benchmark page (index.html?bench, CHECKS) saves under keys of its
   // own, never over the player's yard.
   const BENCH = new URLSearchParams(location.search).has("bench");
-  const saveKeyOf = id => `switching-game.${YARDS[id].SAVE_NAME}.22` + (BENCH ? ".bench" : "");
+  const saveKeyOf = id => `switching-game.${YARDS[id].SAVE_NAME}.23` + (BENCH ? ".bench" : "");
   const SAVE_KEY = saveKeyOf(YARD_ID);
   const CARS_KEY = SAVE_KEY + ".cars";
   let saves = 0;
@@ -98,6 +98,9 @@
         ? Object.values(FLOWS).some(f => f.type === c.type && f.load === c.service) : c.service === null)
       // and serves only flows of it.
       && (c.flow === null || c.service === (VEHICLE_TYPES[c.type].oneService ? FLOWS[c.flow].load : null))
+      // A bad-order label (#273): blue, or red with when it's fixed.
+      && (c.badOrder === null || (isObj(c.badOrder) && typeof c.badOrder.why === "string"
+          && (c.badOrder.label === "blue" ? c.badOrder.fixAt === null : c.badOrder.label === "red" && Number.isFinite(c.badOrder.fixAt))))
       && (c.away === null ? c.trip === null : Number.isFinite(c.away))
       && (c.spot === null || (isObj(c.spot) && !!INDUSTRIES[c.spot.industry]
           && (c.spot.n === null || (Number.isInteger(c.spot.n) && c.spot.n >= 1 && c.spot.n <= INDUSTRY_SPOTS))));

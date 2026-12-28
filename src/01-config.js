@@ -345,8 +345,15 @@
   // REGISTER_DAYS days, today's and yesterday's.
   const ON_TIME_SECONDS = 60;
   const REGISTER_DAYS = 2;
-  // A coupling closing faster than this damages the car: it goes bad order.
+  // A coupling closing faster than this damages the car: it goes bad order,
+  // with FA's blue label (no cargar: may move, not load). Faster than
+  // RED_LABEL_SPEED, a red label: it doesn't move from where it stands
+  // until fixed there, RED_FIX_TIME later, when its label turns blue (#273;
+  // MR 4-001, 1988, docs/design/disposition.md). Speeds and time are
+  // implementation choices, retunable.
   const DAMAGE_SPEED = HARD_HIT_SPEED;  // retunable
+  const RED_LABEL_SPEED = 10 / 3.6;     // m/s; retunable
+  const RED_FIX_TIME = 2 * HOUR;        // s of game time; retunable
   // A car in the loco's train moving faster than this with its hand brake
   // on is being dragged: a notice says so (#134).
   const HAND_BRAKE_DRAG_SPEED = 2 / 3.6;  // m/s; retunable

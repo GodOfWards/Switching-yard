@@ -386,7 +386,7 @@
     const mA = vehicleMass(a), mB = vehicleMass(b);
     const shared = (mA * uA + mB * uB) / (mA + mB);              // momentum is kept
     const damaged = closing > DAMAGE_SPEED ? [a, b].filter(v => damageCar(v.id, closing)).map(v => carName(v.id)) : [];
-    if (damaged.length) setNotice(`${damaged.join(", ")} damaged at ${(closing * 3.6).toFixed(0)} km/h: bad order`);
+    if (damaged.length) setNotice(`${damaged.join(", ")} damaged at ${(closing * 3.6).toFixed(0)} km/h: ${closing > RED_LABEL_SPEED ? "red" : "blue"} label`);
     if (closing > HARD_HIT_SPEED) {
       a.speed = (shared + HARD_HIT_RESTITUTION * (shared - uA)) * xs;
       b.speed = (shared + HARD_HIT_RESTITUTION * (shared - uB)) * ys;
@@ -499,7 +499,7 @@
         const stop = TURNTABLE && [SEGMENTS[TURNTABLE.bridge].a, SEGMENTS[TURNTABLE.bridge].b].includes(hit.node) ? "the turntable pit" : "the buffers";
         if (!MAP_EDGES.includes(hit.node) && into > SOUND_HIT_MIN) cue("hit", NODES[hit.node], into, `${v.id}|${hit.node}`);
         if (MAP_EDGES.includes(hit.node)) { if (!drivenBy(trainOf(v))) setNotice("The line runs on beyond the map"); }
-        else if (into > DAMAGE_SPEED && damageCar(v.id, into)) setNotice(`${carName(v.id)} damaged on ${stop} at ${kmh} km/h: bad order`);
+        else if (into > DAMAGE_SPEED && damageCar(v.id, into)) setNotice(`${carName(v.id)} damaged on ${stop} at ${kmh} km/h: ${labelOf(v.id)} label`);
         else if (into > HARD_HIT_SPEED) setNotice(`Hit ${stop} at ${kmh} km/h`);
         v.speed = 0;
         continue;

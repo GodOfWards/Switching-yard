@@ -78,10 +78,12 @@
     if (k in state.air) delete state.air[k]; else state.air[k] = 0;
     return true;
   }
-  // Sets or releases a car's hand brake. A loco has none; it has its own brake.
+  // Sets or releases a car's hand brake. A loco has none; it has its own
+  // brake. A red-labelled car's stays on until it's fixed (#273).
   function toggleHandBrake(vehicleId) {
     const v = state.vehicles[vehicleId];
     if (!v || v.controls) return false;
+    if (v.handBrake && redLabel(vehicleId)) { setNotice(redNotice(vehicleId)); return false; }
     v.handBrake = !v.handBrake;
     return true;
   }
@@ -98,9 +100,13 @@
   }
   // Past HOOK_REACH, the shunter calls the loco up first (#133;
   // stepWork()): the time to ease up to the buffers, then the hook-up's.
+  // Neither train may hold a red-labelled car (#273): it doesn't move
+  // from where it stands, so the shunter won't couple onto it.
   function hookUp(key) {
     const m = meetings().find(m => m.key === key);
     if (!m) return false;
+    const red = [m.a, m.b].flatMap(id => trainOf(state.vehicles[id]).vehicles).find(redLabel);
+    if (red) { setNotice(redNotice(red)); return false; }
     const called = m.gap > HOOK_REACH;
     if (!startWork("hook", m.a, m.b, called ? m.gap / EASE_SPEED : 0)) return false;
     if (called) setNotice("The shunter calls you up");

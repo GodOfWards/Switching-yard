@@ -42,7 +42,10 @@ an economy or reward system.
     Oriental", one only slowed on its way in reads "late in".
 - **Rough handling is a consequence, not a score:** a coupling closing
   faster than the hard-hit speed (`HARD_HIT_SPEED`, 5 km/h) damages the
-  car, which becomes bad order and needs repair. Retunable.
+  car, which becomes bad order and needs repair: a blue label, or a red
+  one over 10 km/h (`RED_LABEL_SPEED`), which keeps the car where it
+  stands until it's fixed ([disposition.md](disposition.md), #273).
+  Retunable.
   A car run into a buffer stop faster than that is damaged the same way,
   and a car pulled or pushed in the loco's train with its hand brake on
   gets a notice ("Dragging FA 71842: hand brake on") above 2 km/h, with no

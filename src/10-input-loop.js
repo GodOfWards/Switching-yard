@@ -413,14 +413,14 @@
     const type = vehicleType(v), at = pointOn(v.seg, v.s), p = view.toScreen(at.x, at.y);
     // FA's stencils (NEFA 771): T the tare and C the load limit, in kg.
     const kg = (t, digits) => String(t * 1000).padStart(digits, "0");
-    // Then its traffic: the waybill, where it goes next, why it's bad
-    // order, and the last of its history.
+    // Then its traffic: the waybill, where it goes next, its bad-order
+    // label and why (#273), and the last of its history.
     const c = state.cars[cardFor], block = dispositionOf(cardFor);
     const next = !block ? "stays where it is" : dispositionMet(cardFor) ? `${BLOCKS[block].name}, in place` : `to ${tracksText(block)}`;
     carText.innerHTML = `<b>${car.line || "FA"} ${car.number}</b>${type.name} · ${loadedNow(cardFor) ? `loaded${c.flow ? `, ${FLOWS[c.flow].load}` : ""}` : "empty"}` +
       `<small>${car.line ? "" : `${type.code} ${FA_OPERATING_CODE} · `}T ${kg(type.tare, 5)} K · C ${kg(type.carga, 6)} K</small>` +
       `<small class="traffic">${c.waybill ? `Waybill: ${DESTINATIONS[c.waybill].name}` : "No waybill"} · ${next}</small>` +
-      (c.badOrder ? `<small class="warn">Bad order: ${c.badOrder}</small>` : "") +
+      (c.badOrder ? `<small class="warn">${labelText(c.badOrder)}</small>` : "") +
       `<div class="history">${c.history.slice(-3).reverse().map(e => `${dayClock(e.at)} · ${e.text}`).join("<br>")}</div>`;
     handBrakeBtn.textContent = v.handBrake ? "Release hand brake" : "Set hand brake";
     handBrakeBtn.classList.toggle("on", v.handBrake);
@@ -648,6 +648,12 @@
         h += checkHtml(st.cut.brakes, "Hand brakes off", st.braked.length ? `Still on: ${st.braked.join(", ")}` : "Released on every car");
       }
     }
+    // A car with a red label (#273) has no block: it stays where it stands.
+    const staying = st.lines.filter(l => !l.block && !l.away);
+    if (staying.length) {
+      h += `<h3><span>Stays where it stands</span><span>${staying.length}</span></h3>`;
+      for (const l of staying) h += lineHtml(l);
+    }
     const gone = st.lines.filter(l => l.away);
     if (gone.length) {
       h += `<h3><span>Gone</span><span>${gone.length}</span></h3>`;
@@ -663,14 +669,14 @@
   function lineHtml(l) {
     const id = l.id;
     const sp = l.spot && l.block !== "repair" && INDUSTRIES[l.spot.industry];
-    const to = l.away ? "Away" : l.block === "repair" ? tracksText(l.block)
+    const to = l.away ? "Away" : !l.block ? "Stays put" : l.block === "repair" ? tracksText(l.block)
       : sp ? `${tracksText(l.block)} · ${sp.spot === "spot" && !l.spot.n ? "any spot" : `${sp.spot} ${l.spot.n}`}`
       : `${tracksText(l.block)} · ${DESTINATIONS[l.waybill].name}`;
     const where = l.away ? `left ${shortTime(l.awayAt)}` : l.inTrain ? "in your train" : `on ${placeName(l)}`;
     const tap = !l.away && state.cars[id] && state.cars[id].away === null;
     return `<div class="line${l.met ? " met" : ""}"${tap ? ` data-car="${id}"` : ""}><div class="tick">${l.met ? "✓" : ""}</div>` +
       `<div><b>${l.name}</b><small>${VEHICLE_TYPES[l.type].name} · ${l.loaded ? "loaded" : "empty"}</small>` +
-      `${l.badOrder ? `<small class="warn">Bad order: ${l.badOrder}</small>` : ""}</div>` +
+      `${l.badOrder ? `<small class="warn">${labelText(l.badOrder)}</small>` : ""}</div>` +
       `<div class="where"><span>${to}</span><small>${where}</small></div></div>`;
   }
   function resultHtml(j) {

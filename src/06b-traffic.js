@@ -112,8 +112,9 @@
     }
   }
   // Car `id`'s trip is over: at its station it was unloaded, if its load
-  // was for there, or loaded, if it came empty to load there. Its history
-  // has it halfway through the trip.
+  // was for there, or loaded, if it came empty to load there, and
+  // repaired if it went with a blue label. Its history has it halfway
+  // through the trip.
   function resolveTrip(id) {
     carsChanged();
     const c = state.cars[id], f = FLOWS[c.flow], x = c.trip.at, when = (c.away + c.trip.back) / 2;
@@ -121,6 +122,8 @@
     if (f && c.loaded && x === f.to) { c.loaded = false; logCar(id, `Unloaded at ${name}`, when); }
     else if (f && !c.loaded && x === f.from) { c.loaded = true; logCar(id, `Loaded at ${name}`, when); }
     else logCar(id, `At ${name}`, when);
+    // A car that left loaded with a blue label (#273) is repaired there.
+    if (c.badOrder) { c.badOrder = null; logCar(id, `Repaired at ${name}: label off`, when); }
     c.away = null; c.trip = null;
   }
   // Car `id` stays out on the San Martín, elsewhere on the line: it moves
@@ -322,13 +325,13 @@
   }
   // At a shift change, the cars billed to a station reached through the
   // west end (#105) go out to it, off-screen: those standing where they
-  // belong on its block's track, sound, and in no open job or the loco's
-  // train.
+  // belong on its block's track, sound or loaded with a blue label, and in
+  // no open job or the loco's train.
   function toWestEnd(at) {
     const busy = new Set(openJobs().flatMap(j => j.cars));
     for (const id of Object.keys(state.cars)) {
       const c = state.cars[id], d = c.waybill && DESTINATIONS[c.waybill];
-      if (!d || !d.westEnd || c.away !== null || c.badOrder || c.spot || busy.has(id)) continue;
+      if (!d || !d.westEnd || c.away !== null || (c.badOrder && !c.loaded) || redLabel(id) || c.spot || busy.has(id)) continue;
       if (state.vehicles[id].speed !== 0 || !dispositionMet(id)) continue;
       sendAway(id, at, `Left at the west end for ${d.name}`);
     }

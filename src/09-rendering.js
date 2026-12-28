@@ -30,6 +30,8 @@
     mapFrameFill: "rgba(130, 156, 133, 0.13)",  // the Map: what play shows, the accent faintly
     pit: "#161817",        // the turntable's pit (#21), a little lighter than the ground
     pitRim: "#5c6264",     // its ring wall
+    labelBlue: "#3f7fe8",  // a bad-order label (#273), blue: do not load; retunable
+    labelRed: "#e54840",   // red: do not move; the signal's danger red
   };
   const canvas = document.getElementById("yard");
   const ctx = canvas.getContext("2d");
@@ -593,6 +595,9 @@
   // car's sides by at most HAND_BRAKE_OVERHANG_PX, so close in it stays a
   // stripe, not a block. Retunable.
   const HAND_BRAKE_BAND_M = 1.5, HAND_BRAKE_BAND_PX = 6, HAND_BRAKE_OVERHANG_PX = 5;
+  // A bad-order label's card (#273) is BAD_ORDER_LABEL_M square, at
+  // least 5 px and at most 0.6 of the car's width on the screen. Retunable.
+  const BAD_ORDER_LABEL_M = 1.2;
   // The yard in play, at the camera's zoom.
   function drawYard() {
     const k = view.k;
@@ -740,6 +745,14 @@
         box(-W / 2, 0, W, L, p.bar);
         if (type.loco) box(-W * 0.3, c0 * k, W * 0.6, (c1 - c0) * k, PALETTE.light);
         if (!loaded) hollow(L, W, k);
+      }
+      // A bad-order label (#273): a card on the car, blue or red, a quarter
+      // of the way along, outlined dark so it reads on any paint.
+      const bo = car && car.badOrder;
+      if (bo) {
+        const side = Math.max(5, Math.min(W * 0.6, k * BAD_ORDER_LABEL_M)), y0 = Math.min(L * 0.25, L - side);
+        box(-side / 2 - 1, y0 - 1, side + 2, side + 2, PALETTE.switchEdge);
+        box(-side / 2, y0, side, side, bo.label === "red" ? PALETTE.labelRed : PALETTE.labelBlue);
       }
       ctx.setTransform(base);
       if (type.coach && k > 2.5) {                        // a coach's FA code, on its roof
