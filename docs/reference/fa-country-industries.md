@@ -24,18 +24,18 @@ the game doesn't take for the FA era, is tagged **n/a**.
 
 ## Decided (Tom)
 
-- **2026-12-26, project chat: how to research what isn't found for the
-  era.** Sources in this order: FA's rulebooks (RITO) and the World Bank
-  reports of the period; other broad-gauge FA lines in the same years;
-  pre-1948 British company practice, which FA inherited; today's practice
-  last, since much changed after 1993. Every assumption is tagged sourced,
+- **2026-12-26, project chat: how to research FA-era (1948–1993)
+  operations and logistics.** Sources in this order: FA's rulebooks (RITO)
+  and reports of the era, such as the World Bank's; other broad-gauge FA
+  lines in the same years; pre-1948 British company practice, which FA
+  inherited; today's practice only as a last resort, since much changed
+  after 1993. Every assumption is tagged sourced,
   analogue or invented. For track, today's OSM is the minimum: work back to
   what's gone (old aerials, OSM abandoned tags, ghost lines on imagery, FA
   track diagrams, old station plans), and where nothing is found draw it to
   standard FA practice, marked invented. Today's layout isn't assumed to be
   a cut-down FA one: some yards were rebuilt or got new sidings after 1993.
-  Not yet in `../decisions.md`, which another open pull request edits:
-  #193 adds it.
+  Also in [../decisions.md](../decisions.md#2026-12-26-how-research-is-done-193-266) (#193).
 
 ## Summary
 
