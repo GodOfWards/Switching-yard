@@ -4534,11 +4534,24 @@
   const padlocked = swId => (!!SWITCH_AUTHORITY[swId] && !state.authority[SWITCH_AUTHORITY[swId]].held) || !!runLock(swId);
   // The station puts each switch on the running tracks back to lie for its
   // line, padlocked, once no run holds it locked, the player doesn't hold
-  // its authority and nothing stands on it.
+  // its authority and nothing stands on it. Nor while anything not the
+  // station's, the player's train past a limit (#261) or a cut, stands on
+  // that authority's track (#270; Tom, 2026-12-28): a hand switch isn't
+  // reset with a train out beyond it, so the way back stays as it was left.
   function padlockSwitches() {
+    let out = null;                       // authorities with anything not the station's on their track, worked out once if needed
     for (const id of AUTHORITY_SWITCHES) {
-      if (state.switches[id].set === SWITCHES[id].normal || state.authority[SWITCH_AUTHORITY[id]].held || runLock(id)) continue;
-      if (!nodeOccupied(id)) state.switches[id].set = SWITCHES[id].normal;
+      const a = SWITCH_AUTHORITY[id];
+      if (state.switches[id].set === SWITCHES[id].normal || state.authority[a].held || runLock(id) || nodeOccupied(id)) continue;
+      if (!out) {
+        out = new Set();
+        for (const vid in state.vehicles) {
+          const v = state.vehicles[vid], e = vehicleEnds(v);
+          if (v.run) continue;
+          for (const p of [v, e.head, e.tail]) if (AUTHORITY_OF[p.seg]) out.add(AUTHORITY_OF[p.seg]);
+        }
+      }
+      if (!out.has(a)) state.switches[id].set = SWITCHES[id].normal;
     }
   }
   // Each step: the station keeps each switch a through train has locked
