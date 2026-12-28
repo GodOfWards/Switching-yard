@@ -37,6 +37,7 @@ SECTIONS = [
     ("ACTIONS", "07-actions.js"),
     ("PERSISTENCE", "08-persistence.js"),
     ("RENDERING", "09-rendering.js"),
+    ("SOUND", "09b-sound.js"),
     ("INPUT / LOOP", "10-input-loop.js"),
     ("CHECKS", "11-checks.js"),
 ]

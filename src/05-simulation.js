@@ -335,6 +335,7 @@
     }
     if (felt) { felt.calm = 0; return; }
     slackFelt[key] = { calm: 0 };
+    cue("slack", pointOn(back.seg, back.s), Math.abs(f) / SLACK_FELT_FORCE, key);
     const text = f < 0 ? "Slack ran in" : "Slack ran out";
     if (!state.notice) setNotice(text, true);
     else if (state.notice.text === text) state.notice.time = NOTICE_SECONDS;
@@ -364,6 +365,7 @@
     const xs = xEnd === "head" ? 1 : -1, ys = yEnd === "head" ? -1 : 1;
     const uA = a.speed * xs, uB = b.speed * ys, closing = uA - uB;
     if (closing <= 0) return;                                   // already parting
+    if (closing > SOUND_HIT_MIN) cue("hit", pointOn(a.seg, a.s), closing, pairKey(a.id, b.id));
     const mA = vehicleMass(a), mB = vehicleMass(b);
     const shared = (mA * uA + mB * uB) / (mA + mB);              // momentum is kept
     const damaged = closing > DAMAGE_SPEED ? [a, b].filter(v => damageCar(v.id, closing)).map(v => carName(v.id)) : [];
@@ -431,7 +433,7 @@
       if (!a || !b) { delete state.work[k]; continue; }
       if (a.speed !== 0 || b.speed !== 0) { delete state.work[k]; setNotice(`${what} stopped: the cars moved`); continue; }
       const due = state.clock >= w.done;
-      if (w.kind === "unhook") { if (due) { delete state.work[k]; splitBehind(w.a, w.b); } continue; }
+      if (w.kind === "unhook") { if (due) { delete state.work[k]; splitBehind(w.a, w.b); cue("uncouple", pointOn(a.seg, a.s), 1, k); } continue; }
       const m = meetings().find(m => m.key === k);
       if (!m) { delete state.work[k]; setNotice(`${what} stopped: the cars are apart`); continue; }
       // The player's train eases up; between two cuts, the screw draws
@@ -445,6 +447,7 @@
       if (!due) continue;
       delete state.work[k];
       couple(m.X, m.xEnd, m.Y, m.yEnd);
+      cue("couple", pointOn(a.seg, a.s), 1, k);
     }
   }
 
@@ -483,6 +486,7 @@
         // while it turns (#21), stops a vehicle as a buffer does.
         const into = Math.abs(v.speed), kmh = (into * 3.6).toFixed(0);
         const stop = TURNTABLE && [SEGMENTS[TURNTABLE.bridge].a, SEGMENTS[TURNTABLE.bridge].b].includes(hit.node) ? "the turntable pit" : "the buffers";
+        if (!MAP_EDGES.includes(hit.node) && into > SOUND_HIT_MIN) cue("hit", NODES[hit.node], into, `${v.id}|${hit.node}`);
         if (MAP_EDGES.includes(hit.node)) { if (!drivenBy(trainOf(v))) setNotice("The line runs on beyond the map"); }
         else if (into > DAMAGE_SPEED && damageCar(v.id, into)) setNotice(`${carName(v.id)} damaged on ${stop} at ${kmh} km/h: bad order`);
         else if (into > HARD_HIT_SPEED) setNotice(`Hit ${stop} at ${kmh} km/h`);
