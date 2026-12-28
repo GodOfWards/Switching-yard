@@ -168,13 +168,14 @@
   // road train or its way not clear, at its stand or off the map's edge,
   // or while one running would be held before it is through; this gives
   // the notice that says so, naming the train and why ("7103 waiting: way
-  // not clear"), or null. One held only for another through train isn't
-  // the yard's.
+  // not clear", or "7103 coming in: …" for one still running), or null.
+  // One held only for another through train isn't the yard's.
   function throughSkipRefusal() {
+    const text = (r, how, cause) => `${throughEntry(r.tt).number} ${how}: ${cause.replace(/^./, c => c.toLowerCase())}`;
     for (const r of state.through) {
-      const cause = r.heldBy && r.heldBy !== "through" ? r.cause
-        : r.status === "running" && yardBlockAhead(r) ? heldCause(yardBlockAhead(r)) : null;
-      if (cause) return `${throughEntry(r.tt).number} waiting: ${cause.replace(/^./, c => c.toLowerCase())}`;
+      if (r.heldBy && r.heldBy !== "through") return text(r, "waiting", r.cause);
+      const b = r.status === "running" && yardBlockAhead(r);
+      if (b) return text(r, "coming in", heldCause(b));
     }
     return null;
   }

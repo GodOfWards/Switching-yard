@@ -535,7 +535,7 @@
       .filter(v => v.handBrake && Math.abs(v.speed) > HAND_BRAKE_DRAG_SPEED).map(v => carName(v.id));
     if (!names.length) return;
     const text = names.length > DRAG_NAMES_MAX ? `Dragging ${names.length} cars: hand brakes on`
-      : `Dragging ${names.join(", ")}: hand brake on`;
+      : `Dragging ${names.join(", ")}: hand brake${names.length > 1 ? "s" : ""} on`;
     if (!state.notice || state.notice.text === text) setNotice(text);
   }
 
