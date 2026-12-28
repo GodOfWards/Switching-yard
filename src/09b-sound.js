@@ -34,7 +34,7 @@
   const SOUND_PAN_MAX = 0.6;                    // retunable
   const SOUND_VOICES = 12;                      // one-shots at once; more are dropped
   const SOUND_FRESH_SECONDS = 0.5;              // game seconds a cue may wait before it's stale
-  const SOUND_REPEAT_SECONDS = 0.25;            // the same key again sooner is the same blow
+  const SOUND_REPEAT_SECONDS = 0.25;            // a key heard again within this is the same blow, or a push
   const SOUND_RATE = 22050;                     // Hz, the sounds made here
   // The engine: a loop per notch, engine-1 (idle and notch 1) to
   // engine-8. A new notch fades in over about SOUND_NOTCH_FADE as the old
@@ -396,8 +396,10 @@
   }
 
   // Each frame: the mix up or down, the engine at its notch and place, and
-  // the fresh cues played, a blow heard again within SOUND_REPEAT_SECONDS
-  // played once. Without running audio, the cues are dropped.
+  // the fresh cues played. A key heard again within SOUND_REPEAT_SECONDS
+  // of its last cue isn't played, and holds it quiet longer: a blow's
+  // rebound, or a train pushed against buffers, which meets them anew at
+  // every step, sounds once. Without running audio, the cues are dropped.
   function sound() {
     const cues = soundCues.splice(0);
     if (!audio || audio.ctx.state !== "running") return;
@@ -413,9 +415,9 @@
     if (quiet) return;
     for (const q of cues) {
       if (q.at > state.clock || state.clock - q.at > SOUND_FRESH_SECONDS) continue;
-      if (wall - (lastHeard[q.key] || -Infinity) < SOUND_REPEAT_SECONDS) continue;
+      const recent = wall - (lastHeard[q.key] || -Infinity) < SOUND_REPEAT_SECONDS;
       lastHeard[q.key] = wall;
-      playCue(q);
+      if (!recent) playCue(q);
     }
     for (const key in lastHeard) if (wall - lastHeard[key] > SOUND_REPEAT_SECONDS) delete lastHeard[key];
   }
