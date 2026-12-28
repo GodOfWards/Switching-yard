@@ -39,10 +39,14 @@
   // The engine: a loop per notch, engine-1 (idle and notch 1) to
   // engine-8, each recorded or made at its notch's rpm, ENGINE_RPM idle
   // to full, evenly between (#234). The engine's rpm runs toward its
-  // notch's at ENGINE_RAMP_UP or ENGINE_RAMP_DOWN, as a diesel's governor
-  // runs it up or down; all the loops play, and the two whose rpm it lies
-  // between are heard, crossfaded by where it lies and each pitched to
-  // it, so the sound glides through the notches. Working harder (its
+  // notch's at up to ENGINE_RAMP_UP or ENGINE_RAMP_DOWN, as a diesel's
+  // governor runs it up or down, easing in and out: its rate changes by
+  // at most ENGINE_RAMP_EASE each second and slows as it nears the notch's
+  // (Open Rails' curve, its J invented; about 3.6 s a notch and 12.6 s
+  // idle to full, docs/reference/diesel-sound.md); all the loops play,
+  // and the two whose rpm it lies between are heard, crossfaded by where
+  // it lies and each pitched to it, so the sound glides through the
+  // notches. Working harder (its
   // load) it sounds a little louder, by up to ENGINE_LOAD_GAIN. Out of
   // fuel it runs down to a stop. A V12 four-stroke: invented, near an
   // ALCo 251's; all retunable.
@@ -50,6 +54,7 @@
   const ENGINE_RPM = [400, 1025];
   const ENGINE_RAMP_UP = 60;                    // rpm/s
   const ENGINE_RAMP_DOWN = 45;                  // rpm/s
+  const ENGINE_RAMP_EASE = 25;                  // rpm/s²
   const ENGINE_LOAD_GAIN = 0.25;
   const engineNotchRpm = n => ENGINE_RPM[0] + (n - 1) / 7 * (ENGINE_RPM[1] - ENGINE_RPM[0]);
   const ENGINE_CYLINDERS = 12;
@@ -198,7 +203,7 @@
   const ENGINE_LOOP = 1 << 16;                  // samples, about 3 s
   function makeEngine(n) {
     const rnd = soundRandom(1000 + n), share = (n - 1) / 7, len = ENGINE_LOOP;
-    const rpm = ENGINE_RPM[0] + share * (ENGINE_RPM[1] - ENGINE_RPM[0]);
+    const rpm = engineNotchRpm(n);
     const cycles = Math.round(len / SOUND_RATE * rpm / 120), firings = cycles * ENGINE_CYLINDERS, gap = len / firings;
     const pulse = Math.round(0.08 * SOUND_RATE), out = new Float32Array(len).map(() => 0.2 * (2 * rnd() - 1));
     const decay = Float32Array.from({ length: pulse }, (_, j) => Math.exp(-j / SOUND_RATE / 0.015));
@@ -234,6 +239,7 @@
     const consts = { SOUND_RATE, SOUND_BANDS, SOUND_TARGETS, ENGINE_RPM, ENGINE_CYLINDERS, ENGINE_LOOP };
     return [
       ...Object.entries(consts).map(([k, v]) => `const ${k} = ${JSON.stringify(v)};`),
+      `const engineNotchRpm = ${engineNotchRpm};`,
       ...[soundRandom, fft, shapeTo, scaleTo, rms, strike, makeHit, makeSwitch, makeEngine, makeFromSpec].map(String),
       "onmessage = e => { for (const [name, spec] of e.data) { const x = makeFromSpec(spec); postMessage({ name, x }, [x.buffer]); } };",
     ].join("\n");
@@ -252,7 +258,7 @@
   let audio = null, voices = 0;
   // The engine as heard: its rpm, the wall clock it was last moved at,
   // and the loops playing, by notch, each with its source and gain.
-  const engine = { rpm: 0, at: 0, loops: {} };
+  const engine = { rpm: 0, rate: 0, at: 0, loops: {} };
   const soundBuffers = {}, lastHeard = {};
   const soundBtn = document.getElementById("soundBtn");
 
@@ -365,8 +371,12 @@
     if (!engine.at) engine.rpm = target;        // heard first already running
     const dt = Math.min(0.25, wall - (engine.at || wall));
     engine.at = wall;
-    const rate = target > engine.rpm ? ENGINE_RAMP_UP : ENGINE_RAMP_DOWN;
-    engine.rpm += Math.max(-rate * dt, Math.min(rate * dt, target - engine.rpm));
+    const gap = target - engine.rpm;
+    const want = Math.sign(gap) * Math.min(gap > 0 ? ENGINE_RAMP_UP : ENGINE_RAMP_DOWN,
+                                           Math.sqrt(2 * ENGINE_RAMP_EASE * Math.abs(gap)));
+    engine.rate += Math.max(-ENGINE_RAMP_EASE * dt, Math.min(ENGINE_RAMP_EASE * dt, want - engine.rate));
+    engine.rpm = Math.max(0, engine.rpm + engine.rate * dt);
+    if (Math.abs(gap) < 0.5 && Math.abs(engine.rate) < ENGINE_RAMP_EASE * dt) { engine.rpm = target; engine.rate = 0; }
     // Where the rpm lies: between notch `lo` and the next, `f` of the way.
     const at = Math.max(0, Math.min(7, (engine.rpm - ENGINE_RPM[0]) / (ENGINE_RPM[1] - ENGINE_RPM[0]) * 7));
     const lo = Math.min(7, Math.floor(at)) + 1, f = at - (lo - 1);
@@ -376,7 +386,11 @@
       if (!s) continue;
       let loop = engine.loops[n];
       if (!loop || loop.buffer !== s.buffer) {
-        if (loop) loop.src.stop();
+        if (loop) {                             // the old sound fades out under the new
+          const t = audio.ctx.currentTime;
+          loop.gain.gain.setTargetAtTime(0, t, 0.05);
+          loop.src.stop(t + 0.3);
+        }
         const { ctx, engineBus } = audio, src = ctx.createBufferSource(), gain = ctx.createGain();
         Object.assign(src, { buffer: s.buffer, loop: true, loopStart: s.loopStart, loopEnd: s.loopEnd });
         gain.gain.value = 0;
@@ -433,7 +447,7 @@
     const loco = playerLoco(), c = loco.controls;
     runEngine(c.fuel > 0 ? engineNotchRpm(Math.max(1, c.throttle)) : 0, wall);
     const h = hearing(pointOn(loco.seg, loco.s));
-    glide("engine", engineBus.gain, SOUND_ENGINE_GAIN * (1 + ENGINE_LOAD_GAIN * c.load) / (1 + ENGINE_LOAD_GAIN) * h.gain, 0.1);
+    glide("engine", engineBus.gain, SOUND_ENGINE_GAIN * (1 + ENGINE_LOAD_GAIN * c.load) * h.gain, 0.1);
     if (enginePan) glide("pan", enginePan.pan, h.pan, 0.1);
     if (quiet) return;
     for (const q of cues) {
