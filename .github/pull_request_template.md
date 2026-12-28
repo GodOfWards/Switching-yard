@@ -10,7 +10,7 @@ Closes #
 
 ## Version
 
-- [ ] `index.html` changed, bump type: PATCH / MINOR / MAJOR (the type only, not the number). The version and `CHANGELOG.md` entry are added when Tom marks the PR ready for review
+- [ ] `index.html` changed, bump type: PATCH / MINOR / MAJOR (the type only, not the number). The version and `CHANGELOG.md` entry are added when the PR is marked ready for review, after its review approves it
 - [ ] `index.html` unchanged: no version, no changelog entry
 
 ## Changelog
