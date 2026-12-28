@@ -2,6 +2,15 @@
 
 Newest first. One entry per version bump.
 
+## 0.33.0
+
+**Changed**
+- Pull follows the engine (#239): opening the throttle wide, the train
+  pulls harder as the engine runs up, over about 12 seconds from idle
+  to full, instead of reaching full pull in about 4 while the engine
+  still sounds half-way up. Coming down, the pull still drops at once.
+  Saves from earlier versions don't carry over.
+
 ## 0.32.3
 
 **Changed**
