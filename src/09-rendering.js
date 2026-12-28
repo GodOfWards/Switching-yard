@@ -1075,8 +1075,8 @@
   // it was. Discs that move keep off the others, so moving one never puts
   // it on another; discs that start on each other are #168's. A disc under
   // the buttons at the top left or the Jobs button moves on the same way
-  // (#210), and failing a clear spot is left out, so a number is never
-  // half hidden. By track id: the world point `p` and the screen point
+  // (#210), or else back toward its fouling point, and failing a clear
+  // spot is left out, so a button never half hides a number. By track id: the world point `p` and the screen point
   // `c`, or null where it's left out. Worked out once for each view.
   const BADGE_PAST = 12;   // m; retunable
   let badgeMemo = { view: null, at: null };
@@ -1084,7 +1084,9 @@
     if (badgeMemo.view === view) return badgeMemo.at;
     const discR = trackDiscR(), clearance = switchTargetR() + discR + 2, ds = Math.max(1, 4 / view.k);   // a step of 4 px
     const targets = Object.keys(SWITCHES).map(id => view.toScreen(NODES[id].x, NODES[id].y)), placed = [];
-    const buttons = nameButtonBoxes();
+    // The column of buttons reaches to the screen's left edge, so a disc
+    // moved out from under it never stops as a sliver in the gap.
+    const buttons = nameButtonBoxes().map((b, i) => i === 0 ? { ...b, x0: -Infinity } : b);
     const offButtons = c => buttons.every(b => c.x + discR <= b.x0 || c.x - discR >= b.x1 || c.y + discR <= b.y0 || c.y - discR >= b.y1);
     const offTargets = c => targets.every(t => Math.hypot(t.x - c.x, t.y - c.y) >= clearance);
     const clear = c => offTargets(c) && offButtons(c) && placed.every(o => Math.hypot(o.x - c.x, o.y - c.y) >= discR * 2 + 4);
@@ -1100,6 +1102,11 @@
       for (let s = g.fouling + BADGE_PAST + ds; s <= last; s += ds) {
         const p = trackPoint(id, s), c = view.toScreen(p.x, p.y);
         if (clear(c)) { at[id] = { p, c }; found = true; break; }
+      }
+      // Under a button, it may also step back toward the fouling point.
+      for (let s = g.fouling + BADGE_PAST - ds; under && !found && s >= g.fouling + discR / view.k; s -= ds) {
+        const p = trackPoint(id, s), c = view.toScreen(p.x, p.y);
+        if (clear(c)) { at[id] = { p, c }; found = true; }
       }
       if (!found && under) at[id] = null;
       else placed.push(at[id].c);
