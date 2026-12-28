@@ -41,7 +41,10 @@ can span the yard and the industries near it.
   date, remarks); requirements grouped by task; a line per car (number,
   type and load, where it is, where it goes, notes). A line ticks itself
   when its requirement is met. Weights go on a consist page for a train
-  being built.
+  being built. A finished job's sheet stays as it was assessed (#192):
+  its lines, blocks and checks as they stood when it was reported or done
+  by another crew, not against its cars' later waybills; a build's cars
+  keep their place on it after the train leaves, and its result says so.
 - **Stage 1 uses a simplified form**: destination blocks on the east
   end's yard tracks (#48). It's an early-game representation, not the
   model. A stage 1 job classifies named cars onto their block tracks
