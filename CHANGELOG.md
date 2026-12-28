@@ -2,6 +2,34 @@
 
 Newest first. One entry per version bump.
 
+## 0.34.0
+
+**Added**
+- Overruns of a limit of authority (#261): passing the limit of the
+  branch (or the main) without holding it shows "Passed the branch limit
+  without authority", and the jobs being worked note it under their
+  result. A through train due in while the overrunning train stands
+  where it would come onto the map, or within its stopping distance, is
+  held off it ("Way in not clear"), the yard's delay. Saves from before
+  start a fresh yard.
+
+**Fixed**
+- No dead stop at a limit of authority (#261): the loco no longer stops
+  from full speed in no distance at the branch's limit at Rufino, nor
+  slips against it; it runs on.
+
+## 0.33.4
+
+**Fixed**
+- Labels over the yard no longer sit on each other (#232, #231, #173,
+  #168): a switch's name shows only while its switch is on the screen
+  and never under an open job or main-line chip, and a track's number
+  disc steps along its track out from under the arrow to the loco or
+  another disc, so Rufino's tracks 3 and 4, and 6 and 7, read apart.
+- "Paused" no longer covers the yard (#175): it shows as a pill under
+  the clock, and switch names, discs and the arrow to the loco keep
+  clear of it.
+
 ## 0.33.3
 
 **Changed**

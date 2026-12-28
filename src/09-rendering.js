@@ -16,6 +16,7 @@
     switchReversed: "#d4a052", // ochre, the CSS --warn
     light: "#ecebe7",      // cab, hand-brake band, notices
     accent: "#829c85",     // reverser arrow, Paused; the CSS --accent
+    pausedFill: "rgba(23, 27, 25, 0.88)",  // behind Paused, as the chips; the CSS --overlay
     air: "#78afc4",
     north: "#a0aaa2",      // the CSS --muted
     ballast: "#292b2a",    // under the running tracks, setting them apart from the yard's
@@ -501,15 +502,18 @@
       ctx.globalAlpha = Math.min(1, state.notice.time);
       ctx.font = "600 15px system-ui, sans-serif"; ctx.textAlign = "center";
       ctx.fillStyle = PALETTE.light;
-      const chips = (jobChip.classList.contains("open") ? 1 : 0) + (mainChip.classList.contains("open") ? 1 : 0);
-      ctx.fillText(state.notice.text, screenW / 2, 72 + 38 * chips);   // under the clock and the chips
+      const chips = openChipCount() + (paused ? 1 : 0);
+      ctx.fillText(state.notice.text, screenW / 2, 72 + 38 * chips);   // under the clock, the chips and Paused
       ctx.globalAlpha = 1; ctx.textAlign = "start";
     }
-    if (paused) {
-      ctx.font = "600 22px system-ui, sans-serif"; ctx.textAlign = "center";
+    const pb = pausedBox();
+    if (pb) {
+      ctx.fillStyle = PALETTE.pausedFill; ctx.strokeStyle = PALETTE.accent; ctx.lineWidth = 1.5;
+      ctx.beginPath(); (ctx.roundRect ? ctx.roundRect(pb.x0, pb.y0, pb.x1 - pb.x0, pb.y1 - pb.y0, 16) : ctx.rect(pb.x0, pb.y0, pb.x1 - pb.x0, pb.y1 - pb.y0)); ctx.fill(); ctx.stroke();
+      ctx.font = PAUSED_FONT; ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.fillStyle = PALETTE.accent;
-      ctx.fillText("Paused", screenW / 2, screenH / 2);
-      ctx.textAlign = "start";
+      ctx.fillText("Paused", screenW / 2, (pb.y0 + pb.y1) / 2 + 0.5);
+      ctx.textAlign = "start"; ctx.textBaseline = "alphabetic";
     }
 
     const loco = playerLoco(), c = loco.controls, t = trainOf(loco);
@@ -874,13 +878,24 @@
   function locoArrow() {
     const lp = pointOn(playerLoco().seg, playerLoco().s), ls = view.toScreen(lp.x, lp.y);
     if (camera.map || (ls.x >= 0 && ls.x <= screenW && ls.y >= 0 && ls.y <= screenH)) return null;
-    const edge = { top: MAP_INSET.top + 8, right: 24, bottom: 24, left: MAP_INSET.left + 8 };
+    const size = 12, edge = { top: clearTop() + size + 4, right: 24, bottom: 24, left: MAP_INSET.left + 8 };   // its tip under any chip and Paused
     const cx = screenW / 2, cy = screenH / 2, dx = ls.x - cx, dy = ls.y - cy;
     const t = Math.min((dx > 0 ? screenW - edge.right - cx : cx - edge.left) / Math.abs(dx || 1e-9),
                        (dy > 0 ? screenH - edge.bottom - cy : cy - edge.top) / Math.abs(dy || 1e-9));
-    const ax = cx + dx * t, ay = cy + dy * t, ux = dx / Math.hypot(dx, dy), uy = dy / Math.hypot(dx, dy), size = 12;
+    const ax = cx + dx * t, ay = cy + dy * t, ux = dx / Math.hypot(dx, dy), uy = dy / Math.hypot(dx, dy);
     return { ax, ay, ux, uy, size, tx: ax - ux * size * 2.6, ty: ay - uy * size * 2.6,
              text: `${Math.round(Math.hypot(lp.x - view.cx, lp.y - view.cy) / 10) * 10} m` };
+  }
+  // What the arrow to the loco covers on the screen, its head and its
+  // distance, as boxes; none when it isn't drawn. Leaves the font as it was.
+  function locoArrowBoxes() {
+    const a = locoArrow();
+    if (!a) return [];
+    const font = ctx.font;
+    ctx.font = "600 12px system-ui, sans-serif";
+    const tw = ctx.measureText(a.text).width / 2 + 3, s = a.size * 1.2;
+    ctx.font = font;
+    return [{ x0: a.ax - s, x1: a.ax + s, y0: a.ay - s, y1: a.ay + s }, { x0: a.tx - tw, x1: a.tx + tw, y0: a.ty - 9, y1: a.ty + 9 }];
   }
 
   // The Map (#53), to see where everything is; nothing on it can be worked.
@@ -1072,12 +1087,15 @@
   // at this zoom (on the Map's yard step a junction is a few px across), on
   // along the track to the first spot clear of every target and of the
   // discs placed so far, never past the track's end; failing that, where
-  // it was. Discs that move keep off the others, so moving one never puts
-  // it on another; discs that start on each other are #168's. A disc under
-  // the buttons at the top left or the Jobs button moves on the same way
-  // (#210), or else back toward its fouling point, and failing a clear
-  // spot is left out, so a button never half hides a number. By track id: the world point `p` and the screen point
-  // `c`, or null where it's left out. Worked out once for each view.
+  // it was. A disc that would start on one already placed moves on the
+  // same way (#168), so two tracks off one ladder switch never show their
+  // numbers on top of each other; one off the screen stays put, as moving
+  // it could bring it on. A disc under the buttons at the top left, the
+  // Jobs button, the arrow to the loco and its distance (#231) or Paused
+  // moves on the same way (#210), or else back toward its fouling point,
+  // and failing a clear spot is left out, so neither half hides the
+  // other. By track id: the world point `p` and the screen point `c`, or
+  // null where it's left out. Worked out once for each view.
   const BADGE_PAST = 12;   // m; retunable
   let badgeMemo = { view: null, at: null };
   function trackBadges() {
@@ -1087,15 +1105,17 @@
     // The column of buttons reaches to the screen's left edge, so a disc
     // moved out from under it never stops as a sliver in the gap; one
     // wholly off the screen isn't under it and stays off.
-    const buttons = nameButtonBoxes().map((b, i) => i === 0 ? { ...b, x0: 0 } : b);
+    const buttons = nameButtonBoxes().map((b, i) => i === 0 ? { ...b, x0: 0 } : b).concat(locoArrowBoxes(), pausedBox() || []);
     const offButtons = c => buttons.every(b => c.x + discR <= b.x0 || c.x - discR >= b.x1 || c.y + discR <= b.y0 || c.y - discR >= b.y1);
     const offTargets = c => targets.every(t => Math.hypot(t.x - c.x, t.y - c.y) >= clearance);
-    const clear = c => offTargets(c) && offButtons(c) && placed.every(o => Math.hypot(o.x - c.x, o.y - c.y) >= discR * 2 + 4);
+    const offPlaced = c => placed.every(o => Math.hypot(o.x - c.x, o.y - c.y) >= discR * 2 + 4);
+    const clear = c => offTargets(c) && offButtons(c) && offPlaced(c);
+    const offScreen = c => c.x + discR < 0 || c.x - discR > screenW || c.y + discR < 0 || c.y - discR > screenH;
     const at = {}, moving = [];
     for (const id in YARD_TRACKS) {
       const p = trackPoint(id, TRACK_GEOM[id].fouling + BADGE_PAST), c = view.toScreen(p.x, p.y);
       at[id] = { p, c };
-      if (offTargets(c) && offButtons(c)) placed.push(c); else moving.push(id);
+      if (offTargets(c) && offButtons(c) && (offScreen(c) || offPlaced(c))) placed.push(c); else moving.push(id);
     }
     for (const id of moving) {
       const g = TRACK_GEOM[id], last = g.length - discR / view.k, under = !offButtons(at[id].c);
@@ -1150,9 +1170,39 @@
 
   // Where the yard is clear of what stands over its top: below the clock,
   // Skip and the north arrow, and below the job and main-line chips while
-  // they're open. The switch menu keeps below it (#23).
-  const clearTop = () => [jobChip, mainChip].filter(c => c.classList.contains("open"))
-    .reduce((t, c) => Math.max(t, c.offsetTop + c.offsetHeight + 6), MAP_INSET.top);
+  // they're open and Paused while paused. The switch menu keeps below it
+  // (#23), and so does the arrow to the loco.
+  const clearTop = () => [...openChipBoxes(), pausedBox()].filter(Boolean)
+    .reduce((t, b) => Math.max(t, b.y1 + 4), MAP_INSET.top);
+  const openChipCount = () => (jobChip.classList.contains("open") ? 1 : 0) + (mainChip.classList.contains("open") ? 1 : 0);
+  // The job and main-line chips while open, as boxes on the canvas, 2 px
+  // round, for the switch names to keep clear of (#173). Read again only
+  // when a chip opens, closes, moves or changes its text, so a frame
+  // doesn't force a layout.
+  let chipMemo = { key: null, boxes: [] };
+  function openChipBoxes() {
+    const open = [jobChip, mainChip].filter(c => c.classList.contains("open"));
+    const key = `${screenW}x${screenH} ${open.map(c => `${c.id} ${c.style.top} ${c.textContent}`).join("|")}`;
+    if (chipMemo.key !== key) {
+      const cr = canvas.getBoundingClientRect();
+      chipMemo = { key, boxes: open.map(el => { const q = el.getBoundingClientRect();
+        return { x0: q.left - cr.left - 2, x1: q.right - cr.left + 2, y0: q.top - cr.top - 2, y1: q.bottom - cr.top + 2 }; }) };
+    }
+    return chipMemo.boxes;
+  }
+  // While paused, where "Paused" stands (#175): a pill under the clock and
+  // any chip open, in the chips' slot and shape, so it never covers the
+  // yard's middle, where the player looks; the switch names keep clear of
+  // it. Null when not paused. Retunable.
+  const PAUSED_FONT = "600 15px system-ui, sans-serif";
+  function pausedBox() {
+    if (!paused) return null;
+    const font = ctx.font;
+    ctx.font = PAUSED_FONT;
+    const w = ctx.measureText("Paused").width + 28, y0 = 54 + 38 * openChipCount();
+    ctx.font = font;
+    return { x0: screenW / 2 - w / 2, x1: screenW / 2 + w / 2, y0, y1: y0 + 32 };
+  }
 
   // The name flash (#23): after the player throws a switch, its name and new
   // position show beside it, in its target's colour, for
@@ -1174,7 +1224,7 @@
     const text = `${id} ${normal ? "normal" : "reversed"}`, w = ctx.measureText(text).width + 12, bh = h + 6;
     // A spot is free when it is on the canvas, clear of what stands over
     // it (the strip under the clock, Skip and the north arrow, the column of
-    // buttons at the top left, the Jobs button, and any chip open), and off every switch's
+    // buttons at the top left, the Jobs button, any chip open and Paused), and off every switch's
     // target, its own too, so the flash never hides the switch a wrong
     // throw should have been. Failing that, the spot hidden least: a share of it
     // hidden costs ten times that share, a target covered one each.
@@ -1184,7 +1234,7 @@
     const cr = canvas.getBoundingClientRect(), rectOf = el => { const q = el.getBoundingClientRect(); return { x0: q.left - cr.left - 4, x1: q.right - cr.left + 4, y0: q.top - cr.top - 4, y1: q.bottom - cr.top + 4 }; };
     const over = [{ x0: -Infinity, x1: Infinity, y0: -Infinity, y1: MAP_INSET.top }, { x0: -Infinity, x1: 0, y0: -Infinity, y1: Infinity },
       { x0: screenW, x1: Infinity, y0: -Infinity, y1: Infinity }, { x0: -Infinity, x1: Infinity, y0: screenH, y1: Infinity },
-      rectOf(zoomEl), rectOf(jobsBtn), ...[jobChip, mainChip].filter(el => el.classList.contains("open")).map(rectOf)];
+      rectOf(zoomEl), rectOf(jobsBtn), ...[jobChip, mainChip].filter(el => el.classList.contains("open")).map(rectOf), ...[pausedBox()].filter(Boolean)];
     const hidden = b => over.reduce((a, o) => a + Math.max(0, Math.min(b.x1, o.x1) - Math.max(b.x0, o.x0)) * Math.max(0, Math.min(b.y1, o.y1) - Math.max(b.y0, o.y0)), 0) / ((b.x1 - b.x0) * (b.y1 - b.y0));
     // Beside it on each side, then the corners, then a step and two steps
     // farther out.
@@ -1271,9 +1321,11 @@
   // yard steps, where a dot marks each switch; the dev overlay shows its
   // own. A name that would cover a switch target, a track disc, a padlock,
   // a coupling, the north arrow, the arrow to the loco or another name,
-  // or sit under the clock, the buttons at the top left or the Jobs
-  // button, is left out, so a crowded view thins itself;
-  // a taken job's run-round switch is placed first, so it shows if it can.
+  // or sit under the clock, the buttons at the top left, the Jobs
+  // button, an open chip (#173) or Paused, is left out, so a crowded view
+  // thins itself; so is one whose switch's target is wholly off the
+  // screen (#232), as it names nothing the player can see.
+  // A taken job's run-round switch is placed first, so it shows if it can.
   function drawSwitchNames() {
     if (camera.map === 3) return;
     const k = view.k, onMap = camera.map > 0, px = onMap ? SWITCH_NAME_MAP_PX : SWITCH_NAME_PX, h = px + 2, used = [];
@@ -1289,9 +1341,9 @@
     }
     for (const id in YARD_TRACKS) if (trackBadges()[id]) keep(trackBadges()[id].c, discR);
     { const A = NORTH_ARROW, ar = A.size * 2 + 8; used.push({ x0: screenW - A.right - ar, x1: screenW - A.right + ar, y0: A.top - ar, y1: A.top + ar }); }
-    used.push(...nameButtonBoxes());
-    const a = locoArrow();
-    if (a) { keep({ x: a.ax, y: a.ay }, a.size * 1.2); used.push({ x0: a.tx - 24, x1: a.tx + 24, y0: a.ty - 8, y1: a.ty + 8 }); }
+    used.push(...nameButtonBoxes(), ...openChipBoxes(), ...locoArrowBoxes());
+    const pb = pausedBox();
+    if (pb) used.push(pb);
     if (!onMap) for (const cp of couplings()) keep(view.toScreen(cp.at.x, cp.at.y), Math.max(2.5, k * 0.5) * 2.4 + 2);
     const flash = switchFlashLabel();
     if (flash) used.push(flash.box);
@@ -1309,7 +1361,9 @@
     ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
     for (const id of order) {
       if (flash && flash.id === id) continue;   // its flash stands in for its name
-      const c = view.toScreen(NODES[id].x, NODES[id].y), w = ctx.measureText(id).width + 4, n = nameSide(id);
+      const c = view.toScreen(NODES[id].x, NODES[id].y);
+      if (c.x + r < 0 || c.x - r > screenW || c.y + r < 0 || c.y - r > screenH) continue;   // its target is off the screen
+      const w = ctx.measureText(id).width + 4, n = nameSide(id);
       // Beside the switch, on its name's side, else the other; then round
       // it (to either side, above, below, the corners), nearest its name's
       // side first; then, in a play view twisted by hand (#96), where the
@@ -1444,7 +1498,7 @@
   function renderDevPanel() {
     devPanel.classList.toggle("open", dev.on);
     if (!dev.on) return;
-    devPanel.style.setProperty("--dev-top", `${54 + 38 * ((jobChip.classList.contains("open") ? 1 : 0) + (mainChip.classList.contains("open") ? 1 : 0))}px`);
+    devPanel.style.setProperty("--dev-top", `${54 + 38 * (openChipCount() + (paused ? 1 : 0))}px`);   // under Paused too
     const jobsBox = nameButtonBoxes()[1];                 // 2 px round the Jobs button, in the yard's px
     if (devFoot.key !== nameButtons.key) {
       const right = devPanel.getBoundingClientRect().right - canvas.getBoundingClientRect().left;
