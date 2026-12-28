@@ -409,9 +409,11 @@
     src.start();
   }
 
-  // An audio parameter glided toward `value`, only when that moves it.
+  // An audio parameter glided toward `value`, only when that moves it; to
+  // 0 always exactly, so nothing is left faintly playing.
   function glide(key, param, value, tau) {
-    if (Math.abs((audio.set[key] ?? NaN) - value) < 1e-3) return;
+    const was = audio.set[key] ?? NaN;
+    if (was === value || (value !== 0 && Math.abs(was - value) < 1e-3)) return;
     audio.set[key] = value;
     param.setTargetAtTime(value, audio.ctx.currentTime, tau);
   }
