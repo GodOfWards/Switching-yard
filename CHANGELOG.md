@@ -2,6 +2,13 @@
 
 Newest first. One entry per version bump.
 
+## 0.33.2
+
+**Fixed**
+- Emergency ends a wheel slip (#181): after an emergency stop from a
+  slip, opening the throttle again gives power, instead of nothing
+  until the throttle was notched down.
+
 ## 0.33.1
 
 **Changed**
