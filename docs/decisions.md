@@ -114,16 +114,22 @@ earlier rule that Tom marks pull requests ready for review.
   to merge" only once the pull request is out of draft. The steps are in
   `CLAUDE.md` (Working on your own, The wrap).
 
-## 2026-12-26: How research is done (#193)
+## 2026-12-26: How research is done (#193, #266)
 
 Made in the project chat, agreeing to the coordinator's proposal. The tags
 are defined in
 [reference/fa-country-industries.md](reference/fa-country-industries.md).
 
-- **Sources, in order, for what isn't found for the era**: FA's rulebooks
-  (RITO) and the World Bank reports of the period; other broad-gauge FA
-  lines in the same years; pre-1948 British company practice, which FA
-  inherited; today's practice last, since much changed after 1993.
+- **Research is written as general FA-era practice that applies
+  network-wide, with each yard as a case** (#266): what is researched for
+  Junín or Rufino will be needed for every yard modelled and made
+  playable. Yard-specific facts are kept clearly apart from the general
+  rules.
+- **Sources, in order, for FA-era (1948–1993) operations and logistics**:
+  FA's rulebooks (RITO) and reports of the era, such as the World Bank's;
+  other broad-gauge FA lines in the same years; pre-1948 British company
+  practice, which FA inherited; today's practice only as a last resort,
+  since much changed after 1993.
 - **Every claim or assumption is tagged sourced, analogue or invented**,
   so it can be retuned.
 - **For track, today's OSM is the minimum**: work back to what's gone (old
