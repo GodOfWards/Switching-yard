@@ -2,6 +2,14 @@
 
 Newest first. One entry per version bump.
 
+## 0.32.3
+
+**Changed**
+- The engine sounds like the loco's own (#240): an inline six that
+  chugs 20 times a second at idle and about 50 at full, each beat a
+  deep exhaust pulse ringing in the stack, instead of a hiss with a
+  rhythm. The turbo's whine sits a little lower.
+
 ## 0.32.2
 
 **Changed**
