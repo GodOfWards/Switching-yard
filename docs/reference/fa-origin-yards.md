@@ -35,7 +35,7 @@ column (Tom, 2026-12-26).
 | **Yards that form trains inspect them, and the bigger ones repair.** The train-forming yards were inspection stations (*estaciones revisoras*); the bigger ones also had a repair siding (*desvío*) for heavier work. On the San Martín in 1988 all three repair sidings (Alianza, Palmira, Avanzada) were at inspection stations, but many inspection stations were not origin yards (La Paz, Monte Comán, San Luis) | FA, MR4-001 No. 6 (1988), Annex 8 | Confirmed | sourced | Palmira: inspection station 523, repair siding 583 |
 | **Separate receiving yards** in a big yard, either for each direction or for one traffic. No general FA rule was found | — | Not found as a rule | analogue | Palmira had a North and a South Yard in 1985; the South Yard received the crude for the refinery and was abandoned when that traffic ended, so it may have been split by traffic rather than direction (Pastine, RailPictures 351994, 673451; Secondary) |
 | **Fixed sets shuttled between loading point and destination.** In 1941 the BAP ran two trains a day of 22 tank cars (900 t) from Anchoris to San Lorenzo, a set back at Anchoris six days after loading | Timmermann (2025), *Páginas* 17 (43), p. 15, citing *Revista Mensual BAP* (July 1941) | Secondary | analogue (pre-FA) | Crude sets shuttled Malargüe–Luján de Cuyo through Palmira in 1985, until a pipeline replaced them in 1991 (RailPictures 322585, 351994; Secondary) |
-| **Train size** was set per line and section in the *Itinerario de Trenes* from tonnage tables; no network-wide car or tonnage limit for origin yards was found. How FA set a train's tonnage from the vehicle list is in [fa-yard-operations.md](fa-yard-operations.md) | RITO art. 428 c (tables set in the Itinerario) | Confirmed for the mechanism | analogue | 1970: general freight out of Palmira up to 30 cars or 2,700 t; oil trains of 40 tanks (2004 bill; Secondary) |
+| **Train size** was capped by tonnage tables for each class of locomotive ("La formación de los trenes no podrá exceder del límite indicado en las tablas respectivas para cada clase de locomotora"); no network-wide car or tonnage limit for origin yards was found. How FA set a train's tonnage from the vehicle list is in [fa-yard-operations.md](fa-yard-operations.md) | RITO art. 212 | Confirmed for the mechanism | analogue | 1970: general freight out of Palmira up to 30 cars or 2,700 t; oil trains of 40 tanks (2004 bill; Secondary) |
 | **Harvest seasons drove the work** of yards serving farm regions. No network-wide figure for the seasonal swing was found | [fa-freight-traffic.md](fa-freight-traffic.md) (grain at the pampas harvest) | Secondary | analogue | 1970: 30 general trains a week in the grape harvest against 22 the rest of the year (2004 bill; Secondary) |
 | **Today's practice** (last resort, much changed since 1993): no general rule taken from it | — | n/a | n/a | Trains from San Juan run to Palmira and change engine there for Buenos Aires (Tiempo de San Juan, August 2024) |
 
@@ -73,8 +73,8 @@ column (Tom, 2026-12-26).
 
 ## Sources
 
-- FA, *Reglamento Interno Técnico Operativo* (RITO), 1993 text, art. 26
-  and 428 (project files `research/fa-operations/rito-1993.pdf`).
+- FA, *Reglamento Interno Técnico Operativo* (RITO), 1993 text, art. 26,
+  212 and 428 (project files `research/fa-operations/rito-1993.pdf`).
 - World Bank (1979), *Staff Appraisal Report, Argentina Second Railway
   Project*, Report 2155b-AR, ¶2.47 note 1, 2.51–2.53 (project files
   `research/fa-operations/`).
