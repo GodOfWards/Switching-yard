@@ -149,9 +149,10 @@
       // the directions match. A switch sits on a node: `trunk` is the
       // single-track side, `legs` the two diverging routes, and `normal` the leg
       // it starts set to. An optional `spring: true` marks a spring switch, which
-      // a move trails through without being flagged (#14); none at Junín or
-      // Rufino (docs/reference/fa-switches.md). A node with only one segment is
-      // the end of track, with a buffer stop, unless it is in MAP_EDGES.
+      // a move trails through without being flagged (#14); it still stays where
+      // it was pushed, as lying back isn't built yet. None at Junín or Rufino
+      // (docs/reference/fa-switches.md). A node with only one segment is the end
+      // of track, with a buffer stop, unless it is in MAP_EDGES.
       const NORTH = { x: 0.352, y: -0.936 };  // unit vector: (sin 20.6°, −cos 20.6°)
       const NODES = {
         J7:                 { x: 235.56, y: -28.73 },
