@@ -50,9 +50,9 @@ number is retunable.
   what it is doing, its rpm and load, not the notch (Tom, 2026-12-28,
   #247): a steady notch burns the notch's rate, idle the idle rate, and
   a slipping or tripped engine less. Below a quarter tank a **"Fuel the
-  loco"** task shows on the board (not a job: nobody else does it, and it isn't assessed). The
-  loco fills, and its sand box with it, standing at the fuel point beside
-  the turntable. Run dry, the engine stops and fuel is brought out an hour
+  loco"** task shows on the board (not a job: nobody else does it, and
+  it isn't assessed). The loco fills, and its sand box with it, standing
+  at the fuel point beside the turntable. Run dry, the engine stops and fuel is brought out an hour
   later.
 - **Skipping needs the throttle shut** as well as everything standing;
   over a skip the motors cool, the engine idles and a loco at the fuel
