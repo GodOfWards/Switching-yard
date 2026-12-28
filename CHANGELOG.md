@@ -2,6 +2,14 @@
 
 Newest first. One entry per version bump.
 
+## 0.34.2
+
+**Fixed**
+- The way back after an overrun (#270): after running onto Rufino's
+  branch without authority, R17 stays as the train left it while the
+  train is out there, so backing out returns to the SM-9 siding instead
+  of leading onto the main.
+
 ## 0.34.1
 
 **Changed**
