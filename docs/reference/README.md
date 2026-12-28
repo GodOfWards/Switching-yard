@@ -49,7 +49,7 @@ game builds on them are in [../design/](../design/README.md).
 | [rufino-history.md](rufino-history.md) | Rufino in the FA system: the inspection station, the depot and shop, staff, paperwork, town history, the line to Junín |
 | [rufino-traffic.md](rufino-traffic.md) | What moved through Rufino in the FA era: the Cuyo traffic's split, fuel oil for San Lorenzo, the trains |
 | [rufino-industries.md](rufino-industries.md) | Rufino's FA-era industries and yard engine: the Minetti flour mill (1916–1996) by the east end, what S1/S2 and La Cesira are known to have been, track since removed, which engine switched it |
-| [rufino-crew-changes.md](rufino-crew-changes.md) | Whether trains changed crews at Rufino in the FA era: a relay town, but Junín crews ran on to Laboulaye |
+| [rufino-crew-changes.md](rufino-crew-changes.md) | Whether trains changed crews at Rufino in the FA era: a relay town, but Junín crews ran on to Laboulaye; how long a crew change stood |
 | [rail-network-rufino.md](rail-network-rufino.md) | The lines out of Rufino to their next junction, from OpenStreetMap |
 | [rail-network-junin.md](rail-network-junin.md) | The lines out of Junín to their next junction, from OpenStreetMap, and how they were extracted (`tools/rail_network.py`) |
 | [rail-network-fa-era.md](rail-network-fa-era.md) | Which lines around Junín were open in 1977, the second ring of lines, SM-B's real next junction, FA's ramal codes, SM-8's unsettled closing date; `rail-network-fa-era.json` |

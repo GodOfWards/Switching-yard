@@ -92,8 +92,8 @@ trains that turn off the main or stop
 - **Through freights on the main run straight through**, with no stop.
 - **The *Aconcagua* stands at the platform on the main** for about 5
   minutes, holding the main.
-- **Trains turning onto a branch change crews**, standing about 15
-  minutes: the fuel-oil trains (Mendoza and San Lorenzo, two a day each
+- **Trains turning onto a branch change crews**, standing about 10
+  minutes (#249): the fuel-oil trains (Mendoza and San Lorenzo, two a day each
   way) on the loop, in from the west and out over R16 onto SM-9, crossing
   SM-10's track at R12, and back the same way; *El Sanrafaelino* (twice a
   week each way) on SM-10's own track at the island platform, for its

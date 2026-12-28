@@ -2,6 +2,20 @@
 
 Newest first. One entry per version bump.
 
+## 0.33.2
+
+**Fixed**
+- Emergency ends a wheel slip (#181): after an emergency stop from a
+  slip, opening the throttle again gives power, instead of nothing
+  until the throttle was notched down.
+
+## 0.33.1
+
+**Changed**
+- Shorter crew changes at Rufino (#249): fuel-oil trains and *El
+  Sanrafaelino* stand 10 minutes for a new crew, not 15, so the loop is
+  free sooner.
+
 ## 0.33.0
 
 **Changed**
