@@ -2,6 +2,22 @@
 
 Newest first. One entry per version bump.
 
+## 0.34.0
+
+**Added**
+- Overruns of a limit of authority (#261): passing the limit of the
+  branch (or the main) without holding it shows "Passed the branch limit
+  without authority", and the jobs being worked note it under their
+  result. A through train due in while the overrunning train stands
+  where it would come onto the map, or within its stopping distance, is
+  held off it ("Way in not clear"), the yard's delay. Saves from before
+  start a fresh yard.
+
+**Fixed**
+- No dead stop at a limit of authority (#261): the loco no longer stops
+  from full speed in no distance at the branch's limit at Rufino, nor
+  slips against it; it runs on.
+
 ## 0.33.5
 
 **Changed**

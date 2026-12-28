@@ -23,7 +23,7 @@
   // The benchmark page (index.html?bench, CHECKS) saves under keys of its
   // own, never over the player's yard.
   const BENCH = new URLSearchParams(location.search).has("bench");
-  const saveKeyOf = id => `switching-game.${YARDS[id].SAVE_NAME}.20` + (BENCH ? ".bench" : "");
+  const saveKeyOf = id => `switching-game.${YARDS[id].SAVE_NAME}.21` + (BENCH ? ".bench" : "");
   const SAVE_KEY = saveKeyOf(YARD_ID);
   const CARS_KEY = SAVE_KEY + ".cars";
   let saves = 0;
@@ -80,7 +80,7 @@
         && ["offered", "refused", "held", "running", "standing"].includes(r.status) && Number.isFinite(r.speed) && Array.isArray(r.vehicles)
         && Array.isArray(r.locks) && r.locks.every(id => SWITCHES[id]) && typeof r.stood === "boolean"
         && ["waited", "waitYard", "waitOther", "checkedAt"].every(k => Number.isFinite(r[k]))
-        && (r.status !== "standing" || Number.isFinite(r.until)) && [null, "authority", "road", "through"].includes(r.heldBy))) return false;
+        && (r.status !== "standing" || Number.isFinite(r.until)) && [null, "authority", "road", "through", "way"].includes(r.heldBy))) return false;
     if (!Number.isInteger(st.nextCar) || !isObj(st.poolCount) || !Number.isInteger(st.poolCount.joined)
         || !Number.isInteger(st.poolCount.left) || !Number.isFinite(st.poolSince)) return false;
     // A car is in the traffic or in the pool, never both; one in the pool
@@ -111,7 +111,8 @@
           && Number.isFinite(t.back) && typeof t.pool === "boolean")) return false;
     }
     for (const j of st.jobs) if (!isObj(j) || !Array.isArray(j.cars) || !j.cars.every(id => st.cars[id]) || !Number.isFinite(j.due)
-        || !Array.isArray(j.overheats) || !Number.isInteger(j.moves)) return false;
+        || !Array.isArray(j.overheats) || !Number.isInteger(j.moves)
+        || !Array.isArray(j.limitsPassed) || !j.limitsPassed.every(l => isObj(l) && !!AUTHORITIES[l.authority] && Number.isFinite(l.at))) return false;
     for (const id in SWITCHES) if (!SWITCHES[id].legs.includes(st.switches[id].set)) return false;
     if (st.turntable !== null && !(TURNTABLE && isObj(st.turntable) && st.vehicles[st.turntable.vehicle]
         && st.vehicles[st.turntable.vehicle].seg === TURNTABLE.bridge && Number.isFinite(st.turntable.done))) return false;

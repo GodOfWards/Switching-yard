@@ -266,7 +266,7 @@
     const j = jobById(jobId);
     if (!j || j.result || j.taken) return false;
     if (!openJobs().some(o => o.taken)) state.looseMoves = 0;   // moves made with no job taken are no job's
-    Object.assign(j, { taken: true, moves: 0, damaged: [], trainsHeld: [], overruns: [], overheats: [] });
+    Object.assign(j, { taken: true, moves: 0, damaged: [], trainsHeld: [], overruns: [], overheats: [], limitsPassed: [] });
     return true;
   }
   function handBack(jobId) {
