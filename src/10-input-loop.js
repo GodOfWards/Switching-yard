@@ -289,7 +289,7 @@
     const stopped = r.blocked && r.speed === 0, name = short ? tt.number : trainName(tt);
     if (r.kind === "arrival") return {
       refused: { text: `${name} · held at ${heldAt(tt)}: ${WAIT_TEXT[r.why] || "waiting"}`, warn: !!yard },
-      accepted: { text: `${name} · offered, for ${track} at ${clockText(r.enters + inTime(r))}` },
+      accepted: { text: short ? `${name} · offered for ${track}, ${clockText(r.enters + inTime(r))}` : `${name} · offered, for ${track} at ${clockText(r.enters + inTime(r))}` },
       running: { text: `${name} · ${stopped ? "stopped: route not clear" : `coming in to ${track}`}`, warn: stopped },
       cutting: { text: `${name} · in, its loco cutting off` } }[r.status];
     const late = state.clock >= r.at;
