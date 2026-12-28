@@ -273,10 +273,11 @@
   const LIMIT_SHORT = 0.5;              // m
   // A through train that stops (#143) stands with its middle abreast the
   // station building: PASSENGER_STAND for its passengers, CREW_CHANGE_STAND
-  // for a new crew (with its passengers too, if it has any). Assumed, no
-  // source; retunable. A crew change is the drivers' handover and the new
-  // crew's check of the loco, the guard changing at the rear meanwhile
-  // (Tom, 2026-12-28, #249; docs/reference/rufino-crew-changes.md).
+  // for a new crew (with its passengers too, if it has any). Both
+  // retunable. PASSENGER_STAND is Assumed, no source. CREW_CHANGE_STAND is
+  // Assumed, derived: the relief's walk to the loco, the drivers' handover
+  // and the new crew's check of the loco, the guard changing at the rear
+  // meanwhile (Tom, 2026-12-28, #249; docs/reference/rufino-crew-changes.md).
   const PASSENGER_STAND = 5 * 60;       // s
   const CREW_CHANGE_STAND = 10 * 60;    // s
   // Retiro road trains over the crossover (#78; docs/design/living-railway.md).

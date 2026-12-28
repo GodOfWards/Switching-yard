@@ -124,30 +124,42 @@ fit.
 ## How long the stand takes
 
 Researched 2026-12-28. The game had `CREW_CHANGE_STAND = 15 * 60` s,
-Assumed with no source; Tom set it to 10 minutes from this (#249).
+Assumed with no source; Tom set it to 10 minutes from this (#249). How
+long an FA crew change took is network-wide practice, not Rufino's;
+moving it to a general file is #252.
+
+Rows here carry a **tag** as well as a status, as in
+[fa-country-industries.md](fa-country-industries.md): **sourced** (a
+source states it for FA in the era), **analogue** (stated for another
+railway or era) or **invented** (nothing found; the game chooses).
 
 **No source gives the length of an FA crew change**, at Rufino or
 anywhere. The RITO sets out what happens but no times, and no FA
 working timetable was found. What there is:
 
-| # | Fact | Source | Status |
-|---|---|---|---|
-| 12 | What a relief involves under FA rules: the outgoing man stays until relieved and hands over all news (art. 5); drivers taking duty at a station without a depot get the temporary speed restrictions there (art. 452 d 1, 454 a); reliefs are written on the line-clear ticket (art. 49); the station reports the crew's names and the time they took duty to the Control Office (art. 219 b 2, for freight trains too). **No brake test** is required for a crew change (art. 450 covers attaching locos and cars) | RITO 1993 | Confirmed (as rules) |
-| 13 | An FA freight crew was a **driver and an assistant** on the loco, plus a **guard** at the rear (RGF art. 72, the loco's crew; RITO art. 219 b 2, the guard's van; art. 484 d, guards at relay stations) | RGF 1995, RITO 1993 | Confirmed (as rules) |
-| 14 | A crew taking duty today **inspects the loco** first: outside, cab, engine room, supplies | Argentine government, *Manual de buenas prácticas: conductores de trenes de carga*, July 2023, block 2.2 | Confirmed, but modern |
-| 15 | British freight timetables allow **2 minutes** for a "Traincrew change" (DRS intermodal trains at Crewe, Carlisle, Newcastle, Derby, Wembley) | ORR, DRS track access contract, schedule 5 table, Dec 2025 | Confirmed, but one driver, relief waiting at the signal, modern UK |
-| 16 | US long-distance passenger trains average **20 minutes** at stops with a crew change **or** servicing | FRA Long-Distance Service Study, working group meeting 3, Feb 2024, p. 116, via en.wikipedia *Long-distance Amtrak routes* | Secondary, passenger, includes servicing |
+| # | Fact | Source | Status | Tag |
+|---|---|---|---|---|
+| 12 | What a relief involves under FA rules: the outgoing man stays until relieved and hands over all news (art. 5); drivers taking duty at a station without a depot get the temporary speed restrictions there (art. 452 d 1, 454 a); reliefs are written on the line-clear ticket (art. 49); the station reports the crew's names and the time they took duty to the Control Office (art. 219 b 2, for freight trains too) | RITO 1993 | Confirmed (as rules) | sourced |
+| 12a | **No brake test for a crew change alone.** The RITO calls for one at starting stations and where vehicles are added or taken off (art. 440, vacuum) and once a loco is coupled (art. 445, air: pump up, open the last car's cock, check each brake). Neither names a crew change, so none is assumed | RITO 1993 | Unconfirmed (inferred from the rules' silence) | sourced for the rules, invented for the conclusion |
+| 13 | An FA freight crew was a **driver and an assistant** on the loco, plus a **guard** at the rear (RGF art. 72, the loco's crew; RITO art. 219 b 2, the guard's van; art. 484 d, guards at relay stations) | RGF 1995, RITO 1993 | Confirmed (as rules) | sourced |
+| 14 | A crew taking duty today **inspects the loco** first: outside, cab, engine room, supplies | Argentine government, *Manual de buenas prácticas: conductores de trenes de carga*, July 2023, block 2.2 | Confirmed, but modern | analogue (Argentina, after 1993) |
+| 15 | British freight timetables allow **2 minutes** for a "Traincrew change" (DRS intermodal trains at Crewe, Carlisle, Newcastle, Derby, Wembley) | ORR, DRS track access contract, schedule 5 table, Dec 2025 | Confirmed, but one driver, relief waiting at the signal | analogue (UK, today) |
+| 16 | US long-distance passenger trains average **20 minutes** at stops with a crew change **or** servicing | FRA Long-Distance Service Study, working group meeting 3, Feb 2024, p. 116, via en.wikipedia *Long-distance Amtrak routes* | Secondary, includes servicing | analogue (US passenger, today) |
 
 **Derived estimate: about 10 minutes** for a diesel freight with the
-relief crew waiting at the station. Unconfirmed, built from the steps
-above:
+relief crew waiting at the station building. The game stands a train
+with its middle abreast the building (`src/06c-through-trains.js`), so
+for the 325 m fuel-oil train (an RSD-16 and 22 tanks) the loco and the
+guard's van are each about 160 m away.
 
-| Step | Time | Basis |
-|---|---|---|
-| Drivers' handover: news, train papers, speed restrictions | 2–3 min | art. 5, 452, 454 |
-| New crew's check of the loco | 3–5 min | the 2023 manual's walk-round, shortened for a loco already running |
-| Guard's change at the rear of a 22-tank train, about 300 m back | 4–5 min walk, done at the same time | train length on the map |
-| Station's report to Control, line clear for the next section | 1–2 min, at the same time | RITO art. 219 |
+| Step | Time | Basis | Tag |
+|---|---|---|---|
+| Relief driver and assistant walk from the building to the loco, about 160 m | about 2 min | stand geometry, walking pace | invented |
+| Drivers' handover: news, train papers, speed restrictions | 2–3 min | RITO art. 5, 452, 454 | time invented; steps sourced |
+| New crew's check of the loco | 3–5 min | the 2023 manual's walk-round, shortened for a loco already running | analogue |
+| Guard's change at the rear, about 160 m back | 2–3 min, at the same time | stand geometry | invented |
+| Station's report to Control, line clear for the next section | 1–2 min, at the same time | RITO art. 219 | time invented; steps sourced |
+| **Total** (walk, then handover, then check; the rest alongside) | **7–10 min**, taken at the top | | invented (Assumed) |
 
 So 15 minutes is on the long side for a crew change alone, but not
 unreasonable once a late relief, a slow walk-round or a wait for the
@@ -159,6 +171,32 @@ says an RSD-35 took the train on from Rufino to San Rafael
 
 Steam-era stands (to about 1979) would have been longer, with water and
 fire to see to, but the game runs diesels.
+
+### Searched, not found (2026-12-28)
+
+In the order of Tom's research method (2026-12-26, in
+[fa-country-industries.md](fa-country-industries.md)):
+
+- **FA rules and reports:** the RITO 1993 (relief articles 5, 49, 219,
+  452, 454, 484; brake articles 440–450): steps, no times. World Bank
+  1979 SAR and the 1983, 1989 and 1991 reports in the project files:
+  crews only as cost lines.
+- **FA timetables:** web searches for San Martín working timetables and
+  public timetables with arrival and departure times at Rufino,
+  Junín or Laboulaye (1970s–1993): none found. The 2023 Trenes Argentinos
+  Buenos Aires–Justo Daract leaflet gives one time per station, no dwell.
+- **Other broad-gauge FA lines** (Roca, Sarmiento, Mitre, the San Martín
+  elsewhere): web searches in Spanish for *relevo*, *cambio de personal*,
+  *minutos*, *itinerario* on freight trains: nothing.
+- **Pre-1948 British company practice:** web searches for a Big Four or
+  British Railways working-timetable allowance for relieving train crews,
+  and the relief rules: only catalogue entries for 1957 Western Region
+  working timetables (Museum Wales) and a 1947 allowance agreement for
+  other grades (Science Museum Group), neither with a figure. The 1950 BR
+  rule book was not found online.
+- **Today's practice:** the 2023 Argentine manual (row 14), the UK DRS
+  contract (row 15), the FRA study (row 16); US railfan forums give
+  "minutes" to "hours", no figure worth using.
 
 ## Sources
 
