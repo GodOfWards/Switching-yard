@@ -1515,6 +1515,12 @@
     const row = (key, text, warn = false) => `<div${warn ? ' class="warn"' : ""}><b>${key}</b> ${text}</div>`;
     let html = row("clock", `${state.clock.toFixed(1)} s · ${devTime(state.clock)} · ${byDay(state.clock) ? "by day" : "at night"} ` +
       `(day is ${clockText(DAYLIGHT_FROM)}–${clockText(DAYLIGHT_TO)}) · seed ${state.seed}`);
+    // The jobs next, those taken first, so they show without scrolling on
+    // the smallest phones on their side (#223), where the panel holds only
+    // a few rows.
+    for (const j of [...openJobs()].sort((x, y) => y.taken - x.taken)) html += row(j.id, `${j.short || j.title} · ${j.taken ? `taken · moves ${j.moves} of par ${+jobPar(j).toFixed(1)}` : "not taken"}` +
+      ` · due ${at(j.due)}`, j.due <= state.clock);
+    if (!openJobs().length) html += row("jobs", "none open");
     for (const a in AUTHORITIES) { const h = state.authority[a];
       html += row(AUTHORITIES[a].name, h.held ? `held by you until ${at(h.until)}` : "clear", h.held && state.clock > h.until); }
     for (const r of state.through) html += row("through", `${r.id} · ${r.status}${r.cause ? ` · ${r.cause}` : ""} · booked ${at(r.at)}, ` +
@@ -1525,9 +1531,6 @@
       `${r.route} leg ${r.leg}${r.locks.length ? ` · locked ${r.locks.join(" ")}` : ""}${r.vehicles.length ? ` · ${(r.speed * 3.6).toFixed(1)} km/h` : ""}`,
       r.status === "refused" || r.blocked);
     for (const r of state.held) html += row("held", `${r.tt} · due ${at(r.at)}, outside`, true);
-    for (const j of openJobs()) html += row(j.id, `${j.short || j.title} · ${j.taken ? `taken · moves ${j.moves} of par ${+jobPar(j).toFixed(1)}` : "not taken"}` +
-      ` · due ${at(j.due)}`, j.due <= state.clock);
-    if (!openJobs().length) html += row("jobs", "none open");
     for (const id in state.industries) {
       const i = state.industries[id];
       html += row(id, `set-out ${i.setOut || "–"} · ready ${at(i.readyAt)} · pull ${i.pull || "–"}`);

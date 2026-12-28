@@ -2,13 +2,24 @@
 
 Newest first. One entry per version bump.
 
-## 0.34.2
+## 0.34.3
 
 **Fixed**
 - The way back after an overrun (#270): after running onto Rufino's
   branch without authority, R17 stays as the train left it while the
   train is out there, so backing out returns to the SM-9 siding instead
   of leading onto the main.
+
+## 0.34.2
+
+**Fixed**
+- The main-line chip no longer cuts off where a train is going on a
+  phone held upright (#167): where the full name doesn't fit, it names
+  the train by its number, as "3302 · coming in to Track 1", and in a
+  smaller type if need be.
+- The dev overlay's panel lists the jobs right after the clock, taken
+  ones first (#223), so they show without scrolling on the smallest
+  phones on their side.
 
 ## 0.34.1
 
