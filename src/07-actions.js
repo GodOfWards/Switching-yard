@@ -217,7 +217,8 @@
   }
 
   // Skips the clock ahead to `at`, an event ahead or a SKIP_MARK_SECONDS
-  // mark, only while every vehicle stands still and the throttle is shut.
+  // mark, only while every vehicle stands still and the throttle is shut,
+  // and no through train is held by the yard (#283).
   // Nothing else moves or changes: no physics runs during a skip; the
   // locos' heat and fuel are worked out at once (restLocos()).
   function skipTo(at) {
@@ -229,9 +230,16 @@
     for (const id in state.vehicles) {
       if (state.vehicles[id].speed !== 0 && !state.vehicles[id].run) { setNotice("Wait for the cars to stop"); return false; }
     }
-    // A through train running, or standing at the station, passes on
-    // during the skip, as late as it was held.
-    for (const r of state.through) if (r.status === "running" || r.status === "standing") {
+    // Nor while a through train the yard is holding waits; a skip past
+    // one's time stops there (#283; Tom, 2026-12-28).
+    const refusal = throughSkipRefusal();
+    if (refusal) { setNotice(refusal); return false; }
+    const due = throughHeldDue(at);
+    if (due !== null) at = due;
+    // A through train running clear, or standing at the station to its
+    // time, passes on during the skip, as late as it was held; one whose
+    // way on isn't clear stays.
+    for (const r of state.through) if (passesOnInSkip(r)) {
       for (const id of r.vehicles) { detach(id); delete state.vehicles[id]; }
       r.status = "gone";
       r.locks = [];
@@ -244,6 +252,7 @@
     stepWork();
     stepTurntable();
     runEvents(true);
+    if (due !== null && throughSkipRefusal()) setNotice(throughSkipRefusal());
     return true;
   }
 

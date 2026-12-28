@@ -528,13 +528,14 @@
   }
 
   // A car in the player's train moving with its hand brake on is being
-  // dragged (#134): a notice names it, kept up while it lasts, unless
-  // another notice is showing.
+  // dragged (#134): a notice names it, or counts them past DRAG_NAMES_MAX
+  // (#277), kept up while it lasts, unless another notice is showing.
   function noteDraggedBrakes() {
     const names = trainOf(playerLoco()).vehicles.map(id => state.vehicles[id])
       .filter(v => v.handBrake && Math.abs(v.speed) > HAND_BRAKE_DRAG_SPEED).map(v => carName(v.id));
     if (!names.length) return;
-    const text = `Dragging ${names.join(", ")}: hand brake on`;
+    const text = names.length > DRAG_NAMES_MAX ? `Dragging ${names.length} cars: hand brakes on`
+      : `Dragging ${names.join(", ")}: hand brake on`;
     if (!state.notice || state.notice.text === text) setNotice(text);
   }
 

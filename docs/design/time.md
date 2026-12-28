@@ -15,5 +15,16 @@ The clock underneath is #70.
   the fuel point, worked out at once ([traction.md](traction.md)). The
   loco full at the fuel point, or fuel brought out to it, is an event to
   skip to, and so is the end of a turn on Junín's turntable (#21).
+- **A skip never runs past a through train the yard is holding** (#283;
+  Tom, 2026-12-28). While one waits held for an authority, a road train or
+  its way not clear, at its stand or off the map's edge, or one running in
+  would be held before it is through, the skip is refused with a notice
+  naming the train and why ("7103 waiting: way not clear"). A skip toward
+  a time later than when such a train comes due (to reach the map, or to
+  set off from its stand) stops at that time. Its whole wait counts as the
+  yard's delay. A train held only for another through train doesn't stop
+  a skip; through trains running clear, or standing to their time with
+  their way on clear, pass on during a skip as before. Refusing rather
+  than skipping up to the hold, and the wording, are retunable.
 - **Jobs not taken that fall due during a skip are done off-screen**, and
   the skip warns first which jobs it hands to other crews.
