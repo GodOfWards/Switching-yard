@@ -25,12 +25,19 @@ and the Big-map lab are linked there.
   another switch than its own, where it would read as that one's (#203).
   A name that would cover a switch, a track number, a coupling, the
   arrows or another name is left out, so a crowded view thins itself
-  out; the switch a taken job runs round by is placed first.
+  out; the switch a taken job runs round by is placed first. A padlocked
+  switch's lock sits beside it on a side with no other track, its name's
+  side first, so it reads as that switch's and stays off stock alongside
+  (#227; retunable).
 - **Each yard track's number sits on a disc just past its clearance
   mark** (12 m). Where the disc would cover a switch at the zoom shown,
   as at a junction on the Map's yard step, it moves on along its track
   until it is clear of the switches and of the discs already placed
-  (#203; retunable).
+  (#203; retunable). A disc that would sit under the buttons down the
+  left of the screen or the Jobs button, even partly, moves on the same
+  way, or else back toward its clearance mark, and failing that is left
+  out, so a button never half hides a number; a disc wholly off the
+  screen stays off (#210; retunable).
 - **Close switches ask which** (#23; Tom, 2026-12-24). A tap squarely on
   one switch throws it. A tap with a second switch in reach, not much
   farther than the nearest, opens a small menu over the spot instead, a
@@ -63,7 +70,8 @@ and the Big-map lab are linked there.
   painted by what they carry (about one wine tank in four a private
   owner's blue), coaches in mixed liveries, and each car is a little worn,
   the same every time. The card's highlight, hand brakes, couplings and
-  the reverser's arrow read as before. How an empty car reads and the
+  the reverser's arrow read as before; a hand brake's band stays a
+  narrow stripe across the car's middle however close the zoom (#225). How an empty car reads and the
   exact zooms are the build's choices, retunable: an empty box car,
   hopper or tank shows a dark core, an empty gondola its floor and an
   empty flat its bare deck (#177).

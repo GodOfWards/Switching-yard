@@ -1085,8 +1085,9 @@
     const discR = trackDiscR(), clearance = switchTargetR() + discR + 2, ds = Math.max(1, 4 / view.k);   // a step of 4 px
     const targets = Object.keys(SWITCHES).map(id => view.toScreen(NODES[id].x, NODES[id].y)), placed = [];
     // The column of buttons reaches to the screen's left edge, so a disc
-    // moved out from under it never stops as a sliver in the gap.
-    const buttons = nameButtonBoxes().map((b, i) => i === 0 ? { ...b, x0: -Infinity } : b);
+    // moved out from under it never stops as a sliver in the gap; one
+    // wholly off the screen isn't under it and stays off.
+    const buttons = nameButtonBoxes().map((b, i) => i === 0 ? { ...b, x0: 0 } : b);
     const offButtons = c => buttons.every(b => c.x + discR <= b.x0 || c.x - discR >= b.x1 || c.y + discR <= b.y0 || c.y - discR >= b.y1);
     const offTargets = c => targets.every(t => Math.hypot(t.x - c.x, t.y - c.y) >= clearance);
     const clear = c => offTargets(c) && offButtons(c) && placed.every(o => Math.hypot(o.x - c.x, o.y - c.y) >= discR * 2 + 4);
