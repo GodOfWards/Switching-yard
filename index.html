@@ -4562,9 +4562,24 @@
   // stays held through the skip, its whole wait the yard's, and the skip
   // stops when the player can clear it (throughHeldDue()). So does one
   // stopped on sight. One still running does refuse it until it stops,
-  // and one held for another through train until that one has gone.
+  // and one held for another through train until that one has gone,
+  // unless that one is itself held, or standing its time to be held, on
+  // what the player can't clear: then it waits behind it through the
+  // skip, its wait that train's.
   function throughSkipRefusal() {
-    const unclearable = new Set(heldUnclearable().map(h => h.r));
+    const unclearable = new Set(heldUnclearable().map(h => h.r)), stuck = new Set(unclearable);
+    for (const r of state.through) if (r.status === "standing" && !r.heldBy) {
+      const b = yardBlockAhead(r);
+      if (b && clearableAt(b) !== null) stuck.add(r);
+    }
+    for (let more = true; more;) {
+      more = false;
+      for (const r of state.through) {
+        if (r.heldBy !== "through" || stuck.has(r)) continue;
+        const b = throughBlock(r);
+        if (b && b.through && stuck.has(b.through)) { unclearable.add(r); stuck.add(r); more = true; }
+      }
+    }
     for (const r of state.through) {
       const running = r.status === "running";
       if (!running && r.status !== "held" && !(r.status === "standing" && r.heldBy)) continue;
@@ -4599,7 +4614,9 @@
   }
   // Whether a through train passes on during a skip: one running clear,
   // not stopped on sight, or standing at the station to its time with its
-  // way on clear.
+  // way on clear. One stopped on sight always stays, even on something
+  // throughBlock() doesn't see: never sent on through what stopped it,
+  // the time skipped goes into its lateness as it leaves.
   const passesOnInSkip = r => (r.status === "running" && !stoppedOnSight(r)) || (r.status === "standing" && !yardBlocks(throughBlock(r)));
 
   // Offers each through train whose time has come, gives line clear or holds
