@@ -1540,8 +1540,8 @@
         // Mendoza, each its nearby station's trip plus SHOP_TIME (assumed,
         // retunable). A car goes to the shop whose block, or `serves`, its
         // waybill's block is; otherwise to the `fallback` one.
-        alianza:    { name: "Alianza, the wagon shop", block: "retiro",  away: 12 * DAY + SHOP_TIME, shop: { fallback: true } },
-        palmira:    { name: "Palmira, the repair sidings", block: "mendoza", away: 16 * DAY + SHOP_TIME, shop: {} },
+        alianza:    { name: "Alianza", block: "retiro",  away: 12 * DAY + SHOP_TIME, shop: { fallback: true } },
+        palmira:    { name: "Palmira", block: "mendoza", away: 16 * DAY + SHOP_TIME, shop: {} },
       };
       // The traffic plan (#50): each flow carries `load` in cars of kind
       // `type` from one station to another, `perWeek` loaded cars a week, and
@@ -2228,8 +2228,8 @@
         stored:            { name: "Storage",            block: "storage" },
         // The wagon shops (#274), as Junín's: Palmira also takes the San
         // Rafael line's side, which leaves the main west of Rufino.
-        alianza:           { name: "Alianza, the wagon shop", block: "buenosAires", away: 13 * DAY + SHOP_TIME, shop: { fallback: true } },
-        palmira:           { name: "Palmira, the repair sidings", block: "mendoza", away: 15 * DAY + SHOP_TIME, shop: { serves: ["sanRafael"] } },
+        alianza:           { name: "Alianza", block: "buenosAires", away: 13 * DAY + SHOP_TIME, shop: { fallback: true } },
+        palmira:           { name: "Palmira", block: "mendoza", away: 15 * DAY + SHOP_TIME, shop: { serves: ["sanRafael"] } },
       };
       // The traffic plan (#144): Mendoza and the ports, the largest
       // wagonload flow; Mendoza and Buenos Aires; Buenos Aires and San Rafael;
@@ -3571,7 +3571,7 @@
   const labelOf = id => { const c = state.cars[id]; return c && c.badOrder ? c.badOrder.label : null; };
   const redLabel = id => labelOf(id) === "red";
   const labelText = b => b.label === "red" ? `Red label, do not move: ${b.why}; fixed by ${clockText(b.fixAt)}`
-    : `Blue label, do not load: ${b.why}${b.shop ? `; shop work at ${DESTINATIONS[b.shop].name}` : ""}`;
+    : `Blue label, do not load: ${b.why}${b.shop ? `; for the shop at ${DESTINATIONS[b.shop].name}` : ""}`;
   const blockTracks = block => Object.keys(YARD_TRACKS).filter(t => YARD_TRACKS[t].block === block);
   const inPlayerTrain = v => v.train === playerLoco().train;
   // The yard track a vehicle's middle is on, or null.
@@ -3728,7 +3728,7 @@
     Object.assign(b, { label: "blue", fixAt: null, shop: shopFor(id) });
     Object.assign(c, { waybill: b.shop, spot: null });
     logCar(id, "Fixed where it stood: blue label", at);
-    logCar(id, `Waybill: ${DESTINATIONS[b.shop].name}, for shop work`, at);
+    logCar(id, `Waybill: ${DESTINATIONS[b.shop].name}, for the shop`, at);
     const block = DESTINATIONS[b.shop].block;
     for (const j of openJobs()) if (j.kind === "build" && j.block === block && !j.cars.includes(id)) j.cars.push(id);
   }

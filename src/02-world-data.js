@@ -681,8 +681,8 @@
         // Mendoza, each its nearby station's trip plus SHOP_TIME (assumed,
         // retunable). A car goes to the shop whose block, or `serves`, its
         // waybill's block is; otherwise to the `fallback` one.
-        alianza:    { name: "Alianza, the wagon shop", block: "retiro",  away: 12 * DAY + SHOP_TIME, shop: { fallback: true } },
-        palmira:    { name: "Palmira, the repair sidings", block: "mendoza", away: 16 * DAY + SHOP_TIME, shop: {} },
+        alianza:    { name: "Alianza", block: "retiro",  away: 12 * DAY + SHOP_TIME, shop: { fallback: true } },
+        palmira:    { name: "Palmira", block: "mendoza", away: 16 * DAY + SHOP_TIME, shop: {} },
       };
       // The traffic plan (#50): each flow carries `load` in cars of kind
       // `type` from one station to another, `perWeek` loaded cars a week, and
@@ -1369,8 +1369,8 @@
         stored:            { name: "Storage",            block: "storage" },
         // The wagon shops (#274), as Junín's: Palmira also takes the San
         // Rafael line's side, which leaves the main west of Rufino.
-        alianza:           { name: "Alianza, the wagon shop", block: "buenosAires", away: 13 * DAY + SHOP_TIME, shop: { fallback: true } },
-        palmira:           { name: "Palmira, the repair sidings", block: "mendoza", away: 15 * DAY + SHOP_TIME, shop: { serves: ["sanRafael"] } },
+        alianza:           { name: "Alianza", block: "buenosAires", away: 13 * DAY + SHOP_TIME, shop: { fallback: true } },
+        palmira:           { name: "Palmira", block: "mendoza", away: 15 * DAY + SHOP_TIME, shop: { serves: ["sanRafael"] } },
       };
       // The traffic plan (#144): Mendoza and the ports, the largest
       // wagonload flow; Mendoza and Buenos Aires; Buenos Aires and San Rafael;

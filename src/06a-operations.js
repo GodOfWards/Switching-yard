@@ -49,7 +49,7 @@
   const labelOf = id => { const c = state.cars[id]; return c && c.badOrder ? c.badOrder.label : null; };
   const redLabel = id => labelOf(id) === "red";
   const labelText = b => b.label === "red" ? `Red label, do not move: ${b.why}; fixed by ${clockText(b.fixAt)}`
-    : `Blue label, do not load: ${b.why}${b.shop ? `; shop work at ${DESTINATIONS[b.shop].name}` : ""}`;
+    : `Blue label, do not load: ${b.why}${b.shop ? `; for the shop at ${DESTINATIONS[b.shop].name}` : ""}`;
   const blockTracks = block => Object.keys(YARD_TRACKS).filter(t => YARD_TRACKS[t].block === block);
   const inPlayerTrain = v => v.train === playerLoco().train;
   // The yard track a vehicle's middle is on, or null.
@@ -206,7 +206,7 @@
     Object.assign(b, { label: "blue", fixAt: null, shop: shopFor(id) });
     Object.assign(c, { waybill: b.shop, spot: null });
     logCar(id, "Fixed where it stood: blue label", at);
-    logCar(id, `Waybill: ${DESTINATIONS[b.shop].name}, for shop work`, at);
+    logCar(id, `Waybill: ${DESTINATIONS[b.shop].name}, for the shop`, at);
     const block = DESTINATIONS[b.shop].block;
     for (const j of openJobs()) if (j.kind === "build" && j.block === block && !j.cars.includes(id)) j.cars.push(id);
   }
