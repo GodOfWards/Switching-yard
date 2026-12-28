@@ -23,7 +23,7 @@
   // The benchmark page (index.html?bench, CHECKS) saves under keys of its
   // own, never over the player's yard.
   const BENCH = new URLSearchParams(location.search).has("bench");
-  const saveKeyOf = id => `switching-game.${YARDS[id].SAVE_NAME}.19` + (BENCH ? ".bench" : "");
+  const saveKeyOf = id => `switching-game.${YARDS[id].SAVE_NAME}.20` + (BENCH ? ".bench" : "");
   const SAVE_KEY = saveKeyOf(YARD_ID);
   const CARS_KEY = SAVE_KEY + ".cars";
   let saves = 0;
@@ -131,7 +131,7 @@
       if (!(v.s >= 0 && v.s <= segmentLength(v.seg)) || !Number.isFinite(v.speed)) return false;
       if (Math.abs(v.dir) !== 1 || Math.abs(v.flip) !== 1 || !!type.loco !== isObj(v.controls)) return false;
       const c = v.controls;
-      if (c && (!["load", "pull", "sand", "heat", "fuel"].every(k => Number.isFinite(c[k]) && c[k] >= 0)
+      if (c && (!["load", "pull", "sand", "heat", "fuel", "rpm"].every(k => Number.isFinite(c[k]) && c[k] >= 0) || !Number.isFinite(c.rpmRate)
           || !Number.isInteger(c.throttle) || c.throttle < 0 || c.throttle > THROTTLE_NOTCHES
           || typeof c.slip !== "boolean" || typeof c.tripped !== "boolean" || typeof c.sanding !== "boolean"
           || (c.emptyAt !== null && !Number.isFinite(c.emptyAt)))) return false;

@@ -154,13 +154,33 @@
       setNotice("Traction motors cooled: power back");
     }
   }
+  // Loco controls `c`'s engine run `dt` seconds toward `target` rpm, on
+  // the governor's eased ramp (CONFIG, #239).
+  function stepEngine(c, target, dt) {
+    const gap = target - c.rpm;
+    const want = Math.sign(gap) * Math.min(gap > 0 ? ENGINE_RAMP_UP : ENGINE_RAMP_DOWN, Math.sqrt(2 * ENGINE_RAMP_EASE * Math.abs(gap)));
+    if (c.rpmRate * want < 0) c.rpmRate = 0;    // turned back: stops at once, then eases
+    c.rpmRate += Math.max(-ENGINE_RAMP_EASE * dt, Math.min(ENGINE_RAMP_EASE * dt, want - c.rpmRate));
+    c.rpm = Math.max(0, c.rpm + c.rpmRate * dt);
+    if (Math.abs(gap) < 0.5 && Math.abs(c.rpmRate) <= ENGINE_RAMP_EASE * dt) Object.assign(c, { rpm: target, rpmRate: 0 });
+  }
+  // The share of full power the engine can give at `rpm`: NOTCH_POWER
+  // read between the notches' rpm, and falling to nothing below idle.
+  function rpmPower(rpm) {
+    const at = (rpm - ENGINE_RPM[0]) / (ENGINE_RPM[1] - ENGINE_RPM[0]) * (THROTTLE_NOTCHES - 1);
+    if (at <= 0) return NOTCH_POWER[0] * Math.max(0, rpm / ENGINE_RPM[0]);
+    const lo = Math.min(THROTTLE_NOTCHES - 2, Math.floor(at)), f = Math.min(1, at - lo);
+    return NOTCH_POWER[lo] + (NOTCH_POWER[lo + 1] - NOTCH_POWER[lo]) * f;
+  }
   function stepTraction(v, dt) {
     const c = v.controls, tr = tractionOf(v);
     if (!tr) return;
     const running = c.fuel > 0, notch = running && !c.tripped && c.reverser ? c.throttle : 0;
-    const target = notch ? NOTCH_POWER[notch - 1] : 0;
-    // The load builds or falls toward the notch's; slipping, it holds.
-    // Tripped or out of fuel, power is cut at once.
+    stepEngine(c, running ? engineNotchRpm(Math.max(1, c.throttle)) : 0, dt);
+    const target = notch ? Math.min(NOTCH_POWER[notch - 1], rpmPower(c.rpm)) : 0;
+    // The load builds or falls toward the notch's, as far as the engine
+    // has run up to it; slipping, it holds. Tripped or out of fuel, power
+    // is cut at once.
     if (!running || c.tripped) c.load = 0;
     else if (!c.slip || target < c.load) {
       const tau = (target > c.load ? LOAD_UP_SECONDS : LOAD_DOWN_SECONDS) / 3;    // within 5 % in three time constants
@@ -197,7 +217,8 @@
       Object.assign(c, { load: 0, pull: 0, slip: false });
       c.heat *= Math.exp(-BLOWER_IDLE * dt / MOTOR_HEAT_SECONDS);
       checkTrip(c);
-      if (atFuelPoint(v)) { fillAt(v, tr, (1 - tr.idleBurn / HOUR / FUEL_FILL_RATE) * dt); continue; }
+      const idle = () => Object.assign(c, { rpm: c.fuel > 0 ? ENGINE_RPM[0] : 0, rpmRate: 0 });
+      if (atFuelPoint(v)) { fillAt(v, tr, (1 - tr.idleBurn / HOUR / FUEL_FILL_RATE) * dt); idle(); continue; }
       let left = dt, at = state.clock;
       if (c.fuel > 0) {
         const lasts = c.fuel / tr.idleBurn * HOUR, t = Math.min(left, lasts);
@@ -209,6 +230,7 @@
         rescueDue(v, tr, from);
         burnFuel(v, tr, tr.idleBurn * (state.clock + dt - from) / HOUR, state.clock + dt);
       }
+      idle();
     }
   }
 

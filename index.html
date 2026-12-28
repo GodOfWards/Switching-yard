@@ -551,6 +551,24 @@
   const NOTCH_POWER = [0.07, 0.13, 0.27, 0.38, 0.48, 0.64, 0.87, 1];  // N1–N8, an EMD 16-645 on test (NSW EPA); Assumed for the ALCO 251
   const LOAD_UP_SECONDS = 4;            // within 5 % of the new notch's load; Assumed, retunable
   const LOAD_DOWN_SECONDS = 1;          // Assumed, retunable
+  // The engine's speed (#239; Tom, 2026-12-28: pull follows the rpm).
+  // Each notch sets the governor's rpm: idle and notch 1 at ENGINE_RPM's
+  // first, notch 8 at its second, evenly between. The rpm runs toward it
+  // at up to ENGINE_RAMP_UP or ENGINE_RAMP_DOWN, easing in and out: its
+  // rate changes by at most ENGINE_RAMP_EASE each second (stopping at
+  // once when turned back) and is capped at √(2 × EASE × the gap) near
+  // the notch's (Open Rails' curve): about 3.6 s a notch, 12.6 s idle to
+  // full (docs/reference/diesel-sound.md). Out of fuel it runs down to a
+  // stop. The load can't pass the power of where the rpm has got to
+  // (NOTCH_POWER read between notches, and down to nothing below idle),
+  // so on a notch-up the pull comes as the engine runs up; coming down,
+  // the load drops at once and the rpm sinks slowly. The range and rates
+  // are invented, near an ALCo 251's; all retunable.
+  const ENGINE_RPM = [400, 1025];
+  const ENGINE_RAMP_UP = 60;            // rpm/s
+  const ENGINE_RAMP_DOWN = 45;          // rpm/s
+  const ENGINE_RAMP_EASE = 25;          // rpm/s²
+  const engineNotchRpm = n => ENGINE_RPM[0] + (n - 1) / (THROTTLE_NOTCHES - 1) * (ENGINE_RPM[1] - ENGINE_RPM[0]);
   const LOCO_MAX_SPEED = 8;             // m/s (29 km/h); a yard limit, not the loco's own; pull fades to nothing over the last GOVERNOR_BAND
   const GOVERNOR_BAND = 1;              // m/s
   const ADHESION = { dry: 0.25, sanded: 0.35 };  // usable share of the weight on drivers at a stand (EMD); the rail is always dry for now (Tom)
@@ -2510,12 +2528,15 @@
     // share of full), the `pull` it gives this step (N), whether its wheels
     // `slip`, whether sand is going on (`sanding`) and how much is left in
     // the box (`sand`, a share), its motors' `heat` (1 trips them) and
-    // whether they are `tripped`, its `fuel` in litres, and when it ran
-    // dry (`emptyAt`, or null). A loco starts with a full tank and box.
+    // whether they are `tripped`, its `fuel` in litres, when it ran dry
+    // (`emptyAt`, or null), and its engine's speed (`rpm`) and how fast
+    // that is changing (`rpmRate`, rpm/s; #239). A loco starts idling,
+    // with a full tank and box.
     const tr = VEHICLE_TYPES[type].traction;
     if (VEHICLE_TYPES[type].loco) state.vehicles[id].controls = { reverser: 0, throttle: 0, locoBrake: 0, trainBrake: 0,
       locoApplied: 0, trainApplied: 0, emergency: false,
-      load: 0, pull: 0, slip: false, sanding: false, sand: 1, heat: 0, tripped: false, fuel: tr ? tr.tank : 0, emptyAt: null };
+      load: 0, pull: 0, slip: false, sanding: false, sand: 1, heat: 0, tripped: false, fuel: tr ? tr.tank : 0, emptyAt: null,
+      rpm: tr ? ENGINE_RPM[0] : 0, rpmRate: 0 };
   }
   // Lays vehicles `ids` out as one train, coupled and bunched, back from
   // its head end, which stands `s` metres along `segment` facing `dir` (+1
@@ -2918,13 +2939,33 @@
       setNotice("Traction motors cooled: power back");
     }
   }
+  // Loco controls `c`'s engine run `dt` seconds toward `target` rpm, on
+  // the governor's eased ramp (CONFIG, #239).
+  function stepEngine(c, target, dt) {
+    const gap = target - c.rpm;
+    const want = Math.sign(gap) * Math.min(gap > 0 ? ENGINE_RAMP_UP : ENGINE_RAMP_DOWN, Math.sqrt(2 * ENGINE_RAMP_EASE * Math.abs(gap)));
+    if (c.rpmRate * want < 0) c.rpmRate = 0;    // turned back: stops at once, then eases
+    c.rpmRate += Math.max(-ENGINE_RAMP_EASE * dt, Math.min(ENGINE_RAMP_EASE * dt, want - c.rpmRate));
+    c.rpm = Math.max(0, c.rpm + c.rpmRate * dt);
+    if (Math.abs(gap) < 0.5 && Math.abs(c.rpmRate) <= ENGINE_RAMP_EASE * dt) Object.assign(c, { rpm: target, rpmRate: 0 });
+  }
+  // The share of full power the engine can give at `rpm`: NOTCH_POWER
+  // read between the notches' rpm, and falling to nothing below idle.
+  function rpmPower(rpm) {
+    const at = (rpm - ENGINE_RPM[0]) / (ENGINE_RPM[1] - ENGINE_RPM[0]) * (THROTTLE_NOTCHES - 1);
+    if (at <= 0) return NOTCH_POWER[0] * Math.max(0, rpm / ENGINE_RPM[0]);
+    const lo = Math.min(THROTTLE_NOTCHES - 2, Math.floor(at)), f = Math.min(1, at - lo);
+    return NOTCH_POWER[lo] + (NOTCH_POWER[lo + 1] - NOTCH_POWER[lo]) * f;
+  }
   function stepTraction(v, dt) {
     const c = v.controls, tr = tractionOf(v);
     if (!tr) return;
     const running = c.fuel > 0, notch = running && !c.tripped && c.reverser ? c.throttle : 0;
-    const target = notch ? NOTCH_POWER[notch - 1] : 0;
-    // The load builds or falls toward the notch's; slipping, it holds.
-    // Tripped or out of fuel, power is cut at once.
+    stepEngine(c, running ? engineNotchRpm(Math.max(1, c.throttle)) : 0, dt);
+    const target = notch ? Math.min(NOTCH_POWER[notch - 1], rpmPower(c.rpm)) : 0;
+    // The load builds or falls toward the notch's, as far as the engine
+    // has run up to it; slipping, it holds. Tripped or out of fuel, power
+    // is cut at once.
     if (!running || c.tripped) c.load = 0;
     else if (!c.slip || target < c.load) {
       const tau = (target > c.load ? LOAD_UP_SECONDS : LOAD_DOWN_SECONDS) / 3;    // within 5 % in three time constants
@@ -2961,7 +3002,8 @@
       Object.assign(c, { load: 0, pull: 0, slip: false });
       c.heat *= Math.exp(-BLOWER_IDLE * dt / MOTOR_HEAT_SECONDS);
       checkTrip(c);
-      if (atFuelPoint(v)) { fillAt(v, tr, (1 - tr.idleBurn / HOUR / FUEL_FILL_RATE) * dt); continue; }
+      const idle = () => Object.assign(c, { rpm: c.fuel > 0 ? ENGINE_RPM[0] : 0, rpmRate: 0 });
+      if (atFuelPoint(v)) { fillAt(v, tr, (1 - tr.idleBurn / HOUR / FUEL_FILL_RATE) * dt); idle(); continue; }
       let left = dt, at = state.clock;
       if (c.fuel > 0) {
         const lasts = c.fuel / tr.idleBurn * HOUR, t = Math.min(left, lasts);
@@ -2973,6 +3015,7 @@
         rescueDue(v, tr, from);
         burnFuel(v, tr, tr.idleBurn * (state.clock + dt - from) / HOUR, state.clock + dt);
       }
+      idle();
     }
   }
 
@@ -5476,7 +5519,7 @@
   // The benchmark page (index.html?bench, CHECKS) saves under keys of its
   // own, never over the player's yard.
   const BENCH = new URLSearchParams(location.search).has("bench");
-  const saveKeyOf = id => `switching-game.${YARDS[id].SAVE_NAME}.19` + (BENCH ? ".bench" : "");
+  const saveKeyOf = id => `switching-game.${YARDS[id].SAVE_NAME}.20` + (BENCH ? ".bench" : "");
   const SAVE_KEY = saveKeyOf(YARD_ID);
   const CARS_KEY = SAVE_KEY + ".cars";
   let saves = 0;
@@ -5584,7 +5627,7 @@
       if (!(v.s >= 0 && v.s <= segmentLength(v.seg)) || !Number.isFinite(v.speed)) return false;
       if (Math.abs(v.dir) !== 1 || Math.abs(v.flip) !== 1 || !!type.loco !== isObj(v.controls)) return false;
       const c = v.controls;
-      if (c && (!["load", "pull", "sand", "heat", "fuel"].every(k => Number.isFinite(c[k]) && c[k] >= 0)
+      if (c && (!["load", "pull", "sand", "heat", "fuel", "rpm"].every(k => Number.isFinite(c[k]) && c[k] >= 0) || !Number.isFinite(c.rpmRate)
           || !Number.isInteger(c.throttle) || c.throttle < 0 || c.throttle > THROTTLE_NOTCHES
           || typeof c.slip !== "boolean" || typeof c.tripped !== "boolean" || typeof c.sanding !== "boolean"
           || (c.emptyAt !== null && !Number.isFinite(c.emptyAt)))) return false;
@@ -7136,7 +7179,7 @@
   // holds rules, and nothing of it is saved but the player's on/off, kept
   // apart from the save under SOUND_KEY (so SAVE_KEY is untouched). Each
   // frame, sound() plays the cues SIMULATION and ACTIONS left in soundCues
-  // (UTILITIES) and keeps the player's loco's engine at its notch.
+  // (UTILITIES) and plays the player's loco's engine at its rpm.
   //
   // Every sound is made here, in code, when the audio starts: no
   // recordings ship. For trying recordings out, a page opened with
@@ -7168,26 +7211,15 @@
   const SOUND_REPEAT_SECONDS = 0.25;            // a key heard again within this is the same blow, or a push
   const SOUND_RATE = 22050;                     // Hz, the sounds made here
   // The engine: a loop per notch, engine-1 (idle and notch 1) to
-  // engine-8, each recorded or made at its notch's rpm, ENGINE_RPM idle
-  // to full, evenly between (#234). The engine's rpm runs toward its
-  // notch's at up to ENGINE_RAMP_UP or ENGINE_RAMP_DOWN, as a diesel's
-  // governor runs it up or down, easing in and out: its rate changes by
-  // at most ENGINE_RAMP_EASE each second (but stops at once when the
-  // notch is turned back) and slows as it nears the notch's
-  // (Open Rails' curve, its J invented; about 3.6 s a notch and 12.6 s
-  // idle to full, docs/reference/diesel-sound.md); all the loops play,
-  // and the two whose rpm it lies between are heard, crossfaded by where
-  // it lies and each pitched to it, so the sound glides through the
-  // notches. Working harder (its load) it sounds a little louder, by up
-  // to ENGINE_LOAD_GAIN. Out of fuel it runs down to a stop. The rpm
-  // range is invented, near an ALCo 251's; all retunable.
+  // engine-8, each recorded or made at its notch's rpm (engineNotchRpm,
+  // CONFIG). The loco's rpm (SIMULATION, #239) is heard through them: all
+  // the loops play, and the two whose rpm it lies between are heard,
+  // crossfaded by where it lies and each pitched to it, so the sound
+  // glides through the notches as the engine runs up or down. Working
+  // harder (its load) it sounds a little louder, by up to
+  // ENGINE_LOAD_GAIN. Out of fuel it runs down to a stop. Retunable.
   const SOUND_ENGINE_GAIN = 0.7;
-  const ENGINE_RPM = [400, 1025];
-  const ENGINE_RAMP_UP = 60;                    // rpm/s
-  const ENGINE_RAMP_DOWN = 45;                  // rpm/s
-  const ENGINE_RAMP_EASE = 25;                  // rpm/s²
   const ENGINE_LOAD_GAIN = 0.25;
-  const engineNotchRpm = n => ENGINE_RPM[0] + (n - 1) / 7 * (ENGINE_RPM[1] - ENGINE_RPM[0]);
   // The rpm a made loop really runs at: its notch's, rounded to whole
   // cycles of two turns in ENGINE_LOOP samples, so it loops seamlessly.
   const engineLoopRpm = n => Math.round(ENGINE_LOOP / SOUND_RATE * engineNotchRpm(n) / 120) * 120 * SOUND_RATE / ENGINE_LOOP;
@@ -7428,7 +7460,7 @@
   let audio = null, voices = 0;
   // The engine as heard: its rpm, the wall clock it was last moved at,
   // and the loops playing, by notch, each with its source and gain.
-  const engine = { rpm: 0, rate: 0, at: 0, loops: {} };
+  const engine = { rpm: 0, loops: {} };
   const soundBuffers = {}, lastHeard = {};
   const soundBtn = document.getElementById("soundBtn");
 
@@ -7534,20 +7566,11 @@
     return { gain, pan };
   }
 
-  // The engine moved on to wall time `wall`, running toward `target` rpm
-  // (0 when it's stopped), and its loops set to it. A loop whose sound is
-  // new (made, or a recording arrived) starts again with it.
-  function runEngine(target, wall) {
-    if (!engine.at) engine.rpm = target;        // heard first already running
-    const dt = Math.min(0.25, wall - (engine.at || wall));
-    engine.at = wall;
-    const gap = target - engine.rpm;
-    const want = Math.sign(gap) * Math.min(gap > 0 ? ENGINE_RAMP_UP : ENGINE_RAMP_DOWN,
-                                           Math.sqrt(2 * ENGINE_RAMP_EASE * Math.abs(gap)));
-    if (engine.rate * want < 0) engine.rate = 0;  // turned back: stops at once, then eases
-    engine.rate += Math.max(-ENGINE_RAMP_EASE * dt, Math.min(ENGINE_RAMP_EASE * dt, want - engine.rate));
-    engine.rpm = Math.max(0, engine.rpm + engine.rate * dt);
-    if (Math.abs(gap) < 0.5 && Math.abs(engine.rate) <= ENGINE_RAMP_EASE * dt) { engine.rpm = target; engine.rate = 0; }
+  // The engine's loops set to the loco's `rpm` (0 when it's stopped). A
+  // loop whose sound is new (made, or a recording arrived) starts again
+  // with it.
+  function runEngine(rpm) {
+    engine.rpm = rpm;
     // Where the rpm lies: between notch `lo` and the next, `f` of the way.
     const at = Math.max(0, Math.min(7, (engine.rpm - ENGINE_RPM[0]) / (ENGINE_RPM[1] - ENGINE_RPM[0]) * 7));
     const lo = Math.min(7, Math.floor(at)) + 1, f = at - (lo - 1);
@@ -7604,7 +7627,7 @@
     param.setTargetAtTime(value, audio.ctx.currentTime, tau);
   }
 
-  // Each frame: the mix up or down, the engine at its notch and place, and
+  // Each frame: the mix up or down, the engine at its rpm and place, and
   // the fresh cues played. A key heard again within SOUND_REPEAT_SECONDS
   // of its last cue isn't played, and holds it quiet longer: a blow's
   // rebound, or a train pushed against buffers, which meets them anew at
@@ -7617,7 +7640,7 @@
     const quiet = paused || !!camera.map || document.hidden;
     glide("master", master.gain, quiet ? 0 : SOUND_VOLUME, 0.05);
     const loco = playerLoco(), c = loco.controls;
-    runEngine(c.fuel > 0 ? engineNotchRpm(Math.max(1, c.throttle)) : 0, wall);
+    runEngine(c.rpm);
     const h = hearing(pointOn(loco.seg, loco.s));
     glide("engine", engineBus.gain, SOUND_ENGINE_GAIN * (1 + ENGINE_LOAD_GAIN * c.load) * h.gain, 0.1);
     if (enginePan) glide("pan", enginePan.pan, h.pan, 0.1);
@@ -8747,7 +8770,7 @@
     get paused() { return paused; }, togglePause, askForAuthority, reportClear, homeSignal, THROUGH_PATHS, padlocked, NODES, get view() { return view; }, saveYard, loadYard, newYard, fitsYard, SAVE_KEY, worldProblems, stateProblems,
     setSand, atFuelPoint, restLocos, FUEL_POINT, ADHESION, turnTable, onBridge, TURNTABLE,
     get sound() { return { on: soundOn, running: !!audio && audio.ctx.state === "running", ready: Object.keys(soundBuffers),
-                           recorded: Object.keys(soundBuffers).filter(k => soundBuffers[k].recorded), engineRpm: Math.round(engine.rpm), voices }; },
+                           recorded: Object.keys(soundBuffers).filter(k => soundBuffers[k].recorded), engineRpm: Math.round(playerLoco().controls.rpm), voices }; },
     toggleSound, soundCues };
 })();
 </script>
