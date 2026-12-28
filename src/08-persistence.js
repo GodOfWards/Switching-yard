@@ -80,7 +80,7 @@
         && ["offered", "refused", "held", "running", "standing"].includes(r.status) && Number.isFinite(r.speed) && Array.isArray(r.vehicles)
         && Array.isArray(r.locks) && r.locks.every(id => SWITCHES[id]) && typeof r.stood === "boolean"
         && ["waited", "waitYard", "waitOther", "checkedAt"].every(k => Number.isFinite(r[k]))
-        && (r.status !== "standing" || Number.isFinite(r.until)) && [null, "authority", "road", "through"].includes(r.heldBy))) return false;
+        && (r.status !== "standing" || Number.isFinite(r.until)) && [null, "authority", "road", "through", "way"].includes(r.heldBy))) return false;
     if (!Number.isInteger(st.nextCar) || !isObj(st.poolCount) || !Number.isInteger(st.poolCount.joined)
         || !Number.isInteger(st.poolCount.left) || !Number.isFinite(st.poolSince)) return false;
     // A car is in the traffic or in the pool, never both; one in the pool

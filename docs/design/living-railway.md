@@ -89,7 +89,12 @@ trains that turn off the main or stop
   ([results.md](results.md)). It counts once each time the train goes
   onto that authority's track. It isn't a hit: hits are for buffers, cars
   and switches. Beyond Rufino's branch limit SM-9 runs on about 820 m to
-  the map's edge, so no buffer stop is needed there.
+  the map's edge, so no buffer stop is needed there. A through train due
+  in while anything not the station's (the overrunning train, or a cut)
+  stands within its length and sighting distance of its edge is held off
+  the map until it's gone ("Way in not clear", the yard's delay), never
+  laid over it; further in, it stops on sight as for anything on its way
+  (implementation choice, retunable).
 - **A train turning from the main onto SM-9 needs both clear**; one on the
   main alone only the main. One that stands at the station needs only its
   way in clear to come in (a fuel train from the west, only the main), and

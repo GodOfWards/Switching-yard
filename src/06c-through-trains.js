@@ -117,12 +117,16 @@
   // holding an authority that stretch needs (`authority`; a train that
   // stands needs only its way in to come in, and waits there for its way
   // on), a road train holding one
-  // or on its way or locking a switch it needs (`road`), or another
-  // through train doing so (`through`).
+  // or on its way or locking a switch it needs (`road`), another
+  // through train doing so (`through`), or, while it is still off the map,
+  // anything else standing where it would be laid (`way`: the player's
+  // train past a limit it doesn't hold, #261, or a cut), so it is never
+  // laid over it.
   function throughBlock(r) {
     const p = pathOf(r), auths = onward(r) ? p.after : p.before;
     const mine = auths.find(a => state.authority[a].held);
     if (mine) return { authority: mine };
+    if (!r.vehicles.length && legHits(p.leg, 0, p.len + ROAD_SIGHT_MARGIN, r).some(h => !state.vehicles[h.id].run)) return { way: true };
     const road = state.road.find(o => auths.some(a => roadHolds(o, a)));
     if (road) return { road };
     const need = throughNeeds(r);
@@ -154,7 +158,8 @@
         r.status = "refused";
         r.cause = `Held at ${waitsAt(tt)} by night`;
         setNotice(`${tt.number} held at ${waitsAt(tt)}: night`);
-      } else setNotice(b.authority ? `Clear the ${AUTHORITIES[b.authority].name} for ${throughName(tt)}` : `${throughName(tt)} held for ${roadName(b.road)}`);
+      } else setNotice(b.authority ? `Clear the ${AUTHORITIES[b.authority].name} for ${throughName(tt)}` : b.way ? `Clear the way in for ${throughName(tt)}`
+        : `${throughName(tt)} held for ${roadName(b.road)}`);
     }
     for (const r of state.through) {
       const tt = throughEntry(r.tt), p = pathOf(r);
@@ -187,12 +192,13 @@
   }
   // Notes what holds a through train, as the register will name it if
   // the yard made it late: an authority held (or kept past its time), a
-  // road train, or another through train, which isn't the yard's.
+  // road train, its way in not clear, or another through train, which
+  // isn't the yard's.
   function noteHeld(r, b) {
-    r.heldBy = b.through ? "through" : b.road ? "road" : "authority";
+    r.heldBy = b.through ? "through" : b.road ? "road" : b.way ? "way" : "authority";
     const a = b.authority;
     if (b.through && r.cause) return;
-    r.cause = b.road ? `Held for ${roadName(b.road)}` : b.through ? `Held for ${throughEntry(b.through.tt).number}`
+    r.cause = b.road ? `Held for ${roadName(b.road)}` : b.through ? `Held for ${throughEntry(b.through.tt).number}` : b.way ? "Way in not clear"
       : state.clock > state.authority[a].until ? `${authorityTitle(a)} kept past its time` : `Held for the ${AUTHORITIES[a].name}`;
   }
   // A through train's way is clear: one held goes on, from the home
