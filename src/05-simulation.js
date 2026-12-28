@@ -110,11 +110,17 @@
     const p = pointOn(v.seg, v.s), f = pointOn(FUEL_POINT.segment, FUEL_POINT.s);
     return v.speed === 0 && Math.hypot(p.x - f.x, p.y - f.y) <= FUEL_REACH;
   }
-  // The share of full fuel burn at the throttle's notch: idle when the
-  // throttle is shut or the motors are tripped, as the load is off.
+  // Litres an hour loco controls `c` burn now (CONFIG, #247): the idle
+  // rate scaled by rpm with no load, up to the full-load burn at that rpm
+  // (NOTCH_FUEL read between the notches' rpm) by the load as a share of
+  // the power there.
   function burnRate(c, tr) {
     if (c.fuel <= 0) return 0;
-    return c.throttle && !c.tripped ? tr.topBurn * NOTCH_FUEL[c.throttle - 1] : tr.idleBurn;
+    const at = Math.max(0, engineNotchAt(c.rpm)), lo = Math.min(THROTTLE_NOTCHES - 2, Math.floor(at)), f = Math.min(1, at - lo);
+    const full = tr.topBurn * (NOTCH_FUEL[lo] + (NOTCH_FUEL[lo + 1] - NOTCH_FUEL[lo]) * f);
+    const none = tr.idleBurn * c.rpm / ENGINE_RPM[0], power = rpmPower(c.rpm);
+    const share = power > 0 ? Math.min(1, c.load / power) : 0;
+    return none + Math.max(0, full - none) * share;
   }
   // Burns `litres` from loco `v`'s tank, with the notice when it falls
   // low, and stops its engine when it runs dry at `at`.
@@ -200,7 +206,7 @@
     c.pull = c.slip ? Math.min(ask, SLIP_SHARE * grip) : ask;
     if (sanding(c)) c.sand = Math.max(0, c.sand - dt / SAND_BOX_SECONDS);
     // Heat: the current share squared in, the blowers' cooling out.
-    const r = c.pull / tr.continuous, b = BLOWER_IDLE + (1 - BLOWER_IDLE) * (running ? c.throttle : 0) / THROTTLE_NOTCHES;
+    const r = c.pull / tr.continuous, b = BLOWER_IDLE + (1 - BLOWER_IDLE) * engineShare(c.rpm);
     c.heat = Math.max(0, c.heat + (r * r - b * c.heat) / MOTOR_HEAT_SECONDS * dt);
     checkTrip(c);
     burnFuel(v, tr, burnRate(c, tr) * dt / HOUR, state.clock);

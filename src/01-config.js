@@ -91,6 +91,8 @@
   // Where `rpm` lies among the notches: 0 at idle and notch 1, up to
   // THROTTLE_NOTCHES − 1 at full; below idle, negative.
   const engineNotchAt = rpm => (rpm - ENGINE_RPM[0]) / (ENGINE_RPM[1] - ENGINE_RPM[0]) * (THROTTLE_NOTCHES - 1);
+  // The rpm's share between idle and full: 0 at idle (and below), 1 at full.
+  const engineShare = rpm => Math.max(0, Math.min(1, engineNotchAt(rpm) / (THROTTLE_NOTCHES - 1)));
   const LOCO_MAX_SPEED = 8;             // m/s (29 km/h); a yard limit, not the loco's own; pull fades to nothing over the last GOVERNOR_BAND
   const GOVERNOR_BAND = 1;              // m/s
   const ADHESION = { dry: 0.25, sanded: 0.35 };  // usable share of the weight on drivers at a stand (EMD); the rail is always dry for now (Tom)
@@ -106,7 +108,9 @@
   // Traction motor heat, `heat` per loco, 1 at the trip: it moves by
   // (r² − b·heat) / MOTOR_HEAT_SECONDS a second, r the motor current as a
   // share of continuous (taken as pull / continuous pull) and b the
-  // blowers' cooling, BLOWER_IDLE at idle up to 1 in the top notch. At 1
+  // blowers' cooling. The blowers turn with the engine (#247; Tom,
+  // 2026-12-28): BLOWER_IDLE at idle rpm up to 1 at full, by the rpm's
+  // share between them (engineShare), not by the notch. At 1
   // the motors trip: no power until the heat falls to MOTOR_RESET_HEAT.
   // The time constant is fitted to an EMD D37's plate (5 min at 1.42×, 15
   // min at 1.18×); no GE 761 plate was found. The load meter marks, past
@@ -118,9 +122,17 @@
   const LOAD_METER_MINUTES = [60, 30, 15, 10, 5];
   const LOAD_METER_BANDS = LOAD_METER_MINUTES.map(m => ({ minutes: m, r: 1 / Math.sqrt(1 - Math.exp(-m * 60 / MOTOR_HEAT_SECONDS)) }));
   const LOAD_METER_MAX = 1.8;           // the meter's full scale, as a share of continuous
-  // Fuel, in litres, burned by the notch in use: a share of the top
-  // notch's burn, from the same EMD test's litres an hour (N1 55 … N8
-  // 618), Assumed for the ALCO 251; idle has its own rate. The engine
+  // Fuel, in litres, burned by what the engine is doing (#247; Tom,
+  // 2026-12-28: fuel follows the rpm and the load, not the notch). Under
+  // full load each notch burns a share of the top notch's burn, from the
+  // same EMD test's litres an hour (N1 55 … N8 618), Assumed for the ALCO
+  // 251, read between the notches at the rpm the engine has reached. With
+  // no load it burns the idle rate scaled by rpm (the engine's own
+  // friction and pumping, taken as rising with speed; Assumed). Between
+  // the two by the load as a share of the power at that rpm, so in a
+  // steady notch it burns the notch's figure and at idle the idle rate, as
+  // before; running up, running down, slipping or tripped it burns what
+  // the engine is giving. The engine
   // idles all shift (Assumed). Below FUEL_LOW of the tank a "Fuel the
   // loco" task appears; the loco fills, and its sand box with it, standing
   // with its middle within FUEL_REACH of the fuel point (WORLD DATA), at
