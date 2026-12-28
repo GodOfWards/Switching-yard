@@ -2,6 +2,15 @@
 
 Newest first. One entry per version bump.
 
+## 0.33.3
+
+**Changed**
+- The engine is made live as it plays (#236), where the browser allows
+  (an AudioWorklet: https, or `localhost` as on a phone's local
+  server), so its firings follow the rpm smoothly through a run-up or
+  run-down. Elsewhere, and under `?audio` recordings, it plays its loops
+  as before.
+
 ## 0.33.2
 
 **Fixed**
