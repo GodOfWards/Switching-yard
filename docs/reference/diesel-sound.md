@@ -31,7 +31,8 @@ cylinder firing, the exhaust as tuned delay lines), run in an
 AudioWorklet, or in a Worker in short blocks where a worklet can't run
 (plain http, as on Tom's phone), with a continuous rpm, load and turbo
 spool, and finished
-with the band levels already measured from Tom's recordings. Step plan at
+with the band levels already measured from Tom's recordings (a GT22CW's
+EMD 12-645, so an analogue colour for the ALCo, Assumed). Step plan at
 the end.
 
 ## The engines
@@ -48,9 +49,10 @@ the end.
 | Rated speed by rating letter | 1,000, 1,050 or 1,100 rpm (Fairbanks Morse 251 rating table) | [Scribd copy](https://www.scribd.com/document/412645870/Fairbanks-Morse-ALCO-251), read through a search summary only | Unconfirmed |
 | Game's engine rpm | idle 400, notch 8 1,025 (`ENGINE_RPM`) | Code | Assumed, near the above |
 | Rpm at each notch, 251 | **not found** | — | — |
-| GM GT22CW (the source of Tom's recordings) engine | EMD **12-645E3**, two-stroke V12, 2,475 hp; 315 rpm minimum, 900 maximum | [Wikipedia: EMD GT22 Series](https://en.wikipedia.org/wiki/EMD_GT22_Series); [The Diesel Shop: GT22CU and GT22CW](https://thedieselshop.us/Data%20EMD%20GT22CU.HTML); that the recordings are a GT22CW: Tom, 2026-12-28 | Secondary (figures); Confirmed (source, Tom) |
+| GM GT22CW (the source of Tom's recordings) engine | EMD **12-645E3**, two-stroke V12, 2,475 hp gross (2,250 for traction); 315 rpm minimum, 900 maximum | [Wikipedia: EMD GT22 Series](https://en.wikipedia.org/wiki/EMD_GT22_Series); [The Diesel Shop: GT22CU and GT22CW](https://thedieselshop.us/Data%20EMD%20GT22CU.HTML); that the recordings are a GT22CW: Tom, 2026-12-28 | Secondary (figures); Confirmed (source, Tom) |
 | EMD 16-645E3, for comparison | idle 315 rpm (low idle 200), notch 8 900; two-stroke | [Wikipedia: EMD 645](https://en.wikipedia.org/wiki/EMD_645); [PMC table](https://pmc.ncbi.nlm.nih.gov/articles/PMC7312617/table/ijerph-17-03788-t001) | Secondary |
 | Firing order, 251 | **not found**. Inline sixes commonly fire 1-5-3-6-2-4 at even 120° intervals | general four-stroke practice ([Wikipedia: Firing order](https://en.wikipedia.org/wiki/Firing_order)) | Assumed (analogue) |
+| V angle and firing, 12-645 (Tom's recordings) | 45° V; fires 1-7-4-10-2-8-6-12-3-9-5-11, at gaps alternating 45° and 15°, a pattern repeating every 60° of crank: a strong 6th order at rpm / 10 (31.5 Hz at 315 rpm) | [Wikipedia: EMD 645](https://en.wikipedia.org/wiki/EMD_645), firing-order note | Secondary |
 | V angle, 251 V engines | **not found**. A V12 fires evenly (every 60°) only at a 60° V or with split crankpins; otherwise unevenly, which is part of its sound | general engine practice | Assumed (analogue): even 60° until found |
 
 Notch rpm between idle and notch 8: one forum post says EMD's notch speeds
@@ -101,8 +103,10 @@ hear when one cylinder is a little stronger than the others
 - Whine frequency = turbo rev/s × blade count. Blade count not found;
   with 12–20 blades at 18,000 rpm it would be 3.6–6 kHz at full; the one
   clear turbo tone in Tom's recordings (`motor_gt22`, below) runs 1.5 kHz
-  at idle to 2.65 kHz at full. **Working range: 1.5 kHz at idle to 3 kHz
-  at full** (Assumed, invented, between the two; v0.32.0 uses 1.8–3.8).
+  at idle to 2.65 kHz at full, but that is a 645's turbo, which follows
+  the throttle differently (above). **Working range: 1.5 kHz at idle to
+  3 kHz at full** (Assumed, invented, between the two, with the 645 as an
+  analogue; v0.32.0 uses 1.8–3.8).
   Enthusiasts single out the ALCo 539's and turbo units' high whine
   ([Trains.com forum](https://forum.trains.com/t/sound-in-locomotives-which-do-you-prefer/96960?page=3),
   read through a search summary; Unconfirmed).
@@ -132,8 +136,9 @@ hear when one cylinder is a little stronger than the others
 
   The working curve keeps PR 237's rates and adds Open Rails' easing with
   a J that rounds the ends without making a notch take 8 s (Assumed,
-  invented). Measured `motor_up` / `motor_down` times would replace it
-  (not measured yet; Open).
+  invented). Measured `motor_up` / `motor_down` times would inform it
+  (not measured yet; Open), though they are a GT22CW's 645 governor, an
+  analogue for the 251, not its own.
 - **Load** is separate from rpm: the load regulator raises the main
   generator's excitation as the engine comes up to speed
   ([Trains.com forum](https://forum.trains.com/t/diesel-locomotive-load-regulator-controls/211888),
@@ -226,7 +231,8 @@ changes nothing in the simulation):
   until the low bands sound right.
 - Then one fixed EQ per notch, interpolated by rpm, from the band levels
   already in `SOUND_TARGETS.engine` (measured from Tom's recordings,
-  numbers only; Code). That keeps the overall colour the recordings have.
+  numbers only; Code). That keeps the overall colour the recordings have,
+  which is a GT22CW's EMD 12-645 (Assumed, analogue for the 251).
 
 **Over it.**
 - Turbo: two sines a few hertz apart plus narrow-band noise at
@@ -282,7 +288,8 @@ changes nothing in the simulation):
 Exact ALCo character comes from things no model here knows: the real
 stack's shape, the turbo's blade count, the block's own rattles. Expect
 "a convincing big slow diesel" rather than "that RSD-35", and tune it
-against Tom's recordings by ear on his phone (Assumed, invented).
+against Tom's recordings by ear on his phone for colour and ramp feel
+only: they are a two-stroke 12-645, not the 251 (Assumed, invented).
 
 ## Freely licensed recordings (checked 2026-12-28)
 
@@ -320,13 +327,19 @@ are Unconfirmed: one analysis.
   the envelope's modulation; `idle6` 26.5 Hz. Lower notches don't resolve
   cleanly (`idle1–3` about 37–40 Hz, `idle5–6` 26–27, `idle4` 88).
   `motor_gt22`: 32.6 Hz at idle, 28.3 Hz in the run.
-- **Read against the GT22CW's engine.** 15–16.5 Hz at the top notches is
-  the 12-645's crank order near its 900 rpm maximum (900 / 60 = 15 Hz),
-  as a two-stroke's spacing should be. The low notches' 26–40 Hz and
-  `motor_gt22`'s 28–33 Hz don't match its idle firing (63 Hz at 315 rpm)
-  or crank order (5.3 Hz); they may be a sub-multiple of the firing or
-  the room, and stay unexplained (Unconfirmed). The analysis the doc
-  first offered, a four-stroke 251, is set aside.
+- **Read against the GT22CW's engine** (all Unconfirmed).
+  - **Top notches:** 15.1 and 16.5 Hz fit the 12-645's crank order in
+    ratio (1.09, believable for notch 7 to 8), but read about 10 % high:
+    906 and 990 rpm, against a 900 rpm maximum, and notch 7 should sit
+    well below it. Playback speed, file names that aren't notch numbers,
+    or the analysis could explain it. The search ran from 6 Hz, so 15.1
+    isn't held at an edge.
+  - **Near idle:** the 12-645's uneven firing (Figures) repeats every 60°
+    of crank, so a strong 6th order at rpm / 10. `motor_gt22`'s 32.6 Hz
+    at idle is about 326 rpm, and `idle1–3`'s 37–40 Hz about 370–400 rpm,
+    both near its 315 rpm idle. `idle4` (88 Hz) and `idle5–6` (26–27 Hz)
+    still don't fit.
+  - The four-stroke 251 reading the doc also weighed is set aside.
 - **What it means for the game** (Code): `SOUND_TARGETS.engine`, the band
   levels the code-made engine is shaped to, are a 12-645's colour. They
   stand in for the RSD-35's ALCo 251, whose rhythm the model makes
@@ -369,11 +382,15 @@ request.
 5. **Polish and a second voice**: valve clicks, fan, blowers, the distance
    low-pass; the same model with twelve cylinders for the RSD-16 on
    through trains. A two-stroke V12 like Tom's GT22CW set (the 12-645
-   above) would be a third, if the game runs GT22CWs.
+   above) would be a third, if the game runs GT22CWs; it would need the
+   645's uneven firing (45° and 15° gaps), not even 30° gaps.
 
 Check each step by ear against Tom's recordings on his phone (`?audio`),
-and by spectrogram with the sound thread's tools: the firing frequency
-and its harmonics at each notch, and how long a notch change takes.
+and by spectrogram with the sound thread's tools, for colour and ramp feel
+only: the recordings are a GT22CW's 12-645 firing at 63–180 Hz, so
+matching the 6-251's firing (20–51 Hz) to them would push the model the
+wrong way (Assumed). Check the firing frequency against the figures above
+instead.
 
 ## Open
 
