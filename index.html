@@ -482,7 +482,7 @@
   // ==================================================
   // CONFIG
   // ==================================================
-  const GAME_CONFIG = { VERSION: "0.33.0" };
+  const GAME_CONFIG = { VERSION: "0.33.1" };
   const STEP_SECONDS = 1 / 60;          // fixed simulation step
   const MAX_STEPS_PER_FRAME = 5;        // drop time rather than spiral after a stall
   const VIEW_MARGIN = 8;                // metres of ground kept around the yard
@@ -775,10 +775,13 @@
   const LIMIT_SHORT = 0.5;              // m
   // A through train that stops (#143) stands with its middle abreast the
   // station building: PASSENGER_STAND for its passengers, CREW_CHANGE_STAND
-  // for a new crew (with its passengers too, if it has any). Assumed, no
-  // source; retunable.
+  // for a new crew (with its passengers too, if it has any). Both
+  // retunable. PASSENGER_STAND is Assumed, no source. CREW_CHANGE_STAND is
+  // Assumed, derived: the relief's walk to the loco, the drivers' handover
+  // and the new crew's check of the loco, the guard changing at the rear
+  // meanwhile (Tom, 2026-12-28, #249; docs/reference/rufino-crew-changes.md).
   const PASSENGER_STAND = 5 * 60;       // s
-  const CREW_CHANGE_STAND = 15 * 60;    // s
+  const CREW_CHANGE_STAND = 10 * 60;    // s
   // Retiro road trains over the crossover (#78; docs/design/living-railway.md).
   // The game drives them, at THROUGH_SPEED while the whole train is on the
   // main and YARD_SPEED off it, on sight: braking at ROAD_DECEL, each stops
