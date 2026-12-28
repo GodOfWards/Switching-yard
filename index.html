@@ -4533,12 +4533,17 @@
     for (const id of ids) { const bo = state.cars[id] && state.cars[id].badOrder; if (bo && bo.label === "red") times.push(bo.fixAt); }
     return times.length ? Math.max(...times) : null;
   }
+  // A running through train stopped on sight short of something in its way.
+  const stoppedOnSight = r => r.status === "running" && r.blocked && r.speed === 0;
   // The trains the yard holds on what the player can't clear, each with
-  // when they can: a skip runs past them, but no further than that.
+  // when they can: a skip runs past them, but no further than that. Held
+  // at the edge, at its stand or stopped on sight; not one held for
+  // another through train, whose wait would go to that train.
   function heldUnclearable() {
     const out = [];
     for (const r of state.through) {
-      if (r.status !== "held" && !(r.status === "standing" && r.heldBy)) continue;
+      const held = r.status === "held" || (r.status === "standing" && r.heldBy) || stoppedOnSight(r);
+      if (!held || r.heldBy === "through") continue;
       const b = yardBlockAhead(r), at = b ? clearableAt(b) : null;
       if (at !== null) out.push({ r, at });
     }
@@ -4555,14 +4560,17 @@
   // in, "… leaving: …" for one gone on from its stand), or null. A train
   // waiting on what the player can't clear doesn't refuse it (#292): it
   // stays held through the skip, its whole wait the yard's, and the skip
-  // stops when the player can clear it (throughHeldDue()). One running
-  // still does, since it would be sent on through.
+  // stops when the player can clear it (throughHeldDue()). So does one
+  // stopped on sight. One still running does refuse it until it stops,
+  // and one held for another through train until that one has gone.
   function throughSkipRefusal() {
+    const unclearable = new Set(heldUnclearable().map(h => h.r));
     for (const r of state.through) {
       const running = r.status === "running";
       if (!running && r.status !== "held" && !(r.status === "standing" && r.heldBy)) continue;
+      if (unclearable.has(r)) continue;
       const b = yardBlockAhead(r);
-      if (!b || (!running && clearableAt(b) !== null)) continue;
+      if (!b) continue;
       const how = !running ? "waiting" : r.stood ? "leaving" : "coming in";
       return `${throughEntry(r.tt).number} ${how}: ${heldCause(b).replace(/^./, c => c.toLowerCase())}`;
     }
@@ -4590,8 +4598,9 @@
     return due;
   }
   // Whether a through train passes on during a skip: one running clear,
-  // or standing at the station to its time with its way on clear.
-  const passesOnInSkip = r => r.status === "running" || (r.status === "standing" && !yardBlocks(throughBlock(r)));
+  // not stopped on sight, or standing at the station to its time with its
+  // way on clear.
+  const passesOnInSkip = r => (r.status === "running" && !stoppedOnSight(r)) || (r.status === "standing" && !yardBlocks(throughBlock(r)));
 
   // Offers each through train whose time has come, gives line clear or holds
   // each one reaching the map, lets go those held once their way is clear,
