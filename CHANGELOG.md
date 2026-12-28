@@ -2,6 +2,13 @@
 
 Newest first. One entry per version bump.
 
+## 0.31.6
+
+**Changed**
+- Play zooms in closer (#224): two more notches past the old closest,
+  at 9 and 12 px per metre, so a coupling, a car's paint or a switch's
+  blades can be seen up close.
+
 ## 0.31.5
 
 **Fixed**

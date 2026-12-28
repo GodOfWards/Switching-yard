@@ -482,11 +482,11 @@
   // ==================================================
   // CONFIG
   // ==================================================
-  const GAME_CONFIG = { VERSION: "0.31.5" };
+  const GAME_CONFIG = { VERSION: "0.31.6" };
   const STEP_SECONDS = 1 / 60;          // fixed simulation step
   const MAX_STEPS_PER_FRAME = 5;        // drop time rather than spiral after a stall
   const VIEW_MARGIN = 8;                // metres of ground kept around the yard
-  const ZOOM_LEVELS = [1.2, 2.4, 4, 6]; // px per metre, whatever the map's size (#53); retunable
+  const ZOOM_LEVELS = [1.2, 2.4, 4, 6, 9, 12]; // px per metre, whatever the map's size (#53); the closest two let a coupling or a switch be seen up close (#224); retunable
   const START_ZOOM = 1;                 // play starts zoomed in, following the loco; an index into ZOOM_LEVELS; retunable
   const MAP_STEPS = 3;                  // the Map's steps out: the yard, the yard as lines, the lines out of Junín (#53)
   const MAP_WIDEN_MAX = 3;              // the Map's yard step widens across the yard up to this many times; retunable
