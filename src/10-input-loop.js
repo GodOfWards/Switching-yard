@@ -470,6 +470,7 @@
         : e.kind === "fuelled" ? `Loco fuelled<small>A full tank, and sand</small>`
         : e.kind === "fuel" ? `Fuel brought out<small>The engine runs again</small>`
         : e.kind === "turned" ? `Loco turned<small>On the turntable</small>`
+        : e.kind === "fixed" ? `${carName(e.car)} fixed<small>Its red label turns blue</small>`
         : `Shift change<small>The next jobs open</small>`;
       html += `<button class="event" data-at="${e.at}"><b>${clockText(e.at)}</b><span>${text}</span>${dayNote(e.at)}</button>`;
     }
@@ -697,7 +698,7 @@
       `${r.moves} move${r.moves === 1 ? "" : "s"} (changes of direction), par ${+r.par.toFixed(1)}`,
       `Reported at ${shortTime(r.at)}, due ${shortTime(j.due)}`].filter(Boolean);
     return `<div class="result"><b>${r.outcome} · ${r.late >= ON_TIME_SECONDS ? `<span class="warn">${lateness(r.late)}</span>` : lateness(r.late)}</b>${rows.map(t => `<small>${t}</small>`).join("")}${train}` +
-      `${j.damaged.length ? `<small class="warn">Rough handling: ${j.damaged.map(carName).join(", ")} damaged, bad order</small>` : ""}` +
+      `${j.damaged.length ? `<small class="warn">Rough handling: ${j.damaged.map(d => `${carName(d.id)} damaged, ${d.label} label`).join("; ")}</small>` : ""}` +
       `${j.trainsHeld.length ? `<small class="warn">Main line: ${j.trainsHeld.map(h => `${h.number} held ${lateText(h.delay)}`).join(", ")}</small>` : ""}` +
       `${j.overruns.length ? `<small class="warn">Main kept past the time asked: ${j.overruns.map(lateText).join(", ")}</small>` : ""}` +
       `${j.overheats.length ? `<small class="warn">Rough handling: traction motors overheated at ${j.overheats.map(clockText).join(", ")}, power cut</small>` : ""}` +

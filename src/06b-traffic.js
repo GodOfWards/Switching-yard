@@ -137,7 +137,7 @@
     delete state.cars[id];
     for (const j of state.jobs) {
       j.cars = j.cars.filter(x => x !== id);
-      j.damaged = j.damaged.filter(x => x !== id);
+      j.damaged = j.damaged.filter(d => d.id !== id);
       if (j.result && j.result.left) j.result.left = j.result.left.filter(x => x !== id);
     }
   }

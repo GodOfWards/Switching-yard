@@ -115,6 +115,7 @@
     }
     for (const j of st.jobs) if (!isObj(j) || !Array.isArray(j.cars) || !j.cars.every(id => st.cars[id]) || !Number.isFinite(j.due)
         || !Array.isArray(j.overheats) || !Number.isInteger(j.moves)
+        || !Array.isArray(j.damaged) || !j.damaged.every(d => isObj(d) && typeof d.id === "string" && (d.label === "blue" || d.label === "red"))
         || !Array.isArray(j.limitsPassed) || !j.limitsPassed.every(l => isObj(l) && !!AUTHORITIES[l.authority] && Number.isFinite(l.at))) return false;
     for (const id in SWITCHES) if (!SWITCHES[id].legs.includes(st.switches[id].set)) return false;
     if (st.turntable !== null && !(TURNTABLE && isObj(st.turntable) && st.vehicles[st.turntable.vehicle]

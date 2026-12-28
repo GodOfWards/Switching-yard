@@ -40,11 +40,12 @@ formation are related but distinct processes.
     A red car's hand brake goes on at the hit and can't be let off, and
     the shunter won't hook up to a train holding it; uncoupling it is
     allowed. It's fixed where it stands two hours later (`RED_FIX_TIME`).
-    A blue car on the repair track is repaired at the next shift change;
-    a loaded one runs on: off the map it's repaired at its destination,
-    and at home it goes to the repair track once unloaded. It's never set
-    out for loading. Rufino
-    follows Junín's rules.
+    Off-screen crews leave a track holding a red car alone, and on a
+    job's sheet a red car counts as where it belongs. A blue car on the
+    repair track is repaired at the next shift change; a loaded one runs
+    on: off the map it's repaired at its destination, and at home it goes
+    to the repair track once unloaded. It's never set out for loading.
+    Rufino follows Junín's rules.
   - Still to build (#274): which damage needs the shop, and which shop.
     Until then, all bad order is repaired in the yard.
 

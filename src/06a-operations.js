@@ -168,7 +168,8 @@
   // label, harder than RED_LABEL_SPEED a red one, a blue car's turned red.
   // A red car's hand brake goes on at once, and stays on until it is fixed
   // where it stands, RED_FIX_TIME later (fixRed()). Returns the label it
-  // got now, or null. Jobs being worked note the car.
+  // got now, or null. Jobs being worked note the car and the label it got
+  // (the worse, if it's hit again), kept as it was at the hit.
   function damageCar(id, speed) {
     const c = state.cars[id];
     if (!c) return null;
@@ -177,7 +178,10 @@
     c.badOrder = { label, why: `Damaged in a hit at ${(speed * 3.6).toFixed(0)} km/h`, fixAt: label === "red" ? state.clock + RED_FIX_TIME : null };
     if (label === "red" && state.vehicles[id]) state.vehicles[id].handBrake = true;
     logCar(id, `${label === "red" ? "Red" : "Blue"} label: ${c.badOrder.why}`);
-    for (const j of openJobs()) if (j.taken && !j.damaged.includes(id)) j.damaged.push(id);
+    for (const j of openJobs()) if (j.taken) {
+      const d = j.damaged.find(d => d.id === id);
+      if (d) d.label = label; else j.damaged.push({ id, label });
+    }
     return label;
   }
   // The red-labelled car fixed soonest by the clock, or null.

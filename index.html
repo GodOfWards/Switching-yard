@@ -3482,6 +3482,11 @@
       else if (c.emptyAt !== null && c.emptyAt + FUEL_RESCUE_SECONDS < end) out.push({ at: c.emptyAt + FUEL_RESCUE_SECONDS, kind: "fuel" });
     }
     if (state.turntable && state.turntable.done < end) out.push({ at: state.turntable.done, kind: "turned" });
+    // A red-labelled car fixed where it stands (#273).
+    for (const id in state.cars) {
+      const b = state.cars[id].badOrder;
+      if (b && b.label === "red" && b.fixAt > state.clock && b.fixAt < end) out.push({ at: b.fixAt, kind: "fixed", car: id });
+    }
     out.push({ at: end, kind: "shift" });
     return out.sort((a, b) => a.at - b.at);
   }
@@ -3668,7 +3673,8 @@
   // label, harder than RED_LABEL_SPEED a red one, a blue car's turned red.
   // A red car's hand brake goes on at once, and stays on until it is fixed
   // where it stands, RED_FIX_TIME later (fixRed()). Returns the label it
-  // got now, or null. Jobs being worked note the car.
+  // got now, or null. Jobs being worked note the car and the label it got
+  // (the worse, if it's hit again), kept as it was at the hit.
   function damageCar(id, speed) {
     const c = state.cars[id];
     if (!c) return null;
@@ -3677,7 +3683,10 @@
     c.badOrder = { label, why: `Damaged in a hit at ${(speed * 3.6).toFixed(0)} km/h`, fixAt: label === "red" ? state.clock + RED_FIX_TIME : null };
     if (label === "red" && state.vehicles[id]) state.vehicles[id].handBrake = true;
     logCar(id, `${label === "red" ? "Red" : "Blue"} label: ${c.badOrder.why}`);
-    for (const j of openJobs()) if (j.taken && !j.damaged.includes(id)) j.damaged.push(id);
+    for (const j of openJobs()) if (j.taken) {
+      const d = j.damaged.find(d => d.id === id);
+      if (d) d.label = label; else j.damaged.push({ id, label });
+    }
     return label;
   }
   // The red-labelled car fixed soonest by the clock, or null.
@@ -4033,7 +4042,7 @@
     delete state.cars[id];
     for (const j of state.jobs) {
       j.cars = j.cars.filter(x => x !== id);
-      j.damaged = j.damaged.filter(x => x !== id);
+      j.damaged = j.damaged.filter(d => d.id !== id);
       if (j.result && j.result.left) j.result.left = j.result.left.filter(x => x !== id);
     }
   }
@@ -5751,6 +5760,7 @@
     }
     for (const j of st.jobs) if (!isObj(j) || !Array.isArray(j.cars) || !j.cars.every(id => st.cars[id]) || !Number.isFinite(j.due)
         || !Array.isArray(j.overheats) || !Number.isInteger(j.moves)
+        || !Array.isArray(j.damaged) || !j.damaged.every(d => isObj(d) && typeof d.id === "string" && (d.label === "blue" || d.label === "red"))
         || !Array.isArray(j.limitsPassed) || !j.limitsPassed.every(l => isObj(l) && !!AUTHORITIES[l.authority] && Number.isFinite(l.at))) return false;
     for (const id in SWITCHES) if (!SWITCHES[id].legs.includes(st.switches[id].set)) return false;
     if (st.turntable !== null && !(TURNTABLE && isObj(st.turntable) && st.vehicles[st.turntable.vehicle]
@@ -8491,6 +8501,7 @@
         : e.kind === "fuelled" ? `Loco fuelled<small>A full tank, and sand</small>`
         : e.kind === "fuel" ? `Fuel brought out<small>The engine runs again</small>`
         : e.kind === "turned" ? `Loco turned<small>On the turntable</small>`
+        : e.kind === "fixed" ? `${carName(e.car)} fixed<small>Its red label turns blue</small>`
         : `Shift change<small>The next jobs open</small>`;
       html += `<button class="event" data-at="${e.at}"><b>${clockText(e.at)}</b><span>${text}</span>${dayNote(e.at)}</button>`;
     }
@@ -8718,7 +8729,7 @@
       `${r.moves} move${r.moves === 1 ? "" : "s"} (changes of direction), par ${+r.par.toFixed(1)}`,
       `Reported at ${shortTime(r.at)}, due ${shortTime(j.due)}`].filter(Boolean);
     return `<div class="result"><b>${r.outcome} · ${r.late >= ON_TIME_SECONDS ? `<span class="warn">${lateness(r.late)}</span>` : lateness(r.late)}</b>${rows.map(t => `<small>${t}</small>`).join("")}${train}` +
-      `${j.damaged.length ? `<small class="warn">Rough handling: ${j.damaged.map(carName).join(", ")} damaged, bad order</small>` : ""}` +
+      `${j.damaged.length ? `<small class="warn">Rough handling: ${j.damaged.map(d => `${carName(d.id)} damaged, ${d.label} label`).join("; ")}</small>` : ""}` +
       `${j.trainsHeld.length ? `<small class="warn">Main line: ${j.trainsHeld.map(h => `${h.number} held ${lateText(h.delay)}`).join(", ")}</small>` : ""}` +
       `${j.overruns.length ? `<small class="warn">Main kept past the time asked: ${j.overruns.map(lateText).join(", ")}</small>` : ""}` +
       `${j.overheats.length ? `<small class="warn">Rough handling: traction motors overheated at ${j.overheats.map(clockText).join(", ")}, power cut</small>` : ""}` +

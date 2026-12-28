@@ -669,6 +669,11 @@
       else if (c.emptyAt !== null && c.emptyAt + FUEL_RESCUE_SECONDS < end) out.push({ at: c.emptyAt + FUEL_RESCUE_SECONDS, kind: "fuel" });
     }
     if (state.turntable && state.turntable.done < end) out.push({ at: state.turntable.done, kind: "turned" });
+    // A red-labelled car fixed where it stands (#273).
+    for (const id in state.cars) {
+      const b = state.cars[id].badOrder;
+      if (b && b.label === "red" && b.fixAt > state.clock && b.fixAt < end) out.push({ at: b.fixAt, kind: "fixed", car: id });
+    }
     out.push({ at: end, kind: "shift" });
     return out.sort((a, b) => a.at - b.at);
   }
