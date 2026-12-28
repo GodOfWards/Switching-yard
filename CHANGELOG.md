@@ -2,6 +2,19 @@
 
 Newest first. One entry per version bump.
 
+## 0.36.0
+
+**Added**
+- Bad-order labels (#273): a hit over 5 km/h gives a car FA's blue
+  label (do not load), and over 10 km/h a red one (do not move). A red
+  car's hand brake stays on and the shunter won't couple onto it; it's
+  fixed where it stands two hours later, when its label turns blue, and
+  the Skip menu lists that time. An empty blue car goes to the repair
+  track; a loaded one runs on to its destination and is repaired there,
+  and it's never set out for loading. The label shows on the car, its
+  card, the job sheet and the job's result. Saved yards start fresh with
+  this version.
+
 ## 0.35.0
 
 **Fixed**
