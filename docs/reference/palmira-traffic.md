@@ -13,17 +13,23 @@ Tags as in [palmira-yard.md](palmira-yard.md): **sourced**,
 
 ## The short answer
 
-1. **Palmira was where Mendoza's freight was gathered and its trains made
-   up.** A 2004 bill in the Cámara de Diputados describes it as "el nudo
+1. **Palmira was where Mendoza's freight was gathered and its wine and
+   general trains made up.** A 2004 bill in the Cámara de Diputados describes it as "el nudo
    ferroviario más importante de Cuyo … concentración de cargas, armado de
    trenes, talleres y servicios", from which "se concentran y salen todos
    los trenes de carga", and gives 1970 departures: oil trains for San
    Lorenzo, wine-season trains for Buenos Aires, trains to San Juan by
-   Fray Luis Beltrán. FA's 1988 instruction makes it an inspection station
-   and a repair siding, and 1985 captions show it receiving and staging
-   the oil trains. **Secondary**, from several independent sources that
-   agree; it upgrades "Unconfirmed" in [next-yard.md](next-yard.md). No FA
-   document saying so in as many words was found.
+   Fray Luis Beltrán. **Secondary, from one local source chain**: the 2004
+   bill and a driver's memory, both read on palmira-mendoza.blogspot.com.
+   It agrees with FA's 1988 codes (Palmira an inspection station and a
+   repair siding) and with the 1985 captions (the crude trains received
+   and staged there), but these fit the claim without stating it, and La
+   Paz, Monte Comán and San Luis were inspection stations too. No FA
+   document states it. It moves "Unconfirmed" in [next-yard.md](next-yard.md)
+   to Secondary. **The fuel-oil trains** were fixed sets loaded at the
+   refinery (Perdriel, inspection station 533) and left eastward through
+   Palmira; that Palmira inspected and staged them is likely, and whether
+   they were formed or re-formed there is **Unconfirmed**.
 2. **Every big Cuyo flow passed through it.** Fuel oil from YPF's Luján de
    Cuyo refinery going east (about 900,000 t in 1977), crude from Malargüe
    coming in from the east for that refinery, wine from Mendoza and San
@@ -42,11 +48,12 @@ Tags as in [palmira-yard.md](palmira-yard.md): **sourced**,
 
 | Fact | Source | Status | Tag |
 |---|---|---|---|
-| "Palmira se convierte en el centro ferroviario de Mendoza, desde allí se concentran y salen todos los trenes de carga, el mayor movimiento es a Santa Fe y Buenos Aires" | Cámara de Diputados, bill 0147-D-04 (2004), *Fondo de Recuperación de los Distritos de Palmira y Montecomán*, Fundamentos; text read as reproduced on palmira-mendoza.blogspot.com (July 2009); the bill names no source | Secondary | sourced |
+| "Palmira se convierte en el centro ferroviario de Mendoza, desde allí se concentran y salen todos los trenes de carga, el mayor movimiento es a Santa Fe y Buenos Aires" | Cámara de Diputados bill of 2004, *Fondo de Recuperación de los Distritos de Palmira y Montecomán*, Fundamentos (called "bill 0147-D-04" in these files: see Sources for how the number was matched); text read as reproduced on palmira-mendoza.blogspot.com (July 2009); the bill names no source and asks for money for Palmira | Secondary | sourced |
 | The bill sums Palmira up as "por geografía, historia, diseño y operaciones, el nudo ferroviario más importante de Cuyo y uno de los más importantes del país: concentración de cargas, armado de trenes, talleres y servicios" | same | Secondary | sourced |
 | A former driver: "Acá estaba centralizada la carga para toda la zona de Cuyo y buena parte del norte del país"; Palmira was "la playa de operaciones más grande del San Martín" after Junín | Local article quoting Guillermo Páez, driver from the 1940s to 1993, reproduced on palmira-mendoza.blogspot.com (2009; newspaper not named) | Secondary (oral) | sourced |
 | **Inspection station 523 and repair siding 583** in 1988. Mendoza's own station was an inspection station for passenger stock (520 "Mendoza P."), and the refinery's station Perdriel was one too (533) | FA, MR4-001 No. 6 (May 1988), Annex 8 | Confirmed | sourced |
-| The oil trains for the Luján de Cuyo refinery were received in Palmira's South Yard, and the empties came back into the North Yard before going east | Pastine, RailPictures.net 351994 and 673451 (15 Dec 1985) | Secondary | sourced |
+| The **crude** trains for the Luján de Cuyo refinery were received in Palmira's South Yard, and their empties came back into the North Yard before going east. The captions cover this one flow only | Pastine, RailPictures.net 351994 and 673451 (15 Dec 1985) | Secondary | sourced |
+| The **fuel-oil** trains for San Lorenzo were fixed sets loaded at the refinery, where Perdriel was inspection station 533 (1988), and ran east through Palmira. Whether Palmira formed or re-formed them, or only inspected, staged and crewed them, is not found | MR4-001 (1988); block and unit trains in [fa-origin-yards.md](fa-origin-yards.md) | Unconfirmed | analogue |
 | Mendoza city's yard (7.2 km of yard track, 31 switches in OSM) was the passenger end and loco depot; its freight role in the FA era is not found | [next-yard.md](next-yard.md); Sagastume (2021) note 63; RailPictures 672823 ("Mendoza GSM locomotive depot", 1980) | Secondary | analogue |
 | Today trains from San Juan (Albardón) run to Palmira, where "toma otra máquina y se va a Buenos Aires"; Palmira is the Trenes Argentinos Cargas *Centro Logístico* | Tiempo de San Juan, August 2024; RailPictures 667806 (2018) | Secondary, modern | n/a (today's practice; agrees with the FA-era role) |
 
@@ -66,7 +73,7 @@ Tags as in [palmira-yard.md](palmira-yard.md): **sourced**,
 
 | Check | Working | Reading |
 |---|---|---|
-| Oil | 900,000 t ÷ about 55 t of fuel oil in a 60 m³ tank ≈ 16,400 loads a year ≈ 315 a week ≈ **8 loaded trains of 40 a week**, against the bill's 28 | The bill's 28 may count empties coming back, other oil (crude, products for "centros intermedios"), or a heavier 1970; it is three times the 1977 flow. Treat as an upper bound |
+| Oil | 900,000 t ÷ about 57 t of fuel oil in a 60 m³ tank (the figure [rufino-traffic.md](rufino-traffic.md) uses) ≈ 15,800 loads a year ≈ 300 a week ≈ **8 loaded trains of 40 a week**, against the bill's 28 | The bill's 28 may count empties coming back, other oil (crude, products for "centros intermedios"), or a heavier 1970; it is three times the 1977 flow. Treat as an upper bound |
 | Wine | 600,000 t ÷ about 59 t a tank ≈ 10,200 loads a year ≈ 200 a week ≈ **7 trains of 30 a week**, against 22 to 30 | The bill's general trains carry everything else too, and 2,700 t is a maximum, not an average |
 | Against the line | In 1984 the main line J.C. Paz–Mendoza ran 3,100 freight trains a year, about 60 a week both ways ([rufino-traffic.md](rufino-traffic.md)); the bill's 1970 departures alone are 50 to 58 a week | Same order of magnitude; the bill likely counts both directions or a busier year. For a game, **about 8 oil and 10 general trains a week each way** fits the 1977 tonnages better (Derived, retunable) |
 | Seasonality | 30 against 22 general trains a week: about +35% in the grape harvest (February to April) | sourced as a ratio |
@@ -75,8 +82,9 @@ Tags as in [palmira-yard.md](palmira-yard.md): **sourced**,
 
 | Fact | Source | Status | Tag |
 |---|---|---|---|
-| The San Martín's Mechanical Department (seat at Junín) ran the Junín shops, **Mendoza (diesel locomotives)**, Alianza (wagons), "luego Avanzada y **Palmira que eran de vagones**", and loco depots at Retiro, Villa Mercedes and Mendoza | Sagastume (2021), note 63, quoting a Mechanical Department railwayman | Secondary (oral) | sourced |
-| Local sources: railway shops at Palmira from 1906, for steam-loco repair; in 1958 Palmira and Junín "son elegidas" for the diesel repair shops | palmira-mendoza.blogspot.com (2009, a student documentary and the 2004 bill) | Unconfirmed: disagrees with Sagastume, whose informant knew the department | analogue |
+| The San Martín's Mechanical Department (seat at Junín) ran the Junín shops, **Mendoza (diesel locomotives)**, Alianza (wagons), "luego Avanzada y **Palmira que eran de vagones**", and loco depots at Retiro, Villa Mercedes and Mendoza | Sagastume (2021), note 63, quoting Ítalo Marone (Talleres Junín from 1950, later its technical office; interview 14, 2011) | Secondary (oral) | sourced |
+| FA had "a proposal to sell the Mendoza workshop to private industry" (1979), independent support for Mendoza as the shop | World Bank 1979 ¶2.25 | Confirmed | sourced |
+| Local sources: railway shops at Palmira from 1906, for steam-loco repair; in 1958 Palmira and Junín "son elegidas" for the diesel repair shops | palmira-mendoza.blogspot.com (2009, a student documentary and the 2004 bill) | Unconfirmed: disagrees with Marone and the World Bank's Mendoza workshop | analogue |
 | A family history: a grandfather was a "mecánico de locomotoras en el depósito"; the father joined on 30 September 1974 and trained drivers ("preparaba a los conductores"); at privatisation "de 320 empleados quedaron 60" | Diario Uno, "Padre e hijo unidos por el amor a los trenes" (n.d., read 2026-12-28) | Secondary (oral; the 320 isn't said to be Palmira's whole staff) | sourced that Palmira had a depot and drivers |
 | In 1970, **55% of Palmira's working population** worked directly or indirectly for the railway, in services, repair and maintenance; Palmira had 13,504 people in 1980 | bill 0147-D-04 | Secondary | sourced |
 | **Where Palmira's road crews ran to: not found.** Junín crews worked about 229 km to Laboulaye and lived in union relay houses between turns ([rufino-crew-changes.md](rufino-crew-changes.md)); Villa Mercedes had a loco depot. A Palmira crew's turn east would end at La Paz (105 km, inspection station 525) or San Luis | Analogy with Junín | Assumed | invented |
@@ -106,13 +114,16 @@ last left Mendoza on 10 March 1993 ([aconcagua.md](aconcagua.md)).
 
 Not decided; for the design issue that follows this research.
 
-- **Making up trains at the source** is Palmira's work, sourced: cuts
-  arriving from the wine branches, San Juan (by SM-28) and the refinery
-  are built into eastbound wine, oil and general trains; empties arriving
-  from the east are sorted and sent out. Junín and Rufino only pass these
-  trains on.
-- **Two yards by direction** (North Yard from the west, South Yard from
-  the east), sourced by name, placed by inference.
+- **Making up trains at the source** is Palmira's work (Secondary, one
+  source chain): cuts arriving from the wine branches and San Juan (by
+  SM-28) are built into eastbound wine and general trains; empties
+  arriving from the east are sorted and sent out. The fuel-oil sets come
+  through from the refinery already formed, as far as is known; Palmira
+  inspecting and staging them is likely, re-forming them Unconfirmed.
+  Junín and Rufino only pass these trains on.
+- **Two yards** (North Yard at the north-west end, South Yard at the
+  south-east end), sourced by name, placed by inference; split by
+  direction or by the crude traffic, not settled.
 - **Seasons**: the grape harvest raises general trains by about a third.
 - **An inspection station with a repair siding** fits the bad-order labels
   and shop work of #60 ([../design/disposition.md](../design/disposition.md)
@@ -144,10 +155,14 @@ Not decided; for the design issue that follows this research.
   Project*, Report 2155b-AR, ¶2.32 (project files `research/fa-operations/`).
 - FA, Instrucción Técnica MR4-001 No. 6, May 1988, Annex 8 (project files
   `research/junin-yard/`).
-- Cámara de Diputados de la Nación, bill 0147-D-04 (2004), *Fondo de
-  Recuperación de los Distritos de Palmira y Montecomán*; read as
-  reproduced in full on palmira-mendoza.blogspot.com, July 2009 archive
-  (the Diputados PDF was not reachable from here).
+- Cámara de Diputados de la Nación, bill of 2004, *Fondo de Recuperación
+  de los Distritos de Palmira y Montecomán*. The text read is the
+  unnumbered "Proyecto Original" reproduced in full on
+  palmira-mendoza.blogspot.com, July 2009 archive. The number 0147-D-04
+  comes from the title of the Diputados PDF,
+  `www4.diputados.gov.ar/dependencias/dsecretaria/Periodo2004/PDF2004/TP2004/01marzo2004/tp002/0147-D-04.pdf`,
+  matched to the blog text by title only: the PDF was not reachable from
+  here, so the two were not compared.
 - palmira-mendoza.blogspot.com, July 2009: "Palmira quiere recuperar su
   antiguo esplendor" (Guillermo Páez) and "Documental de la historia de
   Palmira".
@@ -156,6 +171,7 @@ Not decided; for the design issue that follows this research.
 - C. Sagastume (2021), *Imaginarios sociales de los trabajadores
   ferroviarios de Junín (1948–1973)*, PhD thesis, UNLP, note 63 (project
   files `research/junin/`).
+- World Bank (1979), ¶2.25 (workshops).
 - Diario Uno, "Padre e hijo unidos por el amor a los trenes: Palmira, al
   corazón de los ferrocarriles", read 2026-12-28.
 - Tiempo de San Juan, August 2024, on the Albardón–Palmira freight.

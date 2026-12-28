@@ -29,18 +29,19 @@ Files beside this one:
 ## Decided (Tom)
 
 - **2026-12-28, decision card: Palmira is the third yard** (#243), over
-  Laboulaye, the Buenos Aires end and holding off. In
-  [../decisions.md](../decisions.md).
+  Laboulaye, the Buenos Aires end and holding off. Its entry in
+  [../decisions.md](../decisions.md) follows once #248, which edits that
+  file, has merged.
 
 ## Summary
 
 | Question | Result |
 |---|---|
 | FA-era track plan | **Not found.** No FA plan, track diagram or aerial photo from before 1993 was found online. The FA-era layout below is today's track plus what imagery, captions and the 1988 instruction show |
-| Today's yard | **Found** (OSM, re-mapped in detail on 2026-12-25 and 26, checked against 2026 imagery): within 3 km of the station, **25.2 km of yard track, 6.9 km of spur, 3.3 km of siding, 98 switches, 26 buffer stops**. The figures in [next-yard.md](next-yard.md) (16.7 km, November 2026) predate the re-mapping |
-| Two yards in the FA era | **Found by name, placed by inference.** A 1985 caption has a loaded oil train from the east entering "South Yard" (*Playa Sur*), another has empties from the west arriving at "North Yard" (*Playa Norte*). The south yard was abandoned after rail oil traffic ended in the early 1990s |
-| Where the south yard was | **Unconfirmed:** a strip of railway land about 920 m long and 50 to 60 m wide, with track scars, beside the main line east of the yard, on 2014 and 2026 imagery |
-| Inspection and repair | **Found:** in 1988 Palmira was a San Martín inspection station (*estación revisora*, code 523) and one of its three repair sidings (*desvío*, code 583) |
+| Today's yard | **Found** (OSM, re-mapped in detail on 2026-12-25 and 26, checked against 2026 imagery): within 3 km of the station, **25.2 km of yard track, 6.9 km of spur, 3.3 km of siding, 98 switches, 26 buffer stops**. "Within 3 km" also means within the download box, which reaches only about 1.9 km north of the station; no yard track runs past its edge. The figures in [next-yard.md](next-yard.md) (16.7 km, November 2026) predate the re-mapping |
+| Two yards in the FA era | **Found by name, placed by inference.** A 1985 caption has a loaded crude train from the east entering "South Yard" (*Playa Sur*), "the receiving one for oil trains bound to the Luján de Cuyo Refinery"; another has empties from the west arriving at "North Yard" (*Playa Norte*). The South Yard was abandoned once that traffic ended in the early 1990s. Whether the two were split by direction or by traffic is not settled |
+| Where the South Yard was | **Unconfirmed:** a strip of railway land about 920 m long and 50 to 60 m wide, with track scars, beside the main line at the south-east end, on 2014 and 2026 imagery. The line runs about 33° off east–west, so that end lies over 1 km south of the station: the names fit yards named by **end** of the station, not by side of the line |
+| Inspection and repair | **Found:** in 1988 Palmira was a San Martín inspection station (*estación revisora*, code 523) and one of its three repair sidings (*desvío*, code 583). La Paz, Monte Comán and San Luis were inspection stations too |
 | Depot and shops | **Partly found:** a depot area with a 20 m turntable west of the yard; a ringed pit about 45 m across inside the loop, unmapped, maybe an old turntable. Which was the FA-era loco depot or wagon shop is not settled ([palmira-traffic.md](palmira-traffic.md), section 4) |
 | Lines meeting here | **Found:** the main line SM-D east (to La Paz and Retiro) and west (to Mendoza), SM-28 from Fray Luis Beltrán 9 km west (to San Juan, avoiding Mendoza city), and two abandoned branches, SM-26 (*Circuito Rivadavia*) and SM-27 (to Tres Porteñas) |
 
@@ -76,11 +77,12 @@ negative. "North" is the side away from the town, up in the sketch.
 | Fact | Source | Status | Tag |
 |---|---|---|---|
 | **Palmira had a North Yard and a South Yard in 1985.** RSD-16 8468 brought train 5508 (empty oil tanks from YPF's Luján de Cuyo refinery, west) into the North Yard early on 15 December 1985; FPD7 8424 brought train 5529 (crude from Malargüe, from the east) into the South Yard the same day. The South Yard "was the receiving one for oil trains bound to the Luján de Cuyo Refinery" and was abandoned once a pipeline replaced the trains in the early 1990s | J. Pastine, RailPictures.net photos 673451 and 351994, both 15 Dec 1985 | Secondary (photographer's captions, written later) | sourced |
-| **The North Yard is today's yard.** It is the one yard still north of the main line and the trains from the west arrived there | Inference from the captions and OSM | Unconfirmed | analogue |
-| **The South Yard was the strip east of the yard.** From about +1,500 to +2,400 m, on the north-east side of the main line, a strip of railway land 50 to 60 m wide (room for 8 to 10 tracks at FA's spacing) shows track scars and no track. It ends where SM-27 leaves. A receiving yard there takes trains from the east straight in, as the caption describes. The stub fan south of the main line can't: it is entered from the west end only, and it is still in use, while the caption's yard was abandoned | 2014 and 2026 imagery; OSM | Unconfirmed (identification on imagery; an aerial photo from before 1993 would settle it) | invented in its track count and length; sourced that a receiving yard existed |
+| **Names by end, not by side.** The main line runs WNW–ESE, about 33° off east–west, so its east end lies over 1 km south of the station and its west end north of it. Read by **end**, *Playa Norte* is the yard at the north-west end (today's yard, beside the station) and *Playa Sur* the one at the south-east end. Read by side of the line, both would be "north", as today's yard and the strip below both lie north-east of the main line. The end reading is used here | Inference from the captions, OSM and the line's bearing | Unconfirmed | analogue |
+| **The North Yard is today's yard.** It is the yard at the north-west end, and the empties from the west arrived there | Inference, as above | Unconfirmed | analogue |
+| **The South Yard was the strip east of the yard.** From about +1,500 to +2,400 m, on the north-east side of the main line, a strip of railway land 50 to 60 m wide (room for 8 to 10 tracks at FA's spacing) shows track scars and no track. It ends where SM-27 leaves. A receiving yard there takes trains from the east straight in, as the caption describes. The stub fan south of the main line can't: it is entered from the west end only, and it is still in use, while the caption's yard was abandoned. **Two readings of why it was separate:** a yard for each direction (the North Yard taking trains from the west, the South Yard from the east), or a yard for one traffic (the crude for the refinery), since it was abandoned when that traffic ended. The captions fit both | 2014 and 2026 imagery; OSM | Unconfirmed (identification on imagery; an aerial photo from before 1993 would settle it) | invented in its track count and length; sourced that a receiving yard existed |
 | **Palmira was an inspection station and a repair siding** in 1988: estación revisora 523 and desvío 583 (the San Martín's other repair sidings were Alianza 581 and Avanzada 585; its one wagon shop, *taller*, was Alianza 570). The Mendoza-area inspection stations were Mendoza P. (520, passengers), San Juan (522), Palmira (523), La Paz (525), Monte Comán (526), Malargüe (530), Villa Krausse (531) and Perdriel (533, by the Luján de Cuyo refinery) | FA, Instrucción Técnica MR4-001 No. 6 (May 1988), Annex 8 (CNRT copy, project files `research/junin-yard/`) | Confirmed | sourced |
 | Where the repair siding stood in the yard | | Not found. The east-end spurs and the depot area are candidates | invented |
-| The 1906 workshops: local sources say Palmira got the railway's steam-loco repair shops in 1906 and that in 1958 Palmira and Junín were chosen for the diesel shops. Sagastume's railwayman has Palmira as a **wagon** point and Mendoza as the diesel shop | palmira-mendoza.blogspot.com (2009; a 2004 bill and a student documentary); Sagastume (2021), note 63 | Unconfirmed (they disagree; Sagastume's informant was a Mechanical Department man, so his version weighs more for the 1970s) | analogue |
+| The 1906 workshops: local sources say Palmira got the railway's steam-loco repair shops in 1906 and that in 1958 Palmira and Junín were chosen for the diesel shops. Sagastume's informant, Ítalo Marone, has Palmira as a **wagon** point and Mendoza as the diesel shop; the World Bank's 1979 report mentions "a proposal to sell the Mendoza workshop to private industry" | palmira-mendoza.blogspot.com (2009; a 2004 bill and a student documentary); Sagastume (2021), note 63 (Marone: Talleres Junín from 1950, later its technical office; interview 14, 2011); World Bank 1979 ¶2.25 | Unconfirmed (they disagree; Marone's version and the World Bank's mention of a Mendoza workshop weigh more for the 1970s) | analogue |
 | Removed track not found in OSM's lifecycle tags beyond the two branches and a few razed spurs at the depot. No ghost lines beyond those in section 2 were seen | OSM; imagery | Confirmed as far as looked | n/a |
 
 ## 4. What the FA-era layout would be, for design
@@ -90,13 +92,15 @@ this is decided.
 
 - **Sourced in outline:** a main line through on the south side; the North
   Yard (today's yard) on the north side, made up and received from the
-  west; a South Yard receiving from the east; a depot with a turntable at
+  west; a South Yard receiving from the east (or receiving the crude for
+  the refinery: both readings fit); a depot with a turntable at
   the west end; an inspection station and a repair siding somewhere in it;
   two wine branches leaving at the east end and SM-28 a few km west.
 - **Invented until something better is found:** the South Yard's track
   count and length (8 to 10 tracks, about 900 m, from the strip); where
   the repair siding stood; what the east-end spurs and the stub fan did;
-  whether the balloon loop existed.
+  whether the balloon loop existed; whether the two yards were split by
+  direction or by traffic.
 - **Far bigger than Rufino.** Today's track tagged yard within 3 km is about
   three times Rufino's (25.2 km against 7.8, both from OSM in December 2026); a slice of it would be played,
   as at Rufino (#144).
@@ -123,7 +127,7 @@ this is decided.
 ## Sources
 
 - OpenStreetMap, API download of 2026-12-28 for -33.07 to -33.03,
-  -68.60 to -68.53, and the Mendoza extract from download.openstreetmap.fr
+  -68.60 to -68.53 (about 1.9 km north and 2.5 km south of the station), and the Mendoza extract from download.openstreetmap.fr
   of the same day (© OpenStreetMap contributors, ODbL). The yard was
   re-mapped by one mapper on 2026-12-25 and 26.
 - Esri World Imagery (2026) and Esri Wayback release of 2014-02-20, tiles
@@ -136,6 +140,9 @@ this is decided.
   dates disagree with each other); es-academic copy of *Circuito
   Rivadavia*.
 - palmira-mendoza.blogspot.com, July 2009 archive: local-history posts
-  and the text of Cámara de Diputados bill 0147-D-04 (2004).
+  and the text of a 2004 Cámara de Diputados bill, matched by title to
+  expediente 0147-D-04 ([palmira-traffic.md](palmira-traffic.md), Sources).
 - C. Sagastume (2021), *Imaginarios sociales de los trabajadores
   ferroviarios de Junín (1948–1973)*, PhD thesis, UNLP, note 63.
+- World Bank (1979), *Staff Appraisal Report, Argentina Second Railway
+  Project*, Report 2155b-AR, ¶2.25.

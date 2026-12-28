@@ -9,7 +9,8 @@ line status is in [rail-network-fa-era.md](rail-network-fa-era.md) (#52).
 - **2026-12-28, decision card: Palmira is the third yard** (#243), over
   Laboulaye, the Buenos Aires end and holding off. Its research is in
   [palmira-yard.md](palmira-yard.md) and [palmira-traffic.md](palmira-traffic.md),
-  which settle Palmira as the yard that made up Mendoza's trains (Secondary).
+  which find Palmira as the yard that made up Mendoza's wine and general
+  trains Secondary, from one local source chain; no FA document states it.
 
 Map: [next-yard-candidates.png](next-yard-candidates.png) (San Martín lines in
 OSM; red main line, grey branches in use, dashed disused).
