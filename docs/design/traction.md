@@ -12,8 +12,18 @@ number is retunable.
   the RSD-16, which the game drives.
 - **The throttle has 8 notches plus idle**, read 0–8 on two buttons. Each
   notch is a share of full power: 7, 13, 27, 38, 48, 64, 87, 100 %.
+- **The engine runs up and down** (#239; Tom, 2026-12-28): each notch sets
+  the governor's rpm, idle and notch 1 at 400, notch 8 at 1,025, evenly
+  between. The rpm moves toward it at up to 60 rpm/s up and 45 down,
+  easing in and out: about 3.6 s a notch and 12.6 s idle to full. Out of
+  fuel it runs down to a stop; over a skip it idles. The engine sound
+  follows it.
 - **The load builds** toward the notch's over about 4 s, and falls in
   about 1 s, after a notch change; a meter under the throttle shows it.
+  **Pull follows the rpm:** the load can't pass the power of the notch the
+  engine has run up to (read between notches), so a big notch-up pulls
+  harder as the engine comes up to speed. Coming down, the load drops at
+  once and the rpm sinks slowly.
 - **Pull against speed:** the least of the notch's cap at low speed
   (starting pull × √share), its power over the speed, and the rail's grip.
   Pull fades out at the yard's 29 km/h limit.

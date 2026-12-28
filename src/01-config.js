@@ -1,7 +1,7 @@
   // ==================================================
   // CONFIG
   // ==================================================
-  const GAME_CONFIG = { VERSION: "0.32.3" };
+  const GAME_CONFIG = { VERSION: "0.33.0" };
   const STEP_SECONDS = 1 / 60;          // fixed simulation step
   const MAX_STEPS_PER_FRAME = 5;        // drop time rather than spiral after a stall
   const VIEW_MARGIN = 8;                // metres of ground kept around the yard
@@ -68,8 +68,29 @@
   // holds there until the throttle is notched down or sand goes on.
   const THROTTLE_NOTCHES = 8;
   const NOTCH_POWER = [0.07, 0.13, 0.27, 0.38, 0.48, 0.64, 0.87, 1];  // N1–N8, an EMD 16-645 on test (NSW EPA); Assumed for the ALCO 251
-  const LOAD_UP_SECONDS = 4;            // within 5 % of the new notch's load; Assumed, retunable
+  const LOAD_UP_SECONDS = 4;            // the load's lag toward its target (the notch's, capped by the rpm): within 5 % in this time once the target stands; Assumed, retunable
   const LOAD_DOWN_SECONDS = 1;          // Assumed, retunable
+  // The engine's speed (#239; Tom, 2026-12-28: pull follows the rpm).
+  // Each notch sets the governor's rpm: idle and notch 1 at ENGINE_RPM's
+  // first, notch 8 at its second, evenly between. The rpm runs toward it
+  // at up to ENGINE_RAMP_UP or ENGINE_RAMP_DOWN, easing in and out: its
+  // rate changes by at most ENGINE_RAMP_EASE each second (stopping at
+  // once when turned back) and is capped at √(2 × EASE × the gap) near
+  // the notch's (Open Rails' curve): about 3.6 s a notch, 12.6 s idle to
+  // full (docs/reference/diesel-sound.md). Out of fuel it runs down to a
+  // stop. The load can't pass the power of where the rpm has got to
+  // (NOTCH_POWER read between notches, and down to nothing below idle),
+  // so on a notch-up the pull comes as the engine runs up; coming down,
+  // the load drops at once and the rpm sinks slowly. The range and rates
+  // are invented, near an ALCo 251's; all retunable.
+  const ENGINE_RPM = [400, 1025];
+  const ENGINE_RAMP_UP = 60;            // rpm/s
+  const ENGINE_RAMP_DOWN = 45;          // rpm/s
+  const ENGINE_RAMP_EASE = 25;          // rpm/s²
+  const engineNotchRpm = n => ENGINE_RPM[0] + (n - 1) / (THROTTLE_NOTCHES - 1) * (ENGINE_RPM[1] - ENGINE_RPM[0]);
+  // Where `rpm` lies among the notches: 0 at idle and notch 1, up to
+  // THROTTLE_NOTCHES − 1 at full; below idle, negative.
+  const engineNotchAt = rpm => (rpm - ENGINE_RPM[0]) / (ENGINE_RPM[1] - ENGINE_RPM[0]) * (THROTTLE_NOTCHES - 1);
   const LOCO_MAX_SPEED = 8;             // m/s (29 km/h); a yard limit, not the loco's own; pull fades to nothing over the last GOVERNOR_BAND
   const GOVERNOR_BAND = 1;              // m/s
   const ADHESION = { dry: 0.25, sanded: 0.35 };  // usable share of the weight on drivers at a stand (EMD); the rail is always dry for now (Tom)

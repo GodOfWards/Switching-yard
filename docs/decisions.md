@@ -3,6 +3,16 @@
 Design calls Tom has made, newest first, with where they were made. The
 values these produced live in CONFIG and WORLD DATA in `index.html`.
 
+## 2026-12-28: Pull follows the engine's rpm (#239)
+
+Made in the project chat, answering the issue's question.
+
+- **Pulling power depends on the engine's rpm** (#239): on a notch-up the
+  load waits for the engine to run up, instead of reaching the notch's in
+  about 4 s whatever the engine is doing. The simulation keeps the rpm on
+  the fixed step, and the sound reads it. Chosen over leaving the physics
+  alone (sound and pull disagreeing) and over a faster sound-only ramp.
+
 ## 2026-12-28: Sound, made in code and matched to Tom's recordings (#228)
 
 Made in the "Add sound to the game" project thread.
