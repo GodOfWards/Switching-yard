@@ -178,7 +178,7 @@
      reaches past its text to a thumb's size. */
   #version { padding: 12px 16px; margin: -12px -16px; -webkit-touch-callout: none; touch-action: manipulation; }
   /* The dev overlay's panel (#42): monospace, top left under the clock and
-     the chips (--dev-top, set by RENDERING), at most a third of the yard's
+     the chips and Paused (--dev-top, set by RENDERING), at most a third of the yard's
      height, scrolling inside; its header folds it to one line, with Save
      state beside it. A phone on its side reaches down towards the yard's
      foot instead (#219), below. */
