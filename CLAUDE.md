@@ -145,14 +145,16 @@ Tom (2026-12-22): threads act without asking at each step. → #152
   request, and tells the coordinator. The coordinator passes that to the
   same review thread, or starts a new one if it has ended, which posts one
   more findings comment. **Only when a round finds nothing left is the pull
-  request approved**, and the owner tells Tom it's ready for him to mark
-  ready for review.
+  request approved.** The owner then marks it ready for review itself and
+  pushes the version commit (The wrap); no go from Tom is needed (Tom,
+  2026-12-26). Merging stays Tom's.
 - **Never push to or edit another thread's branch or pull request.** If
   the work needs one, wait for it to merge, then merge `main` in.
 - **End with a short report** in the thread, once the review is resolved:
   the pull request, the review's outcome, what changed in a sentence or
   two, the checks, the implementation choices made (marked retunable), what
-  was filed, and what Tom needs to decide.
+  was filed, and what Tom needs to decide. Say "ready to merge" only once
+  the pull request is out of draft.
 
 ## The wrap
 
@@ -160,16 +162,17 @@ Work lands through a pull request from a branch, never a commit to `main`.
 No stacked pull requests: every base is `main`. One that needs another
 waits until that one merges, then merges `main` in.
 
-**A version number is picked only when Tom marks the pull request ready
-for review**, so drafts open at once never claim the same one. Tom merges
-on GitHub himself.
+**A version number is picked only when the pull request is marked ready
+for review**, which its owning thread does once the review approves it
+(Working on your own), so drafts open at once never claim the same one.
+Tom merges on GitHub himself.
 
 - While a draft, a pull request that changes `index.html` leaves
   `GAME_CONFIG.VERSION` and `CHANGELOG.md` alone. It drafts its changelog
   entry in the description's **Changelog** section and declares its bump
   type up front, but never the number: PATCH for fixes and content, MINOR
   for a new mechanic or saved state, MAJOR only when Tom says so.
-- When Tom marks it ready for review, one commit on that branch merges
+- When it's marked ready for review, one commit on that branch merges
   `main` in, bumps `GAME_CONFIG.VERSION` (in `src/01-config.js`) from the
   version on `main`, rebuilds `index.html`, and adds the drafted entry to
   `CHANGELOG.md` under it. If it changes how a yard looks at its start, the

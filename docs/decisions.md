@@ -20,6 +20,18 @@ Made in the project chat, on a decision card.
   FA-era routes lean on network stage 1's dating (#245). The design comes
   next, as an issue like #144.
 
+## 2026-12-28: The crew-change stand at Rufino is 10 minutes (#249)
+
+Made in the crew-change project thread ("10 minutes").
+
+- **A crew change at Rufino stands 10 minutes, not 15** (#249), from a
+  derived estimate (handover, the new crew's check of the loco, the
+  guard's change at the rear); no FA source gives the time. Assumed,
+  retunable. It covers the fuel-oil trains on the loop and *El
+  Sanrafaelino* on SM-10's own track. Supersedes the 15-minute stand in
+  the 2026-12-26 entries below. Research in
+  [reference/rufino-crew-changes.md](reference/rufino-crew-changes.md#how-long-the-stand-takes).
+
 ## 2026-12-28: Pull follows the engine's rpm (#239)
 
 Made in the project chat, answering the issue's question.
@@ -88,6 +100,38 @@ card. Rule in [design/results.md](design/results.md).
   `SLACK_FELT_FORCE`). Chosen, as recommended, over also firing on hard
   starts and stops, and over parking the feature. The couplings have no
   free play, so a start or stop never builds the force a blow does.
+
+## 2026-12-26: The owning thread marks a pull request ready (#254)
+
+A standing project rule, relayed by the project chat; it replaces the
+earlier rule that Tom marks pull requests ready for review.
+
+- **Once a draft's review thread approves it and its findings are
+  resolved, the owning thread marks it ready for review itself** and
+  pushes the version commit (merge `main`, bump the version, the
+  changelog entry; a docs-only pull request gets no version). No go from
+  Tom is needed. **Merging to `main` stays Tom's.** A thread says "ready
+  to merge" only once the pull request is out of draft. The steps are in
+  `CLAUDE.md` (Working on your own, The wrap).
+
+## 2026-12-26: How research is done (#193)
+
+Made in the project chat, agreeing to the coordinator's proposal. The tags
+are defined in
+[reference/fa-country-industries.md](reference/fa-country-industries.md).
+
+- **Sources, in order, for what isn't found for the era**: FA's rulebooks
+  (RITO) and the World Bank reports of the period; other broad-gauge FA
+  lines in the same years; pre-1948 British company practice, which FA
+  inherited; today's practice last, since much changed after 1993.
+- **Every claim or assumption is tagged sourced, analogue or invented**,
+  so it can be retuned.
+- **For track, today's OSM is the minimum**: work back to what's gone (old
+  aerials such as IGN and Google Earth's history, OSM abandoned and disused
+  tags, ghost lines on imagery, FA track diagrams, old station plans), and
+  where nothing is found draw it to standard FA practice, marked invented.
+  Today's layout isn't assumed to be a cut-down FA one: some yards were
+  rebuilt or got new sidings after 1993.
 
 ## 2026-12-26: A crossover lined at one end reads half and half (#29)
 
@@ -279,6 +323,17 @@ the FA rules on working switches in
 - **A name flash on each throw**: after any throw the switch's name and
   new position show beside it for 2 seconds of screen time, so a wrong
   throw is seen.
+
+## 2026-12-22: Each yard's Map shows the other's lines (#159)
+
+Made on #144 (2026-12-14) and in the project chat (2026-12-22). Built in
+PR #163; the rules are in [design/view.md](design/view.md).
+
+- **Junín's other lines show faintly on Rufino's Map** (2026-12-14, #144).
+- **Junín's Map shows Rufino's lines faintly too**, the same way, so both
+  maps match (2026-12-22).
+- **The other yard's lines carry small destination labels**, so the faint
+  lines make sense without clutter (2026-12-22).
 
 ## 2026-12-22: Crews at Rufino (#143)
 

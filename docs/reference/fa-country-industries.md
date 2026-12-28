@@ -34,8 +34,7 @@ the game doesn't take for the FA era, is tagged **n/a**.
   track diagrams, old station plans), and where nothing is found draw it to
   standard FA practice, marked invented. Today's layout isn't assumed to be
   a cut-down FA one: some yards were rebuilt or got new sidings after 1993.
-  Not yet in `../decisions.md`, which another open pull request edits:
-  #193 adds it.
+  Also in [../decisions.md](../decisions.md) (#193).
 
 ## Summary
 
