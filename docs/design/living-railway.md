@@ -81,9 +81,15 @@ trains that turn off the main or stop
   the one it goes with; the chip shows each the player holds, and Report
   clear gives back each the player is clear of.
 - **The SM-9 siding is yard track**; R17 is padlocked lying for SM-9.
-- **A move from one authority onto the other needs both.** The player's
-  train stops at the limit of what it holds, as at the map's edge, until
-  the player asks for the other.
+- **A move from one authority onto the other needs both.** Going past
+  the limit of what the player holds is an overrun (Tom, 2026-12-28,
+  #261): the train isn't stopped there, it runs on as its brakes and
+  physics take it. The overrun is shown ("Passed the branch limit without
+  authority"), logged on the console, and noted on the jobs being worked
+  ([results.md](results.md)). It counts once each time the train goes
+  onto that authority's track. It isn't a hit: hits are for buffers, cars
+  and switches. Beyond Rufino's branch limit SM-9 runs on about 820 m to
+  the map's edge, so no buffer stop is needed there.
 - **A train turning from the main onto SM-9 needs both clear**; one on the
   main alone only the main. One that stands at the station needs only its
   way in clear to come in (a fuel train from the west, only the main), and
