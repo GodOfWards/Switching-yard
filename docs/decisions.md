@@ -3,6 +3,22 @@
 Design calls Tom has made, newest first, with where they were made. The
 values these produced live in CONFIG and WORLD DATA in `index.html`.
 
+## 2026-12-28: The way back after an overrun; a shunting-limit board at the edge (#270, #268)
+
+Made in the "Fix the dead stop at Rufino's branch limit" thread ("Yes",
+on Claude's suggestions).
+
+- **The station doesn't put a switch back while the player's train (or a
+  cut) stands on that switch's authority's track** (#270). A hand switch
+  isn't reset with a train out beyond it, and a switch trailed through
+  stays where the wheels left it; resetting it punished one overrun twice.
+- **The map's edge gets a shunting-limit board short of it, not a
+  buffer** (#268): the line runs on beyond the map. Passing the board is
+  an overrun, as at a limit of authority, and past it the brakes go on by
+  themselves, so the train stops over a real distance before the edge.
+  What FA used to mark it is still to be found (no named board in RITO
+  1993); until then it is drawn to FA sign practice and marked Invented.
+
 ## 2026-12-28: Passing a limit is an overrun; blowers and fuel follow rpm (#261, #247)
 
 Made in the project chat ("Go ahead", on the coordinator's suggestions).

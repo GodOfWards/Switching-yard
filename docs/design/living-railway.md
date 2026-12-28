@@ -94,7 +94,11 @@ trains that turn off the main or stop
   stands within its length and stopping distance of its edge (about 216 m
   more at 40 km/h) is held off the map until it's gone ("Way in not clear", the yard's delay), never
   laid over it; further in, it stops on sight as for anything on its way
-  (implementation choice, retunable).
+  (implementation choice, retunable). The station doesn't put a switch
+  back while anything not its own (the overrunning train, or a cut)
+  stands on that switch's authority's track (Tom, 2026-12-28, #270): a
+  hand switch isn't reset with a train out beyond it, so after an overrun
+  through R17 the way back to the SM-9 siding stays as the train left it.
 - **A train turning from the main onto SM-9 needs both clear**; one on the
   main alone only the main. One that stands at the station needs only its
   way in clear to come in (a fuel train from the west, only the main), and
