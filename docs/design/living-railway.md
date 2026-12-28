@@ -89,13 +89,19 @@ trains that turn off the main or stop
   ([results.md](results.md)). It counts once each time the train goes
   onto that authority's track. It isn't a hit: hits are for buffers, cars
   and switches. Beyond Rufino's branch limit SM-9 runs on about 820 m to
-  the map's edge, so no buffer stop is needed there. A through train due
-  in while anything not the station's (the overrunning train, or a cut)
-  stands within its length and stopping distance of its edge (about 216 m
-  more at 40 km/h) is held off the map until it's gone ("Way in not clear", the yard's delay), never
-  laid over it; further in, it stops on sight as for anything on its way
-  (implementation choice, retunable). The station doesn't put a switch
-  back while anything not its own (the overrunning train, or a cut)
+  the map's edge, so no buffer stop is needed there. A through train is held
+  while anything not the station's (the overrunning train, or a cut)
+  stands anywhere on its path ahead of it (Tom, 2026-12-28, #279), in
+  either direction: one due in waits off the map (or at the east home
+  signal, where that's clear), one standing at Rufino waits at its stand
+  for its way on. Its cause reads "Way not clear", the yard's delay. It
+  follows absolute block: the station sends no train into a section it
+  hasn't made sure is clear (RITO art. 62). "Ahead" is read from its
+  head, or its edge while off the map, up to its stand and the sighting
+  margin past it on the way in, and to its path's end on the way on; one
+  already running that comes on something left on its way still stops on
+  sight (implementation choices, retunable). The station doesn't put a
+  switch back while anything not its own (the overrunning train, or a cut)
   stands on that switch's authority's track (Tom, 2026-12-28, #270): a
   hand switch isn't reset with a train out beyond it, so after an overrun
   through R17 the way back to the SM-9 siding stays as the train left it.

@@ -1,7 +1,7 @@
   // ==================================================
   // CONFIG
   // ==================================================
-  const GAME_CONFIG = { VERSION: "0.34.3" };
+  const GAME_CONFIG = { VERSION: "0.34.4" };
   const STEP_SECONDS = 1 / 60;          // fixed simulation step
   const MAX_STEPS_PER_FRAME = 5;        // drop time rather than spiral after a stall
   const VIEW_MARGIN = 8;                // metres of ground kept around the yard
@@ -322,11 +322,6 @@
   const YARD_SPEED = 15 / 3.6;          // m/s; Assumed: no FA switching speed found; retunable
   const ROAD_DECEL = 0.3;               // m/s²; estimated, retunable
   const ROAD_SIGHT_MARGIN = 10;         // m; retunable
-  // A through train still off the map is held while anything stands
-  // within its length and this far ahead of where it would be laid
-  // (#261): what it needs to stop on sight from THROUGH_SPEED at
-  // ROAD_DECEL, ROAD_SIGHT_MARGIN short (about 216 m).
-  const THROUGH_CLEAR_IN = THROUGH_SPEED ** 2 / (2 * ROAD_DECEL) + ROAD_SIGHT_MARGIN;
   const ROAD_STAND_CLEAR = 5;           // m; retunable
   const LOCO_OFF_SHED = 20 * 60;        // s; retunable
   const DEPARTURE_CHECK = 10 * 60;      // s, brake test and paperwork; Assumed, retunable
