@@ -18,6 +18,13 @@ Newest first. One entry per version bump.
   from full speed in no distance at the branch's limit at Rufino, nor
   slips against it; it runs on.
 
+## 0.33.5
+
+**Changed**
+- Spring switch mark checked (#196): the world check flags a switch
+  whose `spring` mark isn't true or false, and WORLD DATA's switch
+  format documents the mark. No change in play.
+
 ## 0.33.4
 
 **Fixed**

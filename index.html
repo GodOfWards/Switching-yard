@@ -988,8 +988,11 @@
       // Track joins smoothly: where segments meet, the curves are laid out so
       // the directions match. A switch sits on a node: `trunk` is the
       // single-track side, `legs` the two diverging routes, and `normal` the leg
-      // it starts set to. A node with only one segment is the end of track, with
-      // a buffer stop, unless it is in MAP_EDGES.
+      // it starts set to. An optional `spring: true` marks a spring switch, which
+      // a move trails through without being flagged (#14); it still stays where
+      // it was pushed, as lying back isn't built yet. None at Junín or Rufino
+      // (docs/reference/fa-switches.md). A node with only one segment is the end
+      // of track, with a buffer stop, unless it is in MAP_EDGES.
       const NORTH = { x: 0.352, y: -0.936 };  // unit vector: (sin 20.6°, −cos 20.6°)
       const NODES = {
         J7:                 { x: 235.56, y: -28.73 },
@@ -8770,6 +8773,7 @@
         need(SEGMENTS[seg].a === id || SEGMENTS[seg].b === id, `switch ${id}: segment ${seg} doesn't end at it`);
       }
       need(sw.legs.length === 2 && sw.legs.includes(sw.normal), `switch ${id}: normal ${sw.normal} isn't one of its two legs`);
+      need(sw.spring === undefined || typeof sw.spring === "boolean", `switch ${id}: spring must be true or false`);
     }
     for (const id of MAP_EDGES) need(has(NODES, id), `map edge ${id}: node doesn't exist`);
     if (TURNTABLE) {                      // a bridge out to the pit's far rim (#21)
