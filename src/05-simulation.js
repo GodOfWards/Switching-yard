@@ -486,6 +486,7 @@
         // while it turns (#21), stops a vehicle as a buffer does.
         const into = Math.abs(v.speed), kmh = (into * 3.6).toFixed(0);
         const stop = TURNTABLE && [SEGMENTS[TURNTABLE.bridge].a, SEGMENTS[TURNTABLE.bridge].b].includes(hit.node) ? "the turntable pit" : "the buffers";
+        if (!MAP_EDGES.includes(hit.node) && into > SOUND_HIT_MIN) cue("hit", NODES[hit.node], into, `${v.id}|${hit.node}`);
         if (MAP_EDGES.includes(hit.node)) { if (!drivenBy(trainOf(v))) setNotice("The line runs on beyond the map"); }
         else if (into > DAMAGE_SPEED && damageCar(v.id, into)) setNotice(`${carName(v.id)} damaged on ${stop} at ${kmh} km/h: bad order`);
         else if (into > HARD_HIT_SPEED) setNotice(`Hit ${stop} at ${kmh} km/h`);

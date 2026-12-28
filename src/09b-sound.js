@@ -148,8 +148,8 @@
     fft(re, im, true);
     return Float32Array.from(re.subarray(0, x.length));
   }
-  const scaleTo = (x, peak) => { const m = x.reduce((m, v) => Math.max(m, Math.abs(v)), 1e-9); return x.map(v => v * peak / m); };
-  const rms = x => Math.sqrt(x.reduce((s, v) => s + v * v, 0) / x.length);
+  function scaleTo(x, peak) { const m = x.reduce((m, v) => Math.max(m, Math.abs(v)), 1e-9); return x.map(v => v * peak / m); }
+  function rms(x) { return Math.sqrt(x.reduce((s, v) => s + v * v, 0) / x.length); }
 
   // Struck steel, starting `at` seconds into `out`: a burst of noise and a
   // few inharmonic modes, ringing down fast and then slowly (`fast` and
@@ -207,14 +207,29 @@
     for (let i = 0; i < len; i++) shaped[i] = shaped[i] * level + (0.004 + 0.008 * share) * Math.sin(2 * Math.PI * Math.round(whine) * i / len);
     return shaped;
   }
-  // Every sound, by name, and how to make it, in the order they're made:
-  // one a frame, the short ones first, so no frame stalls for long.
+  // Every sound, by name, and how to make it ([maker, its arguments]), in
+  // the order they're made, the short ones first.
   const SOUND_MAKERS = {
-    ...Object.fromEntries(SOUND_SETS.switch.map((name, i) => [name, () => makeSwitch(30 + i)])),
-    ...Object.fromEntries(SOUND_SETS.knock.map((name, i) => [name, () => makeHit(20 + i, false)])),
-    ...Object.fromEntries(SOUND_SETS.hit.map((name, i) => [name, () => makeHit(10 + i, true)])),
-    ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map(n => [`engine-${n}`, () => makeEngine(n)])),
+    ...Object.fromEntries(SOUND_SETS.switch.map((name, i) => [name, ["switch", 30 + i]])),
+    ...Object.fromEntries(SOUND_SETS.knock.map((name, i) => [name, ["hit", 20 + i, false]])),
+    ...Object.fromEntries(SOUND_SETS.hit.map((name, i) => [name, ["hit", 10 + i, true]])),
+    ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map(n => [`engine-${n}`, ["engine", n]])),
   };
+  function makeFromSpec([maker, ...args]) {
+    return maker === "engine" ? makeEngine(...args) : maker === "hit" ? makeHit(...args) : makeSwitch(...args);
+  }
+  // The sounds are made off the main thread, so the game doesn't stall at
+  // the first touch: in a Worker whose script is the makers above, as
+  // text, through a Blob URL, so the game stays one file. Where a Worker
+  // can't start, they're made on the main thread, one a frame.
+  function soundWorkerScript() {
+    const consts = { SOUND_RATE, SOUND_BANDS, SOUND_TARGETS, ENGINE_RPM, ENGINE_CYLINDERS, ENGINE_LOOP };
+    return [
+      ...Object.entries(consts).map(([k, v]) => `const ${k} = ${JSON.stringify(v)};`),
+      ...[soundRandom, fft, shapeTo, scaleTo, rms, strike, makeHit, makeSwitch, makeEngine, makeFromSpec].map(String),
+      "onmessage = e => { for (const [name, spec] of e.data) { const x = makeFromSpec(spec); postMessage({ name, x }, [x.buffer]); } };",
+    ].join("\n");
+  }
   // Tom's recordings, by the sound each stands in for (#228), under audio/.
   const LOCAL_AUDIO = new URLSearchParams(location.search).has("audio");
   const LOCAL_SOUNDS = {
@@ -231,17 +246,31 @@
   const soundBtn = document.getElementById("soundBtn");
 
   // The audio graph, made once on the first touch: the engine's own gain
-  // and pan, into the mix. The sounds are made a frame at a time after it
-  // (makeSound()); with ?audio, the recordings are fetched over them.
+  // and pan, into the mix, and the mix through a compressor, so a pile-up
+  // of blows doesn't clip. The sounds are made in the Worker, or else a
+  // frame at a time (makeSound()); with ?audio, the recordings are
+  // fetched over them.
   function startAudio() {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (audio || !AC) return;
-    const ctx = new AC(), master = ctx.createGain(), engineBus = ctx.createGain();
+    const ctx = new AC(), master = ctx.createGain(), engineBus = ctx.createGain(), limit = ctx.createDynamicsCompressor();
     const enginePan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
     master.gain.value = 0;
-    master.connect(ctx.destination);
+    master.connect(limit).connect(ctx.destination);
     if (enginePan) engineBus.connect(enginePan).connect(master); else engineBus.connect(master);
-    audio = { ctx, master, engineBus, enginePan, toMake: Object.keys(SOUND_MAKERS) };
+    audio = { ctx, master, engineBus, enginePan, toMake: Object.keys(SOUND_MAKERS), worker: null, set: {} };
+    try {
+      const url = URL.createObjectURL(new Blob([soundWorkerScript()], { type: "text/javascript" })), worker = new Worker(url);
+      worker.onmessage = e => {
+        URL.revokeObjectURL(url);
+        audio.toMake = audio.toMake.filter(name => name !== e.data.name);
+        storeSound(e.data.name, e.data.x);
+        if (!audio.toMake.length) worker.terminate();
+      };
+      worker.onerror = e => { e.preventDefault(); worker.terminate(); audio.worker = null; };   // the main thread carries on
+      worker.postMessage(audio.toMake.map(name => [name, SOUND_MAKERS[name]]));
+      audio.worker = worker;
+    } catch (e) { audio.worker = null; }
     if (LOCAL_AUDIO) for (const name in LOCAL_SOUNDS) {
       fetch(`audio/${LOCAL_SOUNDS[name]}`)
         .then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status))
@@ -254,13 +283,18 @@
         .catch(why => console.warn(`sound: no audio/${LOCAL_SOUNDS[name]} (${why})`));
     }
   }
-  // The next sound still to make, unless a recording stands in for it.
-  function makeSound() {
-    const name = audio.toMake.shift();
-    if (!name || (soundBuffers[name] && soundBuffers[name].recorded)) return;
-    const x = SOUND_MAKERS[name](), buffer = audio.ctx.createBuffer(1, x.length, SOUND_RATE);
+  // A sound made, kept unless a recording already stands in for it.
+  function storeSound(name, x) {
+    if (soundBuffers[name] && soundBuffers[name].recorded) return;
+    const buffer = audio.ctx.createBuffer(1, x.length, SOUND_RATE);
     buffer.getChannelData(0).set(x);
     soundBuffers[name] = { buffer, loopStart: 0, loopEnd: buffer.duration };
+  }
+  // Without the Worker, the next sound still to make, on the main thread.
+  function makeSound() {
+    if (audio.worker || !audio.toMake.length) return;
+    const name = audio.toMake.shift();
+    if (!(soundBuffers[name] && soundBuffers[name].recorded)) storeSound(name, makeFromSpec(SOUND_MAKERS[name]));
   }
   // A recording made a seamless loop: its last LOCAL_LOOP_FADE seconds
   // faded into its first, at equal power.
@@ -282,6 +316,10 @@
     if (audio && audio.ctx.state !== "running") audio.ctx.resume();
   }
   for (const type of ["pointerdown", "touchend", "click", "keydown"]) document.addEventListener(type, wakeAudio, true);
+  // A hidden page runs no frames, so sound() can't quieten it: the audio
+  // is suspended instead, and the next touch wakes it (the game comes
+  // back paused anyway).
+  document.addEventListener("visibilitychange", () => { if (document.hidden && audio) audio.ctx.suspend(); });
 
   // The on/off button, under Pause: a speaker, struck out when off.
   const SPEAKER = '<path d="M3 6h3l4-3v10l-4-3H3z" fill="currentColor"/>';
@@ -350,6 +388,13 @@
     src.start();
   }
 
+  // An audio parameter glided toward `value`, only when that moves it.
+  function glide(key, param, value, tau) {
+    if (Math.abs((audio.set[key] ?? NaN) - value) < 1e-3) return;
+    audio.set[key] = value;
+    param.setTargetAtTime(value, audio.ctx.currentTime, tau);
+  }
+
   // Each frame: the mix up or down, the engine at its notch and place, and
   // the fresh cues played, a blow heard again within SOUND_REPEAT_SECONDS
   // played once. Without running audio, the cues are dropped.
@@ -357,14 +402,14 @@
     const cues = soundCues.splice(0);
     if (!audio || audio.ctx.state !== "running") return;
     makeSound();
-    const { ctx, master, engineBus, enginePan } = audio, t = ctx.currentTime, wall = performance.now() / 1000;
+    const { master, engineBus, enginePan } = audio, wall = performance.now() / 1000;
     const quiet = paused || !!camera.map || document.hidden;
-    master.gain.setTargetAtTime(quiet ? 0 : SOUND_VOLUME, t, 0.05);
+    glide("master", master.gain, quiet ? 0 : SOUND_VOLUME, 0.05);
     const loco = playerLoco(), c = loco.controls;
     setEngine(c.fuel > 0 ? Math.max(1, c.throttle) : 0);
     const h = hearing(pointOn(loco.seg, loco.s));
-    engineBus.gain.setTargetAtTime(SOUND_ENGINE_GAIN * h.gain, t, 0.1);
-    if (enginePan) enginePan.pan.setTargetAtTime(h.pan, t, 0.1);
+    glide("engine", engineBus.gain, SOUND_ENGINE_GAIN * h.gain, 0.1);
+    if (enginePan) glide("pan", enginePan.pan, h.pan, 0.1);
     if (quiet) return;
     for (const q of cues) {
       if (q.at > state.clock || state.clock - q.at > SOUND_FRESH_SECONDS) continue;
