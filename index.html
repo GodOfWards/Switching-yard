@@ -4397,7 +4397,9 @@
     const p = pathOf(r), auths = onward(r) ? p.after : p.before;
     const mine = auths.find(a => state.authority[a].held);
     if (mine) return { authority: mine };
-    const ahead = r.vehicles.length ? throughEnds(r).head || 0 : 0, upTo = p.stand && !onward(r) ? p.stand.head : p.leg.length;
+    // Up to its stand, and the sighting margin past it that it would stop
+    // short by (ROAD_SIGHT_MARGIN), until it has stood; then to its end.
+    const ahead = r.vehicles.length ? throughEnds(r).head || 0 : 0, upTo = p.stand && !onward(r) ? p.stand.head + ROAD_SIGHT_MARGIN : p.leg.length;
     if (legHits(p.leg, ahead, upTo, r).some(h => !state.vehicles[h.id].run)) return { way: true };
     const road = state.road.find(o => auths.some(a => roadHolds(o, a)));
     if (road) return { road };
