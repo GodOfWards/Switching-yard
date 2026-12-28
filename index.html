@@ -453,7 +453,8 @@
   //                (buffers meeting, slack, hook-ups and uncouplings,
   //                switches thrown) and the player's loco's engine at
   //                the rpm SIMULATION keeps, heard from the camera; the on/off button. The
-  //                sounds are made in code; ?audio tries recordings from
+  //                sounds are made in code, the engine live where the browser
+  //                allows (an AudioWorklet); ?audio tries recordings from
   //                a local audio/ folder over them.
   //   INPUT / LOOP keyboard, buttons and taps to ACTIONS; the fixed-step loop,
   //                and Pause, which holds the loop's steps and the player's
@@ -482,7 +483,7 @@
   // ==================================================
   // CONFIG
   // ==================================================
-  const GAME_CONFIG = { VERSION: "0.33.2" };
+  const GAME_CONFIG = { VERSION: "0.33.3" };
   const STEP_SECONDS = 1 / 60;          // fixed simulation step
   const MAX_STEPS_PER_FRAME = 5;        // drop time rather than spiral after a stall
   const VIEW_MARGIN = 8;                // metres of ground kept around the yard
@@ -7189,14 +7190,14 @@
   // frame, sound() plays the cues SIMULATION and ACTIONS left in soundCues
   // (UTILITIES) and plays the player's loco's engine at its rpm.
   //
-  // Every sound is made here, in code, when the audio starts: no
-  // recordings ship. For trying recordings out, a page opened with
-  // ?audio (served over http, as on Tom's phone) also fetches the files
-  // LOCAL_SOUNDS names from an audio/ folder beside index.html, kept out
-  // of the repository (.gitignore), and each one found takes its sound's
-  // place; an engine recording is looped with LOCAL_LOOP_FADE across its
-  // seam. Without ?audio nothing is fetched, so no missing file is asked
-  // for.
+  // Every sound is made here, in code, when the audio starts (in a Worker
+  // where it can, so the game doesn't stall): no recordings ship. For
+  // trying recordings out, a page opened with ?audio (served over http,
+  // as on Tom's phone) also fetches the files LOCAL_SOUNDS names from an
+  // audio/ folder beside index.html, kept out of the repository
+  // (.gitignore), and each one found takes its sound's place; an engine
+  // recording is looped with LOCAL_LOOP_FADE across its seam. Without
+  // ?audio nothing is fetched, so no missing file is asked for.
 
   // A browser plays nothing before the player touches the page, so the
   // audio starts on the first touch or key, and every control is one. On
@@ -7218,9 +7219,12 @@
   const SOUND_FRESH_SECONDS = 0.5;              // game seconds a cue may wait before it's stale
   const SOUND_REPEAT_SECONDS = 0.25;            // a key heard again within this is the same blow, or a push
   const SOUND_RATE = 22050;                     // Hz, the sounds made here
-  // The engine: a loop per notch, engine-1 (idle and notch 1) to
-  // engine-8, each recorded or made at its notch's rpm (engineNotchRpm,
-  // CONFIG). The loco's rpm (SIMULATION, #239) is heard through them: all
+  // The engine follows the loco's rpm (SIMULATION, #239). Where it can,
+  // it's made as it plays (#236), in an AudioWorklet, so each firing
+  // comes at the rpm of that moment (engineRender). Otherwise, and when
+  // Tom's recordings stand in for it, it plays a loop per notch, engine-1
+  // (idle and notch 1) to engine-8, each recorded or made at its notch's
+  // rpm (engineNotchRpm, CONFIG), and the rpm is heard through them: all
   // the loops play, and the two whose rpm it lies between are heard,
   // crossfaded by where it lies and each pitched to it, so the sound
   // glides through the notches as the engine runs up or down. Working
@@ -7371,63 +7375,149 @@
     strike(out, 0.04, rnd, { f0: 160 + 50 * rnd(), fast: 0.07, slow: 0.22 });
     return scaleTo(shapeTo(out, SOUND_TARGETS.switch), 0.9);
   }
-  // The engine at notch `n` (1 to 8), ENGINE_LOOP samples that loop
-  // seamlessly: the RSD-35's inline-six four-stroke (an ALCO 6-251-D) at
-  // about its notch's rpm, adjusted so the loop holds whole cycles of two
-  // turns (#240, docs/reference/diesel-sound.md). Each cylinder fires once
-  // a cycle, in ENGINE_FIRING's order, 120° apart (each cylinder's
-  // traits are drawn on their own, so the order only matters once each
-  // has its own exhaust, #236): a pressure pulse that
-  // rises in a millisecond and dies in a few, with a little roar riding
-  // on it. Each cylinder has its own strength, decay and timing (the
-  // cycle's slow lope); each firing varies a little more. The pulses ring
-  // in the exhaust, two resonances at ENGINE_EXHAUST_HZ, over the block's
-  // own faint noise; the whole is then shaped to the band levels measured
-  // from Tom's recordings, and a turbocharger's whine is added after
-  // shaping, so it stays a tone, rising from 1.5 kHz at idle to 3 kHz at
-  // full. Each notch is about a decibel louder than the last, as in the
-  // recordings. The pulse, roar, lope and exhaust figures are invented,
-  // to tune by ear; all retunable.
+  // The engine (#240, #236; docs/reference/diesel-sound.md): the RSD-35's
+  // inline-six four-stroke (an ALCO 6-251-D), made as it plays. Each
+  // cylinder fires once a cycle of two turns, in ENGINE_FIRING's order,
+  // 120° apart (each cylinder's traits are drawn on their own, so the
+  // order only matters once each has its own exhaust): a pressure pulse
+  // that rises in under a millisecond and dies in a few, low-passed, with
+  // a little roar riding on it. Each cylinder has its own strength, decay
+  // and timing (the cycle's slow lope), and each firing varies a little
+  // more, drawn as it fires, so nothing repeats. The pulses ring in the
+  // exhaust, two resonances at ENGINE_EXHAUST_HZ, over the block's own
+  // faint noise. Then a peaking filter per band (ENGINE_EQ_Q wide) gives
+  // the band levels measured from Tom's recordings, with gains found by
+  // engineEq() for each notch and read between them by rpm, and a
+  // turbocharger's whine is added, rising from 1.5 kHz at idle to 3 kHz
+  // at full. Each notch is about a decibel louder than the last, as in
+  // the recordings. The pulse, roar, lope and exhaust figures are
+  // invented, to tune by ear; all retunable.
+  const ENGINE_EQ_Q = 1.4;                      // about an octave
+  const ENGINE_EQ_PASSES = 4;                   // rounds of measuring and correcting each notch's gains
+  const ENGINE_HIGHPASS = 40;                   // Hz: under the lowest band's middle, taking off the pulses' mean
+  // Hz: phones' usual rate, which the live engine plays at; at SOUND_RATE
+  // the top band's filter sits too near the top to measure it by.
+  const ENGINE_EQ_RATE = 48000;
+  // An engine's state at sample rate `sr`, its cylinders drawn from `seed`.
+  function engineVoice(sr, seed) {
+    const rnd = soundRandom(seed), bands = SOUND_BANDS.length - 1;
+    const st = {
+      sr, rnd, phase: 0, next: 1, k: 0, d1: 0, e1: 0, d2: 0, e2: 0, roar: 0, lp: 0, whine: 0, at: NaN,
+      cyl: Array.from({ length: ENGINE_CYLINDERS }, () => ({ gain: 0.88 + 0.24 * rnd(), tau: 0.004 + 0.003 * rnd(), shift: 0.06 * (rnd() - 0.5) })),
+      // Each resonance as loud at its peak whatever the rate, as loud as
+      // at SOUND_RATE.
+      res: ENGINE_EXHAUST_HZ.map(([hz, q, mix]) => {
+        const w = 2 * Math.PI * hz / sr, r = Math.exp(-w / (2 * q));
+        return { g: (1 - r) * Math.sin(w) / Math.sin(2 * Math.PI * hz / SOUND_RATE), b1: 2 * r * Math.cos(w), b2: -r * r, mix, y1: 0, y2: 0 };
+      }),
+      // Noise as dense per hertz whatever the rate, and above SOUND_RATE
+      // a low-pass at its top (Butterworth), so the engine sounds much
+      // alike at any rate.
+      noise: Math.sqrt(sr / SOUND_RATE),
+      top: sr > SOUND_RATE ? butterworth(SOUND_RATE / 2, sr, false) : null,
+      // The pulses only push, so their mean, and the deep rumble below
+      // the recordings' lowest band, are taken off (a high-pass).
+      low: butterworth(ENGINE_HIGHPASS, sr, true),
+      eq: Array.from({ length: bands }, () => ({ b0: 1, b1: 0, b2: 0, a1: 0, a2: 0, x1: 0, x2: 0, y1: 0, y2: 0 })),
+      gain: 1,
+    };
+    st.filters = [st.low, ...st.eq, ...(st.top ? [st.top] : [])];
+    return st;
+  }
+  // A two-pole Butterworth filter at `hz` for sample rate `sr`, high-pass
+  // if `high`, else low-pass.
+  function butterworth(hz, sr, high) {
+    const w = 2 * Math.PI * hz / sr, alpha = Math.sin(w) / Math.SQRT2, a0 = 1 + alpha, c = Math.cos(w), k = high ? (1 + c) / 2 : (1 - c) / 2;
+    return { b0: k / a0, b1: (high ? -2 : 2) * k / a0, b2: k / a0, a1: -2 * c / a0, a2: (1 - alpha) / a0, x1: 0, x2: 0, y1: 0, y2: 0 };
+  }
+  // The engine state `st` run on to fill `out` at `rpm`, its tone and
+  // level read from `eq` (engineEq()'s table) for where the rpm lies.
+  function engineRender(st, rpm, eq, out) {
+    const { sr, rnd, cyl, res } = st, bands = st.eq.length, per = bands + 1, top = THROTTLE_NOTCHES - 1;
+    const at = Math.max(0, Math.min(top, engineNotchAt(rpm)));
+    if (Math.abs(at - st.at) > 1e-3 || !(st.at === st.at)) {
+      st.at = at;
+      const lo = Math.min(top - 1, Math.floor(at)), f = at - lo, gain = b => eq[lo * per + b] + (eq[(lo + 1) * per + b] - eq[lo * per + b]) * f;
+      st.eq.forEach((q, b) => {
+        const A = 10 ** (gain(b) / 40), w = 2 * Math.PI * Math.sqrt(SOUND_BANDS[b] * SOUND_BANDS[b + 1]) / sr;
+        const alpha = Math.sin(w) / (2 * ENGINE_EQ_Q), a0 = 1 + alpha / A;
+        Object.assign(q, { b0: (1 + alpha * A) / a0, b1: -2 * Math.cos(w) / a0, b2: (1 - alpha * A) / a0, a1: -2 * Math.cos(w) / a0, a2: (1 - alpha / A) / a0 });
+      });
+      st.gain = 10 ** (gain(bands) / 20);
+    }
+    const share = at / top, running = Math.min(1, rpm / ENGINE_RPM[0]), roarNoise = ENGINE_ROAR * st.noise, blockNoise = ENGINE_BLOCK_NOISE * st.noise;
+    const fire = rpm / 120 * ENGINE_CYLINDERS / sr, lp = Math.exp(-2 * Math.PI * 400 / sr), roarDecay = Math.exp(-1 / (0.012 * sr));
+    const whineStep = 2 * Math.PI * (1500 + 1500 * share) / sr, whineGain = (0.004 + 0.008 * share) * running;
+    for (let i = 0; i < out.length; i++) {
+      st.phase += fire;
+      if (st.phase >= st.next) {
+        st.phase -= st.next;
+        const c = cyl[ENGINE_FIRING[st.k] - 1], a = c.gain * (0.93 + 0.14 * rnd());
+        st.k = (st.k + 1) % ENGINE_CYLINDERS;
+        st.next = 1 + cyl[ENGINE_FIRING[st.k] - 1].shift - c.shift + 0.02 * (rnd() - 0.5);
+        st.e1 = Math.exp(-1 / (c.tau * sr)); st.e2 = Math.exp(-1 / (c.tau * sr) - 1 / (0.0006 * sr));
+        st.d1 += a; st.d2 += a; st.roar += a;
+      }
+      st.d1 *= st.e1; st.d2 *= st.e2; st.roar *= roarDecay;
+      st.lp = lp * st.lp + (1 - lp) * (st.d1 - st.d2);
+      let x = st.lp + roarNoise * (2 * rnd() - 1) * st.roar + blockNoise * (2 * rnd() - 1), y = x;
+      for (const r of res) { const v = r.g * x + r.b1 * r.y1 + r.b2 * r.y2; r.y2 = r.y1; r.y1 = v; y += r.mix * v; }
+      for (const q of st.filters) {
+        const v = q.b0 * y + q.b1 * q.x1 + q.b2 * q.x2 - q.a1 * q.y1 - q.a2 * q.y2;
+        q.x2 = q.x1; q.x1 = y; q.y2 = q.y1; q.y1 = v; y = v;
+      }
+      st.whine = (st.whine + whineStep) % (2 * Math.PI);
+      out[i] = y * st.gain * running + whineGain * Math.sin(st.whine);
+    }
+  }
+  // Each notch's band gains (dB) and level (dB), in a row of
+  // SOUND_BANDS.length entries: the engine played at the notch's rpm at
+  // ENGINE_EQ_RATE, its bands up to SOUND_RATE's top measured (as the
+  // recordings were) and their gains corrected toward
+  // SOUND_TARGETS.engine, ENGINE_EQ_PASSES times (the filters overlap, so
+  // once isn't enough), each held within ±30 dB as shapeTo() does; then
+  // its level set to the notch's loudness. Made once, then kept.
+  let engineEqTable = null;
+  function engineEq() {
+    if (engineEqTable) return engineEqTable;
+    const bands = SOUND_BANDS.length - 1, per = bands + 1, table = new Float32Array(THROTTLE_NOTCHES * per);
+    const sr = ENGINE_EQ_RATE, n = 1 << 16, warm = 8192, x = new Float32Array(warm + n);
+    const play = notch => { engineRender(engineVoice(sr, 2000 + notch), engineNotchRpm(notch), table, x); return x.subarray(warm); };
+    for (let notch = 1; notch <= THROTTLE_NOTCHES; notch++) {
+      const row = table.subarray((notch - 1) * per, notch * per);
+      for (let pass = 0; pass < ENGINE_EQ_PASSES; pass++) {
+        const re = Float64Array.from(play(notch)), im = new Float64Array(n), energy = new Float64Array(bands);
+        fft(re, im);
+        let total = 0;
+        for (let i = 1, b = -1; i * sr / n < SOUND_RATE / 2; i++) {
+          while (b < bands && i * sr / n >= SOUND_BANDS[b + 1]) b++;
+          const p = re[i] * re[i] + im[i] * im[i];
+          if (b >= 0 && b < bands) energy[b] += p;
+          total += p;
+        }
+        for (let b = 0; b < bands; b++)
+          row[b] = Math.max(-30, Math.min(30, row[b] + SOUND_TARGETS.engine[notch - 1][b] - 10 * Math.log10(energy[b] / total + 1e-12)));
+      }
+      row[bands] = 0;
+      row[bands] = 20 * Math.log10(10 ** ((notch - 8) / 20) * 0.15 / rms(play(notch)));
+    }
+    return (engineEqTable = table);
+  }
+  // The engine at notch `n` as a loop, for where it can't be made live
+  // (no AudioWorklet): ENGINE_LOOP samples at engineLoopRpm(n), whole
+  // cycles, played on one cycle further and that cycle faded into the
+  // start at equal power, so it joins with the firings in step.
   const ENGINE_LOOP = 1 << 16;                  // samples, about 3 s
   function makeEngine(n) {
-    const rnd = soundRandom(1000 + n), share = (n - 1) / 7, len = ENGINE_LOOP, sr = SOUND_RATE;
-    const cycles = Math.round(engineLoopRpm(n) * len / sr / 120), firings = cycles * ENGINE_CYLINDERS, gap = len / firings;
-    const out = new Float32Array(len).map(() => ENGINE_BLOCK_NOISE * (2 * rnd() - 1));
-    // A pulse kernel per cylinder: rise, decay, then a one-pole low-pass
-    // at about 400 Hz; and its roar, noise under a longer decay.
-    const size = Math.round(0.06 * sr), lp = Math.exp(-2 * Math.PI * 400 / sr);
-    const cyl = Array.from({ length: ENGINE_CYLINDERS }, () => {
-      const tau = (0.004 + 0.003 * rnd()) * sr, kernel = new Float32Array(size);
-      for (let j = 0, y = 0; j < size; j++) {
-        y = lp * y + (1 - lp) * (1 - Math.exp(-j / (0.0006 * sr))) * Math.exp(-j / tau);
-        kernel[j] = y;
-      }
-      return { kernel, gain: 0.88 + 0.24 * rnd(), shift: 0.01 * (rnd() - 0.5) };
-    });
-    const roarTau = 0.012 * sr;
-    for (let k = 0; k < firings; k++) {
-      const c = cyl[ENGINE_FIRING[k % ENGINE_CYLINDERS] - 1], a = c.gain * (0.93 + 0.14 * rnd());
-      const at = Math.round((k + c.shift * ENGINE_CYLINDERS + 0.02 * (rnd() - 0.5)) * gap + len);
-      for (let j = 0; j < size; j++)
-        out[(at + j) % len] += a * (c.kernel[j] + ENGINE_ROAR * (2 * rnd() - 1) * Math.exp(-j / roarTau));
+    const rpm = engineLoopRpm(n), cycle = Math.round(120 / rpm * SOUND_RATE), warm = 4096, len = ENGINE_LOOP;
+    const x = new Float32Array(warm + len + cycle);
+    engineRender(engineVoice(SOUND_RATE, 1000 + n), rpm, engineEq(), x);
+    const out = x.slice(warm, warm + len);
+    for (let i = 0; i < cycle; i++) {
+      const a = (i / cycle) * Math.PI / 2;
+      out[i] = out[i] * Math.sin(a) + x[warm + len + i] * Math.cos(a);
     }
-    // The exhaust: each resonance a two-pole resonant low-pass, run twice
-    // round the loop so it wraps seamlessly, mixed in with the pulses.
-    const rung = Float32Array.from(out);
-    for (const [hz, q, mix] of ENGINE_EXHAUST_HZ) {
-      const w = 2 * Math.PI * hz / sr, r = Math.exp(-w / (2 * q)), b1 = 2 * r * Math.cos(w), b2 = -r * r;
-      let y1 = 0, y2 = 0;
-      for (let pass = 0; pass < 2; pass++)
-        for (let i = 0; i < len; i++) {
-          const y = (1 - r) * out[i] + b1 * y1 + b2 * y2;
-          y2 = y1; y1 = y;
-          if (pass) rung[i] += mix * y;
-        }
-    }
-    const shaped = shapeTo(rung, SOUND_TARGETS.engine[n - 1], true), whine = Math.round(1500 + 1500 * share) * len / sr;
-    const level = 10 ** ((n - 8) / 20) * 0.15 / rms(shaped);
-    for (let i = 0; i < len; i++) shaped[i] = shaped[i] * level + (0.004 + 0.008 * share) * Math.sin(2 * Math.PI * Math.round(whine) * i / len);
-    return shaped;
+    return out;
   }
   // Every sound, by name, and how to make it ([maker, its arguments]), in
   // the order they're made, the short ones first.
@@ -7435,24 +7525,66 @@
     ...Object.fromEntries(SOUND_SETS.switch.map((name, i) => [name, ["switch", 30 + i]])),
     ...Object.fromEntries(SOUND_SETS.knock.map((name, i) => [name, ["hit", 20 + i, false]])),
     ...Object.fromEntries(SOUND_SETS.hit.map((name, i) => [name, ["hit", 10 + i, true]])),
+    "engine-eq": ["engineEq"],
     ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map(n => [`engine-${n}`, ["engine", n]])),
   };
   function makeFromSpec([maker, ...args]) {
-    return maker === "engine" ? makeEngine(...args) : maker === "hit" ? makeHit(...args) : makeSwitch(...args);
+    return maker === "engineEq" ? engineEq().slice() : maker === "engine" ? makeEngine(...args) : maker === "hit" ? makeHit(...args) : makeSwitch(...args);
   }
   // The sounds are made off the main thread, so the game doesn't stall at
   // the first touch: in a Worker whose script is the makers above, as
   // text, through a Blob URL, so the game stays one file. Where a Worker
   // can't start, they're made on the main thread, one a frame.
   function soundWorkerScript() {
-    const consts = { SOUND_RATE, SOUND_BANDS, SOUND_TARGETS, ENGINE_RPM, THROTTLE_NOTCHES, ENGINE_CYLINDERS, ENGINE_FIRING, ENGINE_ROAR, ENGINE_BLOCK_NOISE, ENGINE_EXHAUST_HZ, ENGINE_LOOP };
+    const consts = { SOUND_RATE, SOUND_BANDS, SOUND_TARGETS, ENGINE_RPM, THROTTLE_NOTCHES, ENGINE_CYLINDERS, ENGINE_FIRING, ENGINE_ROAR, ENGINE_BLOCK_NOISE, ENGINE_EXHAUST_HZ, ENGINE_EQ_Q, ENGINE_EQ_PASSES, ENGINE_HIGHPASS, ENGINE_EQ_RATE, ENGINE_LOOP };
     return [
       ...Object.entries(consts).map(([k, v]) => `const ${k} = ${JSON.stringify(v)};`),
       `const engineNotchRpm = ${engineNotchRpm};`,
+      `const engineNotchAt = ${engineNotchAt};`,
       `const engineLoopRpm = ${engineLoopRpm};`,
-      ...[soundRandom, fft, shapeTo, scaleTo, rms, strike, makeHit, makeSwitch, makeEngine, makeFromSpec].map(String),
+      "let engineEqTable = null;",
+      ...[soundRandom, fft, shapeTo, scaleTo, rms, strike, makeHit, makeSwitch, butterworth, engineVoice, engineRender, engineEq, makeEngine, makeFromSpec].map(String),
       "onmessage = e => { for (const [name, spec] of e.data) { const x = makeFromSpec(spec); postMessage({ name, x }, [x.buffer]); } };",
     ].join("\n");
+  }
+  // The engine played live (#236): an AudioWorkletProcessor running
+  // engineRender() at the rpm set on its `rpm` parameter, through
+  // engineEq()'s table, made as text through a Blob URL like the Worker.
+  // An AudioWorklet runs only in a secure context (https, or localhost
+  // as on Tom's phone); elsewhere the engine plays its loops. Set to an
+  // rpm of 0 (not heard) it rests, making nothing.
+  function engineWorkletScript() {
+    const consts = { SOUND_RATE, SOUND_BANDS, ENGINE_RPM, THROTTLE_NOTCHES, ENGINE_CYLINDERS, ENGINE_FIRING, ENGINE_ROAR, ENGINE_BLOCK_NOISE, ENGINE_EXHAUST_HZ, ENGINE_EQ_Q, ENGINE_HIGHPASS };
+    return [
+      ...Object.entries(consts).map(([k, v]) => `const ${k} = ${JSON.stringify(v)};`),
+      `const engineNotchAt = ${engineNotchAt};`,
+      ...[soundRandom, butterworth, engineVoice, engineRender].map(String),
+      `registerProcessor("engine", class extends AudioWorkletProcessor {
+        static get parameterDescriptors() { return [{ name: "rpm", defaultValue: 0, minValue: 0, automationRate: "k-rate" }]; }
+        constructor(o) { super(); this.st = engineVoice(sampleRate, 1); this.eq = o.processorOptions.eq; }
+        process(inputs, outputs, params) { if (outputs[0][0] && params.rpm[0] > 1) engineRender(this.st, params.rpm[0], this.eq, outputs[0][0]); return true; }
+      });`,
+    ].join("\n");
+  }
+  // The live engine started once its table is made, into the engine's
+  // gain, silent until runEngine() turns it up. If the worklet won't
+  // load, the loops carry on.
+  function startLive(eq) {
+    const { ctx, engineBus } = audio;
+    // Below SOUND_RATE the top band's filter would sit past the top of
+    // the rate and blow up (a headset in hands-free mode can run at 16
+    // kHz), so there the loops play.
+    if (!ctx.audioWorklet || ctx.sampleRate < SOUND_RATE || audio.live || audio.livePending) return;
+    audio.livePending = true;                   // the loops hold off meanwhile
+    const url = URL.createObjectURL(new Blob([engineWorkletScript()], { type: "text/javascript" }));
+    ctx.audioWorklet.addModule(url).then(() => {
+      const node = new AudioWorkletNode(ctx, "engine", { numberOfInputs: 0, outputChannelCount: [1], processorOptions: { eq } });
+      const gain = ctx.createGain();
+      gain.gain.value = 0;
+      node.connect(gain).connect(engineBus);
+      audio.live = { node, gain, rpm: node.parameters.get("rpm") };
+    }).catch(why => console.warn(`sound: the live engine didn't start (${why}); it plays its loops`))
+      .finally(() => { URL.revokeObjectURL(url); audio.livePending = false; });
   }
   // Tom's recordings, by the sound each stands in for (#228), under audio/.
   const LOCAL_AUDIO = new URLSearchParams(location.search).has("audio");
@@ -7485,7 +7617,7 @@
     master.gain.value = 0;
     master.connect(limit).connect(ctx.destination);
     if (enginePan) engineBus.connect(enginePan).connect(master); else engineBus.connect(master);
-    audio = { ctx, master, engineBus, enginePan, toMake: Object.keys(SOUND_MAKERS), worker: null, set: {} };
+    audio = { ctx, master, engineBus, enginePan, toMake: Object.keys(SOUND_MAKERS), worker: null, live: null, livePending: false, set: {} };
     try {
       const url = URL.createObjectURL(new Blob([soundWorkerScript()], { type: "text/javascript" })), worker = new Worker(url);
       worker.onmessage = e => {
@@ -7511,12 +7643,15 @@
   }
   // A sound made, kept unless a recording already stands in for it.
   function storeSound(name, x) {
+    if (name === "engine-eq") { startLive(x); return; }
     if (soundBuffers[name] && soundBuffers[name].recorded) return;
     const buffer = audio.ctx.createBuffer(1, x.length, SOUND_RATE);
     buffer.getChannelData(0).set(x);
     soundBuffers[name] = { buffer, loopStart: 0, loopEnd: buffer.duration };
   }
   // Without the Worker, the next sound still to make, on the main thread.
+  // One a frame; engine-eq alone holds its frame for about half a second
+  // (a few on a phone), but a browser without Workers is rare.
   function makeSound() {
     if (audio.worker || !audio.toMake.length) return;
     const name = audio.toMake.shift();
@@ -7574,11 +7709,29 @@
     return { gain, pan };
   }
 
-  // The engine's loops set to the loco's `rpm` (0 when it's stopped). A
-  // loop whose sound is new (made, or a recording arrived) starts again
-  // with it.
+  // The engine set to the loco's `rpm` (0 when it's stopped): played live
+  // if it can be, and Tom's recordings aren't standing in for it;
+  // otherwise its loops, and a loop whose sound is new (made, or a
+  // recording arrived) starts again with it. Whichever isn't heard fades
+  // out (the loops stop). While the live engine is starting, the loops
+  // wait for it.
   function runEngine(rpm) {
     engine.rpm = rpm;
+    const recorded = Object.keys(soundBuffers).some(name => name.startsWith("engine-") && soundBuffers[name].recorded);
+    const live = audio.live && !recorded;
+    if (audio.live) {
+      glide("liveRpm", audio.live.rpm, live ? rpm : 0, 0.05);
+      glide("live", audio.live.gain.gain, live ? 1 : 0, 0.05);
+    }
+    if (live || (audio.livePending && !recorded)) {
+      for (const n in engine.loops) {
+        const t = audio.ctx.currentTime;
+        engine.loops[n].gain.gain.setTargetAtTime(0, t, 0.05);
+        engine.loops[n].src.stop(t + 0.3);
+        delete engine.loops[n]; delete audio.set[`loop${n}`]; delete audio.set[`rate${n}`];
+      }
+      return;
+    }
     // Where the rpm lies: between notch `lo` and the next, `f` of the way.
     const top = THROTTLE_NOTCHES - 1, at = Math.max(0, Math.min(top, engineNotchAt(engine.rpm)));
     const lo = Math.min(top, Math.floor(at)) + 1, f = at - (lo - 1);

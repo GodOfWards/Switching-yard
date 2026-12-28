@@ -259,8 +259,16 @@ changes nothing in the simulation):
   Secondary). Tom's phone serves the game over http
   ([../design/network-scale.md](../design/network-scale.md)); if the page
   is opened at a LAN address rather than `localhost`, `ctx.audioWorklet`
-  is undefined, in exactly the setup the tuning is done in (Unconfirmed:
-  which address is used; the spike settles it). So the engine needs a path that works there too:
+  is undefined, in exactly the setup the tuning is done in.
+  **Settled by the spike (2026-12-28, #236, Confirmed on Tom's phone):**
+  Simple HTTP Server opens the game at `http://127.0.0.1:8888`, which
+  counts as a secure context, so `ctx.audioWorklet` is there and the
+  live engine played smoothly (Android 10, Chrome, 48 kHz, 5 ms output
+  latency). Headless Chromium matched it: the worklet loads over
+  `localhost` and is missing over a LAN address. Worker blocks of 50 ms
+  also played with no late block. So the game plays the engine in a
+  worklet, and keeps the pre-made loops for a page without one (Code,
+  #236). The paths weighed for that case:
   - **Chunks from a Worker** (works over http): the same synthesis code
     renders the engine in blocks of about 50–100 ms in a Web Worker
     (v0.32.0 already makes its sounds in one), the phase carried across
