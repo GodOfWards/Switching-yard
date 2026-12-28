@@ -4,6 +4,13 @@ Researched 2026-11-23 for Tom's question "where can we expand after this
 location?". Which yard comes next is Tom's call; nothing is decided. FA-era
 line status is in [rail-network-fa-era.md](rail-network-fa-era.md) (#52).
 
+## Decided (Tom)
+
+- **2026-12-28, decision card: Palmira is the third yard** (#243), over
+  Laboulaye, the Buenos Aires end and holding off. Its research is in
+  [palmira-yard.md](palmira-yard.md) and [palmira-traffic.md](palmira-traffic.md),
+  which settle Palmira as the yard that made up Mendoza's trains (Secondary).
+
 Map: [next-yard-candidates.png](next-yard-candidates.png) (San Martín lines in
 OSM; red main line, grey branches in use, dashed disused).
 
@@ -51,7 +58,8 @@ OSM; red main line, grey branches in use, dashed disused).
   Buenos Aires, ¶2.32), limestone and fuel oil. The game's Mendoza block
   and tank cars already point here. Wineries with their own spurs would
   give industries to work. Confirmed for the flows; Palmira as the yard
-  that made them up is Unconfirmed.
+  that made them up was Unconfirmed here; it is Secondary since
+  2026-12-28 ([palmira-traffic.md](palmira-traffic.md)).
 - **Today**: Trenes Argentinos Cargas' *Centro Logístico Palmira*, with
   locomotive and wagon workshops (argentina.gob.ar, 2018 tender). Modern,
   Secondary.
