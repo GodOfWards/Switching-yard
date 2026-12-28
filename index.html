@@ -6713,15 +6713,18 @@
     }
     for (const id of moving) {
       const g = TRACK_GEOM[id], last = g.length - discR / view.k, under = !offButtons(at[id].c);
+      // A disc moved from under a button takes only a spot wholly on the
+      // screen, so it shows or is left out, never parked just off an edge.
+      const fits = c => clear(c) && (!under || (c.x - discR >= 0 && c.x + discR <= screenW && c.y - discR >= 0 && c.y + discR <= screenH));
       let found = false;
       for (let s = g.fouling + BADGE_PAST + ds; s <= last; s += ds) {
         const p = trackPoint(id, s), c = view.toScreen(p.x, p.y);
-        if (clear(c)) { at[id] = { p, c }; found = true; break; }
+        if (fits(c)) { at[id] = { p, c }; found = true; break; }
       }
       // Under a button, it may also step back toward the fouling point.
       for (let s = g.fouling + BADGE_PAST - ds; under && !found && s >= g.fouling + discR / view.k; s -= ds) {
         const p = trackPoint(id, s), c = view.toScreen(p.x, p.y);
-        if (clear(c)) { at[id] = { p, c }; found = true; }
+        if (fits(c)) { at[id] = { p, c }; found = true; }
       }
       if (!found && under) at[id] = null;
       else placed.push(at[id].c);
