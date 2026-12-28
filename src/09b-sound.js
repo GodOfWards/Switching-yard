@@ -263,7 +263,7 @@
   // text, through a Blob URL, so the game stays one file. Where a Worker
   // can't start, they're made on the main thread, one a frame.
   function soundWorkerScript() {
-    const consts = { SOUND_RATE, SOUND_BANDS, SOUND_TARGETS, ENGINE_RPM, ENGINE_CYLINDERS, ENGINE_FIRING, ENGINE_ROAR, ENGINE_BLOCK_NOISE, ENGINE_EXHAUST_HZ, ENGINE_LOOP };
+    const consts = { SOUND_RATE, SOUND_BANDS, SOUND_TARGETS, ENGINE_RPM, THROTTLE_NOTCHES, ENGINE_CYLINDERS, ENGINE_FIRING, ENGINE_ROAR, ENGINE_BLOCK_NOISE, ENGINE_EXHAUST_HZ, ENGINE_LOOP };
     return [
       ...Object.entries(consts).map(([k, v]) => `const ${k} = ${JSON.stringify(v)};`),
       `const engineNotchRpm = ${engineNotchRpm};`,
@@ -398,10 +398,10 @@
   function runEngine(rpm) {
     engine.rpm = rpm;
     // Where the rpm lies: between notch `lo` and the next, `f` of the way.
-    const at = Math.max(0, Math.min(7, (engine.rpm - ENGINE_RPM[0]) / (ENGINE_RPM[1] - ENGINE_RPM[0]) * 7));
-    const lo = Math.min(7, Math.floor(at)) + 1, f = at - (lo - 1);
+    const top = THROTTLE_NOTCHES - 1, at = Math.max(0, Math.min(top, engineNotchAt(engine.rpm)));
+    const lo = Math.min(top, Math.floor(at)) + 1, f = at - (lo - 1);
     const running = Math.min(1, engine.rpm / ENGINE_RPM[0]);   // below idle, stopping
-    for (let n = 1; n <= 8; n++) {
+    for (let n = 1; n <= THROTTLE_NOTCHES; n++) {
       const s = soundBuffers[`engine-${n}`];
       if (!s) continue;
       let loop = engine.loops[n];

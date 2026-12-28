@@ -167,7 +167,7 @@
   // The share of full power the engine can give at `rpm`: NOTCH_POWER
   // read between the notches' rpm, and falling to nothing below idle.
   function rpmPower(rpm) {
-    const at = (rpm - ENGINE_RPM[0]) / (ENGINE_RPM[1] - ENGINE_RPM[0]) * (THROTTLE_NOTCHES - 1);
+    const at = engineNotchAt(rpm);
     if (at <= 0) return NOTCH_POWER[0] * Math.max(0, rpm / ENGINE_RPM[0]);
     const lo = Math.min(THROTTLE_NOTCHES - 2, Math.floor(at)), f = Math.min(1, at - lo);
     return NOTCH_POWER[lo] + (NOTCH_POWER[lo + 1] - NOTCH_POWER[lo]) * f;

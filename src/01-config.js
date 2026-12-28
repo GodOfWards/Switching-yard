@@ -68,7 +68,7 @@
   // holds there until the throttle is notched down or sand goes on.
   const THROTTLE_NOTCHES = 8;
   const NOTCH_POWER = [0.07, 0.13, 0.27, 0.38, 0.48, 0.64, 0.87, 1];  // N1–N8, an EMD 16-645 on test (NSW EPA); Assumed for the ALCO 251
-  const LOAD_UP_SECONDS = 4;            // within 5 % of the new notch's load; Assumed, retunable
+  const LOAD_UP_SECONDS = 4;            // the load's lag toward its target (the notch's, capped by the rpm): within 5 % in this time once the target stands; Assumed, retunable
   const LOAD_DOWN_SECONDS = 1;          // Assumed, retunable
   // The engine's speed (#239; Tom, 2026-12-28: pull follows the rpm).
   // Each notch sets the governor's rpm: idle and notch 1 at ENGINE_RPM's
@@ -88,6 +88,9 @@
   const ENGINE_RAMP_DOWN = 45;          // rpm/s
   const ENGINE_RAMP_EASE = 25;          // rpm/s²
   const engineNotchRpm = n => ENGINE_RPM[0] + (n - 1) / (THROTTLE_NOTCHES - 1) * (ENGINE_RPM[1] - ENGINE_RPM[0]);
+  // Where `rpm` lies among the notches: 0 at idle and notch 1, up to
+  // THROTTLE_NOTCHES − 1 at full; below idle, negative.
+  const engineNotchAt = rpm => (rpm - ENGINE_RPM[0]) / (ENGINE_RPM[1] - ENGINE_RPM[0]) * (THROTTLE_NOTCHES - 1);
   const LOCO_MAX_SPEED = 8;             // m/s (29 km/h); a yard limit, not the loco's own; pull fades to nothing over the last GOVERNOR_BAND
   const GOVERNOR_BAND = 1;              // m/s
   const ADHESION = { dry: 0.25, sanded: 0.35 };  // usable share of the weight on drivers at a stand (EMD); the rail is always dry for now (Tom)
