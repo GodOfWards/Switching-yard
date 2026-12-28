@@ -37,13 +37,27 @@
   const SOUND_REPEAT_SECONDS = 0.25;            // a key heard again within this is the same blow, or a push
   const SOUND_RATE = 22050;                     // Hz, the sounds made here
   // The engine: a loop per notch, engine-1 (idle and notch 1) to
-  // engine-8. A new notch fades in over about SOUND_NOTCH_FADE as the old
-  // one fades out, like the engine running up or down. Out of fuel, it's
-  // quiet. Made here, a V12 four-stroke turning ENGINE_RPM, idle to
-  // full: invented, near an ALCo 251's; retunable.
-  const SOUND_ENGINE_GAIN = 0.7;                // retunable
-  const SOUND_NOTCH_FADE = 1.5;                 // s; retunable
+  // engine-8, each recorded or made at its notch's rpm, ENGINE_RPM idle
+  // to full, evenly between (#234). The engine's rpm runs toward its
+  // notch's at up to ENGINE_RAMP_UP or ENGINE_RAMP_DOWN, as a diesel's
+  // governor runs it up or down, easing in and out: its rate changes by
+  // at most ENGINE_RAMP_EASE each second (but stops at once when the
+  // notch is turned back) and slows as it nears the notch's
+  // (Open Rails' curve, its J invented; about 3.6 s a notch and 12.6 s
+  // idle to full, docs/reference/diesel-sound.md); all the loops play,
+  // and the two whose rpm it lies between are heard, crossfaded by where
+  // it lies and each pitched to it, so the sound glides through the
+  // notches. Working harder (its
+  // load) it sounds a little louder, by up to ENGINE_LOAD_GAIN. Out of
+  // fuel it runs down to a stop. A V12 four-stroke: invented, near an
+  // ALCo 251's; all retunable.
+  const SOUND_ENGINE_GAIN = 0.7;
   const ENGINE_RPM = [400, 1025];
+  const ENGINE_RAMP_UP = 60;                    // rpm/s
+  const ENGINE_RAMP_DOWN = 45;                  // rpm/s
+  const ENGINE_RAMP_EASE = 25;                  // rpm/s²
+  const ENGINE_LOAD_GAIN = 0.25;
+  const engineNotchRpm = n => ENGINE_RPM[0] + (n - 1) / 7 * (ENGINE_RPM[1] - ENGINE_RPM[0]);
   const ENGINE_CYLINDERS = 12;
   // Each cue kind: which sounds (one picked at random), how loud and how
   // fast, from the cue's strength. A hit's strength is its closing speed
@@ -190,7 +204,7 @@
   const ENGINE_LOOP = 1 << 16;                  // samples, about 3 s
   function makeEngine(n) {
     const rnd = soundRandom(1000 + n), share = (n - 1) / 7, len = ENGINE_LOOP;
-    const rpm = ENGINE_RPM[0] + share * (ENGINE_RPM[1] - ENGINE_RPM[0]);
+    const rpm = engineNotchRpm(n);
     const cycles = Math.round(len / SOUND_RATE * rpm / 120), firings = cycles * ENGINE_CYLINDERS, gap = len / firings;
     const pulse = Math.round(0.08 * SOUND_RATE), out = new Float32Array(len).map(() => 0.2 * (2 * rnd() - 1));
     const decay = Float32Array.from({ length: pulse }, (_, j) => Math.exp(-j / SOUND_RATE / 0.015));
@@ -226,6 +240,7 @@
     const consts = { SOUND_RATE, SOUND_BANDS, SOUND_TARGETS, ENGINE_RPM, ENGINE_CYLINDERS, ENGINE_LOOP };
     return [
       ...Object.entries(consts).map(([k, v]) => `const ${k} = ${JSON.stringify(v)};`),
+      `const engineNotchRpm = ${engineNotchRpm};`,
       ...[soundRandom, fft, shapeTo, scaleTo, rms, strike, makeHit, makeSwitch, makeEngine, makeFromSpec].map(String),
       "onmessage = e => { for (const [name, spec] of e.data) { const x = makeFromSpec(spec); postMessage({ name, x }, [x.buffer]); } };",
     ].join("\n");
@@ -241,7 +256,10 @@
   const LOCAL_LOOP_FADE = 0.25;                 // s
 
   let soundOn = (() => { try { return localStorage.getItem(SOUND_KEY) !== "off"; } catch (e) { return true; } })();
-  let audio = null, engine = null, voices = 0;
+  let audio = null, voices = 0;
+  // The engine as heard: its rpm, the wall clock it was last moved at,
+  // and the loops playing, by notch, each with its source and gain.
+  const engine = { rpm: 0, rate: 0, at: 0, loops: {} };
   const soundBuffers = {}, lastHeard = {};
   const soundBtn = document.getElementById("soundBtn");
 
@@ -278,7 +296,6 @@
         .then(buffer => {
           if (name.startsWith("engine-")) buffer = loopRecording(buffer);
           soundBuffers[name] = { buffer, loopStart: 0, loopEnd: buffer.duration, recorded: true };
-          if (engine && name === `engine-${engine.n}`) engine.n = -1;   // the next frame fades to it
         })
         .catch(why => console.warn(`sound: no audio/${LOCAL_SOUNDS[name]} (${why})`));
     }
@@ -348,26 +365,46 @@
     return { gain, pan };
   }
 
-  // The engine's loop for notch file `n` (1 to 8), or none for 0, faded
-  // across from the one playing.
-  function setEngine(n) {
-    if ((engine ? engine.n : 0) === n) return;
-    const { ctx, engineBus } = audio, t = ctx.currentTime, tau = SOUND_NOTCH_FADE / 3;
-    if (engine) {
-      engine.gain.gain.cancelScheduledValues(t);
-      engine.gain.gain.setTargetAtTime(0, t, tau);
-      engine.src.stop(t + SOUND_NOTCH_FADE * 2);
-      engine = null;
+  // The engine moved on to wall time `wall`, running toward `target` rpm
+  // (0 when it's stopped), and its loops set to it. A loop whose sound is
+  // new (made, or a recording arrived) starts again with it.
+  function runEngine(target, wall) {
+    if (!engine.at) engine.rpm = target;        // heard first already running
+    const dt = Math.min(0.25, wall - (engine.at || wall));
+    engine.at = wall;
+    const gap = target - engine.rpm;
+    const want = Math.sign(gap) * Math.min(gap > 0 ? ENGINE_RAMP_UP : ENGINE_RAMP_DOWN,
+                                           Math.sqrt(2 * ENGINE_RAMP_EASE * Math.abs(gap)));
+    if (engine.rate * want < 0) engine.rate = 0;  // turned back: stops at once, then eases
+    engine.rate += Math.max(-ENGINE_RAMP_EASE * dt, Math.min(ENGINE_RAMP_EASE * dt, want - engine.rate));
+    engine.rpm = Math.max(0, engine.rpm + engine.rate * dt);
+    if (Math.abs(gap) < 0.5 && Math.abs(engine.rate) <= ENGINE_RAMP_EASE * dt) { engine.rpm = target; engine.rate = 0; }
+    // Where the rpm lies: between notch `lo` and the next, `f` of the way.
+    const at = Math.max(0, Math.min(7, (engine.rpm - ENGINE_RPM[0]) / (ENGINE_RPM[1] - ENGINE_RPM[0]) * 7));
+    const lo = Math.min(7, Math.floor(at)) + 1, f = at - (lo - 1);
+    const running = Math.min(1, engine.rpm / ENGINE_RPM[0]);   // below idle, stopping
+    for (let n = 1; n <= 8; n++) {
+      const s = soundBuffers[`engine-${n}`];
+      if (!s) continue;
+      let loop = engine.loops[n];
+      if (!loop || loop.buffer !== s.buffer) {
+        if (loop) {                             // the old sound fades out under the new
+          const t = audio.ctx.currentTime;
+          loop.gain.gain.setTargetAtTime(0, t, 0.05);
+          loop.src.stop(t + 0.3);
+        }
+        const { ctx, engineBus } = audio, src = ctx.createBufferSource(), gain = ctx.createGain();
+        Object.assign(src, { buffer: s.buffer, loop: true, loopStart: s.loopStart, loopEnd: s.loopEnd });
+        gain.gain.value = 0;
+        src.connect(gain).connect(engineBus);
+        src.start(ctx.currentTime, s.loopStart + Math.random() * (s.loopEnd - s.loopStart));
+        loop = engine.loops[n] = { buffer: s.buffer, src, gain };
+        delete audio.set[`loop${n}`]; delete audio.set[`rate${n}`];
+      }
+      const share = n === lo ? Math.cos(f * Math.PI / 2) : n === lo + 1 ? Math.sin(f * Math.PI / 2) : 0;
+      glide(`loop${n}`, loop.gain.gain, share * running, 0.05);
+      if (share) glide(`rate${n}`, loop.src.playbackRate, Math.max(0.5, engine.rpm / engineNotchRpm(n)), 0.05);
     }
-    const s = n && soundBuffers[`engine-${n}`];
-    if (!s) return;
-    const src = ctx.createBufferSource(), gain = ctx.createGain();
-    Object.assign(src, { buffer: s.buffer, loop: true, loopStart: s.loopStart, loopEnd: s.loopEnd });
-    gain.gain.setValueAtTime(0, t);
-    gain.gain.setTargetAtTime(1, t, tau);
-    src.connect(gain).connect(engineBus);
-    src.start(t, s.loopStart + Math.random() * (s.loopEnd - s.loopStart));
-    engine = { n, src, gain };
   }
 
   // One cue played, if a voice is free and its sound is ready.
@@ -388,9 +425,11 @@
     src.start();
   }
 
-  // An audio parameter glided toward `value`, only when that moves it.
+  // An audio parameter glided toward `value`, only when that moves it; to
+  // 0 always exactly, so nothing is left faintly playing.
   function glide(key, param, value, tau) {
-    if (Math.abs((audio.set[key] ?? NaN) - value) < 1e-3) return;
+    const was = audio.set[key] ?? NaN;
+    if (was === value || (value !== 0 && Math.abs(was - value) < 1e-3)) return;
     audio.set[key] = value;
     param.setTargetAtTime(value, audio.ctx.currentTime, tau);
   }
@@ -408,9 +447,9 @@
     const quiet = paused || !!camera.map || document.hidden;
     glide("master", master.gain, quiet ? 0 : SOUND_VOLUME, 0.05);
     const loco = playerLoco(), c = loco.controls;
-    setEngine(c.fuel > 0 ? Math.max(1, c.throttle) : 0);
+    runEngine(c.fuel > 0 ? engineNotchRpm(Math.max(1, c.throttle)) : 0, wall);
     const h = hearing(pointOn(loco.seg, loco.s));
-    glide("engine", engineBus.gain, SOUND_ENGINE_GAIN * h.gain, 0.1);
+    glide("engine", engineBus.gain, SOUND_ENGINE_GAIN * (1 + ENGINE_LOAD_GAIN * c.load) * h.gain, 0.1);
     if (enginePan) glide("pan", enginePan.pan, h.pan, 0.1);
     if (quiet) return;
     for (const q of cues) {

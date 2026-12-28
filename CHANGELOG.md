@@ -2,6 +2,15 @@
 
 Newest first. One entry per version bump.
 
+## 0.32.2
+
+**Changed**
+- The engine runs up and down between notches (#234): its sound glides
+  up in pitch over about 12 seconds when the throttle opens, easing in
+  and out, and back down when it closes, instead of jumping to the
+  next notch. It's a little louder under load, and out of fuel it runs
+  down to a stop.
+
 ## 0.32.1
 
 **Fixed**
