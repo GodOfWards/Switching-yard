@@ -110,8 +110,9 @@ and the Big-map lab are linked there.
   figures play hides drawn over the yard (couplings' gap, air and work,
   vehicles' and trains' ids and speed, hand brakes, switches and the leg
   each is set for, tracks and segments; only switches and tracks on the
-  Map's yard steps), and a panel under the clock of the clock, the main,
-  through trains, held arrivals, jobs against par, industries, the pool and
+  Map's yard steps), and a panel under the clock of the clock, jobs
+  against par (next, taken first, so they show on the smallest phones,
+  #223), the main, through trains, held arrivals, industries, the pool and
   `stateProblems()`, folded to one line by a tap on its header. Labels that
   would cover a coupling or each other are left out.
 - **Save state** on the panel downloads the yard as it stands, a JSON file

@@ -282,12 +282,11 @@
   // offered, held, standing at the station or passing. Holding both, it
   // shows when the first runs out.
   const mainChip = document.getElementById("mainChip");
-  let mainChipHtml = "";
   // A Retiro road train's state, for the chip, and whether it waits on
-  // the yard.
-  function roadChip(r) {
+  // the yard; `short`, with the train's number for its name.
+  function roadChip(r, short = false) {
     const tt = timetableEntry(r.tt), track = `Track ${YARD_TRACKS[ARRIVAL_TRACK].number}`, yard = r.why && ROAD_CAUSES[r.why];
-    const stopped = r.blocked && r.speed === 0, name = trainName(tt);
+    const stopped = r.blocked && r.speed === 0, name = short ? tt.number : trainName(tt);
     if (r.kind === "arrival") return {
       refused: { text: `${name} · held at ${heldAt(tt)}: ${WAIT_TEXT[r.why] || "waiting"}`, warn: !!yard },
       accepted: { text: `${name} · offered, for ${track} at ${clockText(r.enters + inTime(r))}` },
@@ -302,7 +301,9 @@
       ready: { text: `${name} · ${late && r.why ? `waits: ${WAIT_TEXT[r.why]}` : `ready, leaves ${clockText(r.at)}`}`, warn: late && !!yard },
       running: { text: `${name} · ${stopped ? "stopped: route not clear" : "leaving"}`, warn: stopped } }[r.status];
   }
-  function renderMainChip() {
+  // What the chip says, and whether it warns. `short` names trains by
+  // their number alone, for a chip too narrow for their full names (#167).
+  function mainChipText(short) {
     // The Retiro road train shown is the first waiting on the yard, if one
     // is, so a train the player holds up isn't hidden behind one it
     // queues for (#130). Holding an authority, the train shown is the
@@ -322,18 +323,35 @@
         : `${held.map((a, i) => i ? AUTHORITIES[a].name : authorityTitle(a)).join(", ")} to ${clockText(Math.min(...held.map(a => state.authority[a].until)))}`)
         + " · <em>Report clear</em>";
     } else if (road && (!r || r.status === "offered")) {
-      const c = roadChip(road) || { text: roadName(road) };
+      const c = roadChip(road, short) || { text: short ? timetableEntry(road.tt).number : roadName(road) };
       html = c.text; warn = !!c.warn;
     } else if (r) {
       const at = tt.stand === "crew" ? "changing crews" : "at the platform";
       const toStand = r.status === "running" && THROUGH_PATHS[r.tt].stand && !r.stood;
-      html = `${r.status === "standing" || toStand ? tt.number : throughName(tt)} · ${r.status === "offered" ? `due ${clockText(r.enters)}` : r.status === "refused" ? `held at ${waitsAt(tt)}`
+      html = `${r.status === "standing" || toStand || short ? tt.number : throughName(tt)} · ${r.status === "offered" ? `due ${clockText(r.enters)}` : r.status === "refused" ? `held at ${waitsAt(tt)}`
         : r.status === "held" ? (r.cause || "held").replace(/^H/, "h") : r.status === "standing"
         ? (state.clock < r.until ? `${at} until ${clockText(r.until)}` : (r.cause || "waiting").replace(/^H/, "h"))
         : toStand ? (tt.stand === "crew" ? "in to change crews" : "in to the platform") : "passing"}`;
     }
-    if (html !== mainChipHtml) mainChip.innerHTML = mainChipHtml = html;
+    return { html, warn };
+  }
+  // The chip in full where it fits, else with the trains' numbers for
+  // their names, and failing that in a smaller type, down to
+  // MAIN_CHIP_MIN_PX, so where a train goes is not cut off. Measured only
+  // when the text or the screen's width changes. Retunable.
+  const MAIN_CHIP_MIN_PX = 11;
+  let mainChipKey = "";
+  function renderMainChip() {
+    const { html, warn } = mainChipText(false), key = `${screenW} ${html}`;
     mainChip.classList.toggle("open", !!html);
+    if (key !== mainChipKey) {
+      mainChipKey = key;
+      mainChip.innerHTML = html;
+      mainChip.style.fontSize = "";
+      const over = () => html && mainChip.scrollWidth > mainChip.clientWidth;
+      if (over()) mainChip.innerHTML = mainChipText(true).html;
+      for (let px = parseFloat(getComputedStyle(mainChip).fontSize) - 1; over() && px >= MAIN_CHIP_MIN_PX; px--) mainChip.style.fontSize = `${px}px`;
+    }
     mainChip.classList.toggle("warn", warn);
     mainChip.style.top = jobChip.classList.contains("open") ? "92px" : "54px";
   }
