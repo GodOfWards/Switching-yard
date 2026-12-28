@@ -39,18 +39,18 @@ line is an issue; a row marked "issue to file" gets one before it starts.
 | 3 | **A finished set-out's sheet keeps its old waybills**; same file as 2 (`jobSheetHtml()` in `10-input-loop.js`), so the same thread | bug | #192 | S | 2 (same file) |
 | 4 | **Docs and code tidy**: record the research-method and other-yard Map calls in `decisions.md` (one pull request, same file); document `spring: true` | process, code-health | #193, #165, #196 | S each | — |
 | 5 | **Disposition: bad-order labels and shop work** (designed: blue and red labels, shop work billed to Alianza or Palmira) | mechanic | #60 | L | 1 |
-| 6 | **Derailment, step 2**: a trailed-through switch is damaged and the next move over it derails; rerail and repair. Waits for Tom's go (below) | mechanic | #14 | M–L | 5 (shares the label and hit code) |
 | 7 | **Network stage 1: every FA-era line as data** (research, no game change), continuing #52; its first pull request is the rail-walk T-junction fix, as both change `tools/rail_network.py` | research, code-health | #245, #202 | M (dating L, can trail) | — |
-| 8 | **Network stage 3: compact track and a spatial index** (no game change seen) | code-health | #246 | M | 2, 6 (it also touches `04-utilities.js` and `05-simulation.js`, as 1, 5 and 6 do) |
-| 9 | **Third yard: research** the one Tom picks (#243), worked back from OSM and old aerials per his 2026-12-26 method | research | #243 | M–L | Tom's pick |
+| 8 | **Network stage 3: compact track and a spatial index** (no game change seen) | code-health | #246 | M | 2, 5 (it also touches `04-utilities.js` and `05-simulation.js`, as 1 and 5 do) |
+| 9 | **Third yard: research Palmira** (#243, Tom's pick of 2026-12-28), worked back from OSM and old aerials per his 2026-12-26 method; settles whether Palmira made up Mendoza's trains | research | #243 | M–L | — (route dating leans on 7) |
 | 10 | **Third yard: design**, an issue like #144 | design (Tom) | issue to file | M | 9 |
 | 11 | **Network stage 2: the Map's fourth step, Argentina** | ui | issue to file (#179 stage 2) | M | 7 |
 
 Steps 7 and 9 are research and block nothing, so they can run beside
-1 to 6. Step 8 touches rendering, input, utilities and simulation, so it
-goes after the screen bugs (2) and after 1, 5 and 6, which change
-`04-utilities.js` and `05-simulation.js`. If Tom picks Palmira, step 9 leans on step 7's dating of the
-lines round it.
+1 to 5. Step 8 touches rendering, input, utilities and simulation, so it
+goes after the screen bugs (2) and after 1 and 5, which change
+`04-utilities.js` and `05-simulation.js`. Step 9 leans on step 7's dating
+of the lines round Palmira. Step 6, derailment, is parked (Tom,
+2026-12-28; below), so the numbers skip it.
 
 ## Later
 
@@ -68,31 +68,22 @@ are sized then.
 
 ## Tom's calls
 
-In the order the plan reaches them; none blocks steps 1 to 5.
+In the order the plan reaches them; none blocks steps 1 to 9.
 
-1. **Which yard is third** (#243). The recommendation is Palmira: the
-   San Martín's wine, fuel oil and limestone started in the Mendoza area
-   (Confirmed), and Palmira as the yard that made those trains up is
-   Unconfirmed (`docs/reference/next-yard.md`). It would add the one
-   thing Junín and Rufino lack (making up loaded trains at their origin,
-   with wineries to work), and the game's Mendoza block and wine tanks
-   already point there. Its risks: it is 724 km from Junín, and its
-   FA-era routes need dating first (SM-26 and SM-27 are abandoned in OSM,
-   SM-D disused past Villa Mercedes), so its research leans on network
-   stage 1 (step 7). That is why Laboulaye, the next junction west of
-   Rufino, is the cheaper pick. The Buenos Aires end (La Paternal's wine
-   depots) is the richest but the least known.
-2. **Derailment's go-ahead** (#14): the physics check in
-   `docs/reference/fa-switches.md` found trail-through detection sound,
-   which was the condition for turning on damage and derailment.
-3. **Sound's open calls** (#233): on by default, where the button goes,
+Decided since the draft (Tom, 2026-12-28): **Palmira is the third yard**
+(#243, decision card), and **derailment stays in the backlog** (#14).
+
+1. **Sound's open calls** (#233): on by default, where the button goes,
    a horn now or later.
-4. **Long runs** (#187), before network stage 6.
-5. **The phone playtest** (#19), whenever Tom plays; its notes are tuned
+2. **Long runs** (#187), before network stage 6.
+3. **The phone playtest** (#19), whenever Tom plays; its notes are tuned
    CONFIG values and go ahead of everything else when they come.
 
 ## Parked
 
+- **#14 derailment, step 2** (was step 6): damage and derailment after a
+  trail-through stay in the backlog (Tom, 2026-12-28); the flag and log
+  stay as built.
 - **#46 other crews on the map**: deferred; nothing asks for it yet.
 - **#112, #45's open items**, and the *Manual de Formación y Afectación
   de los Trenes* (#60): need archive copies, not online.
@@ -102,11 +93,10 @@ In the order the plan reaches them; none blocks steps 1 to 5.
 ## Dependencies
 
 ```
-#239 ── 1 ── 5 ── 6
+#239 ── 1 ── 5
 2 ── 3
-2, 6 ── 8 ── 14 ── 15
+2, 5 ── 8 ── 14 ── 15
 #202 ── 7 ─┬─ 11
-           └╌ 9 (if Palmira)
-Tom's pick ── 9 ── 10 ── 12
+           └╌ 9 ── 10 ── 12
 13 ────────────────────── 15
 ```
