@@ -878,11 +878,11 @@
   function locoArrow() {
     const lp = pointOn(playerLoco().seg, playerLoco().s), ls = view.toScreen(lp.x, lp.y);
     if (camera.map || (ls.x >= 0 && ls.x <= screenW && ls.y >= 0 && ls.y <= screenH)) return null;
-    const edge = { top: clearTop() + 8, right: 24, bottom: 24, left: MAP_INSET.left + 8 };   // under any chip and Paused
+    const size = 12, edge = { top: clearTop() + size + 4, right: 24, bottom: 24, left: MAP_INSET.left + 8 };   // its tip under any chip and Paused
     const cx = screenW / 2, cy = screenH / 2, dx = ls.x - cx, dy = ls.y - cy;
     const t = Math.min((dx > 0 ? screenW - edge.right - cx : cx - edge.left) / Math.abs(dx || 1e-9),
                        (dy > 0 ? screenH - edge.bottom - cy : cy - edge.top) / Math.abs(dy || 1e-9));
-    const ax = cx + dx * t, ay = cy + dy * t, ux = dx / Math.hypot(dx, dy), uy = dy / Math.hypot(dx, dy), size = 12;
+    const ax = cx + dx * t, ay = cy + dy * t, ux = dx / Math.hypot(dx, dy), uy = dy / Math.hypot(dx, dy);
     return { ax, ay, ux, uy, size, tx: ax - ux * size * 2.6, ty: ay - uy * size * 2.6,
              text: `${Math.round(Math.hypot(lp.x - view.cx, lp.y - view.cy) / 10) * 10} m` };
   }
