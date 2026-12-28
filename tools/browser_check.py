@@ -14,8 +14,10 @@ step that throws.
 
 --steps is a JS file, the body of an async function run in the page, with
 `sw` bound to window.switching (the testing handle in CHECKS). It drives
-the feature under test; whatever it returns is printed. For example, to
-throw a switch and run the clock a minute:
+the feature under test; whatever it returns is printed. `sw.step(seconds)`
+runs the clock on the game's fixed step, so sw.step(0.1) is six steps, as
+in play (#206). For example, to throw a switch and run the clock a
+minute:
 
     sw.throwSwitch(Object.keys(sw.state.switches)[0]);
     for (let i = 0; i < 600; i++) sw.step(0.1);
