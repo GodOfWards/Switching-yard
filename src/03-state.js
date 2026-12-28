@@ -15,8 +15,9 @@
     // load it keeps to, a flow's, where its kind has `oneService`: #176; or
     // null), its flow (a FLOWS id, or null), its waybill (a DESTINATIONS id, or null), its `spot` at
     // an industry while it is set out there (null, or the industry and the
-    // spot's number, null where any spot does), why it is bad order (or
-    // null), whether it is away off the map (null, or since when) and its
+    // spot's number, null where any spot does), its bad-order label (or
+    // null: #273, its colour, blue or red, why, and when a red one is
+    // fixed where it stands), whether it is away off the map (null, or since when) and its
     // history. A car away has no vehicle; its `trip` says which
     // station it is at, when it is due back, and whether it stays out in
     // the pool instead. `pool` holds the cars out in the pool, by id, each
@@ -71,12 +72,13 @@
     for (const id in CARS) {
       const t = START_TRAFFIC[id] || {}, car = CARS[id];
       st.cars[id] = { type: car.type, number: car.number, line: car.line || null, loaded: car.loaded,
-                      service: t.flow ? serviceOf(car.type, t.flow) : pickService(car.type), flow: t.flow || null, waybill: t.waybill || null, spot: null, badOrder: t.badOrder || null,
+                      service: t.flow ? serviceOf(car.type, t.flow) : pickService(car.type), flow: t.flow || null, waybill: t.waybill || null, spot: null,
+                      badOrder: t.badOrder ? { label: "blue", why: t.badOrder, fixAt: null } : null,
                       away: st.vehicles[id] ? null : START_CLOCK, trip: null, history: [] };
       if (st.vehicles[id]) {
         if (t.flow) st.cars[id].waybill = flowWaybill(id);
         if (st.cars[id].waybill) logCar(id, `Waybill: ${DESTINATIONS[st.cars[id].waybill].name}`);
-        if (t.badOrder) logCar(id, `Bad order: ${t.badOrder}`);
+        if (t.badOrder) logCar(id, `Blue label: ${t.badOrder}`);
       } else startTrip(id);
     }
     // Each flow's share of cars that the starting ones don't fill join

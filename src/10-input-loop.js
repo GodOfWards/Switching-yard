@@ -413,21 +413,25 @@
     const type = vehicleType(v), at = pointOn(v.seg, v.s), p = view.toScreen(at.x, at.y);
     // FA's stencils (NEFA 771): T the tare and C the load limit, in kg.
     const kg = (t, digits) => String(t * 1000).padStart(digits, "0");
-    // Then its traffic: the waybill, where it goes next, why it's bad
-    // order, and the last of its history.
+    // Then its traffic: the waybill, where it goes next, its bad-order
+    // label and why (#273), and the last of its history.
     const c = state.cars[cardFor], block = dispositionOf(cardFor);
     const next = !block ? "stays where it is" : dispositionMet(cardFor) ? `${BLOCKS[block].name}, in place` : `to ${tracksText(block)}`;
     carText.innerHTML = `<b>${car.line || "FA"} ${car.number}</b>${type.name} · ${loadedNow(cardFor) ? `loaded${c.flow ? `, ${FLOWS[c.flow].load}` : ""}` : "empty"}` +
       `<small>${car.line ? "" : `${type.code} ${FA_OPERATING_CODE} · `}T ${kg(type.tare, 5)} K · C ${kg(type.carga, 6)} K</small>` +
       `<small class="traffic">${c.waybill ? `Waybill: ${DESTINATIONS[c.waybill].name}` : "No waybill"} · ${next}</small>` +
-      (c.badOrder ? `<small class="warn">Bad order: ${c.badOrder}</small>` : "") +
+      (c.badOrder ? `<small class="warn">${labelText(c.badOrder)}</small>` : "") +
       `<div class="history">${c.history.slice(-3).reverse().map(e => `${dayClock(e.at)} · ${e.text}`).join("<br>")}</div>`;
-    handBrakeBtn.textContent = v.handBrake ? "Release hand brake" : "Set hand brake";
+    // A red-labelled car's hand brake is locked on until it's fixed (#273).
+    handBrakeBtn.textContent = redLabel(cardFor) ? `Hand brake locked until ${clockText(c.badOrder.fixAt)}`
+      : v.handBrake ? "Release hand brake" : "Set hand brake";
     handBrakeBtn.classList.toggle("on", v.handBrake);
-    // Beside the car, kept on screen and clear of the zoom buttons.
+    // Beside the car, kept on screen and clear of the zoom buttons: above
+    // it, or below it where there's no room above, but never off the
+    // bottom (a labelled car's card is taller: #273).
     const w = carCard.offsetWidth, h = carCard.offsetHeight;
     carCard.style.left = `${Math.max(52, Math.min(screenW - w - 8, p.x - w / 2))}px`;
-    carCard.style.top = `${p.y - h - 24 < 8 ? p.y + 24 : p.y - h - 24}px`;
+    carCard.style.top = `${Math.max(8, p.y - h - 24 < 8 ? Math.min(p.y + 24, screenH - h - 8) : p.y - h - 24)}px`;
   }
   handBrakeBtn.addEventListener("pointerdown", e => {
     e.preventDefault(); e.stopPropagation();
@@ -466,6 +470,7 @@
         : e.kind === "fuelled" ? `Loco fuelled<small>A full tank, and sand</small>`
         : e.kind === "fuel" ? `Fuel brought out<small>The engine runs again</small>`
         : e.kind === "turned" ? `Loco turned<small>On the turntable</small>`
+        : e.kind === "fixed" ? `${carName(e.car)} fixed<small>Its red label turns blue</small>`
         : `Shift change<small>The next jobs open</small>`;
       html += `<button class="event" data-at="${e.at}"><b>${clockText(e.at)}</b><span>${text}</span>${dayNote(e.at)}</button>`;
     }
@@ -648,6 +653,12 @@
         h += checkHtml(st.cut.brakes, "Hand brakes off", st.braked.length ? `Still on: ${st.braked.join(", ")}` : "Released on every car");
       }
     }
+    // A car with a red label (#273) has no block: it stays where it stands.
+    const staying = st.lines.filter(l => !l.block && !l.away);
+    if (staying.length) {
+      h += `<h3><span>Stays where it stands</span><span>${staying.length}</span></h3>`;
+      for (const l of staying) h += lineHtml(l);
+    }
     const gone = st.lines.filter(l => l.away);
     if (gone.length) {
       h += `<h3><span>Gone</span><span>${gone.length}</span></h3>`;
@@ -663,14 +674,14 @@
   function lineHtml(l) {
     const id = l.id;
     const sp = l.spot && l.block !== "repair" && INDUSTRIES[l.spot.industry];
-    const to = l.away ? "Away" : l.block === "repair" ? tracksText(l.block)
+    const to = l.away ? "Away" : !l.block ? "Stays put" : l.block === "repair" ? tracksText(l.block)
       : sp ? `${tracksText(l.block)} · ${sp.spot === "spot" && !l.spot.n ? "any spot" : `${sp.spot} ${l.spot.n}`}`
       : `${tracksText(l.block)} · ${DESTINATIONS[l.waybill].name}`;
     const where = l.away ? `left ${shortTime(l.awayAt)}` : l.inTrain ? "in your train" : `on ${placeName(l)}`;
     const tap = !l.away && state.cars[id] && state.cars[id].away === null;
     return `<div class="line${l.met ? " met" : ""}"${tap ? ` data-car="${id}"` : ""}><div class="tick">${l.met ? "✓" : ""}</div>` +
       `<div><b>${l.name}</b><small>${VEHICLE_TYPES[l.type].name} · ${l.loaded ? "loaded" : "empty"}</small>` +
-      `${l.badOrder ? `<small class="warn">Bad order: ${l.badOrder}</small>` : ""}</div>` +
+      `${l.badOrder ? `<small class="warn">${labelText(l.badOrder)}</small>` : ""}</div>` +
       `<div class="where"><span>${to}</span><small>${where}</small></div></div>`;
   }
   function resultHtml(j) {
@@ -687,7 +698,7 @@
       `${r.moves} move${r.moves === 1 ? "" : "s"} (changes of direction), par ${+r.par.toFixed(1)}`,
       `Reported at ${shortTime(r.at)}, due ${shortTime(j.due)}`].filter(Boolean);
     return `<div class="result"><b>${r.outcome} · ${r.late >= ON_TIME_SECONDS ? `<span class="warn">${lateness(r.late)}</span>` : lateness(r.late)}</b>${rows.map(t => `<small>${t}</small>`).join("")}${train}` +
-      `${j.damaged.length ? `<small class="warn">Rough handling: ${j.damaged.map(carName).join(", ")} damaged, bad order</small>` : ""}` +
+      `${j.damaged.length ? `<small class="warn">Rough handling: ${j.damaged.map(d => `${carName(d.id)} damaged, ${d.label} label`).join("; ")}</small>` : ""}` +
       `${j.trainsHeld.length ? `<small class="warn">Main line: ${j.trainsHeld.map(h => `${h.number} held ${lateText(h.delay)}`).join(", ")}</small>` : ""}` +
       `${j.overruns.length ? `<small class="warn">Main kept past the time asked: ${j.overruns.map(lateText).join(", ")}</small>` : ""}` +
       `${j.overheats.length ? `<small class="warn">Rough handling: traction motors overheated at ${j.overheats.map(clockText).join(", ")}, power cut</small>` : ""}` +

@@ -386,7 +386,7 @@
     const mA = vehicleMass(a), mB = vehicleMass(b);
     const shared = (mA * uA + mB * uB) / (mA + mB);              // momentum is kept
     const damaged = closing > DAMAGE_SPEED ? [a, b].filter(v => damageCar(v.id, closing)).map(v => carName(v.id)) : [];
-    if (damaged.length) setNotice(`${damaged.join(", ")} damaged at ${(closing * 3.6).toFixed(0)} km/h: bad order`);
+    if (damaged.length) setNotice(`${damaged.join(", ")} damaged at ${(closing * 3.6).toFixed(0)} km/h: ${closing > RED_LABEL_SPEED ? "red" : "blue"} label`);
     if (closing > HARD_HIT_SPEED) {
       a.speed = (shared + HARD_HIT_RESTITUTION * (shared - uA)) * xs;
       b.speed = (shared + HARD_HIT_RESTITUTION * (shared - uB)) * ys;
@@ -499,7 +499,7 @@
         const stop = TURNTABLE && [SEGMENTS[TURNTABLE.bridge].a, SEGMENTS[TURNTABLE.bridge].b].includes(hit.node) ? "the turntable pit" : "the buffers";
         if (!MAP_EDGES.includes(hit.node) && into > SOUND_HIT_MIN) cue("hit", NODES[hit.node], into, `${v.id}|${hit.node}`);
         if (MAP_EDGES.includes(hit.node)) { if (!drivenBy(trainOf(v))) setNotice("The line runs on beyond the map"); }
-        else if (into > DAMAGE_SPEED && damageCar(v.id, into)) setNotice(`${carName(v.id)} damaged on ${stop} at ${kmh} km/h: bad order`);
+        else if (into > DAMAGE_SPEED && damageCar(v.id, into)) setNotice(`${carName(v.id)} damaged on ${stop} at ${kmh} km/h: ${labelOf(v.id)} label`);
         else if (into > HARD_HIT_SPEED) setNotice(`Hit ${stop} at ${kmh} km/h`);
         v.speed = 0;
         continue;
@@ -669,6 +669,11 @@
       else if (c.emptyAt !== null && c.emptyAt + FUEL_RESCUE_SECONDS < end) out.push({ at: c.emptyAt + FUEL_RESCUE_SECONDS, kind: "fuel" });
     }
     if (state.turntable && state.turntable.done < end) out.push({ at: state.turntable.done, kind: "turned" });
+    // A red-labelled car fixed where it stands (#273).
+    for (const id in state.cars) {
+      const b = state.cars[id].badOrder;
+      if (b && b.label === "red" && b.fixAt > state.clock && b.fixAt < end) out.push({ at: b.fixAt, kind: "fixed", car: id });
+    }
     out.push({ at: end, kind: "shift" });
     return out.sort((a, b) => a.at - b.at);
   }

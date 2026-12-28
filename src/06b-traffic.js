@@ -112,8 +112,9 @@
     }
   }
   // Car `id`'s trip is over: at its station it was unloaded, if its load
-  // was for there, or loaded, if it came empty to load there. Its history
-  // has it halfway through the trip.
+  // was for there, or loaded, if it came empty to load there, and
+  // repaired if it went with a blue label. Its history has it halfway
+  // through the trip.
   function resolveTrip(id) {
     carsChanged();
     const c = state.cars[id], f = FLOWS[c.flow], x = c.trip.at, when = (c.away + c.trip.back) / 2;
@@ -121,6 +122,8 @@
     if (f && c.loaded && x === f.to) { c.loaded = false; logCar(id, `Unloaded at ${name}`, when); }
     else if (f && !c.loaded && x === f.from) { c.loaded = true; logCar(id, `Loaded at ${name}`, when); }
     else logCar(id, `At ${name}`, when);
+    // A car that left loaded with a blue label (#273) is repaired there.
+    if (c.badOrder) { c.badOrder = null; logCar(id, `Repaired at ${name}: label off`, when); }
     c.away = null; c.trip = null;
   }
   // Car `id` stays out on the San Martín, elsewhere on the line: it moves
@@ -134,7 +137,7 @@
     delete state.cars[id];
     for (const j of state.jobs) {
       j.cars = j.cars.filter(x => x !== id);
-      j.damaged = j.damaged.filter(x => x !== id);
+      j.damaged = j.damaged.filter(d => d.id !== id);
       if (j.result && j.result.left) j.result.left = j.result.left.filter(x => x !== id);
     }
   }
@@ -322,13 +325,13 @@
   }
   // At a shift change, the cars billed to a station reached through the
   // west end (#105) go out to it, off-screen: those standing where they
-  // belong on its block's track, sound, and in no open job or the loco's
-  // train.
+  // belong on its block's track, sound or loaded with a blue label, and in
+  // no open job or the loco's train.
   function toWestEnd(at) {
     const busy = new Set(openJobs().flatMap(j => j.cars));
     for (const id of Object.keys(state.cars)) {
       const c = state.cars[id], d = c.waybill && DESTINATIONS[c.waybill];
-      if (!d || !d.westEnd || c.away !== null || c.badOrder || c.spot || busy.has(id)) continue;
+      if (!d || !d.westEnd || c.away !== null || (c.badOrder && !c.loaded) || redLabel(id) || c.spot || busy.has(id)) continue;
       if (state.vehicles[id].speed !== 0 || !dispositionMet(id)) continue;
       sendAway(id, at, `Left at the west end for ${d.name}`);
     }
@@ -373,8 +376,9 @@
   // there and it are laid out again as one cut from the buffer, it at the
   // ladder end, or in its group's place for a block in block order, or by
   // its spot from the buffer for one in exact order. Not done, and false,
-  // when a vehicle on the track is moving, is the loco or reaches off it,
-  // or when the cut wouldn't stand clear.
+  // when a vehicle on the track is moving, is the loco, reaches off it or
+  // has a red label (#273: it doesn't move from where it stands), or when
+  // the cut wouldn't stand clear.
   function setOnTrack(trackId, id) {
     const g = TRACK_GEOM[trackId], trains = new Set();
     for (const vid in state.vehicles) {
@@ -384,7 +388,7 @@
     const there = [];
     for (const tid of trains) for (const vid of state.trains[tid].vehicles) {
       const v = state.vehicles[vid], e = vehicleEnds(v);
-      if (v.controls || v.speed !== 0 || !g.segs[e.head.seg] || !g.segs[e.tail.seg]) return false;
+      if (v.controls || v.speed !== 0 || redLabel(vid) || !g.segs[e.head.seg] || !g.segs[e.tail.seg]) return false;
       if (vid !== id) there.push({ vid, d: trackOffset(trackId, v.seg, v.s) });
     }
     const cut = there.sort((a, b) => b.d - a.d).map(o => o.vid).concat(id);   // from the buffer

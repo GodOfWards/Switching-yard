@@ -483,7 +483,7 @@
   // ==================================================
   // CONFIG
   // ==================================================
-  const GAME_CONFIG = { VERSION: "0.35.0" };
+  const GAME_CONFIG = { VERSION: "0.36.0" };
   const STEP_SECONDS = 1 / 60;          // fixed simulation step
   const MAX_STEPS_PER_FRAME = 5;        // drop time rather than spiral after a stall
   const VIEW_MARGIN = 8;                // metres of ground kept around the yard
@@ -827,8 +827,15 @@
   // REGISTER_DAYS days, today's and yesterday's.
   const ON_TIME_SECONDS = 60;
   const REGISTER_DAYS = 2;
-  // A coupling closing faster than this damages the car: it goes bad order.
+  // A coupling closing faster than this damages the car: it goes bad order,
+  // with FA's blue label (no cargar: may move, not load). Faster than
+  // RED_LABEL_SPEED, a red label: it doesn't move from where it stands
+  // until fixed there, RED_FIX_TIME later, when its label turns blue (#273;
+  // MR 4-001, 1988, docs/design/disposition.md). Speeds and time are
+  // implementation choices, retunable.
   const DAMAGE_SPEED = HARD_HIT_SPEED;  // retunable
+  const RED_LABEL_SPEED = 10 / 3.6;     // m/s; retunable
+  const RED_FIX_TIME = 2 * HOUR;        // s of game time; retunable
   // A car in the loco's train moving faster than this with its hand brake
   // on is being dragged: a notice says so (#134).
   const HAND_BRAKE_DRAG_SPEED = 2 / 3.6;  // m/s; retunable
@@ -2469,8 +2476,9 @@
     // load it keeps to, a flow's, where its kind has `oneService`: #176; or
     // null), its flow (a FLOWS id, or null), its waybill (a DESTINATIONS id, or null), its `spot` at
     // an industry while it is set out there (null, or the industry and the
-    // spot's number, null where any spot does), why it is bad order (or
-    // null), whether it is away off the map (null, or since when) and its
+    // spot's number, null where any spot does), its bad-order label (or
+    // null: #273, its colour, blue or red, why, and when a red one is
+    // fixed where it stands), whether it is away off the map (null, or since when) and its
     // history. A car away has no vehicle; its `trip` says which
     // station it is at, when it is due back, and whether it stays out in
     // the pool instead. `pool` holds the cars out in the pool, by id, each
@@ -2525,12 +2533,13 @@
     for (const id in CARS) {
       const t = START_TRAFFIC[id] || {}, car = CARS[id];
       st.cars[id] = { type: car.type, number: car.number, line: car.line || null, loaded: car.loaded,
-                      service: t.flow ? serviceOf(car.type, t.flow) : pickService(car.type), flow: t.flow || null, waybill: t.waybill || null, spot: null, badOrder: t.badOrder || null,
+                      service: t.flow ? serviceOf(car.type, t.flow) : pickService(car.type), flow: t.flow || null, waybill: t.waybill || null, spot: null,
+                      badOrder: t.badOrder ? { label: "blue", why: t.badOrder, fixAt: null } : null,
                       away: st.vehicles[id] ? null : START_CLOCK, trip: null, history: [] };
       if (st.vehicles[id]) {
         if (t.flow) st.cars[id].waybill = flowWaybill(id);
         if (st.cars[id].waybill) logCar(id, `Waybill: ${DESTINATIONS[st.cars[id].waybill].name}`);
-        if (t.badOrder) logCar(id, `Bad order: ${t.badOrder}`);
+        if (t.badOrder) logCar(id, `Blue label: ${t.badOrder}`);
       } else startTrip(id);
     }
     // Each flow's share of cars that the starting ones don't fill join
@@ -3190,7 +3199,7 @@
     const mA = vehicleMass(a), mB = vehicleMass(b);
     const shared = (mA * uA + mB * uB) / (mA + mB);              // momentum is kept
     const damaged = closing > DAMAGE_SPEED ? [a, b].filter(v => damageCar(v.id, closing)).map(v => carName(v.id)) : [];
-    if (damaged.length) setNotice(`${damaged.join(", ")} damaged at ${(closing * 3.6).toFixed(0)} km/h: bad order`);
+    if (damaged.length) setNotice(`${damaged.join(", ")} damaged at ${(closing * 3.6).toFixed(0)} km/h: ${closing > RED_LABEL_SPEED ? "red" : "blue"} label`);
     if (closing > HARD_HIT_SPEED) {
       a.speed = (shared + HARD_HIT_RESTITUTION * (shared - uA)) * xs;
       b.speed = (shared + HARD_HIT_RESTITUTION * (shared - uB)) * ys;
@@ -3303,7 +3312,7 @@
         const stop = TURNTABLE && [SEGMENTS[TURNTABLE.bridge].a, SEGMENTS[TURNTABLE.bridge].b].includes(hit.node) ? "the turntable pit" : "the buffers";
         if (!MAP_EDGES.includes(hit.node) && into > SOUND_HIT_MIN) cue("hit", NODES[hit.node], into, `${v.id}|${hit.node}`);
         if (MAP_EDGES.includes(hit.node)) { if (!drivenBy(trainOf(v))) setNotice("The line runs on beyond the map"); }
-        else if (into > DAMAGE_SPEED && damageCar(v.id, into)) setNotice(`${carName(v.id)} damaged on ${stop} at ${kmh} km/h: bad order`);
+        else if (into > DAMAGE_SPEED && damageCar(v.id, into)) setNotice(`${carName(v.id)} damaged on ${stop} at ${kmh} km/h: ${labelOf(v.id)} label`);
         else if (into > HARD_HIT_SPEED) setNotice(`Hit ${stop} at ${kmh} km/h`);
         v.speed = 0;
         continue;
@@ -3473,6 +3482,11 @@
       else if (c.emptyAt !== null && c.emptyAt + FUEL_RESCUE_SECONDS < end) out.push({ at: c.emptyAt + FUEL_RESCUE_SECONDS, kind: "fuel" });
     }
     if (state.turntable && state.turntable.done < end) out.push({ at: state.turntable.done, kind: "turned" });
+    // A red-labelled car fixed where it stands (#273).
+    for (const id in state.cars) {
+      const b = state.cars[id].badOrder;
+      if (b && b.label === "red" && b.fixAt > state.clock && b.fixAt < end) out.push({ at: b.fixAt, kind: "fixed", car: id });
+    }
     out.push({ at: end, kind: "shift" });
     return out.sort((a, b) => a.at - b.at);
   }
@@ -3521,16 +3535,24 @@
   const openJobs = () => state.jobs.filter(j => !j.result);
 
   // The block a car goes to next, or null when it stays where it is (or is
-  // away). Placeholder rule until #45: a bad-order car goes to repair; one
+  // away). Placeholder rule until #45, but for bad order (#273): a car with
+  // a red label stays where it stands; one with a blue label goes to
+  // repair empty, and loaded runs on to its destination as any other; one
   // set out at an industry, to that industry's track; otherwise its
   // waybill's destination decides.
   function dispositionOf(id) {
     const c = state.cars[id];
     if (c.away !== null) return null;
-    if (c.badOrder) return "repair";
+    if (redLabel(id)) return null;
+    if (c.badOrder && !c.loaded) return "repair";
     if (c.spot) return YARD_TRACKS[INDUSTRIES[c.spot.industry].track].block;
     return c.waybill ? DESTINATIONS[c.waybill].block : null;
   }
+  // A car's bad-order label (#273): "blue", "red" or null; and as the car
+  // card and the job sheet say it.
+  const labelOf = id => { const c = state.cars[id]; return c && c.badOrder ? c.badOrder.label : null; };
+  const redLabel = id => labelOf(id) === "red";
+  const labelText = b => b.label === "red" ? `Red label, do not move: ${b.why}; fixed by ${clockText(b.fixAt)}` : `Blue label, do not load: ${b.why}`;
   const blockTracks = block => Object.keys(YARD_TRACKS).filter(t => YARD_TRACKS[t].block === block);
   const inPlayerTrain = v => v.train === playerLoco().train;
   // The yard track a vehicle's middle is on, or null.
@@ -3610,7 +3632,7 @@
     for (const l of st.lines) if (l.block && BLOCKS[l.block].ordering === "block" && !(l.block in order)) order[l.block] = blockInOrder(l.block);
     const lines = st.lines.map(l => {
       const c = state.cars[l.id], v = state.vehicles[l.id], t = l.away ? null : trackAt(v);
-      return { ...l, name: carName(l.id), type: c.type, loaded: c.loaded, badOrder: c.badOrder || null, waybill: c.waybill,
+      return { ...l, name: carName(l.id), type: c.type, loaded: c.loaded, badOrder: c.badOrder ? { ...c.badOrder } : null, waybill: c.waybill,
                spot: c.spot ? { ...c.spot } : null, awayAt: c.away, seg: l.away ? null : v.seg, track: t || null,
                fouling: !!t && !clearOn(v, t), inTrain: !l.away && inPlayerTrain(v) };
     });
@@ -3647,15 +3669,44 @@
     Object.assign(state, { lastJob: job.id, looseMoves: 0 });
   }
 
-  // Rough handling: a car hit harder than DAMAGE_SPEED goes bad order.
-  // Returns whether it was damaged now. Jobs being worked note it.
+  // Rough handling (#273): a car hit harder than DAMAGE_SPEED gets a blue
+  // label, harder than RED_LABEL_SPEED a red one, a blue car's turned red.
+  // A red car's hand brake goes on at once, and stays on until it is fixed
+  // where it stands, RED_FIX_TIME later (fixRed()). Returns the label it
+  // got now, or null. Jobs being worked note the car and the label it got
+  // (the worse, if it's hit again), kept as it was at the hit.
   function damageCar(id, speed) {
-    if (!state.cars[id] || state.cars[id].badOrder) return false;
-    state.cars[id].badOrder = `Damaged in a hit at ${(speed * 3.6).toFixed(0)} km/h`;
-    logCar(id, `Bad order: ${state.cars[id].badOrder}`);
-    for (const j of openJobs()) if (j.taken) j.damaged.push(id);
-    return true;
+    const c = state.cars[id];
+    if (!c) return null;
+    const label = speed > RED_LABEL_SPEED ? "red" : "blue", had = labelOf(id);
+    if (had === "red" || (had === "blue" && label === "blue")) return null;
+    c.badOrder = { label, why: `Damaged in a hit at ${(speed * 3.6).toFixed(0)} km/h`, fixAt: label === "red" ? state.clock + RED_FIX_TIME : null };
+    if (label === "red" && state.vehicles[id]) state.vehicles[id].handBrake = true;
+    logCar(id, `${label === "red" ? "Red" : "Blue"} label: ${c.badOrder.why}`);
+    for (const j of openJobs()) if (j.taken) {
+      const d = j.damaged.find(d => d.id === id);
+      if (d) d.label = label; else j.damaged.push({ id, label });
+    }
+    return label;
   }
+  // The red-labelled car fixed soonest by the clock, or null.
+  function redFixDue() {
+    let due = null;
+    for (const id in state.cars) {
+      const b = state.cars[id].badOrder;
+      if (b && b.label === "red" && b.fixAt <= state.clock && (!due || b.fixAt < due.at)) due = { id, at: b.fixAt };
+    }
+    return due;
+  }
+  // Red-labelled car `id` is fixed where it stands at `at`: its label is
+  // swapped for a blue one, and its hand brake may be let off again.
+  function fixRed(id, at) {
+    const b = state.cars[id].badOrder;
+    Object.assign(b, { label: "blue", fixAt: null });
+    logCar(id, "Fixed where it stood: blue label", at);
+  }
+  // Why a red-labelled car can't be moved, as a notice.
+  const redNotice = id => `${carName(id)}: red label, stays until ${clockText(state.cars[id].badOrder.fixAt)}`;
 
   // Acts, in time order, on every industry's work done, shift change,
   // road train and east-end road train's start the clock has reached, then
@@ -3670,6 +3721,8 @@
       const now = state.clock, next = [];
       const ind = industryDue(), run = runsBetween(state.timetableAt, now)[0], road = nextRoadRun();
       if (ind) next.push({ at: ind.at, go: () => industryReady(ind.ind, ind.at) });
+      const fix = redFixDue();
+      if (fix) next.push({ at: fix.at, go: () => fixRed(fix.id, fix.at) });
       if (state.nextShiftAt <= now) next.push({ at: state.nextShiftAt, go: () => {
         shiftChange(state.nextShiftAt);
         state.nextShiftAt += SHIFT_HOURS * HOUR;
@@ -3742,9 +3795,9 @@
     for (const id in state.cars) {
       const c = state.cars[id], v = state.vehicles[id], block = dispositionOf(id);
       if (c.away !== null || busy.has(id) || v.speed !== 0 || v.run || !block || !dispositionMet(id)) continue;
-      if (c.badOrder) {
+      if (c.badOrder && block === "repair") {
         c.badOrder = null;
-        logCar(id, `Repaired on ${YARD_TRACKS[trackAt(v)].name}`, at);
+        logCar(id, `Repaired on ${YARD_TRACKS[trackAt(v)].name}: label off`, at);
         rebill(id, at);
       } else if (c.waybill === HOME && c.loaded) {
         c.loaded = false;
@@ -3789,7 +3842,7 @@
       if (st.setOut || jobOpen(st.pull)) continue;
       const cars = Object.keys(state.cars).filter(id => {
         const c = state.cars[id];
-        return c.away === null && c.waybill === ind && !c.badOrder && !busy.has(id) && state.vehicles[id].speed === 0 && dispositionMet(id);
+        return c.away === null && c.waybill === ind && (!c.badOrder || (c.loaded && !redLabel(id))) && !busy.has(id) && state.vehicles[id].speed === 0 && dispositionMet(id);
       }).slice(0, INDUSTRY_SPOTS);
       if (!cars.length) continue;
       const doors = cars.map((_, i) => i + 1);
@@ -3826,7 +3879,7 @@
       const c = state.cars[id];
       if (!c.spot || c.spot.industry !== ind) continue;
       const v = state.vehicles[id], n = c.spot.n;
-      if (!c.badOrder && v.speed === 0 && dispositionMet(id)) {
+      if ((!c.badOrder || c.loaded) && !redLabel(id) && v.speed === 0 && dispositionMet(id)) {
         const f = FLOWS[c.flow], where = `at ${spec.name}${n ? `, ${spec.spot} ${n}` : ""}`;
         if (f && c.loaded && f.to === HOME) { c.loaded = false; logCar(id, `Unloaded ${where}`, at); }
         else if (f && !c.loaded && f.from === HOME) { c.loaded = true; logCar(id, `Loaded ${where}`, at); }
@@ -3964,8 +4017,9 @@
     }
   }
   // Car `id`'s trip is over: at its station it was unloaded, if its load
-  // was for there, or loaded, if it came empty to load there. Its history
-  // has it halfway through the trip.
+  // was for there, or loaded, if it came empty to load there, and
+  // repaired if it went with a blue label. Its history has it halfway
+  // through the trip.
   function resolveTrip(id) {
     carsChanged();
     const c = state.cars[id], f = FLOWS[c.flow], x = c.trip.at, when = (c.away + c.trip.back) / 2;
@@ -3973,6 +4027,8 @@
     if (f && c.loaded && x === f.to) { c.loaded = false; logCar(id, `Unloaded at ${name}`, when); }
     else if (f && !c.loaded && x === f.from) { c.loaded = true; logCar(id, `Loaded at ${name}`, when); }
     else logCar(id, `At ${name}`, when);
+    // A car that left loaded with a blue label (#273) is repaired there.
+    if (c.badOrder) { c.badOrder = null; logCar(id, `Repaired at ${name}: label off`, when); }
     c.away = null; c.trip = null;
   }
   // Car `id` stays out on the San Martín, elsewhere on the line: it moves
@@ -3986,7 +4042,7 @@
     delete state.cars[id];
     for (const j of state.jobs) {
       j.cars = j.cars.filter(x => x !== id);
-      j.damaged = j.damaged.filter(x => x !== id);
+      j.damaged = j.damaged.filter(d => d.id !== id);
       if (j.result && j.result.left) j.result.left = j.result.left.filter(x => x !== id);
     }
   }
@@ -4174,13 +4230,13 @@
   }
   // At a shift change, the cars billed to a station reached through the
   // west end (#105) go out to it, off-screen: those standing where they
-  // belong on its block's track, sound, and in no open job or the loco's
-  // train.
+  // belong on its block's track, sound or loaded with a blue label, and in
+  // no open job or the loco's train.
   function toWestEnd(at) {
     const busy = new Set(openJobs().flatMap(j => j.cars));
     for (const id of Object.keys(state.cars)) {
       const c = state.cars[id], d = c.waybill && DESTINATIONS[c.waybill];
-      if (!d || !d.westEnd || c.away !== null || c.badOrder || c.spot || busy.has(id)) continue;
+      if (!d || !d.westEnd || c.away !== null || (c.badOrder && !c.loaded) || redLabel(id) || c.spot || busy.has(id)) continue;
       if (state.vehicles[id].speed !== 0 || !dispositionMet(id)) continue;
       sendAway(id, at, `Left at the west end for ${d.name}`);
     }
@@ -4225,8 +4281,9 @@
   // there and it are laid out again as one cut from the buffer, it at the
   // ladder end, or in its group's place for a block in block order, or by
   // its spot from the buffer for one in exact order. Not done, and false,
-  // when a vehicle on the track is moving, is the loco or reaches off it,
-  // or when the cut wouldn't stand clear.
+  // when a vehicle on the track is moving, is the loco, reaches off it or
+  // has a red label (#273: it doesn't move from where it stands), or when
+  // the cut wouldn't stand clear.
   function setOnTrack(trackId, id) {
     const g = TRACK_GEOM[trackId], trains = new Set();
     for (const vid in state.vehicles) {
@@ -4236,7 +4293,7 @@
     const there = [];
     for (const tid of trains) for (const vid of state.trains[tid].vehicles) {
       const v = state.vehicles[vid], e = vehicleEnds(v);
-      if (v.controls || v.speed !== 0 || !g.segs[e.head.seg] || !g.segs[e.tail.seg]) return false;
+      if (v.controls || v.speed !== 0 || redLabel(vid) || !g.segs[e.head.seg] || !g.segs[e.tail.seg]) return false;
       if (vid !== id) there.push({ vid, d: trackOffset(trackId, v.seg, v.s) });
     }
     const cut = there.sort((a, b) => b.d - a.d).map(o => o.vid).concat(id);   // from the buffer
@@ -5370,10 +5427,12 @@
     if (k in state.air) delete state.air[k]; else state.air[k] = 0;
     return true;
   }
-  // Sets or releases a car's hand brake. A loco has none; it has its own brake.
+  // Sets or releases a car's hand brake. A loco has none; it has its own
+  // brake. A red-labelled car's stays on until it's fixed (#273).
   function toggleHandBrake(vehicleId) {
     const v = state.vehicles[vehicleId];
     if (!v || v.controls) return false;
+    if (v.handBrake && redLabel(vehicleId)) { setNotice(redNotice(vehicleId)); return false; }
     v.handBrake = !v.handBrake;
     return true;
   }
@@ -5390,9 +5449,13 @@
   }
   // Past HOOK_REACH, the shunter calls the loco up first (#133;
   // stepWork()): the time to ease up to the buffers, then the hook-up's.
+  // Neither train may hold a red-labelled car (#273): it doesn't move
+  // from where it stands, so the shunter won't couple onto it.
   function hookUp(key) {
     const m = meetings().find(m => m.key === key);
     if (!m) return false;
+    const red = [m.a, m.b].flatMap(id => trainOf(state.vehicles[id]).vehicles).find(redLabel);
+    if (red) { setNotice(redNotice(red)); return false; }
     const called = m.gap > HOOK_REACH;
     if (!startWork("hook", m.a, m.b, called ? m.gap / EASE_SPEED : 0)) return false;
     if (called) setNotice("The shunter calls you up");
@@ -5605,7 +5668,7 @@
   // The benchmark page (index.html?bench, CHECKS) saves under keys of its
   // own, never over the player's yard.
   const BENCH = new URLSearchParams(location.search).has("bench");
-  const saveKeyOf = id => `switching-game.${YARDS[id].SAVE_NAME}.22` + (BENCH ? ".bench" : "");
+  const saveKeyOf = id => `switching-game.${YARDS[id].SAVE_NAME}.23` + (BENCH ? ".bench" : "");
   const SAVE_KEY = saveKeyOf(YARD_ID);
   const CARS_KEY = SAVE_KEY + ".cars";
   let saves = 0;
@@ -5680,6 +5743,9 @@
         ? Object.values(FLOWS).some(f => f.type === c.type && f.load === c.service) : c.service === null)
       // and serves only flows of it.
       && (c.flow === null || c.service === (VEHICLE_TYPES[c.type].oneService ? FLOWS[c.flow].load : null))
+      // A bad-order label (#273): blue, or red with when it's fixed.
+      && (c.badOrder === null || (isObj(c.badOrder) && typeof c.badOrder.why === "string"
+          && (c.badOrder.label === "blue" ? c.badOrder.fixAt === null : c.badOrder.label === "red" && Number.isFinite(c.badOrder.fixAt))))
       && (c.away === null ? c.trip === null : Number.isFinite(c.away))
       && (c.spot === null || (isObj(c.spot) && !!INDUSTRIES[c.spot.industry]
           && (c.spot.n === null || (Number.isInteger(c.spot.n) && c.spot.n >= 1 && c.spot.n <= INDUSTRY_SPOTS))));
@@ -5694,6 +5760,7 @@
     }
     for (const j of st.jobs) if (!isObj(j) || !Array.isArray(j.cars) || !j.cars.every(id => st.cars[id]) || !Number.isFinite(j.due)
         || !Array.isArray(j.overheats) || !Number.isInteger(j.moves)
+        || !Array.isArray(j.damaged) || !j.damaged.every(d => isObj(d) && typeof d.id === "string" && (d.label === "blue" || d.label === "red"))
         || !Array.isArray(j.limitsPassed) || !j.limitsPassed.every(l => isObj(l) && !!AUTHORITIES[l.authority] && Number.isFinite(l.at))) return false;
     for (const id in SWITCHES) if (!SWITCHES[id].legs.includes(st.switches[id].set)) return false;
     if (st.turntable !== null && !(TURNTABLE && isObj(st.turntable) && st.vehicles[st.turntable.vehicle]
@@ -5807,6 +5874,8 @@
     mapFrameFill: "rgba(130, 156, 133, 0.13)",  // the Map: what play shows, the accent faintly
     pit: "#161817",        // the turntable's pit (#21), a little lighter than the ground
     pitRim: "#5c6264",     // its ring wall
+    labelBlue: "#3f7fe8",  // a bad-order label (#273), blue: do not load; retunable
+    labelRed: "#e54840",   // red: do not move; the signal's danger red
   };
   const canvas = document.getElementById("yard");
   const ctx = canvas.getContext("2d");
@@ -6370,6 +6439,9 @@
   // car's sides by at most HAND_BRAKE_OVERHANG_PX, so close in it stays a
   // stripe, not a block. Retunable.
   const HAND_BRAKE_BAND_M = 1.5, HAND_BRAKE_BAND_PX = 6, HAND_BRAKE_OVERHANG_PX = 5;
+  // A bad-order label's card (#273) is BAD_ORDER_LABEL_M square, at
+  // least 5 px and at most 0.6 of the car's width on the screen. Retunable.
+  const BAD_ORDER_LABEL_M = 1.2;
   // The yard in play, at the camera's zoom.
   function drawYard() {
     const k = view.k;
@@ -6517,6 +6589,14 @@
         box(-W / 2, 0, W, L, p.bar);
         if (type.loco) box(-W * 0.3, c0 * k, W * 0.6, (c1 - c0) * k, PALETTE.light);
         if (!loaded) hollow(L, W, k);
+      }
+      // A bad-order label (#273): a card on the car, blue or red, a quarter
+      // of the way along, outlined dark so it reads on any paint.
+      const bo = car && car.badOrder;
+      if (bo) {
+        const side = Math.max(5, Math.min(W * 0.6, k * BAD_ORDER_LABEL_M)), y0 = Math.min(L * 0.25, L - side);
+        box(-side / 2 - 1, y0 - 1, side + 2, side + 2, PALETTE.switchEdge);
+        box(-side / 2, y0, side, side, bo.label === "red" ? PALETTE.labelRed : PALETTE.labelBlue);
       }
       ctx.setTransform(base);
       if (type.coach && k > 2.5) {                        // a coach's FA code, on its roof
@@ -8364,21 +8444,25 @@
     const type = vehicleType(v), at = pointOn(v.seg, v.s), p = view.toScreen(at.x, at.y);
     // FA's stencils (NEFA 771): T the tare and C the load limit, in kg.
     const kg = (t, digits) => String(t * 1000).padStart(digits, "0");
-    // Then its traffic: the waybill, where it goes next, why it's bad
-    // order, and the last of its history.
+    // Then its traffic: the waybill, where it goes next, its bad-order
+    // label and why (#273), and the last of its history.
     const c = state.cars[cardFor], block = dispositionOf(cardFor);
     const next = !block ? "stays where it is" : dispositionMet(cardFor) ? `${BLOCKS[block].name}, in place` : `to ${tracksText(block)}`;
     carText.innerHTML = `<b>${car.line || "FA"} ${car.number}</b>${type.name} · ${loadedNow(cardFor) ? `loaded${c.flow ? `, ${FLOWS[c.flow].load}` : ""}` : "empty"}` +
       `<small>${car.line ? "" : `${type.code} ${FA_OPERATING_CODE} · `}T ${kg(type.tare, 5)} K · C ${kg(type.carga, 6)} K</small>` +
       `<small class="traffic">${c.waybill ? `Waybill: ${DESTINATIONS[c.waybill].name}` : "No waybill"} · ${next}</small>` +
-      (c.badOrder ? `<small class="warn">Bad order: ${c.badOrder}</small>` : "") +
+      (c.badOrder ? `<small class="warn">${labelText(c.badOrder)}</small>` : "") +
       `<div class="history">${c.history.slice(-3).reverse().map(e => `${dayClock(e.at)} · ${e.text}`).join("<br>")}</div>`;
-    handBrakeBtn.textContent = v.handBrake ? "Release hand brake" : "Set hand brake";
+    // A red-labelled car's hand brake is locked on until it's fixed (#273).
+    handBrakeBtn.textContent = redLabel(cardFor) ? `Hand brake locked until ${clockText(c.badOrder.fixAt)}`
+      : v.handBrake ? "Release hand brake" : "Set hand brake";
     handBrakeBtn.classList.toggle("on", v.handBrake);
-    // Beside the car, kept on screen and clear of the zoom buttons.
+    // Beside the car, kept on screen and clear of the zoom buttons: above
+    // it, or below it where there's no room above, but never off the
+    // bottom (a labelled car's card is taller: #273).
     const w = carCard.offsetWidth, h = carCard.offsetHeight;
     carCard.style.left = `${Math.max(52, Math.min(screenW - w - 8, p.x - w / 2))}px`;
-    carCard.style.top = `${p.y - h - 24 < 8 ? p.y + 24 : p.y - h - 24}px`;
+    carCard.style.top = `${Math.max(8, p.y - h - 24 < 8 ? Math.min(p.y + 24, screenH - h - 8) : p.y - h - 24)}px`;
   }
   handBrakeBtn.addEventListener("pointerdown", e => {
     e.preventDefault(); e.stopPropagation();
@@ -8417,6 +8501,7 @@
         : e.kind === "fuelled" ? `Loco fuelled<small>A full tank, and sand</small>`
         : e.kind === "fuel" ? `Fuel brought out<small>The engine runs again</small>`
         : e.kind === "turned" ? `Loco turned<small>On the turntable</small>`
+        : e.kind === "fixed" ? `${carName(e.car)} fixed<small>Its red label turns blue</small>`
         : `Shift change<small>The next jobs open</small>`;
       html += `<button class="event" data-at="${e.at}"><b>${clockText(e.at)}</b><span>${text}</span>${dayNote(e.at)}</button>`;
     }
@@ -8599,6 +8684,12 @@
         h += checkHtml(st.cut.brakes, "Hand brakes off", st.braked.length ? `Still on: ${st.braked.join(", ")}` : "Released on every car");
       }
     }
+    // A car with a red label (#273) has no block: it stays where it stands.
+    const staying = st.lines.filter(l => !l.block && !l.away);
+    if (staying.length) {
+      h += `<h3><span>Stays where it stands</span><span>${staying.length}</span></h3>`;
+      for (const l of staying) h += lineHtml(l);
+    }
     const gone = st.lines.filter(l => l.away);
     if (gone.length) {
       h += `<h3><span>Gone</span><span>${gone.length}</span></h3>`;
@@ -8614,14 +8705,14 @@
   function lineHtml(l) {
     const id = l.id;
     const sp = l.spot && l.block !== "repair" && INDUSTRIES[l.spot.industry];
-    const to = l.away ? "Away" : l.block === "repair" ? tracksText(l.block)
+    const to = l.away ? "Away" : !l.block ? "Stays put" : l.block === "repair" ? tracksText(l.block)
       : sp ? `${tracksText(l.block)} · ${sp.spot === "spot" && !l.spot.n ? "any spot" : `${sp.spot} ${l.spot.n}`}`
       : `${tracksText(l.block)} · ${DESTINATIONS[l.waybill].name}`;
     const where = l.away ? `left ${shortTime(l.awayAt)}` : l.inTrain ? "in your train" : `on ${placeName(l)}`;
     const tap = !l.away && state.cars[id] && state.cars[id].away === null;
     return `<div class="line${l.met ? " met" : ""}"${tap ? ` data-car="${id}"` : ""}><div class="tick">${l.met ? "✓" : ""}</div>` +
       `<div><b>${l.name}</b><small>${VEHICLE_TYPES[l.type].name} · ${l.loaded ? "loaded" : "empty"}</small>` +
-      `${l.badOrder ? `<small class="warn">Bad order: ${l.badOrder}</small>` : ""}</div>` +
+      `${l.badOrder ? `<small class="warn">${labelText(l.badOrder)}</small>` : ""}</div>` +
       `<div class="where"><span>${to}</span><small>${where}</small></div></div>`;
   }
   function resultHtml(j) {
@@ -8638,7 +8729,7 @@
       `${r.moves} move${r.moves === 1 ? "" : "s"} (changes of direction), par ${+r.par.toFixed(1)}`,
       `Reported at ${shortTime(r.at)}, due ${shortTime(j.due)}`].filter(Boolean);
     return `<div class="result"><b>${r.outcome} · ${r.late >= ON_TIME_SECONDS ? `<span class="warn">${lateness(r.late)}</span>` : lateness(r.late)}</b>${rows.map(t => `<small>${t}</small>`).join("")}${train}` +
-      `${j.damaged.length ? `<small class="warn">Rough handling: ${j.damaged.map(carName).join(", ")} damaged, bad order</small>` : ""}` +
+      `${j.damaged.length ? `<small class="warn">Rough handling: ${j.damaged.map(d => `${carName(d.id)} damaged, ${d.label} label`).join("; ")}</small>` : ""}` +
       `${j.trainsHeld.length ? `<small class="warn">Main line: ${j.trainsHeld.map(h => `${h.number} held ${lateText(h.delay)}`).join(", ")}</small>` : ""}` +
       `${j.overruns.length ? `<small class="warn">Main kept past the time asked: ${j.overruns.map(lateText).join(", ")}</small>` : ""}` +
       `${j.overheats.length ? `<small class="warn">Rough handling: traction motors overheated at ${j.overheats.map(clockText).join(", ")}, power cut</small>` : ""}` +
