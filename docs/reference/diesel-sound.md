@@ -253,18 +253,46 @@ for "alco", "WDM", "locomotora", "renfe locomotora" gave nothing useful).
 Wikimedia Commons could not be searched: its API answered "too busy" and
 429 on every try; worth another look.
 
+## Tom's recordings, measured (2026-12-28)
+
+Measured by the sound thread on Tom's private `tren` set, numbers only,
+at 11 kHz; the audio stays out of the repo. Unconfirmed: one analysis,
+and the files' source is unknown.
+
+- **Harmonic spacing** (autocorrelation of the log spectrum, 15–800 Hz):
+  `motor_idle7` 15.1 Hz and `motor_idle8` 16.5 Hz, both clean, and matching
+  the envelope's modulation; `idle6` 26.5 Hz. Lower notches don't resolve
+  cleanly (`idle1–3` about 37–40 Hz, `idle5–6` 26–27, `idle4` 88).
+  `motor_gt22`: 32.6 Hz at idle, 28.3 Hz in the run.
+- **What that suggests:** 15–16.5 Hz at the top notches fits the crank
+  order of a two-stroke at about 900–990 rpm (an EMD 645-like engine)
+  better than the ½ order of a four-stroke 251, which would be about 8.5 Hz
+  at full. So the set **may not be an ALCo** (a guess). Its band levels,
+  which `SOUND_TARGETS.engine` holds, then describe an EMD's colour; use
+  them as a starting EQ, not as the ALCo's truth.
+- **A notch change** (`motor_up1` only, 2.8 s): loudness within ±1 dB,
+  the spectral centroid falls from about 1.3 to 0.8 kHz and rises again
+  (the bog, perhaps); pitch tracking inconclusive.
+- **Whine:** no narrow line in `motor_idle` that follows the notch; narrow
+  peaks in 1–5 kHz wander (1.5 kHz at idle1, 1.78 at idle2, 3.39 at idle4,
+  1.04 at idle8). `motor_gt22` has a strong one: +24 dB at 1.54 kHz at
+  idle and 2.65 kHz at full, in the range assumed above for a turbo.
+
+PR 237 (#234) ramps the rpm at 60 rpm/s up and 45 down, pitching the
+loops by rpm / notch rpm; the timbre work is #236.
+
 ## Step plan
 
 For #234's thread, which owns the sound code; each step a small pull
 request.
 
-1. **The ramp** (#234, in progress): an `rpm` that moves at the rates
+1. **The ramp** (#234, PR 237): an `rpm` that moves at rates like those
    above; the loops pitched by `rpm / loop rpm` and crossfaded by where
    rpm falls between notches.
 2. **The right engine**: six cylinders for the RSD-35, firing in order
    1-5-3-6-2-4 (Assumed); pulses instead of noise bursts. Even inside the
    pre-made loops this alone should bring back the chug.
-3. **Live synthesis**: move the engine into an AudioWorklet (pulse train,
+3. **Live synthesis** (#236): move the engine into an AudioWorklet (pulse train,
    per-cylinder variation drawn live, waveguide exhaust, the measured band
    EQ); rpm continuous, the eight loops retired; the loops stay as the
    fallback.
@@ -282,8 +310,7 @@ and its harmonics at each notch, and how long a notch change takes.
 
 - A 251 notch-rpm table, its firing order and turbo blade count (ALCo or
   Fairbanks Morse manuals, Indian Railways WDM-2/WDM-3 handbooks).
-- Measurements from Tom's recordings, numbers only: their firing
-  frequency (which says if the engine is a six, twelve or sixteen), and
-  how long `motor_up` and `motor_down` take a notch. Asked of the sound
-  thread on 2026-12-28.
+- Where Tom's `tren` engine set came from, and what engine it is: the
+  measurements above point to a two-stroke. How long `motor_up2–7` and
+  `motor_down1–7` take a notch (not measured yet).
 - Wikimedia Commons, once its search answers.
