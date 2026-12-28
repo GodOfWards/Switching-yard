@@ -1089,8 +1089,9 @@
   // discs placed so far, never past the track's end; failing that, where
   // it was. A disc that would start on one already placed moves on the
   // same way (#168), so two tracks off one ladder switch never show their
-  // numbers on top of each other. A disc under the buttons at the top
-  // left, the Jobs button or the arrow to the loco and its distance (#231)
+  // numbers on top of each other; one off the screen stays put, as moving
+  // it could bring it on. A disc under the buttons at the top left, the
+  // Jobs button, the arrow to the loco and its distance (#231) or Paused
   // moves on the same way (#210), or else back toward its fouling point,
   // and failing a clear spot is left out, so neither half hides the
   // other. By track id: the world point `p` and the screen point `c`, or
@@ -1104,15 +1105,17 @@
     // The column of buttons reaches to the screen's left edge, so a disc
     // moved out from under it never stops as a sliver in the gap; one
     // wholly off the screen isn't under it and stays off.
-    const buttons = nameButtonBoxes().map((b, i) => i === 0 ? { ...b, x0: 0 } : b).concat(locoArrowBoxes());
+    const buttons = nameButtonBoxes().map((b, i) => i === 0 ? { ...b, x0: 0 } : b).concat(locoArrowBoxes(), pausedBox() || []);
     const offButtons = c => buttons.every(b => c.x + discR <= b.x0 || c.x - discR >= b.x1 || c.y + discR <= b.y0 || c.y - discR >= b.y1);
     const offTargets = c => targets.every(t => Math.hypot(t.x - c.x, t.y - c.y) >= clearance);
-    const clear = c => offTargets(c) && offButtons(c) && placed.every(o => Math.hypot(o.x - c.x, o.y - c.y) >= discR * 2 + 4);
+    const offPlaced = c => placed.every(o => Math.hypot(o.x - c.x, o.y - c.y) >= discR * 2 + 4);
+    const clear = c => offTargets(c) && offButtons(c) && offPlaced(c);
+    const offScreen = c => c.x + discR < 0 || c.x - discR > screenW || c.y + discR < 0 || c.y - discR > screenH;
     const at = {}, moving = [];
     for (const id in YARD_TRACKS) {
       const p = trackPoint(id, TRACK_GEOM[id].fouling + BADGE_PAST), c = view.toScreen(p.x, p.y);
       at[id] = { p, c };
-      if (clear(c)) placed.push(c); else moving.push(id);
+      if (offTargets(c) && offButtons(c) && (offScreen(c) || offPlaced(c))) placed.push(c); else moving.push(id);
     }
     for (const id of moving) {
       const g = TRACK_GEOM[id], last = g.length - discR / view.k, under = !offButtons(at[id].c);
