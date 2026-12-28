@@ -91,8 +91,8 @@ trains that turn off the main or stop
   and switches. Beyond Rufino's branch limit SM-9 runs on about 820 m to
   the map's edge, so no buffer stop is needed there. A through train due
   in while anything not the station's (the overrunning train, or a cut)
-  stands within its length and sighting distance of its edge is held off
-  the map until it's gone ("Way in not clear", the yard's delay), never
+  stands within its length and stopping distance of its edge (about 216 m
+  more at 40 km/h) is held off the map until it's gone ("Way in not clear", the yard's delay), never
   laid over it; further in, it stops on sight as for anything on its way
   (implementation choice, retunable).
 - **A train turning from the main onto SM-9 needs both clear**; one on the

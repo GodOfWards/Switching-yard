@@ -119,14 +119,15 @@
   // on), a road train holding one
   // or on its way or locking a switch it needs (`road`), another
   // through train doing so (`through`), or, while it is still off the map,
-  // anything else standing where it would be laid (`way`: the player's
-  // train past a limit it doesn't hold, #261, or a cut), so it is never
-  // laid over it.
+  // anything else standing where it would be laid or within its stopping
+  // distance ahead (THROUGH_CLEAR_IN; `way`: the player's train past a
+  // limit it doesn't hold, #261, or a cut), so it is never laid over it
+  // nor made to stop faster than it can.
   function throughBlock(r) {
     const p = pathOf(r), auths = onward(r) ? p.after : p.before;
     const mine = auths.find(a => state.authority[a].held);
     if (mine) return { authority: mine };
-    if (!r.vehicles.length && legHits(p.leg, 0, p.len + ROAD_SIGHT_MARGIN, r).some(h => !state.vehicles[h.id].run)) return { way: true };
+    if (!r.vehicles.length && legHits(p.leg, 0, p.len + THROUGH_CLEAR_IN, r).some(h => !state.vehicles[h.id].run)) return { way: true };
     const road = state.road.find(o => auths.some(a => roadHolds(o, a)));
     if (road) return { road };
     const need = throughNeeds(r);
