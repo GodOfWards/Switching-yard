@@ -106,6 +106,26 @@
     }
     return st;
   }
+  // A job's sheet as it stands (#192): its lines, each with what the
+  // sheet shows of its car (name, kind, load, bad order, waybill, spot,
+  // and where it stands: away since when, on which track or segment,
+  // fouling, in the player's train), each block in block order it touches
+  // and whether that stands in order, a build's cut, and the cars in a
+  // build's own block with a hand brake still on. Kept in the job's result
+  // when it finishes, so its sheet shows it as it was assessed, not
+  // against the cars' later waybills; plain data, so it saves.
+  function jobSheet(job) {
+    const st = jobStatus(job), order = {};
+    for (const l of st.lines) if (l.block && BLOCKS[l.block].ordering === "block" && !(l.block in order)) order[l.block] = blockInOrder(l.block);
+    const lines = st.lines.map(l => {
+      const c = state.cars[l.id], v = state.vehicles[l.id], t = l.away ? null : trackAt(v);
+      return { ...l, name: carName(l.id), type: c.type, loaded: c.loaded, badOrder: c.badOrder || null, waybill: c.waybill,
+               spot: c.spot ? { ...c.spot } : null, awayAt: c.away, seg: l.away ? null : v.seg, track: t || null,
+               fouling: !!t && !clearOn(v, t), inTrain: !l.away && inPlayerTrain(v) };
+    });
+    const braked = job.kind === "build" ? lines.filter(l => l.block === job.block && !l.away && state.vehicles[l.id].handBrake).map(l => l.name) : [];
+    return { lines, order, cut: st.cut, braked };
+  }
   // Whether a job's formation is usable: its blocks in order and, for a
   // build, its train one cut with nothing else in it, the air joined
   // through it and no hand brake on.
@@ -289,9 +309,11 @@
                            short: `Set out at ${name}`, opens: at, due: at + SHIFT_HOURS * HOUR, cars }).id;
     }
   }
-  // A job just finished at `at`: a set-out starts its industry's work, and
-  // its work is done by the next shift change or after its `workTime`.
+  // A job just finished at `at`: its sheet is kept as it stands (#192); a
+  // set-out starts its industry's work, and its work is done by the next
+  // shift change or after its `workTime`.
   function jobFinished(job, at) {
+    job.result.sheet = jobSheet(job);
     if (job.kind !== "setout") return;
     const wt = INDUSTRIES[job.industry].workTime;
     state.industries[job.industry].readyAt = wt === null ? shiftAt(at).end : at + wt;
