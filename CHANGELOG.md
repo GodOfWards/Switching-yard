@@ -2,6 +2,15 @@
 
 Newest first. One entry per version bump.
 
+## 0.35.0
+
+**Fixed**
+- A finished job's sheet shows the job as it was assessed (#192): once
+  an industry worked a finished set-out's cars, its sheet used to read
+  them against their new waybills ("Retiro block · 0 of 1") under a
+  result that said they were where they belong. Saved yards start
+  fresh with this version.
+
 ## 0.34.4
 
 **Fixed**

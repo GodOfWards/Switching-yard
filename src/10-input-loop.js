@@ -513,12 +513,8 @@
     const n = blockTracks(block).map(t => YARD_TRACKS[t].number);
     return `Track ${n.join(" or ")}`;
   }
-  // Where a vehicle stands, for the player.
-  function placeName(v) {
-    const t = trackAt(v);
-    if (!t) return PLACE_OF[v.seg] || "the ladder";
-    return YARD_TRACKS[t].name + (clearOn(v, t) ? "" : ", fouling the ladder");
-  }
+  // Where a car stood, for the player, from its line on a job's sheet.
+  const placeName = l => l.track ? YARD_TRACKS[l.track].name + (l.fouling ? ", fouling the ladder" : "") : PLACE_OF[l.seg] || "the ladder";
   function renderJobs() {
     const open = openJobs(), taken = open.filter(j => j.taken), fresh = open.filter(j => !j.taken), worked = taken[0];
     let chip = "";
@@ -593,8 +589,9 @@
     for (const j of done) h += `<div class="job" data-job="${j.id}"><div><b>${j.title}</b><small>${outcomeText(j)}</small></div></div>`;
     return h;
   }
+  // A finished job's sheet is the one kept when it finished (#192).
   function jobSheetHtml(j) {
-    const st = jobStatus(j), shift = shiftAt(j.opens), tt = j.run && timetableEntry(j.run.split(".")[0]);
+    const st = (j.result && j.result.sheet) || jobSheet(j), shift = shiftAt(j.opens), tt = j.run && timetableEntry(j.run.split(".")[0]);
     let h = `<div class="grab"></div><header><button data-act="board" aria-label="All jobs">‹</button><h2>${j.title}</h2>` +
       `<button data-act="close" aria-label="Close">✕&#xFE0E;</button></header>` +
       `<div class="meta"><span>Place</span><span>${YARD_NAME}</span><span>Loco</span><span>${vehicleType(playerLoco()).name}</span>` +
@@ -642,14 +639,13 @@
       if (!lines.length) continue;
       h += `<h3><span>${BLOCKS[b].name} block · ${tracksText(b)}</span><span>${lines.filter(l => l.met).length} of ${lines.length}</span></h3>`;
       for (const l of lines) h += lineHtml(l);
-      if (BLOCKS[b].ordering === "block") h += checkHtml(blockInOrder(b), "In block order",
+      if (BLOCKS[b].ordering === "block") h += checkHtml(st.order[b], "In block order",
         `${BLOCKS[b].groups.map(g => DESTINATIONS[g].name).join(", ")}, from the ladder end`);
       if (j.kind === "build" && b === j.block) {
         h += checkHtml(st.cut.one, "One coupled cut", "Coupled together, the loco cut off");
         h += checkHtml(st.cut.clean, "Nothing else in the cut", "No car that isn't for this train");
         h += checkHtml(st.cut.air, "Air through the train", "Hoses joined between every two cars");
-        const braked = lines.filter(l => !l.away && state.vehicles[l.id].handBrake).map(l => carName(l.id));
-        h += checkHtml(st.cut.brakes, "Hand brakes off", braked.length ? `Still on: ${braked.join(", ")}` : "Released on every car");
+        h += checkHtml(st.cut.brakes, "Hand brakes off", st.braked.length ? `Still on: ${st.braked.join(", ")}` : "Released on every car");
       }
     }
     const gone = st.lines.filter(l => l.away);
@@ -662,16 +658,19 @@
   // A line that ticks when `ok`: a check on the formation, not on a car.
   const checkHtml = (ok, title, note) => `<div class="line order${ok ? " met" : ""}"><div class="tick">${ok ? "✓" : ""}</div>` +
     `<div><b>${title}</b><small>${note}</small></div></div>`;
+  // A line of a job's sheet, from jobSheet(): its car as it stood then.
+  // A car still in the yard opens its card when tapped.
   function lineHtml(l) {
-    const id = l.id, c = state.cars[id], v = state.vehicles[id];
-    const sp = c.spot && l.block !== "repair" && INDUSTRIES[c.spot.industry];
+    const id = l.id;
+    const sp = l.spot && l.block !== "repair" && INDUSTRIES[l.spot.industry];
     const to = l.away ? "Away" : l.block === "repair" ? tracksText(l.block)
-      : sp ? `${tracksText(l.block)} · ${sp.spot === "spot" && !c.spot.n ? "any spot" : `${sp.spot} ${c.spot.n}`}`
-      : `${tracksText(l.block)} · ${DESTINATIONS[c.waybill].name}`;
-    const where = l.away ? `left ${shortTime(c.away)}` : inPlayerTrain(v) ? "in your train" : `on ${placeName(v)}`;
-    return `<div class="line${l.met ? " met" : ""}"${l.away ? "" : ` data-car="${id}"`}><div class="tick">${l.met ? "✓" : ""}</div>` +
-      `<div><b>${carName(id)}</b><small>${VEHICLE_TYPES[c.type].name} · ${c.loaded ? "loaded" : "empty"}</small>` +
-      `${c.badOrder ? `<small class="warn">Bad order: ${c.badOrder}</small>` : ""}</div>` +
+      : sp ? `${tracksText(l.block)} · ${sp.spot === "spot" && !l.spot.n ? "any spot" : `${sp.spot} ${l.spot.n}`}`
+      : `${tracksText(l.block)} · ${DESTINATIONS[l.waybill].name}`;
+    const where = l.away ? `left ${shortTime(l.awayAt)}` : l.inTrain ? "in your train" : `on ${placeName(l)}`;
+    const tap = !l.away && state.cars[id] && state.cars[id].away === null;
+    return `<div class="line${l.met ? " met" : ""}"${tap ? ` data-car="${id}"` : ""}><div class="tick">${l.met ? "✓" : ""}</div>` +
+      `<div><b>${l.name}</b><small>${VEHICLE_TYPES[l.type].name} · ${l.loaded ? "loaded" : "empty"}</small>` +
+      `${l.badOrder ? `<small class="warn">Bad order: ${l.badOrder}</small>` : ""}</div>` +
       `<div class="where"><span>${to}</span><small>${where}</small></div></div>`;
   }
   function resultHtml(j) {
