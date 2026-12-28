@@ -2,6 +2,23 @@
 
 Newest first. One entry per version bump.
 
+## 0.33.0
+
+**Changed**
+- Pull follows the engine (#239): opening the throttle wide, the train
+  pulls harder as the engine runs up, over about 12 seconds from idle
+  to full, instead of reaching full pull in about 4 while the engine
+  still sounds half-way up. Coming down, the pull still drops at once.
+  Saves from earlier versions don't carry over.
+
+## 0.32.3
+
+**Changed**
+- The engine sounds like the loco's own (#240): an inline six that
+  chugs 20 times a second at idle and about 50 at full, each beat a
+  deep exhaust pulse ringing in the stack, instead of a hiss with a
+  rhythm. The turbo's whine sits a little lower.
+
 ## 0.32.2
 
 **Changed**

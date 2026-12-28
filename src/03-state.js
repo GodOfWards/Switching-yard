@@ -93,12 +93,15 @@
     // share of full), the `pull` it gives this step (N), whether its wheels
     // `slip`, whether sand is going on (`sanding`) and how much is left in
     // the box (`sand`, a share), its motors' `heat` (1 trips them) and
-    // whether they are `tripped`, its `fuel` in litres, and when it ran
-    // dry (`emptyAt`, or null). A loco starts with a full tank and box.
+    // whether they are `tripped`, its `fuel` in litres, when it ran dry
+    // (`emptyAt`, or null), and its engine's speed (`rpm`) and how fast
+    // that is changing (`rpmRate`, rpm/s; #239). A loco starts idling,
+    // with a full tank and box.
     const tr = VEHICLE_TYPES[type].traction;
     if (VEHICLE_TYPES[type].loco) state.vehicles[id].controls = { reverser: 0, throttle: 0, locoBrake: 0, trainBrake: 0,
       locoApplied: 0, trainApplied: 0, emergency: false,
-      load: 0, pull: 0, slip: false, sanding: false, sand: 1, heat: 0, tripped: false, fuel: tr ? tr.tank : 0, emptyAt: null };
+      load: 0, pull: 0, slip: false, sanding: false, sand: 1, heat: 0, tripped: false, fuel: tr ? tr.tank : 0, emptyAt: null,
+      rpm: tr ? ENGINE_RPM[0] : 0, rpmRate: 0 };
   }
   // Lays vehicles `ids` out as one train, coupled and bunched, back from
   // its head end, which stands `s` metres along `segment` facing `dir` (+1
