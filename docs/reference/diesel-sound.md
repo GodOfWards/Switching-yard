@@ -248,17 +248,24 @@ changes nothing in the simulation):
 - **Risk: AudioWorklet runs only in a secure context** (https,
   `localhost`, and, in Chrome, likely `file://`)
   ([MDN](https://developer.mozilla.org/en-US/docs/Web/API/AudioWorklet),
-  Secondary). Tom plays on his phone over plain http at a LAN address,
-  where `ctx.audioWorklet` is undefined: exactly the setup the tuning
-  is done in. So the engine needs a path that works there too:
+  Secondary). Tom's phone serves the game over http
+  ([../design/network-scale.md](../design/network-scale.md)); if the page
+  is opened at a LAN address rather than `localhost`, `ctx.audioWorklet`
+  is undefined, in exactly the setup the tuning is done in (Unconfirmed:
+  which address is used; the spike settles it). So the engine needs a path that works there too:
   - **Chunks from a Worker** (works over http): the same synthesis code
     renders the engine in blocks of about 50–100 ms in a Web Worker
     (v0.32.0 already makes its sounds in one), the phase carried across
     blocks, each played as an `AudioBufferSourceNode` scheduled
     back-to-back; rpm, load and spool are sent with each block's request.
     An engine changes slowly, so 50–100 ms of control lag is not heard
-    (Assumed, invented). This may be the main path rather than the
-    fallback.
+    (Assumed, invented). Render at `ctx.sampleRate`, not `SOUND_RATE`,
+    so the blocks aren't each resampled and their seams don't click, and
+    keep two or three blocks queued so a main-thread stall leaves no gap.
+    This may be the main path rather than the fallback.
+  - `ScriptProcessorNode`: deprecated, but it still runs over http in
+    current browsers and is a simpler stopgap than queued blocks
+    (review of PR 238; Unconfirmed).
   - The pre-made loops pitched by `rpm / loop rpm` (approach A) stay as
     the last resort.
   - Or serve over https or `localhost`, which is Tom's setup choice.
@@ -309,12 +316,23 @@ and the files' source is unknown.
   the envelope's modulation; `idle6` 26.5 Hz. Lower notches don't resolve
   cleanly (`idle1–3` about 37–40 Hz, `idle5–6` 26–27, `idle4` 88).
   `motor_gt22`: 32.6 Hz at idle, 28.3 Hz in the run.
-- **What that suggests:** 15–16.5 Hz at the top notches fits the crank
-  order of a two-stroke at about 900–990 rpm (an EMD 645-like engine)
-  better than the ½ order of a four-stroke 251, which would be about 8.5 Hz
-  at full. So the set **may not be an ALCo** (a guess). Its band levels,
-  which `SOUND_TARGETS.engine` holds, then describe an EMD's colour; use
-  them as a starting EQ, not as the ALCo's truth.
+- **What that suggests: inconclusive.** 15–16.5 Hz at the top notches
+  fits a two-stroke's crank order at about 900–990 rpm (an EMD 645), but
+  a four-stroke 251 near its rated ~1,000 rpm has its 1st (crank) order
+  at the same 15–16.7 Hz, strong whenever something repeats once a turn
+  (on an inline six, the cylinder pairs sharing a crankpin fire 360°
+  apart). The low notches, if anything, point the other way: `idle1–3` at
+  37–40 Hz is what a four-stroke V12 fires at idling at 400 rpm (a
+  12-251), while a 16-645 idling fires at 84 Hz. `motor_gt22`'s 32.6 Hz
+  fits neither cleanly. What would decide it, from the same files:
+  - **the strongest low line at each notch**, which is the firing
+    frequency: a 6-251 runs 20–51 Hz, a 12-251 40–103 Hz, a 16-645
+    84–240 Hz;
+  - **whether half-order lines are present** (half the crank rate and its
+    odd multiples): only a four-stroke has them.
+
+  Until then, `SOUND_TARGETS.engine`'s band levels are a starting EQ of
+  unknown engine type, not the ALCo's truth.
 - **A notch change** (`motor_up1` only, 2.8 s): loudness within ±1 dB,
   the spectral centroid falls from about 1.3 to 0.8 kHz and rises again
   (the bog, perhaps); pitch tracking inconclusive.
@@ -359,6 +377,7 @@ and its harmonics at each notch, and how long a notch change takes.
 - A 251 notch-rpm table, its firing order, its V angle and turbo blade count (ALCo or
   Fairbanks Morse manuals, Indian Railways WDM-2/WDM-3 handbooks).
 - Where Tom's `tren` engine set came from, and what engine it is: the
-  measurements above point to a two-stroke. How long `motor_up2–7` and
+  measurements above are inconclusive; the two checks listed there would
+  settle it. How long `motor_up2–7` and
   `motor_down1–7` take a notch (not measured yet).
 - Wikimedia Commons, once its search answers.
