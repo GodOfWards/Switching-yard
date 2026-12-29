@@ -3,6 +3,27 @@
 Design calls Tom has made, newest first, with where they were made. The
 values these produced live in CONFIG and WORLD DATA in `index.html`.
 
+## 2026-12-28: A skip never runs past a held through train; notices stay on screen (#283, #292, #277)
+
+Made on the issues (#283 and #277, "decided"; #283's refusal confirmed
+"Agreed" in the project chat; #292 "Allow the skip", in the project chat).
+
+- **A skip never runs past a through train the yard is holding** (#283).
+  While one waits held for an authority, a road train or its way not
+  clear, at its stand or off the map's edge, the skip is refused with a
+  notice naming the train and why ("7103 waiting: way not clear"),
+  rather than run up to the hold. A skip toward an event later than a
+  held train's due time stops at that time. The train is never sent on
+  through the player's train, and its whole wait is the yard's delay.
+  Through trains that aren't held still pass on during a skip.
+- **Unless the player can't clear the way** (#292): when what holds the
+  train is something the player can't move (their loco out of fuel, a
+  red-labelled car), the skip is allowed, the train still held.
+- **A notice stays within the screen** (#277): one too wide wraps onto a
+  second line, both centred, in portrait and landscape. The
+  dragging-brakes notice names at most two cars; past that it reads
+  "Dragging 5 cars: hand brakes on", since the car cards show which.
+
 ## 2026-12-28: A through train is held while the way ahead isn't clear (#279)
 
 Made in the "Fix the dead stop at Rufino's branch limit" thread ("Agreed",

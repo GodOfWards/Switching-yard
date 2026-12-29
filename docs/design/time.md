@@ -15,5 +15,30 @@ The clock underneath is #70.
   the fuel point, worked out at once ([traction.md](traction.md)). The
   loco full at the fuel point, or fuel brought out to it, is an event to
   skip to, and so is the end of a turn on Junín's turntable (#21).
+- **A skip never runs past a through train the yard is holding** (#283;
+  Tom, 2026-12-28). While one waits held for an authority, a road train or
+  its way not clear, at its stand or off the map's edge, or one running in
+  would be held before it is through, the skip is refused with a notice
+  naming the train and why ("7103 waiting: way not clear", or "7103
+  coming in: way not clear" while it still runs in). A skip toward
+  a time later than when such a train comes due (to reach the map, or to
+  set off from its stand) stops at that time. Its whole wait counts as the
+  yard's delay. A train held only for another through train doesn't stop
+  a skip, unless the yard would hold it next; through trains running
+  clear, or standing to their time with their way on clear, pass on
+  during a skip as before. Refusing rather than skipping up to the hold,
+  and the wording, are retunable.
+- **Unless the player can't clear the way** (#292; Tom, 2026-12-28): when
+  a held train waits on something the player can't move now (their loco
+  out of fuel, or a red-labelled car, in the train's way or on the track
+  of the authority it waits for), the skip is allowed. The train stays
+  held and its whole wait is the yard's, and the skip stops when the way
+  can be cleared: when fuel is brought out, or the red car is fixed. The
+  same goes for a train stopped on sight by such a thing, and for one
+  queued behind a train held that way. A train still running in toward
+  such a hold refuses the skip until it stands, since it would otherwise
+  be sent on through, and so does one held for another through train
+  until that one has gone. Stopping there
+  rather than running on to the chosen event is retunable.
 - **Jobs not taken that fall due during a skip are done off-screen**, and
   the skip warns first which jobs it hands to other crews.

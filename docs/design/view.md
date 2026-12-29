@@ -60,6 +60,11 @@ and the Big-map lab are linked there.
   any throw, by the menu or a plain tap, its name and new position show
   beside it for a couple of seconds of screen time, not game time, so a
   wrong throw is seen.
+- **A notice stays within the screen** (#277; Tom, 2026-12-28). It sits
+  centred under the clock; one too wide for the screen, less a margin
+  each side that keeps it clear of the zoom buttons, wraps onto a second
+  line, both centred. Two lines at most: a longer one is cut with an
+  ellipsis on the second. The margin and the two lines are retunable.
 - **Each kind of loco and car is drawn with its own shape from above**
   (#169; Tom, 2026-12-25 and 2026-12-26), in FA's paint, flat: a loco's
   hoods, cab and walkways; a box car's roof; a hopper's roof between its
