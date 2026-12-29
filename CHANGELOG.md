@@ -2,6 +2,16 @@
 
 Newest first. One entry per version bump.
 
+## 0.37.0
+
+**Added**
+- Shop work (#274): a car that had a red label needs more than light
+  repair, which the yard can't do. Once it's fixed where it stands, it's
+  billed to the wagon shop at Alianza, or to Palmira's repair sidings if
+  it was headed toward Mendoza, and leaves on the next train that way;
+  a loaded car goes to its destination first and is repaired once empty.
+  It comes back repaired. Saved yards start fresh with this version.
+
 ## 0.36.1
 
 **Fixed**

@@ -32,14 +32,15 @@
   // The block a car goes to next, or null when it stays where it is (or is
   // away). Placeholder rule until #45, but for bad order (#273): a car with
   // a red label stays where it stands; one with a blue label goes to
-  // repair empty, and loaded runs on to its destination as any other; one
+  // repair empty, and loaded runs on to its destination as any other,
+  // and an empty one that needs repair away is billed there (#274); one
   // set out at an industry, to that industry's track; otherwise its
   // waybill's destination decides.
   function dispositionOf(id) {
     const c = state.cars[id];
     if (c.away !== null) return null;
     if (redLabel(id)) return null;
-    if (c.badOrder && !c.loaded) return "repair";
+    if (c.badOrder && !c.loaded && !c.badOrder.shop) return "repair";
     if (c.spot) return YARD_TRACKS[INDUSTRIES[c.spot.industry].track].block;
     return c.waybill ? DESTINATIONS[c.waybill].block : null;
   }
@@ -47,7 +48,8 @@
   // card and the job sheet say it.
   const labelOf = id => { const c = state.cars[id]; return c && c.badOrder ? c.badOrder.label : null; };
   const redLabel = id => labelOf(id) === "red";
-  const labelText = b => b.label === "red" ? `Red label, do not move: ${b.why}; fixed by ${clockText(b.fixAt)}` : `Blue label, do not load: ${b.why}`;
+  const labelText = (b, loaded) => b.label === "red" ? `Red label, do not move: ${b.why}; fixed by ${clockText(b.fixAt)}`
+    : `Blue label, do not load: ${b.why}${b.shop ? `; for repair at ${DESTINATIONS[b.shop].name}${loaded ? " once empty" : ""}` : ""}`;
   const blockTracks = block => Object.keys(YARD_TRACKS).filter(t => YARD_TRACKS[t].block === block);
   const inPlayerTrain = v => v.train === playerLoco().train;
   // The yard track a vehicle's middle is on, or null.
@@ -175,7 +177,7 @@
     if (!c) return null;
     const label = speed > RED_LABEL_SPEED ? "red" : "blue", had = labelOf(id);
     if (had === "red" || (had === "blue" && label === "blue")) return null;
-    c.badOrder = { label, why: `Damaged in a hit at ${(speed * 3.6).toFixed(0)} km/h`, fixAt: label === "red" ? state.clock + RED_FIX_TIME : null };
+    c.badOrder = { label, why: `Damaged in a hit at ${(speed * 3.6).toFixed(0)} km/h`, fixAt: label === "red" ? state.clock + RED_FIX_TIME : null, shop: null };
     if (label === "red" && state.vehicles[id]) state.vehicles[id].handBrake = true;
     logCar(id, `${label === "red" ? "Red" : "Blue"} label: ${c.badOrder.why}`);
     for (const j of openJobs()) if (j.taken) {
@@ -194,11 +196,37 @@
     return due;
   }
   // Red-labelled car `id` is fixed where it stands at `at`: its label is
-  // swapped for a blue one, and its hand brake may be let off again.
+  // swapped for a blue one, and its hand brake may be let off again. It
+  // needs repair away (#274), at the place shopFor() picks: empty, it's
+  // billed there now; loaded, it runs on to its destination first, *para
+  // talleres una vez vacío* (RITO art. 417, MR 4-001 art. 8). Unloaded at
+  // home, it's billed there then (rebill()); off the map, it's repaired at
+  // its destination (resolveTrip()).
   function fixRed(id, at) {
-    const b = state.cars[id].badOrder;
-    Object.assign(b, { label: "blue", fixAt: null });
-    logCar(id, "Fixed where it stood: blue label", at);
+    const c = state.cars[id], b = c.badOrder;
+    Object.assign(b, { label: "blue", fixAt: null, shop: shopFor(id) });
+    logCar(id, `Fixed where it stood: blue label${c.loaded ? `, for repair at ${DESTINATIONS[b.shop].name} once empty` : ""}`, at);
+    if (!c.loaded) toShop(id, at);
+  }
+  // Empty car `id`, needing repair away, is billed there at `at`: it leaves
+  // any industry it was set out at, and joins the builds open for that
+  // block that aren't taken or full, as if it had been for them when they
+  // opened (openBuild()), so an east-end road loco takes it with the rest.
+  function toShop(id, at) {
+    const c = state.cars[id], b = c.badOrder;
+    Object.assign(c, { waybill: b.shop, spot: null });
+    logCar(id, `Waybill: ${DESTINATIONS[b.shop].name}, for repair`, at);
+    const block = DESTINATIONS[b.shop].block;
+    for (const j of openJobs())
+      if (j.kind === "build" && j.block === block && !j.taken && j.cars.length < DEPARTURE_MAX_CARS && !j.cars.includes(id)) j.cars.push(id);
+  }
+  // Where car `id` is repaired away (#274): the one on the side of its
+  // waybill's station, by its block (a shop's own, or one it `serves`);
+  // otherwise the `fallback` one.
+  function shopFor(id) {
+    const w = state.cars[id].waybill, block = w && DESTINATIONS[w].block, shops = Object.keys(DESTINATIONS).filter(d => DESTINATIONS[d].shop);
+    return shops.find(d => DESTINATIONS[d].block === block || (DESTINATIONS[d].shop.serves || []).includes(block))
+      || shops.find(d => DESTINATIONS[d].shop.fallback);
   }
   // Why a red-labelled car can't be moved, as a notice.
   const redNotice = id => `${carName(id)}: red label, stays until ${clockText(state.cars[id].badOrder.fixAt)}`;

@@ -11,8 +11,10 @@
   // load goes or, empty, back to where its flow loads. A car with no flow
   // is billed to Junín to unload if loaded; empty, it joins a flow short of
   // cars, or goes to storage.
+  // A car needing repair away (#274) is billed there instead, once empty.
   function rebill(id, at) {
     const c = state.cars[id];
+    if (c.badOrder && c.badOrder.shop && !c.loaded) { if (c.waybill !== c.badOrder.shop) toShop(id, at); return; }
     if (!c.flow && !c.loaded) c.flow = flowFor(id, { shortOnly: true });
     c.waybill = c.flow ? flowWaybill(id) : c.loaded ? HOME : "stored";
     logCar(id, `Waybill: ${DESTINATIONS[c.waybill].name}`, at);
@@ -375,7 +377,10 @@
   // Sets car `id` on yard track `trackId`, off-screen: the cars already
   // there and it are laid out again as one cut from the buffer, it at the
   // ladder end, or in its group's place for a block in block order, or by
-  // its spot from the buffer for one in exact order. Not done, and false,
+  // its spot from the buffer for one in exact order. In block order, a car
+  // there for another block (one labelled since, or billed to repair away:
+  // #273, #274) goes to the buffer end, behind the block's cars, so an
+  // east-end road loco can take them (implementation choice, retunable). Not done, and false,
   // when a vehicle on the track is moving, is the loco, reaches off it or
   // has a red label (#273: it doesn't move from where it stands), or when
   // the cut wouldn't stand clear.
@@ -394,7 +399,7 @@
     const cut = there.sort((a, b) => b.d - a.d).map(o => o.vid).concat(id);   // from the buffer
     const block = BLOCKS[YARD_TRACKS[trackId].block];
     if (block.ordering === "block") {
-      const rank = vid => { const g = block.groups.indexOf(state.cars[vid].waybill); return dispositionOf(vid) === YARD_TRACKS[trackId].block && g >= 0 ? g : -1; };
+      const rank = vid => { const g = block.groups.indexOf(state.cars[vid].waybill); return dispositionOf(vid) === YARD_TRACKS[trackId].block ? (g >= 0 ? g : -1) : Infinity; };
       cut.sort((a, b) => rank(b) - rank(a));
     } else if (block.ordering === "exact") {
       const rank = vid => { const sp = state.cars[vid] && state.cars[vid].spot; return sp && sp.n ? sp.n : Infinity; };

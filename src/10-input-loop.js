@@ -420,7 +420,7 @@
     carText.innerHTML = `<b>${car.line || "FA"} ${car.number}</b>${type.name} · ${loadedNow(cardFor) ? `loaded${c.flow ? `, ${FLOWS[c.flow].load}` : ""}` : "empty"}` +
       `<small>${car.line ? "" : `${type.code} ${FA_OPERATING_CODE} · `}T ${kg(type.tare, 5)} K · C ${kg(type.carga, 6)} K</small>` +
       `<small class="traffic">${c.waybill ? `Waybill: ${DESTINATIONS[c.waybill].name}` : "No waybill"} · ${next}</small>` +
-      (c.badOrder ? `<small class="warn">${labelText(c.badOrder)}</small>` : "") +
+      (c.badOrder ? `<small class="warn">${labelText(c.badOrder, c.loaded)}</small>` : "") +
       `<div class="history">${c.history.slice(-3).reverse().map(e => `${dayClock(e.at)} · ${e.text}`).join("<br>")}</div>`;
     // A red-labelled car's hand brake is locked on until it's fixed (#273).
     handBrakeBtn.textContent = redLabel(cardFor) ? `Hand brake locked until ${clockText(c.badOrder.fixAt)}`
@@ -681,7 +681,7 @@
     const tap = !l.away && state.cars[id] && state.cars[id].away === null;
     return `<div class="line${l.met ? " met" : ""}"${tap ? ` data-car="${id}"` : ""}><div class="tick">${l.met ? "✓" : ""}</div>` +
       `<div><b>${l.name}</b><small>${VEHICLE_TYPES[l.type].name} · ${l.loaded ? "loaded" : "empty"}</small>` +
-      `${l.badOrder ? `<small class="warn">${labelText(l.badOrder)}</small>` : ""}</div>` +
+      `${l.badOrder ? `<small class="warn">${labelText(l.badOrder, l.loaded)}</small>` : ""}</div>` +
       `<div class="where"><span>${to}</span><small>${where}</small></div></div>`;
   }
   function resultHtml(j) {

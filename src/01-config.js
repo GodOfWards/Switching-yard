@@ -1,7 +1,7 @@
   // ==================================================
   // CONFIG
   // ==================================================
-  const GAME_CONFIG = { VERSION: "0.36.1" };
+  const GAME_CONFIG = { VERSION: "0.37.0" };
   const STEP_SECONDS = 1 / 60;          // fixed simulation step
   const MAX_STEPS_PER_FRAME = 5;        // drop time rather than spiral after a stall
   const VIEW_MARGIN = 8;                // metres of ground kept around the yard
@@ -354,6 +354,12 @@
   const DAMAGE_SPEED = HARD_HIT_SPEED;  // retunable
   const RED_LABEL_SPEED = 10 / 3.6;     // m/s; retunable
   const RED_FIX_TIME = 2 * HOUR;        // s of game time; retunable
+  // Once fixed, a car that had a red label needs more than light repair,
+  // which the yard can't do: it's billed away, once empty, to Alianza's
+  // shop or Palmira's repair sidings (#274; WORLD DATA's `shop`
+  // destinations), whose trip is its nearby station's plus SHOP_TIME there.
+  // Invented, retunable.
+  const SHOP_TIME = 7 * DAY;
   // A car in the loco's train moving faster than this with its hand brake
   // on is being dragged: a notice says so (#134), naming the cars up to
   // DRAG_NAMES_MAX of them, or else counting them (#277; the car cards
