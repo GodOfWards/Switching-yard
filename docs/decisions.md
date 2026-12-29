@@ -3,6 +3,16 @@
 Design calls Tom has made, newest first, with where they were made. The
 values these produced live in CONFIG and WORLD DATA in `index.html`.
 
+## 2026-12-29: The loco may shove an uncoupled red cut (#302)
+
+Made in the project chat ("I agree", on the coordinator's suggestion).
+
+- **The player's loco may still shove a red-labelled cut it isn't
+  coupled to**, as before: only a locked brake in the player's own train
+  holds it (#294), and a shove against a hand-braked car is still
+  physically possible. No change to the game. Rules in
+  [design/disposition.md](design/disposition.md).
+
 ## 2026-12-29: A skip runs past a train held for a road train stuck on the player; a red car holds the player's train (#293, #294)
 
 Made in the project chat ("Alright", on the coordinator's suggestion).
