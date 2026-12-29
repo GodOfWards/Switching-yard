@@ -46,8 +46,9 @@ switching puzzle. All of this is long-term.
   fixed-board practice and is Invented
   ([fa-yard-operations.md](../reference/fa-yard-operations.md#marking-the-shunting-limit)).
   Implementation choices, retunable: the emergency application, the
-  margin, the wording and the board's look. Whether the distance is sized
-  for the air on or off, and room at SM-9's edge, waits on Tom (#268).
+  margin, the wording and the board's look. Sized for the air on, with
+  Rufino's SM-9 edge moved 40 m east past the map's cut so a loco and 6
+  hoppers still fit past R19 for Gran Sud work (Tom, 2026-12-29, #268).
 
 ## The main line
 

@@ -194,8 +194,8 @@
   // is added the run while the brakes build (full in 1 / EMERGENCY_RATE)
   // and the load falls (LOAD_DOWN_SECONDS), taken at full speed, and a
   // margin: about 69 m. A train shoved past it without its air may still
-  // reach the edge. Sized for the air on pending Tom's call (#268);
-  // retunable.
+  // reach the edge. Sized for the air on (Tom, 2026-12-29, #268); the
+  // margin is retunable.
   const EDGE_BOARD_MARGIN = 20;         // m; retunable
   const EDGE_BRAKE_LAG = 1 / EMERGENCY_RATE + LOAD_DOWN_SECONDS;  // s
   const EDGE_BOARD_DISTANCE = LOCO_MAX_SPEED ** 2 / (2 * TRAIN_BRAKE_RATIO * G) + LOCO_MAX_SPEED * EDGE_BRAKE_LAG + EDGE_BOARD_MARGIN;  // m, ≈ 68.6
