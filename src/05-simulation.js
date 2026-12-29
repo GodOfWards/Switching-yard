@@ -194,15 +194,19 @@
   // ENGINE_CATCH_FIRING at the catch, rising to all at idle.
   const engineFiring = c => c.fuel <= 0 || c.rpm < ENGINE_CATCH_RPM ? 0
     : Math.min(1, ENGINE_CATCH_FIRING + (1 - ENGINE_CATCH_FIRING) * (c.rpm - ENGINE_CATCH_RPM) / (ENGINE_RPM[0] - ENGINE_CATCH_RPM));
+  const ENGINE_STARTING_TEXT = "Engine starting: no power until it catches";
   function stepTraction(v, dt) {
     const c = v.controls, tr = tractionOf(v);
     if (!tr) return;
     const running = c.fuel > 0, notch = running && !c.tripped && c.reverser ? c.throttle : 0, was = c.rpm;
     stepEngine(c, running ? engineNotchRpm(Math.max(1, c.throttle)) : 0, dt);
-    // The player hears the start, and is told of it (#310; Tom, 2026-12-29).
+    // The player hears the start, and is told of it (#310; Tom, 2026-12-29):
+    // kept up while it cranks, then the catch, neither pushing aside
+    // another notice (such as the rescue's).
     if (v.id === PLAYER_LOCO && running) {
-      if (was <= 0 && c.rpm > 0) setNotice("Engine starting: no power until it catches");
-      else if (was < ENGINE_CATCH_RPM && c.rpm >= ENGINE_CATCH_RPM) setNotice("Engine running: power builds as it revs up");
+      const mine = !state.notice || state.notice.text === ENGINE_STARTING_TEXT;
+      if (engineCranking(c) && c.rpm > 0) { if (mine) setNotice(ENGINE_STARTING_TEXT); }
+      else if (was < ENGINE_CATCH_RPM && c.rpm >= ENGINE_CATCH_RPM && mine) setNotice("Engine running: power builds as it revs up");
     }
     const target = notch ? Math.min(NOTCH_POWER[notch - 1], rpmPower(c.rpm)) : 0;
     // The load builds or falls toward the notch's, as far as the engine
