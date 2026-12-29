@@ -229,6 +229,17 @@
   // the recordings. The pulse, roar, lope and exhaust figures are
   // invented, to tune by ear; all retunable.
   const ENGINE_GALLOP = [0.1, 0.3];             // alternate firings' interval and strength, ±: invented, fitted to the recording's orders
+  // Starting (#310): a firing that doesn't burn (engineFiring, SIMULATION:
+  // none while cranking or out of fuel, some misfiring as it catches) is
+  // only the air pushed out, ENGINE_COMPRESSION as strong and without the
+  // burn's roar, and while the main generator cranks it, its hum rises
+  // with the rpm, ENGINE_STARTER_ORDER times a turn. Once it burns it is
+  // as loud as at idle, as in the recordings; turned without burning
+  // (cranked, or running down dry) it is quieter the slower it turns.
+  // Invented, retunable.
+  const ENGINE_COMPRESSION = 0.5;
+  const ENGINE_STARTER_ORDER = 40;
+  const ENGINE_STARTER_GAIN = 0.02;
   const ENGINE_GALLOP_FADE = 150;               // rpm above idle where the gallop is gone: invented, under the second recording's 520 rpm
   const ENGINE_EQ_Q = 1.4;                      // about an octave
   const ENGINE_EQ_PASSES = 4;                   // rounds of measuring and correcting each notch's gains
@@ -240,7 +251,7 @@
   function engineVoice(sr, seed) {
     const rnd = soundRandom(seed), bands = SOUND_BANDS.length - 1;
     const st = {
-      sr, rnd, phase: 0, next: 1, k: 0, d1: 0, e1: 0, d2: 0, e2: 0, roar: 0, lp: 0, whine: 0, at: NaN,
+      sr, rnd, phase: 0, next: 1, k: 0, d1: 0, e1: 0, d2: 0, e2: 0, roar: 0, lp: 0, whine: 0, starter: 0, at: NaN,
       cyl: Array.from({ length: ENGINE_CYLINDERS }, () => ({ gain: 0.88 + 0.24 * rnd(), tau: 0.004 + 0.003 * rnd(), shift: 0.06 * (rnd() - 0.5) })),
       // Each resonance as loud at its peak whatever the rate, as loud as
       // at SOUND_RATE.
@@ -271,7 +282,7 @@
   }
   // The engine state `st` run on to fill `out` at `rpm`, its tone and
   // level read from `eq` (engineEq()'s table) for where the rpm lies.
-  function engineRender(st, rpm, eq, out) {
+  function engineRender(st, rpm, eq, out, burn = 1, starter = 0) {
     const { sr, rnd, cyl, res } = st, bands = st.eq.length, per = bands + 1, top = THROTTLE_NOTCHES - 1;
     const at = Math.max(0, Math.min(top, engineNotchAt(rpm)));
     if (Math.abs(at - st.at) > 1e-3 || !(st.at === st.at)) {
@@ -284,19 +295,21 @@
       });
       st.gain = 10 ** (gain(bands) / 20);
     }
-    const share = at / top, gallop = Math.min(1, Math.max(0, 1 - (rpm - ENGINE_RPM[0]) / ENGINE_GALLOP_FADE)), running = Math.min(1, rpm / ENGINE_RPM[0]), roarNoise = ENGINE_ROAR * st.noise, blockNoise = ENGINE_BLOCK_NOISE * st.noise;
+    const share = at / top, gallop = Math.min(1, Math.max(0, 1 - (rpm - ENGINE_RPM[0]) / ENGINE_GALLOP_FADE)), running = burn > 1e-3 ? 1 : Math.min(1, rpm / ENGINE_RPM[0]), roarNoise = ENGINE_ROAR * st.noise, blockNoise = ENGINE_BLOCK_NOISE * st.noise;
     const fire = rpm / 120 * ENGINE_CYLINDERS / sr, lp = Math.exp(-2 * Math.PI * 400 / sr), roarDecay = Math.exp(-1 / (0.012 * sr));
     const whineStep = 2 * Math.PI * (1500 + 1500 * share) / sr, whineGain = (0.004 + 0.008 * share) * running;
+    const starterStep = 2 * Math.PI * rpm / 60 * ENGINE_STARTER_ORDER / sr, starterGain = ENGINE_STARTER_GAIN * starter;
     for (let i = 0; i < out.length; i++) {
       st.phase += fire;
       if (st.phase >= st.next) {
         st.phase -= st.next;
         const c = cyl[ENGINE_FIRING[st.k] - 1], odd = st.k % 2 ? 1 : -1;
-        const a = c.gain * (0.93 + 0.14 * rnd()) * (1 - odd * gallop * ENGINE_GALLOP[1]);
+        const burns = burn > 0.999 || rnd() < burn;   // glide() leaves it just short of 1
+        const a = c.gain * (0.93 + 0.14 * rnd()) * (1 - odd * gallop * ENGINE_GALLOP[1]) * (burns ? 1 : ENGINE_COMPRESSION);
         st.k = (st.k + 1) % ENGINE_CYLINDERS;
         st.next = 1 + odd * gallop * ENGINE_GALLOP[0] + cyl[ENGINE_FIRING[st.k] - 1].shift - c.shift + 0.02 * (rnd() - 0.5);
         st.e1 = Math.exp(-1 / (c.tau * sr)); st.e2 = Math.exp(-1 / (c.tau * sr) - 1 / (0.0006 * sr));
-        st.d1 += a; st.d2 += a; st.roar += a;
+        st.d1 += a; st.d2 += a; if (burns) st.roar += a;
       }
       st.d1 *= st.e1; st.d2 *= st.e2; st.roar *= roarDecay;
       st.lp = lp * st.lp + (1 - lp) * (st.d1 - st.d2);
@@ -307,7 +320,9 @@
         q.x2 = q.x1; q.x1 = y; q.y2 = q.y1; q.y1 = v; y = v;
       }
       st.whine = (st.whine + whineStep) % (2 * Math.PI);
-      out[i] = y * st.gain * running + whineGain * Math.sin(st.whine);
+      st.starter = (st.starter + starterStep) % (2 * Math.PI);
+      out[i] = y * st.gain * running + whineGain * Math.sin(st.whine)
+        + (starterGain && starterGain * (Math.sin(st.starter) + 0.5 * Math.sin(2 * st.starter)));
     }
   }
   // Each notch's band gains (dB) and level (dB), in a row of
@@ -376,7 +391,7 @@
   // text, through a Blob URL, so the game stays one file. Where a Worker
   // can't start, they're made on the main thread, one a frame.
   function soundWorkerScript() {
-    const consts = { SOUND_RATE, SOUND_BANDS, SOUND_TARGETS, ENGINE_RPM, THROTTLE_NOTCHES, ENGINE_CYLINDERS, ENGINE_FIRING, ENGINE_GALLOP, ENGINE_GALLOP_FADE, ENGINE_ROAR, ENGINE_BLOCK_NOISE, ENGINE_EXHAUST_HZ, ENGINE_EQ_Q, ENGINE_EQ_PASSES, ENGINE_HIGHPASS, ENGINE_EQ_RATE, ENGINE_LOOP };
+    const consts = { SOUND_RATE, SOUND_BANDS, SOUND_TARGETS, ENGINE_RPM, THROTTLE_NOTCHES, ENGINE_CYLINDERS, ENGINE_FIRING, ENGINE_GALLOP, ENGINE_GALLOP_FADE, ENGINE_COMPRESSION, ENGINE_STARTER_ORDER, ENGINE_STARTER_GAIN, ENGINE_ROAR, ENGINE_BLOCK_NOISE, ENGINE_EXHAUST_HZ, ENGINE_EQ_Q, ENGINE_EQ_PASSES, ENGINE_HIGHPASS, ENGINE_EQ_RATE, ENGINE_LOOP };
     return [
       ...Object.entries(consts).map(([k, v]) => `const ${k} = ${JSON.stringify(v)};`),
       `const engineNotchRpm = ${engineNotchRpm};`,
@@ -394,15 +409,17 @@
   // as on Tom's phone); elsewhere the engine plays its loops. Set to an
   // rpm of 0 (not heard) it rests, making nothing.
   function engineWorkletScript() {
-    const consts = { SOUND_RATE, SOUND_BANDS, ENGINE_RPM, THROTTLE_NOTCHES, ENGINE_CYLINDERS, ENGINE_FIRING, ENGINE_GALLOP, ENGINE_GALLOP_FADE, ENGINE_ROAR, ENGINE_BLOCK_NOISE, ENGINE_EXHAUST_HZ, ENGINE_EQ_Q, ENGINE_HIGHPASS };
+    const consts = { SOUND_RATE, SOUND_BANDS, ENGINE_RPM, THROTTLE_NOTCHES, ENGINE_CYLINDERS, ENGINE_FIRING, ENGINE_GALLOP, ENGINE_GALLOP_FADE, ENGINE_COMPRESSION, ENGINE_STARTER_ORDER, ENGINE_STARTER_GAIN, ENGINE_ROAR, ENGINE_BLOCK_NOISE, ENGINE_EXHAUST_HZ, ENGINE_EQ_Q, ENGINE_HIGHPASS };
     return [
       ...Object.entries(consts).map(([k, v]) => `const ${k} = ${JSON.stringify(v)};`),
       `const engineNotchAt = ${engineNotchAt};`,
       ...[soundRandom, butterworth, engineVoice, engineRender].map(String),
       `registerProcessor("engine", class extends AudioWorkletProcessor {
-        static get parameterDescriptors() { return [{ name: "rpm", defaultValue: 0, minValue: 0, automationRate: "k-rate" }]; }
+        static get parameterDescriptors() { return [{ name: "rpm", defaultValue: 0, minValue: 0, automationRate: "k-rate" },
+          { name: "burn", defaultValue: 1, minValue: 0, maxValue: 1, automationRate: "k-rate" },
+          { name: "starter", defaultValue: 0, minValue: 0, maxValue: 1, automationRate: "k-rate" }]; }
         constructor(o) { super(); this.st = engineVoice(sampleRate, 1); this.eq = o.processorOptions.eq; }
-        process(inputs, outputs, params) { if (outputs[0][0] && params.rpm[0] > 1) engineRender(this.st, params.rpm[0], this.eq, outputs[0][0]); return true; }
+        process(inputs, outputs, params) { if (outputs[0][0] && params.rpm[0] > 1) engineRender(this.st, params.rpm[0], this.eq, outputs[0][0], params.burn[0], params.starter[0]); return true; }
       });`,
     ].join("\n");
   }
@@ -418,11 +435,15 @@
     audio.livePending = true;                   // the loops hold off meanwhile
     const url = URL.createObjectURL(new Blob([engineWorkletScript()], { type: "text/javascript" }));
     ctx.audioWorklet.addModule(url).then(() => {
-      const node = new AudioWorkletNode(ctx, "engine", { numberOfInputs: 0, outputChannelCount: [1], processorOptions: { eq } });
+      // Its first values the loco's own, so a start already cranking isn't
+      // heard firing while the glides catch up.
+      const c = playerLoco().controls;
+      const node = new AudioWorkletNode(ctx, "engine", { numberOfInputs: 0, outputChannelCount: [1], processorOptions: { eq },
+        parameterData: { rpm: c.rpm, burn: engineFiring(c), starter: engineCranking(c) ? 1 : 0 } });
       const gain = ctx.createGain();
       gain.gain.value = 0;
       node.connect(gain).connect(engineBus);
-      audio.live = { node, gain, rpm: node.parameters.get("rpm") };
+      audio.live = { node, gain, rpm: node.parameters.get("rpm"), burn: node.parameters.get("burn"), starter: node.parameters.get("starter") };
     }).catch(why => console.warn(`sound: the live engine didn't start (${why}); it plays its loops`))
       .finally(() => { URL.revokeObjectURL(url); audio.livePending = false; });
   }
@@ -549,18 +570,22 @@
     return { gain, pan };
   }
 
-  // The engine set to the loco's `rpm` (0 when it's stopped): played live
+  // The engine of loco controls `c` at its rpm (0 when it's stopped),
+  // with its misfires and its cranking while it starts (#310): played live
   // if it can be, and Tom's recordings aren't standing in for it;
   // otherwise its loops, and a loop whose sound is new (made, or a
   // recording arrived) starts again with it. Whichever isn't heard fades
   // out (the loops stop). While the live engine is starting, the loops
   // wait for it.
-  function runEngine(rpm) {
+  function runEngine(c) {
+    const rpm = c.rpm;
     engine.rpm = rpm;
     const recorded = Object.keys(soundBuffers).some(name => name.startsWith("engine-") && soundBuffers[name].recorded);
     const live = audio.live && !recorded;
     if (audio.live) {
       glide("liveRpm", audio.live.rpm, live ? rpm : 0, 0.05);
+      glide("liveBurn", audio.live.burn, engineFiring(c), 0.05);
+      glide("liveStarter", audio.live.starter, engineCranking(c) ? 1 : 0, 0.1);
       glide("live", audio.live.gain.gain, live ? 1 : 0, 0.05);
     }
     if (live || (audio.livePending && !recorded)) {
@@ -641,7 +666,7 @@
     const quiet = paused || !!camera.map || document.hidden;
     glide("master", master.gain, quiet ? 0 : SOUND_VOLUME, 0.05);
     const loco = playerLoco(), c = loco.controls;
-    runEngine(c.rpm);
+    runEngine(c);
     const h = hearing(pointOn(loco.seg, loco.s));
     glide("engine", engineBus.gain, SOUND_ENGINE_GAIN * (1 + ENGINE_LOAD_GAIN * c.load) * h.gain, 0.1);
     if (enginePan) glide("pan", enginePan.pan, h.pan, 0.1);

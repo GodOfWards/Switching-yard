@@ -417,6 +417,23 @@ one analysis, but it is the player's own loco (#307).
   - Colour, 20–60 s: −9.4, −3.5, −8.9, −8.7, −10.3, −15.3, −19.6,
     −24.9, −34.0 (bands as in the table above). Dark like the idle,
     the 60–120 Hz band strongest.
+- **A start, from a TV programme** (Tom, 2026-12-29; the start-up
+  from 12:10 of part 2, with narration over it). It is **Unconfirmed**,
+  read from numbers alone.
+  - About 14 s of cranking, quiet, with a weak steady beat.
+  - The catch, about 7 dB louder within a second.
+  - About 15 s of rough running with no steady rhythm.
+  - Then about 30 s of settling: the beat speeds up from about 335 to
+    405 rpm, if read as order 1.5.
+  - Warm idle later in the programme reads about 400–415 rpm (13:20–15:25
+    and 17:05–18:00). Its colour, under the narration, is brighter than
+    the cold-start clip's. One stretch with little speech, 16:20–16:45,
+    is 5–11 dB brighter above 500 Hz than the game's targets, but its
+    rpm can't be told apart (512 or 1,025).
+  - With the cold start above, the game's start (#310) is cranking, a
+    sudden catch, rough running, then a settle. Cranking measures 7–16 dB
+    under idle and the rough running about as loud as idle. The game
+    makes cranking 12 dB under idle and the catch 8 dB over the cranking.
 - **What it means for the game** (Code, #307): Tom chose the RSD-35's
   sound after hearing an A/B render (2026-12-29). `ENGINE_RSD35_IDLE` is
   the idle row. Each notch above keeps the GT22's change from idle with

@@ -113,9 +113,9 @@
   // Litres an hour loco controls `c` burn now (CONFIG, #247): the idle
   // rate scaled by rpm with no load, up to the full-load burn at that rpm
   // (NOTCH_FUEL read at the rpm, as the power is) by the load as a share
-  // of the power there.
+  // of the power there. Cranking, it burns none.
   function burnRate(c, tr) {
-    if (c.fuel <= 0) return 0;
+    if (c.fuel <= 0 || engineCranking(c)) return 0;
     const full = tr.topBurn * notchesAt(NOTCH_FUEL, c.rpm);
     const none = tr.idleBurn * c.rpm / ENGINE_RPM[0], power = rpmPower(c.rpm);
     const share = power > 0 ? Math.min(1, c.load / power) : 0;
@@ -162,6 +162,13 @@
   // Loco controls `c`'s engine run `dt` seconds toward `target` rpm, on
   // the governor's eased ramp (CONFIG, #239).
   function stepEngine(c, target, dt) {
+    if (target > 0 && c.rpm < ENGINE_ROUGH_RPM) {     // starting: cranking, then catching (#310)
+      c.rpmRate = c.rpm < ENGINE_CRANK_RPM ? ENGINE_CRANK_SPINUP
+        : c.rpm < ENGINE_CATCH_RPM ? (ENGINE_CATCH_RPM - ENGINE_CRANK_RPM) / ENGINE_CRANK_SECONDS
+        : (ENGINE_ROUGH_RPM - ENGINE_CATCH_RPM) / ENGINE_ROUGH_SECONDS;
+      c.rpm = Math.min(ENGINE_ROUGH_RPM, c.rpm + c.rpmRate * dt);
+      return;
+    }
     const gap = target - c.rpm;
     const want = Math.sign(gap) * Math.min(gap > 0 ? ENGINE_RAMP_UP : ENGINE_RAMP_DOWN, Math.sqrt(2 * ENGINE_RAMP_EASE * Math.abs(gap)));
     if (c.rpmRate * want < 0) c.rpmRate = 0;    // turned back: stops at once, then eases
@@ -177,13 +184,30 @@
     const lo = Math.min(THROTTLE_NOTCHES - 2, Math.floor(at)), f = Math.min(1, at - lo);
     return table[lo] + (table[lo + 1] - table[lo]) * f;
   }
-  // The share of full power the engine can give at `rpm`.
-  function rpmPower(rpm) { return notchesAt(NOTCH_POWER, rpm); }
+  // The share of full power the engine can give at `rpm`: none while it's
+  // only being cranked.
+  function rpmPower(rpm) { return rpm < ENGINE_CATCH_RPM ? 0 : notchesAt(NOTCH_POWER, rpm); }
+  // Whether loco controls `c`'s engine is being cranked: fuelled, but not
+  // yet caught (#310).
+  const engineCranking = c => c.fuel > 0 && c.rpm < ENGINE_CATCH_RPM;
+  // The share of firings that burn (#310): none out of fuel or cranking,
+  // ENGINE_CATCH_FIRING at the catch, rising to all at idle.
+  const engineFiring = c => c.fuel <= 0 || c.rpm < ENGINE_CATCH_RPM ? 0
+    : Math.min(1, ENGINE_CATCH_FIRING + (1 - ENGINE_CATCH_FIRING) * (c.rpm - ENGINE_CATCH_RPM) / (ENGINE_RPM[0] - ENGINE_CATCH_RPM));
+  const ENGINE_STARTING_TEXT = "Engine starting: no power until it catches";
   function stepTraction(v, dt) {
     const c = v.controls, tr = tractionOf(v);
     if (!tr) return;
-    const running = c.fuel > 0, notch = running && !c.tripped && c.reverser ? c.throttle : 0;
+    const running = c.fuel > 0, notch = running && !c.tripped && c.reverser ? c.throttle : 0, was = c.rpm;
     stepEngine(c, running ? engineNotchRpm(Math.max(1, c.throttle)) : 0, dt);
+    // The player hears the start, and is told of it (#310; Tom, 2026-12-29):
+    // kept up while it cranks, then the catch, neither pushing aside
+    // another notice (such as the rescue's).
+    if (v.id === PLAYER_LOCO && running) {
+      const mine = !state.notice || state.notice.text === ENGINE_STARTING_TEXT;
+      if (engineCranking(c) && c.rpm > 0) { if (mine) setNotice(ENGINE_STARTING_TEXT); }
+      else if (was < ENGINE_CATCH_RPM && c.rpm >= ENGINE_CATCH_RPM && mine) setNotice("Engine running: power builds as it revs up");
+    }
     const target = notch ? Math.min(NOTCH_POWER[notch - 1], rpmPower(c.rpm)) : 0;
     // The load builds or falls toward the notch's, as far as the engine
     // has run up to it; slipping, it holds. Tripped or out of fuel, power
