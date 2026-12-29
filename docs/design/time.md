@@ -36,9 +36,10 @@ The clock underneath is #70.
   can be cleared: when fuel is brought out, or the red car is fixed. The
   same goes for a train stopped on sight by such a thing, for one queued
   behind a train held that way, and for one held for a road train that
-  waits on the player while they can't act (#293; Tom, 2026-12-29): their
-  loco out of fuel with the road train's track, route or a stop on sight
-  in the way, or an authority they can't report clear. A train still running in toward
+  waits on the player while they can't act (#293; Tom, 2026-12-29). In
+  play that's an arrival accepted but kept at the map's edge by the
+  player's train or cuts on its way in, while their loco is out of fuel;
+  the skip stops when fuel is brought out. A train still running in toward
   such a hold refuses the skip until it stands, since it would otherwise
   be sent on through, and so does one held for another through train
   until that one has gone. Stopping there

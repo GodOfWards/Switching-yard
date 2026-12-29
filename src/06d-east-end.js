@@ -403,6 +403,10 @@
   // Moves run `r` on at `now`, as far as it can go without moving a
   // vehicle (stepRoad() drives those); `instant` in a skip, which does its
   // moves at once.
+  // Whether anything not a run's stands on an accepted arrival's way in
+  // from its edge, so it can't come on (enterArrival()); over a skip it
+  // waits there too, never laid in over it (#299).
+  const keptAtEdge = r => legHits(legsOf(r, "in")[0], 0, Infinity, r).some(h => !state.vehicles[h.id].run);
   function advanceRoad(r, now, instant) {
     if (r.kind === "arrival") {
       if (r.status === "refused" && checkDue(r, now, instant)) {
@@ -412,7 +416,7 @@
       }
       if (r.status === "accepted") {
         if (!instant) { if (now >= r.enters) enterArrival(r, now); }
-        else if (now >= r.enters + inTime(r) && trackClear(ARRIVAL_TRACK)) {
+        else if (now >= r.enters + inTime(r) && trackClear(ARRIVAL_TRACK) && !keptAtEdge(r)) {
           unlockRoute(r);
           arrive(r, r.enters + inTime(r), r);
           r.status = "gone";
