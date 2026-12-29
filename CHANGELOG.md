@@ -2,6 +2,21 @@
 
 Newest first. One entry per version bump.
 
+## 0.38.0
+
+**Added**
+- A shunting-limit board short of every map edge (#268). The line runs
+  on beyond the map, so the edge is no longer a buffer your train stops
+  dead against. Passing the board is an overrun, noted on your jobs like
+  a limit passed without authority, and past it the brakes go on by
+  themselves, stopping the train before the edge. Set back inside the
+  board to carry on.
+
+**Changed**
+- At Rufino, SM-9 runs on 40 m further east, so a loco and 6 hoppers
+  still fit past R19 for Gran Sud work, short of its board.
+- Saves start fresh (the save's shape changed).
+
 ## 0.37.2
 
 **Changed**
