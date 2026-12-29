@@ -113,9 +113,9 @@
   // Litres an hour loco controls `c` burn now (CONFIG, #247): the idle
   // rate scaled by rpm with no load, up to the full-load burn at that rpm
   // (NOTCH_FUEL read at the rpm, as the power is) by the load as a share
-  // of the power there.
+  // of the power there. Cranking, it burns none.
   function burnRate(c, tr) {
-    if (c.fuel <= 0) return 0;
+    if (c.fuel <= 0 || engineCranking(c)) return 0;
     const full = tr.topBurn * notchesAt(NOTCH_FUEL, c.rpm);
     const none = tr.idleBurn * c.rpm / ENGINE_RPM[0], power = rpmPower(c.rpm);
     const share = power > 0 ? Math.min(1, c.load / power) : 0;
@@ -162,6 +162,13 @@
   // Loco controls `c`'s engine run `dt` seconds toward `target` rpm, on
   // the governor's eased ramp (CONFIG, #239).
   function stepEngine(c, target, dt) {
+    if (target > 0 && c.rpm < ENGINE_ROUGH_RPM) {     // starting: cranking, then catching (#310)
+      c.rpmRate = c.rpm < ENGINE_CRANK_RPM ? ENGINE_CRANK_SPINUP
+        : c.rpm < ENGINE_CATCH_RPM ? (ENGINE_CATCH_RPM - ENGINE_CRANK_RPM) / ENGINE_CRANK_SECONDS
+        : (ENGINE_ROUGH_RPM - ENGINE_CATCH_RPM) / ENGINE_ROUGH_SECONDS;
+      c.rpm = Math.min(ENGINE_ROUGH_RPM, c.rpm + c.rpmRate * dt);
+      return;
+    }
     const gap = target - c.rpm;
     const want = Math.sign(gap) * Math.min(gap > 0 ? ENGINE_RAMP_UP : ENGINE_RAMP_DOWN, Math.sqrt(2 * ENGINE_RAMP_EASE * Math.abs(gap)));
     if (c.rpmRate * want < 0) c.rpmRate = 0;    // turned back: stops at once, then eases
@@ -177,8 +184,16 @@
     const lo = Math.min(THROTTLE_NOTCHES - 2, Math.floor(at)), f = Math.min(1, at - lo);
     return table[lo] + (table[lo + 1] - table[lo]) * f;
   }
-  // The share of full power the engine can give at `rpm`.
-  function rpmPower(rpm) { return notchesAt(NOTCH_POWER, rpm); }
+  // The share of full power the engine can give at `rpm`: none while it's
+  // only being cranked.
+  function rpmPower(rpm) { return rpm < ENGINE_CATCH_RPM ? 0 : notchesAt(NOTCH_POWER, rpm); }
+  // Whether loco controls `c`'s engine is being cranked: fuelled, but not
+  // yet caught (#310).
+  const engineCranking = c => c.fuel > 0 && c.rpm < ENGINE_CATCH_RPM;
+  // The share of firings that burn (#310): none out of fuel or cranking,
+  // half at the catch, rising to all at idle.
+  const engineFiring = c => c.fuel <= 0 || c.rpm < ENGINE_CATCH_RPM ? 0
+    : Math.min(1, 0.5 + 0.5 * (c.rpm - ENGINE_CATCH_RPM) / (ENGINE_RPM[0] - ENGINE_CATCH_RPM));
   function stepTraction(v, dt) {
     const c = v.controls, tr = tractionOf(v);
     if (!tr) return;

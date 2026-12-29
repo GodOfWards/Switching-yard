@@ -18,6 +18,15 @@ number is retunable.
   easing in and out: about 3.6 s a notch and 12.6 s idle to full. Out of
   fuel it runs down to a stop; over a skip it idles. The engine sound
   follows it.
+- **The engine starts itself** (#310; Tom, 2026-12-29): on a new game the
+  player's loco is cold, and an engine that ran dry starts once it has
+  fuel again. The generator cranks it, about 1 s up to 110 rpm and 4 s
+  on to 150. Cranking gives no power and burns no fuel. At 150 it catches
+  and runs rough, misfiring, up to 250 rpm in 4 s, and the governor takes
+  it on to idle: about 13 s in all, shortened from the real 45–60 s.
+  From the catch the loco pulls as far as the rpm allows, so weakly at
+  first. A skip finishes the start at once. There is no start or stop
+  control yet; a full start-up procedure is #311.
 - **The load builds** toward the notch's over about 4 s, and falls in
   about 1 s, after a notch change; a meter under the throttle shows it.
   **Pull follows the rpm:** the load can't pass the power of the notch the
