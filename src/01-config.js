@@ -105,6 +105,7 @@
   const ENGINE_CRANK_SECONDS = 4;
   const ENGINE_ROUGH_RPM = 250;
   const ENGINE_ROUGH_SECONDS = 4;
+  const ENGINE_CATCH_FIRING = 0.5;      // the share of firings that burn at the catch, rising to all at idle
   const engineNotchRpm = n => ENGINE_RPM[0] + (n - 1) / (THROTTLE_NOTCHES - 1) * (ENGINE_RPM[1] - ENGINE_RPM[0]);
   // Where `rpm` lies among the notches: 0 at idle and notch 1, up to
   // THROTTLE_NOTCHES − 1 at full; below idle, negative.

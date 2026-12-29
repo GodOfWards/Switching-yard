@@ -25,7 +25,9 @@ number is retunable.
   and runs rough, misfiring, up to 250 rpm in 4 s, and the governor takes
   it on to idle: about 13 s in all, shortened from the real 45–60 s.
   From the catch the loco pulls as far as the rpm allows, so weakly at
-  first. A skip finishes the start at once. There is no start or stop
+  first. A notice says when it starts cranking ("Engine starting: no
+  power until it catches") and when it catches ("Engine running: power
+  builds as it revs up"). A skip finishes the start at once. There is no start or stop
   control yet; a full start-up procedure is #311.
 - **The load builds** toward the notch's over about 4 s, and falls in
   about 1 s, after a notch change; a meter under the throttle shows it.

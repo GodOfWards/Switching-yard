@@ -295,7 +295,7 @@
       });
       st.gain = 10 ** (gain(bands) / 20);
     }
-    const share = at / top, gallop = Math.min(1, Math.max(0, 1 - (rpm - ENGINE_RPM[0]) / ENGINE_GALLOP_FADE)), running = burn > 0 ? 1 : Math.min(1, rpm / ENGINE_RPM[0]), roarNoise = ENGINE_ROAR * st.noise, blockNoise = ENGINE_BLOCK_NOISE * st.noise;
+    const share = at / top, gallop = Math.min(1, Math.max(0, 1 - (rpm - ENGINE_RPM[0]) / ENGINE_GALLOP_FADE)), running = burn > 1e-3 ? 1 : Math.min(1, rpm / ENGINE_RPM[0]), roarNoise = ENGINE_ROAR * st.noise, blockNoise = ENGINE_BLOCK_NOISE * st.noise;
     const fire = rpm / 120 * ENGINE_CYLINDERS / sr, lp = Math.exp(-2 * Math.PI * 400 / sr), roarDecay = Math.exp(-1 / (0.012 * sr));
     const whineStep = 2 * Math.PI * (1500 + 1500 * share) / sr, whineGain = (0.004 + 0.008 * share) * running;
     const starterStep = 2 * Math.PI * rpm / 60 * ENGINE_STARTER_ORDER / sr, starterGain = ENGINE_STARTER_GAIN * starter;
@@ -435,7 +435,11 @@
     audio.livePending = true;                   // the loops hold off meanwhile
     const url = URL.createObjectURL(new Blob([engineWorkletScript()], { type: "text/javascript" }));
     ctx.audioWorklet.addModule(url).then(() => {
-      const node = new AudioWorkletNode(ctx, "engine", { numberOfInputs: 0, outputChannelCount: [1], processorOptions: { eq } });
+      // Its first values the loco's own, so a start already cranking isn't
+      // heard firing while the glides catch up.
+      const c = playerLoco().controls;
+      const node = new AudioWorkletNode(ctx, "engine", { numberOfInputs: 0, outputChannelCount: [1], processorOptions: { eq },
+        parameterData: { rpm: c.rpm, burn: engineFiring(c), starter: engineCranking(c) ? 1 : 0 } });
       const gain = ctx.createGain();
       gain.gain.value = 0;
       node.connect(gain).connect(engineBus);
