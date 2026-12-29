@@ -10,7 +10,7 @@ Articles 64 d and 65, on passenger trains at night, added 2026-11-24 (#104).
 Articles on late trains (215, 221, 224 to 226, 246, 278) added 2026-11-24 (#47).
 How switches were worked and asked for (art. 26, 154 b, 159, 160, 179 d
 and e, 371, 372 c, 375) added 2026-12-22 (#23).
-FA's fixed boards (art. 129 to 131, 452) and the search for a
+FA's fixed boards (art. 107, 129 to 131, 453 a 2) and the search for a
 shunting-limit board added 2026-12-29 (#268).
 
 **Decided (Tom):**
@@ -212,15 +212,17 @@ General practice; no yard-specific fact was found.
 |---|---|---|
 | **No board named for the shunting limit** in the RITO: searched for *límite de maniobras*, *tablero*, *cartel*, *letrero* and *poste indicador*. The station's own limit is tied to its signals (art. 63 a), and switching may go into the section behind a departed train (art. 61 a 2) | RITO, read 2026-12-29 | Confirmed (not there) |
 | FA's **fixed boards** (*tableros*): speed boards white with the speed in black figures (art. 129); caution boards yellow with a black cross, the speed in figures where the caution starts, a letter T where it ends, lit orange or green at night (art. 130); whistle boards bearing an S (art. 131) | art. 129 to 131 | Confirmed |
-| Caution boards stand on the **left of the track** in the direction of travel; on single track, on both sides of the place they guard | art. 452 2 | Confirmed |
+| Caution boards stand on the **left of the track** in the direction of travel; on single track, on both sides of the place they guard | art. 453 a 2 | Confirmed |
+| **Fixed signal posts stand on the left** of the track they govern, in the direction of the trains, "salvo que por razones de visibilidad o espacio sea conveniente ubicarlos en otro lugar" (unless visibility or space make another place better) | art. 107 | Confirmed |
 | **British practice FA inherited**: the standard limit-of-shunt indicator of about 1926, the words "limit of shunt" in red on a square white board, "visible by night and day" (Ministry of Transport requirements of 1925); some companies used it more widely, the LB&SCR from early on with an L on a red target | railsigns.uk, section 5 page 1, read 2026-12-29 | Secondary (Analogue) |
 
-**Assumed for the game (Invented, retunable):** a square white board on
-a post, on the left of the line facing a train heading for the edge, in
-black letters "LM" (*límite de maniobras*), drawn as FA's fixed boards
-are (art. 129, 452). Where tracks end close side by side, as at
-Rufino's west end, a board stands on a shorter post or on the right, so
-the boards don't cover each other. The idea of a board is the British one; its colours
+**For the game:** the board itself is **Assumed (Invented,
+retunable)**: a square white board on a post in black letters "LM"
+(*límite de maniobras*), drawn as FA's fixed boards are (art. 129). Its
+side follows FA's rule (**Confirmed**, art. 107, 453 a 2): on the left
+of the line facing a train heading for the edge, and, where space is
+short, as where tracks end close side by side at Rufino's west end,
+on a shorter post or on the right, so the boards don't cover each other. The idea of a board is the British one; its colours
 and side are FA's. Replace it when an FA board for the limit, or a
 station plan showing one, turns up.
 

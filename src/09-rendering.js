@@ -73,7 +73,8 @@
   }
   const BOUNDS = boundsOf(Object.keys(SEGMENTS));
   // Where each shunting-limit board stands (#268), once: on the left of
-  // the line facing the edge, as FA put its boards, on a post BOARD_POST
+  // the line facing the edge, as FA put its signals and boards (RITO art.
+  // 107, 453 a 2), on a post BOARD_POST
   // long, unless that brings it within BOARD_CLEAR of another track or
   // another board, as at Rufino's west end, where yard track 1, the main,
   // SM-10 and the loop end close side by side; then on a post
@@ -797,8 +798,9 @@
 
     // The shunting-limit boards (#268), one short of each map edge, on the
     // left of the line facing a train heading for the edge, where FA put
-    // its fixed boards (RITO art. 452), or on the right where the left is
-    // crowded (BOARD_SPOTS): a white board lettered in black,
+    // its fixed signals and boards (RITO art. 107, 453 a 2), or where the
+    // left is crowded on a shorter post or the right, as art. 107 allows
+    // for want of space (BOARD_SPOTS): a white board lettered in black,
     // as its speed boards are (art. 129), reading LM, límite de maniobras.
     // FA's own board for it isn't found, so it is Invented (docs/reference/
     // fa-yard-operations.md). Too small to read, two black bars stand for
