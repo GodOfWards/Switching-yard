@@ -2,6 +2,16 @@
 
 Newest first. One entry per version bump.
 
+## 0.37.1
+
+**Fixed**
+- A skip goes ahead when a through train waits on a road train that
+  can't move until your loco has fuel, such as an arrival kept at the
+  edge by your dry loco (#293). The train stays held, its wait counts as
+  the yard's, and the skip stops when fuel is brought out.
+- Over a skip, an arrival kept at the edge by your train no longer lands
+  through it (#299).
+
 ## 0.37.0
 
 **Added**

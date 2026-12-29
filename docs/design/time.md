@@ -34,11 +34,15 @@ The clock underneath is #70.
   of the authority it waits for), the skip is allowed. The train stays
   held and its whole wait is the yard's, and the skip stops when the way
   can be cleared: when fuel is brought out, or the red car is fixed. The
-  same goes for a train stopped on sight by such a thing, and for one
-  queued behind a train held that way. A train still running in toward
-  such a hold refuses the skip until it stands, since it would otherwise
-  be sent on through, and so does one held for another through train
-  until that one has gone. Stopping there
-  rather than running on to the chosen event is retunable.
+  same goes for a train stopped on sight by such a thing, for one queued
+  behind a train held that way, and for one held for a road train that
+  waits on the player while they can't act (#293; Tom, 2026-12-29). In
+  play that's an arrival accepted but kept at the map's edge by the
+  player's train or cuts anywhere on its way in, while their loco is out
+  of fuel; the skip stops when fuel is brought out. A train still running
+  in toward such a hold refuses the skip until it stands, since it would
+  otherwise be sent on through, and so does one held for another through
+  train until that one has gone. Stopping there rather than running on
+  to the chosen event is retunable.
 - **Jobs not taken that fall due during a skip are done off-screen**, and
   the skip warns first which jobs it hands to other crews.
