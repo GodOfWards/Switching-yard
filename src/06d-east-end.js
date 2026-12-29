@@ -403,9 +403,10 @@
   // Moves run `r` on at `now`, as far as it can go without moving a
   // vehicle (stepRoad() drives those); `instant` in a skip, which does its
   // moves at once.
-  // Whether anything not a run's stands on an accepted arrival's way in
-  // from its edge, so it can't come on (enterArrival()); over a skip it
-  // waits there too, never laid in over it (#299).
+  // Whether anything not a run's stands anywhere on an accepted arrival's
+  // way in (its first leg, to its track): over a skip it waits at its edge
+  // then, never laid in over it (#299). In play it comes on if its first
+  // train length is clear (enterArrival()) and stops on sight.
   const keptAtEdge = r => legHits(legsOf(r, "in")[0], 0, Infinity, r).some(h => !state.vehicles[h.id].run);
   function advanceRoad(r, now, instant) {
     if (r.kind === "arrival") {

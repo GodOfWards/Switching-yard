@@ -172,9 +172,9 @@
   // until it's fixed. The later of those. Held for a road train (#293;
   // Tom, 2026-12-29): when the player can clear what that road train
   // waits on, if it's theirs. In play that's an arrival accepted but kept
-  // at its edge past its time by anything of the player's on its first
-  // stretch (enterArrival()), which can't move while their loco is out
-  // of fuel, until fuel is brought out. The other causes are covered for
+  // at its edge past its time by anything of the player's on its way in
+  // (keptAtEdge()), which can't move while their loco is out of fuel,
+  // until fuel is brought out. The other causes are covered for
   // when they arise (none can hold a through train today: a road train
   // stopped on sight already refuses the skip, #295): an authority the
   // player holds, as above, or their loco, its route or its track in its
