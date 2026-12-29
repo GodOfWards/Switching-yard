@@ -8059,9 +8059,10 @@
   // a little late and strong, the one between early and weak
   // (ENGINE_GALLOP): the two-beat gallop heard in the RSD-35 recording,
   // whose orders 4.5 and 7.5 are near the firing's own at idle. It fades
-  // to nothing at full: a second recording, two RSD-35s working at about
-  // 600 rpm, shows it much weaker, and kept at full it booms at order 1.5. The pulses ring in the
-  // exhaust, two resonances at ENGINE_EXHAUST_HZ, over the block's own
+  // out over the first ENGINE_GALLOP_FADE rpm above idle: a second
+  // recording, two RSD-35s working at about 520–610 rpm, shows it much
+  // weaker, and kept on higher it booms at order 1.5. The pulses ring in
+  // the exhaust, two resonances at ENGINE_EXHAUST_HZ, over the block's own
   // faint noise. Then a peaking filter per band (ENGINE_EQ_Q wide) gives
   // the band levels of SOUND_TARGETS.engine, with gains found by
   // engineEq() for each notch and read between them by rpm, and a
@@ -8070,6 +8071,7 @@
   // the recordings. The pulse, roar, lope and exhaust figures are
   // invented, to tune by ear; all retunable.
   const ENGINE_GALLOP = [0.1, 0.3];             // alternate firings' interval and strength, ±: invented, fitted to the recording's orders
+  const ENGINE_GALLOP_FADE = 150;               // rpm above idle where the gallop is gone: invented, under the second recording's 520 rpm
   const ENGINE_EQ_Q = 1.4;                      // about an octave
   const ENGINE_EQ_PASSES = 4;                   // rounds of measuring and correcting each notch's gains
   const ENGINE_HIGHPASS = 40;                   // Hz: under the lowest band's middle, taking off the pulses' mean
@@ -8124,7 +8126,7 @@
       });
       st.gain = 10 ** (gain(bands) / 20);
     }
-    const share = at / top, gallop = 1 - share, running = Math.min(1, rpm / ENGINE_RPM[0]), roarNoise = ENGINE_ROAR * st.noise, blockNoise = ENGINE_BLOCK_NOISE * st.noise;
+    const share = at / top, gallop = Math.max(0, 1 - (rpm - ENGINE_RPM[0]) / ENGINE_GALLOP_FADE), running = Math.min(1, rpm / ENGINE_RPM[0]), roarNoise = ENGINE_ROAR * st.noise, blockNoise = ENGINE_BLOCK_NOISE * st.noise;
     const fire = rpm / 120 * ENGINE_CYLINDERS / sr, lp = Math.exp(-2 * Math.PI * 400 / sr), roarDecay = Math.exp(-1 / (0.012 * sr));
     const whineStep = 2 * Math.PI * (1500 + 1500 * share) / sr, whineGain = (0.004 + 0.008 * share) * running;
     for (let i = 0; i < out.length; i++) {
@@ -8216,7 +8218,7 @@
   // text, through a Blob URL, so the game stays one file. Where a Worker
   // can't start, they're made on the main thread, one a frame.
   function soundWorkerScript() {
-    const consts = { SOUND_RATE, SOUND_BANDS, SOUND_TARGETS, ENGINE_RPM, THROTTLE_NOTCHES, ENGINE_CYLINDERS, ENGINE_FIRING, ENGINE_GALLOP, ENGINE_ROAR, ENGINE_BLOCK_NOISE, ENGINE_EXHAUST_HZ, ENGINE_EQ_Q, ENGINE_EQ_PASSES, ENGINE_HIGHPASS, ENGINE_EQ_RATE, ENGINE_LOOP };
+    const consts = { SOUND_RATE, SOUND_BANDS, SOUND_TARGETS, ENGINE_RPM, THROTTLE_NOTCHES, ENGINE_CYLINDERS, ENGINE_FIRING, ENGINE_GALLOP, ENGINE_GALLOP_FADE, ENGINE_ROAR, ENGINE_BLOCK_NOISE, ENGINE_EXHAUST_HZ, ENGINE_EQ_Q, ENGINE_EQ_PASSES, ENGINE_HIGHPASS, ENGINE_EQ_RATE, ENGINE_LOOP };
     return [
       ...Object.entries(consts).map(([k, v]) => `const ${k} = ${JSON.stringify(v)};`),
       `const engineNotchRpm = ${engineNotchRpm};`,
@@ -8234,7 +8236,7 @@
   // as on Tom's phone); elsewhere the engine plays its loops. Set to an
   // rpm of 0 (not heard) it rests, making nothing.
   function engineWorkletScript() {
-    const consts = { SOUND_RATE, SOUND_BANDS, ENGINE_RPM, THROTTLE_NOTCHES, ENGINE_CYLINDERS, ENGINE_FIRING, ENGINE_GALLOP, ENGINE_ROAR, ENGINE_BLOCK_NOISE, ENGINE_EXHAUST_HZ, ENGINE_EQ_Q, ENGINE_HIGHPASS };
+    const consts = { SOUND_RATE, SOUND_BANDS, ENGINE_RPM, THROTTLE_NOTCHES, ENGINE_CYLINDERS, ENGINE_FIRING, ENGINE_GALLOP, ENGINE_GALLOP_FADE, ENGINE_ROAR, ENGINE_BLOCK_NOISE, ENGINE_EXHAUST_HZ, ENGINE_EQ_Q, ENGINE_HIGHPASS };
     return [
       ...Object.entries(consts).map(([k, v]) => `const ${k} = ${JSON.stringify(v)};`),
       `const engineNotchAt = ${engineNotchAt};`,
