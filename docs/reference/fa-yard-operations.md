@@ -218,7 +218,9 @@ General practice; no yard-specific fact was found.
 **Assumed for the game (Invented, retunable):** a square white board on
 a post, on the left of the line facing a train heading for the edge, in
 black letters "LM" (*límite de maniobras*), drawn as FA's fixed boards
-are (art. 129, 452). The idea of a board is the British one; its colours
+are (art. 129, 452). Where tracks end close side by side, as at
+Rufino's west end, a board stands on a shorter post or on the right, so
+the boards don't cover each other. The idea of a board is the British one; its colours
 and side are FA's. Replace it when an FA board for the limit, or a
 station plan showing one, turns up.
 
