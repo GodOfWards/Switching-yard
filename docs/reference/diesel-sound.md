@@ -415,7 +415,7 @@ one analysis, but it is the player's own loco (#307).
   - Orders 1.5 at −43 to −57 dB of the whole, and 4.5 2–11 dB under
     order 3: the gallop is much weaker working than at idle.
   - Colour, 20–60 s: −9.4, −3.5, −8.9, −8.7, −10.3, −15.3, −19.6,
-    −24.9, −34.0 (bands as in the table below). Dark like the idle,
+    −24.9, −34.0 (bands as in the table above). Dark like the idle,
     the 60–120 Hz band strongest.
 
   sound after hearing an A/B render (2026-12-29). `ENGINE_RSD35_IDLE` is
