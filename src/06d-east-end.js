@@ -400,6 +400,11 @@
     padlockSwitches();
   }
 
+  // Whether anything not a run's stands anywhere on an accepted arrival's
+  // way in (its first leg, to its track): over a skip it waits at its edge
+  // then, never laid in over it (#299). In play it comes on if its first
+  // train length is clear (enterArrival()) and stops on sight.
+  const keptAtEdge = r => legHits(legsOf(r, "in")[0], 0, Infinity, r).some(h => !state.vehicles[h.id].run);
   // Moves run `r` on at `now`, as far as it can go without moving a
   // vehicle (stepRoad() drives those); `instant` in a skip, which does its
   // moves at once.
@@ -412,7 +417,7 @@
       }
       if (r.status === "accepted") {
         if (!instant) { if (now >= r.enters) enterArrival(r, now); }
-        else if (now >= r.enters + inTime(r) && trackClear(ARRIVAL_TRACK)) {
+        else if (now >= r.enters + inTime(r) && trackClear(ARRIVAL_TRACK) && !keptAtEdge(r)) {
           unlockRoute(r);
           arrive(r, r.enters + inTime(r), r);
           r.status = "gone";

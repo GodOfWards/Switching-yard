@@ -3,6 +3,15 @@
 Design calls Tom has made, newest first, with where they were made. The
 values these produced live in CONFIG and WORLD DATA in `index.html`.
 
+## 2026-12-29: A skip runs past a train held for a road train stuck on the player (#293)
+
+Made in the project chat ("Alright", on the coordinator's suggestion).
+
+- **A skip goes ahead when a through train waits on a road train that is
+  itself stuck on the player** while they can't act (their loco out of
+  fuel), as in #292, one step removed. The train stays held, its wait the
+  yard's, and the skip stops when fuel is brought out.
+
 ## 2026-12-28: A skip never runs past a held through train; notices stay on screen (#283, #292, #277)
 
 Made on the issues (#283 and #277, "decided"; #283's refusal confirmed
