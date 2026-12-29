@@ -407,12 +407,26 @@ one analysis, but it is the player's own loco (#307).
   Much darker: from 1 kHz up it is 7–20 dB under the GT22, and 30–60 Hz
   is 12 dB over. The recording's background, before the start, is about
   16 dB under the idle, so it barely colours this.
-- **What it means for the game** (Code, #307): Tom chose the RSD-35's
+- **A second recording: two RSD-35s working** (YouTube, 69 s, Tom,
+  2026-12-29). This is two locos together, moving, at an unknown
+  distance, so the lines are smeared. It is **Unconfirmed**.
+  - Firing comb of 26–30.5 Hz, so about 520–610 rpm if that is order 3,
+    with order 1 also showing.
+  - Orders 1.5 at −43 to −57 dB of the whole, and 4.5 2–11 dB under
+    order 3: the gallop is much weaker working than at idle.
+  - Colour, 20–60 s: −9.4, −3.5, −8.9, −8.7, −10.3, −15.3, −19.6,
+    −24.9, −34.0 (bands as in the table below). Dark like the idle,
+    the 60–120 Hz band strongest.
+
   sound after hearing an A/B render (2026-12-29). `ENGINE_RSD35_IDLE` is
   the idle row. Each notch above keeps the GT22's change from idle with
   the same tilt (RSD-35 idle less GT22 idle, band by band, Assumed,
-  invented), since the recording has no notches. The gallop is
-  `ENGINE_GALLOP`.
+  invented), since the recording has no notches. The second
+  recording's colour around notch 3 falls near that rule's: 60–120 Hz
+  strongest, and 4–11 kHz within about 5 dB. The gallop is
+  `ENGINE_GALLOP`, at full strength at idle and fading to nothing at
+  full. That follows the second recording, and kept at full it booms at
+  order 1.5, 25.6 Hz.
 
 ## Step plan
 

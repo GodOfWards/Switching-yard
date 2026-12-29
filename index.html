@@ -8058,7 +8058,9 @@
   // more, drawn as it fires, so nothing repeats. Every other firing comes
   // a little late and strong, the one between early and weak
   // (ENGINE_GALLOP): the two-beat gallop heard in the RSD-35 recording,
-  // whose orders 4.5 and 7.5 are near the firing's own. The pulses ring in the
+  // whose orders 4.5 and 7.5 are near the firing's own at idle. It fades
+  // to nothing at full: a second recording, two RSD-35s working at about
+  // 600 rpm, shows it much weaker, and kept at full it booms at order 1.5. The pulses ring in the
   // exhaust, two resonances at ENGINE_EXHAUST_HZ, over the block's own
   // faint noise. Then a peaking filter per band (ENGINE_EQ_Q wide) gives
   // the band levels of SOUND_TARGETS.engine, with gains found by
@@ -8122,7 +8124,7 @@
       });
       st.gain = 10 ** (gain(bands) / 20);
     }
-    const share = at / top, running = Math.min(1, rpm / ENGINE_RPM[0]), roarNoise = ENGINE_ROAR * st.noise, blockNoise = ENGINE_BLOCK_NOISE * st.noise;
+    const share = at / top, gallop = 1 - share, running = Math.min(1, rpm / ENGINE_RPM[0]), roarNoise = ENGINE_ROAR * st.noise, blockNoise = ENGINE_BLOCK_NOISE * st.noise;
     const fire = rpm / 120 * ENGINE_CYLINDERS / sr, lp = Math.exp(-2 * Math.PI * 400 / sr), roarDecay = Math.exp(-1 / (0.012 * sr));
     const whineStep = 2 * Math.PI * (1500 + 1500 * share) / sr, whineGain = (0.004 + 0.008 * share) * running;
     for (let i = 0; i < out.length; i++) {
@@ -8130,9 +8132,9 @@
       if (st.phase >= st.next) {
         st.phase -= st.next;
         const c = cyl[ENGINE_FIRING[st.k] - 1], odd = st.k % 2 ? 1 : -1;
-        const a = c.gain * (0.93 + 0.14 * rnd()) * (1 - odd * ENGINE_GALLOP[1]);
+        const a = c.gain * (0.93 + 0.14 * rnd()) * (1 - odd * gallop * ENGINE_GALLOP[1]);
         st.k = (st.k + 1) % ENGINE_CYLINDERS;
-        st.next = 1 + odd * ENGINE_GALLOP[0] + cyl[ENGINE_FIRING[st.k] - 1].shift - c.shift + 0.02 * (rnd() - 0.5);
+        st.next = 1 + odd * gallop * ENGINE_GALLOP[0] + cyl[ENGINE_FIRING[st.k] - 1].shift - c.shift + 0.02 * (rnd() - 0.5);
         st.e1 = Math.exp(-1 / (c.tau * sr)); st.e2 = Math.exp(-1 / (c.tau * sr) - 1 / (0.0006 * sr));
         st.d1 += a; st.d2 += a; st.roar += a;
       }
