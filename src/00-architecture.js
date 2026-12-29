@@ -46,8 +46,11 @@
   //                all movement rules: traction (the load, wheel slip,
   //                motor heat and fuel, and over a skip the locos at
   //                rest), forces, brakes, slack, contact
-  //                buffer to buffer, and the shunter's hooking up and
-  //                uncoupling coming due, and the turntable's turn. The events
+  //                buffer to buffer, the player's train passing a limit
+  //                or a shunting-limit board short of the map's edge (its
+  //                brakes put on past the board), and the shunter's
+  //                hooking up and uncoupling coming due, and the
+  //                turntable's turn. The events
   //                ahead (a job due, a shift change)
   //                come from here too. The
   //                loop calls it at a fixed rate, so behaviour never depends

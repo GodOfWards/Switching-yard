@@ -1,7 +1,7 @@
   // ==================================================
   // CONFIG
   // ==================================================
-  const GAME_CONFIG = { VERSION: "0.37.2" };
+  const GAME_CONFIG = { VERSION: "0.38.0" };
   const STEP_SECONDS = 1 / 60;          // fixed simulation step
   const MAX_STEPS_PER_FRAME = 5;        // drop time rather than spiral after a stall
   const VIEW_MARGIN = 8;                // metres of ground kept around the yard
@@ -184,6 +184,21 @@
   // shoes, at a shoe friction near 0.3. The same force on every car, so an
   // empty stops sooner than a load. Unconfirmed; retunable.
   const HAND_BRAKE_FORCE = 0.1 * 0.3 * 60e3 * G;  // N, ≈ 17.7 kN
+  // The shunting-limit board (#268; Tom, 2026-12-28): one stands
+  // EDGE_BOARD_DISTANCE in from each map edge, where the line runs on
+  // beyond the map. Past it the player's train gets an emergency
+  // application by itself (implementation choice, retunable), so it must
+  // stop from the yard's top speed before the edge. With the air on, every
+  // car brakes at TRAIN_BRAKE_RATIO of its weight and the loco at more, so
+  // the heaviest train stops no slower than TRAIN_BRAKE_RATIO × G. To that
+  // is added the run while the brakes build (full in 1 / EMERGENCY_RATE)
+  // and the load falls (LOAD_DOWN_SECONDS), taken at full speed, and a
+  // margin: about 69 m. A train shoved past it without its air may still
+  // reach the edge. Sized for the air on (Tom, 2026-12-29, #268); the
+  // margin is retunable.
+  const EDGE_BOARD_MARGIN = 20;         // m; retunable
+  const EDGE_BRAKE_LAG = 1 / EMERGENCY_RATE + LOAD_DOWN_SECONDS;  // s
+  const EDGE_BOARD_DISTANCE = LOCO_MAX_SPEED ** 2 / (2 * TRAIN_BRAKE_RATIO * G) + LOCO_MAX_SPEED * EDGE_BRAKE_LAG + EDGE_BOARD_MARGIN;  // m, ≈ 68.6
 
   // Contact (#33). Every vehicle has side buffers and a hook, as on FA's
   // broad gauge: ends that meet touch buffers and push, and never couple on

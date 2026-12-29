@@ -497,15 +497,18 @@
     for (const { v, lead, hit, other } of hits) {
       if (hit.kind === "buffer") {
         // A buffer stop: the vehicle stops against it, and a car meeting it
-        // faster than DAMAGE_SPEED is damaged as in any hit (#134). The
-        // map's edge stops the player's train the same way, with no
-        // damage; a through train leaves the map there (stepThrough).
+        // faster than DAMAGE_SPEED is damaged as in any hit (#134). A
+        // through train leaves the map at its edge (stepThrough). The
+        // player's train is stopped short of it by the board's brakes
+        // (noteBoards()); a cut rolling free, or a train shoved past the
+        // board without its air, still stops at the edge, with no damage
+        // and the notice once, not every step it is pushed (#268).
         // The turntable's pit wall, at the bridge's far end or the spur's end
         // while it turns (#21), stops a vehicle as a buffer does.
         const into = Math.abs(v.speed), kmh = (into * 3.6).toFixed(0);
         const stop = TURNTABLE && [SEGMENTS[TURNTABLE.bridge].a, SEGMENTS[TURNTABLE.bridge].b].includes(hit.node) ? "the turntable pit" : "the buffers";
         if (!MAP_EDGES.includes(hit.node) && into > SOUND_HIT_MIN) cue("hit", NODES[hit.node], into, `${v.id}|${hit.node}`);
-        if (MAP_EDGES.includes(hit.node)) { if (!drivenBy(trainOf(v))) setNotice("The line runs on beyond the map"); }
+        if (MAP_EDGES.includes(hit.node)) { if (!drivenBy(trainOf(v)) && !(state.notice && state.notice.text === EDGE_TEXT)) setNotice(EDGE_TEXT); }
         else if (into > DAMAGE_SPEED && damageCar(v.id, into)) setNotice(`${carName(v.id)} damaged on ${stop} at ${kmh} km/h: ${labelOf(v.id)} label`);
         else if (into > HARD_HIT_SPEED) setNotice(`Hit ${stop} at ${kmh} km/h`);
         v.speed = 0;
@@ -585,6 +588,52 @@
     }
   }
 
+  // The shunting-limit boards (#268; Tom, 2026-12-28). The map's edge is
+  // no buffer: the line runs on beyond it. A board stands
+  // EDGE_BOARD_DISTANCE in from each edge (EDGE_BOARDS), and the player's
+  // train passing it is an overrun, as at a limit of authority
+  // (noteLimits()): a notice with a buzz, a line on the browser console
+  // with where and how fast, and a line on the jobs being worked
+  // (`limitsPassed`, with the edge). It counts once each time the train
+  // goes past: again only after the whole train has been back inside the
+  // board. While any of the train stands past it, running or pulling
+  // toward the edge, the brakes go on by themselves: power off, both
+  // brakes full, as Emergency does (implementation choice, retunable), so
+  // the train stops over a real distance before the edge. Backing away is
+  // free; opening the throttle toward the edge again puts them back on,
+  // with a notice once. `boardsPast` holds the edges whose boards the
+  // train stood past at the last step, for the state `boardsOf`, as
+  // `limitsOn` does. Never saved.
+  const EDGE_TEXT = "The line runs on beyond the map", BOARD_AGAIN_TEXT = "Past the shunting limit: set back inside it";
+  let boardsPast = new Set(), boardsOf = null;
+  function noteBoards() {
+    const loco = playerLoco(), c = loco.controls, past = new Map();
+    for (const id of trainOf(loco).vehicles) {
+      const e = vehicleEnds(state.vehicles[id]);
+      for (const [end, side] of [[e.head, 1], [e.tail, -1]]) {
+        const b = pastBoard(end.seg, end.s);
+        // The train's sense (+ toward its head) that heads for the edge.
+        if (b) past.set(b.edge, end.travel === b.travel ? side : -side);
+      }
+    }
+    const passed = boardsOf === state ? [...past.keys()].filter(edge => !boardsPast.has(edge)) : [];
+    boardsPast = new Set(past.keys()); boardsOf = state;
+    for (const edge of passed) {
+      const kmh = (Math.abs(loco.speed) * 3.6).toFixed(1), where = PLACE_OF[EDGE_BOARDS[edge].seg] || "the line";
+      console.info(`Shunting limit passed: on ${where}, toward the map's edge (${edge}), on day ${dayOf(state.clock)} at ` +
+        `${clockText(state.clock)}:${pad2(Math.floor(state.clock % 60))}, the player's train at ${kmh} km/h`);
+      for (const j of openJobs()) if (j.taken) j.limitsPassed.push({ edge, at: Math.round(state.clock) });
+      setNotice("Passed the shunting limit: the brakes went on", true);
+    }
+    for (const toward of past.values()) {
+      const running = Math.sign(loco.speed) === toward, pulling = c.throttle > 0 && c.reverser * loco.flip === toward;
+      if (!running && !pulling) continue;
+      const again = !passed.length && !(c.emergency && c.locoBrake === LOCO_BRAKE_NOTCHES && c.trainBrake === TRAIN_BRAKE_NOTCHES);
+      Object.assign(c, { throttle: 0, locoBrake: LOCO_BRAKE_NOTCHES, trainBrake: TRAIN_BRAKE_NOTCHES, emergency: true, slip: false });
+      if (again && !(state.notice && state.notice.text === BOARD_AGAIN_TEXT)) setNotice(BOARD_AGAIN_TEXT);
+    }
+  }
+
   // One substep: coupler forces, then speeds, then moves.
   function substep(forces, dt) {
     for (const id in state.trains) {
@@ -629,6 +678,7 @@
     stepTravel = null;
     noteDraggedBrakes();
     noteLimits();
+    noteBoards();
     stepWork(dt);
     stepTurntable();
     countMoves();

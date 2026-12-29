@@ -25,6 +25,31 @@ switching puzzle. All of this is long-term.
   means track in the FA era, 1977 or later: in use or disused, not
   lifted, and not closed before the game's time.
 
+- **The map's edge has a shunting-limit board, not a buffer** (Tom,
+  2026-12-28, #268): the line runs on beyond the map. A board stands
+  short of every edge (`EDGE_BOARD_DISTANCE`, about 69 m). The player's
+  train passing it is an overrun, as at a limit of authority: a notice
+  ("Passed the shunting limit: the brakes went on") with a buzz, a line
+  on the browser console, and a line on the jobs being worked
+  ([results.md](results.md)), once each time the train goes past. Past
+  it, running or pulling toward the edge, the brakes go on by themselves,
+  as Emergency does, so the train stops over a real distance before the
+  edge. Backing away is free; opening the throttle toward the edge again
+  puts the brakes back on, with a notice once ("Past the shunting limit:
+  set back inside it"). The distance is the stop from the yard's top
+  speed (29 km/h) under the emergency brake with the air on, where every
+  car brakes at 0.1 of its weight, plus 2 s for the brakes and the load,
+  plus a 20 m margin. A train shoved past without its air may still reach
+  the edge; there, as for a cut rolling free, it stops with no damage and
+  the notice "The line runs on beyond the map" once. Through and road
+  trains still leave the map at its edge. The board is drawn to FA's
+  fixed-board practice and is Invented
+  ([fa-yard-operations.md](../reference/fa-yard-operations.md#marking-the-shunting-limit)).
+  Implementation choices, retunable: the emergency application, the
+  margin, the wording and the board's look. Sized for the air on, with
+  Rufino's SM-9 edge moved 40 m east past the map's cut so a loco and 6
+  hoppers still fit past R19 for Gran Sud work (Tom, 2026-12-29, #268).
+
 ## The main line
 
 Grounded in FA's rulebook
@@ -89,7 +114,7 @@ trains that turn off the main or stop
   ([results.md](results.md)). It counts once each time the train goes
   onto that authority's track. It isn't a hit: hits are for buffers, cars
   and switches. Beyond Rufino's branch limit SM-9 runs on about 820 m to
-  the map's edge, so no buffer stop is needed there. A through train is held
+  the map's edge, which has a shunting-limit board short of it (below). A through train is held
   while anything not the station's (the overrunning train, or a cut)
   stands anywhere on its path ahead of it (Tom, 2026-12-28, #279), in
   either direction: one due in waits off the map (or at the east home

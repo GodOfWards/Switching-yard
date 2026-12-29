@@ -191,6 +191,42 @@
     if (seg) SWITCH_AUTHORITY[id] = AUTHORITY_OF[seg];
   }
   const AUTHORITY_SWITCHES = Object.keys(SWITCH_AUTHORITY);
+  // The shunting-limit boards (#268): one EDGE_BOARD_DISTANCE in from each
+  // map edge, along the plain track leading to it. For each segment
+  // between a board and its edge, EDGE_ZONE holds the edge, `travel`, the
+  // segment sense heading for it, and `beyond`, how far the edge lies past
+  // the segment's end that way; EDGE_BOARDS holds each board's place and
+  // the sense heading for its edge. The walk in stops at a switch or the
+  // end of track, leaving that edge with no board, which the checks
+  // refuse (CHECKS).
+  const EDGE_ZONE = {}, EDGE_BOARDS = {};
+  for (const edge of MAP_EDGES) {
+    if (!SEGMENTS_AT[edge] || SEGMENTS_AT[edge].length !== 1) continue;
+    let node = edge, seg = SEGMENTS_AT[edge][0], beyond = 0;
+    for (;;) {
+      const len = segmentLength(seg), travel = SEGMENTS[seg].b === node ? 1 : -1;
+      EDGE_ZONE[seg] = { edge, travel, beyond };
+      if (beyond + len >= EDGE_BOARD_DISTANCE) {
+        const back = EDGE_BOARD_DISTANCE - beyond;
+        EDGE_BOARDS[edge] = { seg, s: travel > 0 ? len - back : back, travel };
+        break;
+      }
+      beyond += len;
+      node = travel > 0 ? SEGMENTS[seg].a : SEGMENTS[seg].b;
+      if (SWITCHES[node] || SEGMENTS_AT[node].length !== 2) break;
+      seg = SEGMENTS_AT[node].find(id => id !== seg);
+    }
+  }
+  // The map edge whose board the point `s` on `seg` stands past, with how
+  // far it is from the edge (`d`) and the sense heading for it; null when
+  // it stands inside every board.
+  function pastBoard(seg, s) {
+    const z = EDGE_ZONE[seg];
+    if (!z) return null;
+    const d = z.beyond + (z.travel > 0 ? segmentLength(seg) - s : s);
+    return d < EDGE_BOARD_DISTANCE ? { edge: z.edge, d, travel: z.travel } : null;
+  }
+
   // An authority's name with a capital, "Main", for the start of a line.
   const authorityTitle = a => AUTHORITIES[a].name.replace(/^./, c => c.toUpperCase());
 

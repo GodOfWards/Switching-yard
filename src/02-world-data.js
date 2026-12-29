@@ -869,8 +869,11 @@
       // (`siding`) beside it and track 8 off it. Out on SM-9, two tracks by the old Gran
       // Sud station (S1, S2) leave it at R19, facing east. South of the main,
       // east of R16, M, the Minetti flour mill's spur, leaves it at R20 facing
-      // west. The main, SM-9 and SM-10 run on off the map. Source and method:
-      // docs/reference/rufino-yard.md.
+      // west. The main, SM-9 and SM-10 run on off the map. SM-9 is kept 40 m
+      // past the east cut, to +1,490 m along its last straight, so the
+      // shunting-limit board short of its edge leaves room past R19 for a
+      // loco and 6 hoppers worked into S1 (Tom, 2026-12-29, #268); rerunning
+      // the tool cuts it back. Source and method: docs/reference/rufino-yard.md.
       //
       // Track is laid from OSM's lines by tools/rufino_east.py, the way
       // Junín's is (its comment above says how); one switch, R6, stood closer
@@ -1037,7 +1040,7 @@
         sm9Bend10:      { x: 1295.84, y: -39.77 },
         R19:            { x: 1299.15, y: -39.83 },
         sm9Bend12:      { x: 1302.45, y: -39.82 },
-        sm9End:         { x: 1450, y: -38.37 },
+        sm9End:         { x: 1490, y: -37.98 },
         mainEastEnd:    { x: 1450, y: -7.16 },
       };
       const SEGMENTS = {

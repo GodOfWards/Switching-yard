@@ -404,8 +404,11 @@
   //                all movement rules: traction (the load, wheel slip,
   //                motor heat and fuel, and over a skip the locos at
   //                rest), forces, brakes, slack, contact
-  //                buffer to buffer, and the shunter's hooking up and
-  //                uncoupling coming due, and the turntable's turn. The events
+  //                buffer to buffer, the player's train passing a limit
+  //                or a shunting-limit board short of the map's edge (its
+  //                brakes put on past the board), and the shunter's
+  //                hooking up and uncoupling coming due, and the
+  //                turntable's turn. The events
   //                ahead (a job due, a shift change)
   //                come from here too. The
   //                loop calls it at a fixed rate, so behaviour never depends
@@ -483,7 +486,7 @@
   // ==================================================
   // CONFIG
   // ==================================================
-  const GAME_CONFIG = { VERSION: "0.37.2" };
+  const GAME_CONFIG = { VERSION: "0.38.0" };
   const STEP_SECONDS = 1 / 60;          // fixed simulation step
   const MAX_STEPS_PER_FRAME = 5;        // drop time rather than spiral after a stall
   const VIEW_MARGIN = 8;                // metres of ground kept around the yard
@@ -666,6 +669,21 @@
   // shoes, at a shoe friction near 0.3. The same force on every car, so an
   // empty stops sooner than a load. Unconfirmed; retunable.
   const HAND_BRAKE_FORCE = 0.1 * 0.3 * 60e3 * G;  // N, ≈ 17.7 kN
+  // The shunting-limit board (#268; Tom, 2026-12-28): one stands
+  // EDGE_BOARD_DISTANCE in from each map edge, where the line runs on
+  // beyond the map. Past it the player's train gets an emergency
+  // application by itself (implementation choice, retunable), so it must
+  // stop from the yard's top speed before the edge. With the air on, every
+  // car brakes at TRAIN_BRAKE_RATIO of its weight and the loco at more, so
+  // the heaviest train stops no slower than TRAIN_BRAKE_RATIO × G. To that
+  // is added the run while the brakes build (full in 1 / EMERGENCY_RATE)
+  // and the load falls (LOAD_DOWN_SECONDS), taken at full speed, and a
+  // margin: about 69 m. A train shoved past it without its air may still
+  // reach the edge. Sized for the air on (Tom, 2026-12-29, #268); the
+  // margin is retunable.
+  const EDGE_BOARD_MARGIN = 20;         // m; retunable
+  const EDGE_BRAKE_LAG = 1 / EMERGENCY_RATE + LOAD_DOWN_SECONDS;  // s
+  const EDGE_BOARD_DISTANCE = LOCO_MAX_SPEED ** 2 / (2 * TRAIN_BRAKE_RATIO * G) + LOCO_MAX_SPEED * EDGE_BRAKE_LAG + EDGE_BOARD_MARGIN;  // m, ≈ 68.6
 
   // Contact (#33). Every vehicle has side buffers and a hook, as on FA's
   // broad gauge: ends that meet touch buffers and push, and never couple on
@@ -1738,8 +1756,11 @@
       // (`siding`) beside it and track 8 off it. Out on SM-9, two tracks by the old Gran
       // Sud station (S1, S2) leave it at R19, facing east. South of the main,
       // east of R16, M, the Minetti flour mill's spur, leaves it at R20 facing
-      // west. The main, SM-9 and SM-10 run on off the map. Source and method:
-      // docs/reference/rufino-yard.md.
+      // west. The main, SM-9 and SM-10 run on off the map. SM-9 is kept 40 m
+      // past the east cut, to +1,490 m along its last straight, so the
+      // shunting-limit board short of its edge leaves room past R19 for a
+      // loco and 6 hoppers worked into S1 (Tom, 2026-12-29, #268); rerunning
+      // the tool cuts it back. Source and method: docs/reference/rufino-yard.md.
       //
       // Track is laid from OSM's lines by tools/rufino_east.py, the way
       // Junín's is (its comment above says how); one switch, R6, stood closer
@@ -1906,7 +1927,7 @@
         sm9Bend10:      { x: 1295.84, y: -39.77 },
         R19:            { x: 1299.15, y: -39.83 },
         sm9Bend12:      { x: 1302.45, y: -39.82 },
-        sm9End:         { x: 1450, y: -38.37 },
+        sm9End:         { x: 1490, y: -37.98 },
         mainEastEnd:    { x: 1450, y: -7.16 },
       };
       const SEGMENTS = {
@@ -2813,6 +2834,42 @@
     if (seg) SWITCH_AUTHORITY[id] = AUTHORITY_OF[seg];
   }
   const AUTHORITY_SWITCHES = Object.keys(SWITCH_AUTHORITY);
+  // The shunting-limit boards (#268): one EDGE_BOARD_DISTANCE in from each
+  // map edge, along the plain track leading to it. For each segment
+  // between a board and its edge, EDGE_ZONE holds the edge, `travel`, the
+  // segment sense heading for it, and `beyond`, how far the edge lies past
+  // the segment's end that way; EDGE_BOARDS holds each board's place and
+  // the sense heading for its edge. The walk in stops at a switch or the
+  // end of track, leaving that edge with no board, which the checks
+  // refuse (CHECKS).
+  const EDGE_ZONE = {}, EDGE_BOARDS = {};
+  for (const edge of MAP_EDGES) {
+    if (!SEGMENTS_AT[edge] || SEGMENTS_AT[edge].length !== 1) continue;
+    let node = edge, seg = SEGMENTS_AT[edge][0], beyond = 0;
+    for (;;) {
+      const len = segmentLength(seg), travel = SEGMENTS[seg].b === node ? 1 : -1;
+      EDGE_ZONE[seg] = { edge, travel, beyond };
+      if (beyond + len >= EDGE_BOARD_DISTANCE) {
+        const back = EDGE_BOARD_DISTANCE - beyond;
+        EDGE_BOARDS[edge] = { seg, s: travel > 0 ? len - back : back, travel };
+        break;
+      }
+      beyond += len;
+      node = travel > 0 ? SEGMENTS[seg].a : SEGMENTS[seg].b;
+      if (SWITCHES[node] || SEGMENTS_AT[node].length !== 2) break;
+      seg = SEGMENTS_AT[node].find(id => id !== seg);
+    }
+  }
+  // The map edge whose board the point `s` on `seg` stands past, with how
+  // far it is from the edge (`d`) and the sense heading for it; null when
+  // it stands inside every board.
+  function pastBoard(seg, s) {
+    const z = EDGE_ZONE[seg];
+    if (!z) return null;
+    const d = z.beyond + (z.travel > 0 ? segmentLength(seg) - s : s);
+    return d < EDGE_BOARD_DISTANCE ? { edge: z.edge, d, travel: z.travel } : null;
+  }
+
   // An authority's name with a capital, "Main", for the start of a line.
   const authorityTitle = a => AUTHORITIES[a].name.replace(/^./, c => c.toUpperCase());
 
@@ -3340,15 +3397,18 @@
     for (const { v, lead, hit, other } of hits) {
       if (hit.kind === "buffer") {
         // A buffer stop: the vehicle stops against it, and a car meeting it
-        // faster than DAMAGE_SPEED is damaged as in any hit (#134). The
-        // map's edge stops the player's train the same way, with no
-        // damage; a through train leaves the map there (stepThrough).
+        // faster than DAMAGE_SPEED is damaged as in any hit (#134). A
+        // through train leaves the map at its edge (stepThrough). The
+        // player's train is stopped short of it by the board's brakes
+        // (noteBoards()); a cut rolling free, or a train shoved past the
+        // board without its air, still stops at the edge, with no damage
+        // and the notice once, not every step it is pushed (#268).
         // The turntable's pit wall, at the bridge's far end or the spur's end
         // while it turns (#21), stops a vehicle as a buffer does.
         const into = Math.abs(v.speed), kmh = (into * 3.6).toFixed(0);
         const stop = TURNTABLE && [SEGMENTS[TURNTABLE.bridge].a, SEGMENTS[TURNTABLE.bridge].b].includes(hit.node) ? "the turntable pit" : "the buffers";
         if (!MAP_EDGES.includes(hit.node) && into > SOUND_HIT_MIN) cue("hit", NODES[hit.node], into, `${v.id}|${hit.node}`);
-        if (MAP_EDGES.includes(hit.node)) { if (!drivenBy(trainOf(v))) setNotice("The line runs on beyond the map"); }
+        if (MAP_EDGES.includes(hit.node)) { if (!drivenBy(trainOf(v)) && !(state.notice && state.notice.text === EDGE_TEXT)) setNotice(EDGE_TEXT); }
         else if (into > DAMAGE_SPEED && damageCar(v.id, into)) setNotice(`${carName(v.id)} damaged on ${stop} at ${kmh} km/h: ${labelOf(v.id)} label`);
         else if (into > HARD_HIT_SPEED) setNotice(`Hit ${stop} at ${kmh} km/h`);
         v.speed = 0;
@@ -3428,6 +3488,52 @@
     }
   }
 
+  // The shunting-limit boards (#268; Tom, 2026-12-28). The map's edge is
+  // no buffer: the line runs on beyond it. A board stands
+  // EDGE_BOARD_DISTANCE in from each edge (EDGE_BOARDS), and the player's
+  // train passing it is an overrun, as at a limit of authority
+  // (noteLimits()): a notice with a buzz, a line on the browser console
+  // with where and how fast, and a line on the jobs being worked
+  // (`limitsPassed`, with the edge). It counts once each time the train
+  // goes past: again only after the whole train has been back inside the
+  // board. While any of the train stands past it, running or pulling
+  // toward the edge, the brakes go on by themselves: power off, both
+  // brakes full, as Emergency does (implementation choice, retunable), so
+  // the train stops over a real distance before the edge. Backing away is
+  // free; opening the throttle toward the edge again puts them back on,
+  // with a notice once. `boardsPast` holds the edges whose boards the
+  // train stood past at the last step, for the state `boardsOf`, as
+  // `limitsOn` does. Never saved.
+  const EDGE_TEXT = "The line runs on beyond the map", BOARD_AGAIN_TEXT = "Past the shunting limit: set back inside it";
+  let boardsPast = new Set(), boardsOf = null;
+  function noteBoards() {
+    const loco = playerLoco(), c = loco.controls, past = new Map();
+    for (const id of trainOf(loco).vehicles) {
+      const e = vehicleEnds(state.vehicles[id]);
+      for (const [end, side] of [[e.head, 1], [e.tail, -1]]) {
+        const b = pastBoard(end.seg, end.s);
+        // The train's sense (+ toward its head) that heads for the edge.
+        if (b) past.set(b.edge, end.travel === b.travel ? side : -side);
+      }
+    }
+    const passed = boardsOf === state ? [...past.keys()].filter(edge => !boardsPast.has(edge)) : [];
+    boardsPast = new Set(past.keys()); boardsOf = state;
+    for (const edge of passed) {
+      const kmh = (Math.abs(loco.speed) * 3.6).toFixed(1), where = PLACE_OF[EDGE_BOARDS[edge].seg] || "the line";
+      console.info(`Shunting limit passed: on ${where}, toward the map's edge (${edge}), on day ${dayOf(state.clock)} at ` +
+        `${clockText(state.clock)}:${pad2(Math.floor(state.clock % 60))}, the player's train at ${kmh} km/h`);
+      for (const j of openJobs()) if (j.taken) j.limitsPassed.push({ edge, at: Math.round(state.clock) });
+      setNotice("Passed the shunting limit: the brakes went on", true);
+    }
+    for (const toward of past.values()) {
+      const running = Math.sign(loco.speed) === toward, pulling = c.throttle > 0 && c.reverser * loco.flip === toward;
+      if (!running && !pulling) continue;
+      const again = !passed.length && !(c.emergency && c.locoBrake === LOCO_BRAKE_NOTCHES && c.trainBrake === TRAIN_BRAKE_NOTCHES);
+      Object.assign(c, { throttle: 0, locoBrake: LOCO_BRAKE_NOTCHES, trainBrake: TRAIN_BRAKE_NOTCHES, emergency: true, slip: false });
+      if (again && !(state.notice && state.notice.text === BOARD_AGAIN_TEXT)) setNotice(BOARD_AGAIN_TEXT);
+    }
+  }
+
   // One substep: coupler forces, then speeds, then moves.
   function substep(forces, dt) {
     for (const id in state.trains) {
@@ -3472,6 +3578,7 @@
     stepTravel = null;
     noteDraggedBrakes();
     noteLimits();
+    noteBoards();
     stepWork(dt);
     stepTurntable();
     countMoves();
@@ -5897,7 +6004,7 @@
   // The benchmark page (index.html?bench, CHECKS) saves under keys of its
   // own, never over the player's yard.
   const BENCH = new URLSearchParams(location.search).has("bench");
-  const saveKeyOf = id => `switching-game.${YARDS[id].SAVE_NAME}.24` + (BENCH ? ".bench" : "");
+  const saveKeyOf = id => `switching-game.${YARDS[id].SAVE_NAME}.25` + (BENCH ? ".bench" : "");
   const SAVE_KEY = saveKeyOf(YARD_ID);
   const CARS_KEY = SAVE_KEY + ".cars";
   let saves = 0;
@@ -5993,7 +6100,7 @@
     for (const j of st.jobs) if (!isObj(j) || !Array.isArray(j.cars) || !j.cars.every(id => st.cars[id]) || !Number.isFinite(j.due)
         || !Array.isArray(j.overheats) || !Number.isInteger(j.moves)
         || !Array.isArray(j.damaged) || !j.damaged.every(d => isObj(d) && typeof d.id === "string" && (d.label === "blue" || d.label === "red"))
-        || !Array.isArray(j.limitsPassed) || !j.limitsPassed.every(l => isObj(l) && !!AUTHORITIES[l.authority] && Number.isFinite(l.at))) return false;
+        || !Array.isArray(j.limitsPassed) || !j.limitsPassed.every(l => isObj(l) && (!!AUTHORITIES[l.authority] || MAP_EDGES.includes(l.edge)) && Number.isFinite(l.at))) return false;
     for (const id in SWITCHES) if (!SWITCHES[id].legs.includes(st.switches[id].set)) return false;
     if (st.turntable !== null && !(TURNTABLE && isObj(st.turntable) && st.vehicles[st.turntable.vehicle]
         && st.vehicles[st.turntable.vehicle].seg === TURNTABLE.bridge && Number.isFinite(st.turntable.done))) return false;
@@ -6148,6 +6255,54 @@
              minY: Math.min(...ys) - VIEW_MARGIN, maxY: Math.max(...ys) + VIEW_MARGIN };
   }
   const BOUNDS = boundsOf(Object.keys(SEGMENTS));
+  // Where each shunting-limit board stands (#268), once: on the left of
+  // the line facing the edge, as FA put its signals and boards (RITO art.
+  // 107, 453 a 2), on a post BOARD_POST
+  // long, unless that brings it within BOARD_CLEAR of another track or
+  // another board, as at Rufino's west end, where yard track 1, the main,
+  // SM-10 and the loop end close side by side; then on a post
+  // BOARD_POST_SHORT long, or on the right. Every way of setting them is
+  // tried: the one with every board clear and the fewest on the right,
+  // then the fewest short, wins, or failing that the one whose closest
+  // board stands clearest. `side` is the world offset from the track to
+  // the post's foot, 2 m out, and `post` its length. Implementation
+  // choice, retunable.
+  const BOARD_POST = 3.5, BOARD_POST_SHORT = 1.5, BOARD_CLEAR = 3, BOARD_GROUP = 30;
+  const BOARD_SPOTS = {};
+  {
+    const samples = Object.keys(SEGMENTS).flatMap(seg => {
+      const out = [];
+      for (let s = 0, len = segmentLength(seg); s <= len; s += 1) out.push(pointOn(seg, s));
+      return out;
+    });
+    const near = (a, pts) => Math.min(...pts.map(q => Math.hypot(q.x - a.x, q.y - a.y)));
+    // Each board's four choices, left or right, long post or short: where
+    // the board stands, how clear of track it is, and what it costs.
+    const choices = Object.keys(EDGE_BOARDS).map(edge => {
+      const b = EDGE_BOARDS[edge], p = pointOn(b.seg, b.s), left = { x: p.uy * b.travel, y: -p.ux * b.travel };
+      return [left, { x: -left.x, y: -left.y }].flatMap((side, right) => [BOARD_POST, BOARD_POST_SHORT].map((post, short) => {
+        const top = { x: p.x + side.x * (2 + post), y: p.y + side.y * (2 + post) };
+        return { edge, p, side, post, top, clear: near(top, samples), cost: right * 10 + short };
+      }));
+    });
+    // Boards within BOARD_GROUP of each other are set together; groups
+    // apart can't crowd each other, so each is tried on its own.
+    const groups = [];
+    for (const c of choices) {
+      const g = groups.find(g => g.some(o => Math.hypot(o[0].p.x - c[0].p.x, o[0].p.y - c[0].p.y) < BOARD_GROUP));
+      if (g) g.push(c); else groups.push([c]);
+    }
+    for (const group of groups) {
+      let best = null;
+      for (let code = 0; code < 4 ** group.length; code++) {
+        const pick = group.map((c, i) => c[Math.floor(code / 4 ** i) % 4]);
+        const clear = Math.min(...pick.map((c, i) => Math.min(c.clear, ...pick.filter((_, j) => j !== i).map(o => Math.hypot(o.top.x - c.top.x, o.top.y - c.top.y)))));
+        const score = clear >= BOARD_CLEAR ? 1e6 - pick.reduce((n, c) => n + c.cost, 0) : clear;
+        if (!best || score > best.score) best = { pick, score };
+      }
+      for (const c of best.pick) BOARD_SPOTS[c.edge] = { p: c.p, side: c.side, post: c.post };
+    }
+  }
   // Each switch's legs, each walked to the next switch or buffer (#29),
   // once, from WORLD DATA: LEG_REACH[switch][leg] is the stretch a run off
   // the points that way passes, its segments in order, each with the end
@@ -6703,6 +6858,9 @@
   // A bad-order label's card (#273) is BAD_ORDER_LABEL_M square, at
   // least 5 px and at most 0.6 of the car's width on the screen. Retunable.
   const BAD_ORDER_LABEL_M = 1.2;
+  // A shunting-limit board's letters show from this size in px (#268):
+  // the closest two zooms. Retunable.
+  const BOARD_WORDS_PX = 20;
   // The yard in play, at the camera's zoom.
   function drawYard() {
     const k = view.k;
@@ -6819,6 +6977,31 @@
       const c = view.toScreen(top.x, top.y);
       ctx.fillStyle = clear ? PALETTE.signalClear : PALETTE.signalDanger; ctx.strokeStyle = PALETTE.switchEdge; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(c.x, c.y, Math.max(5, k * 1.1), 0, Math.PI * 2); ctx.stroke(); ctx.fill();
+    }
+
+    // The shunting-limit boards (#268), one short of each map edge, on the
+    // left of the line facing a train heading for the edge, where FA put
+    // its fixed signals and boards (RITO art. 107, 453 a 2), or where the
+    // left is crowded on a shorter post or the right, as art. 107 allows
+    // for want of space (BOARD_SPOTS): a white board lettered in black,
+    // as its speed boards are (art. 129), reading LM, límite de maniobras.
+    // FA's own board for it isn't found, so it is Invented (docs/reference/
+    // fa-yard-operations.md). Too small to read, two black bars stand for
+    // the letters. Retunable.
+    for (const edge in EDGE_BOARDS) {
+      const { p, side: n, post } = BOARD_SPOTS[edge];
+      const foot = { x: p.x + n.x * 2, y: p.y + n.y * 2 }, top = { x: p.x + n.x * (2 + post), y: p.y + n.y * (2 + post) };
+      const c = view.toScreen(top.x, top.y), w = Math.max(10, k * 2.4);
+      if (c.x < -w || c.x > screenW + w || c.y < -w || c.y > screenH + w) continue;
+      line(foot.x, foot.y, top.x, top.y, PALETTE.light, Math.max(1.5, k * 0.25));
+      ctx.fillStyle = PALETTE.light; ctx.strokeStyle = PALETTE.switchEdge; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.rect(c.x - w / 2, c.y - w / 2, w, w); ctx.stroke(); ctx.fill();
+      ctx.fillStyle = PALETTE.switchEdge;
+      if (w >= BOARD_WORDS_PX) {
+        ctx.font = `bold ${Math.floor(w * 0.5)}px system-ui, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText("LM", c.x, c.y + w * 0.04);
+        ctx.textAlign = "start"; ctx.textBaseline = "alphabetic";
+      } else for (const i of [-1, 1]) ctx.fillRect(c.x - w * 0.3, c.y + i * w * 0.18 - w * 0.07, w * 0.6, w * 0.14);
     }
 
     // Vehicles, each drawn end to end with a small gap; couplings bridge
@@ -8982,6 +9165,7 @@
       (j.departed && j.departed.missed ? `<small class="warn">${missedText(j.departed)}</small>` : "") : "";
     if (r.by === "crew") return `<div class="result"><b>Done by another crew</b><small>At ${shortTime(r.at)}</small>${train}` +
       `${r.left.length ? `<small class="warn">Left where they stood, the track blocked or full: ${r.left.map(carName).join(", ")}</small>` : ""}</div>`;
+    const limits = j.limitsPassed.filter(l => l.authority), boards = j.limitsPassed.filter(l => l.edge);
     const rows = [
       `${r.met} of ${r.total} car${r.total === 1 ? "" : "s"} where they belong${r.inOrder === null || r.met < r.total ? "" : r.inOrder ? ", in block order" : ", out of block order"}`,
       r.cut && !(r.cut.one && r.cut.clean) ? `<span class="warn">${!r.cut.one ? "Not one coupled cut" : "Another car in the cut"}</span>` : "",
@@ -8994,7 +9178,8 @@
       `${j.trainsHeld.length ? `<small class="warn">Main line: ${j.trainsHeld.map(h => `${h.number} held ${lateText(h.delay)}`).join(", ")}</small>` : ""}` +
       `${j.overruns.length ? `<small class="warn">Main kept past the time asked: ${j.overruns.map(lateText).join(", ")}</small>` : ""}` +
       `${j.overheats.length ? `<small class="warn">Rough handling: traction motors overheated at ${j.overheats.map(clockText).join(", ")}, power cut</small>` : ""}` +
-      `${j.limitsPassed.length ? `<small class="warn">Limit passed without authority: ${j.limitsPassed.map(l => `${AUTHORITIES[l.authority].name} at ${clockText(l.at)}`).join(", ")}</small>` : ""}</div>`;
+      `${limits.length ? `<small class="warn">Limit passed without authority: ${limits.map(l => `${AUTHORITIES[l.authority].name} at ${clockText(l.at)}`).join(", ")}</small>` : ""}` +
+      `${boards.length ? `<small class="warn">Shunting limit passed at ${boards.map(l => clockText(l.at)).join(", ")}</small>` : ""}</div>`;
   }
   // Junín's train register (#62), reached from the board: the trains of
   // the last REGISTER_DAYS days by shift, newest first, each with its
@@ -9199,7 +9384,10 @@
       need(sw.legs.length === 2 && sw.legs.includes(sw.normal), `switch ${id}: normal ${sw.normal} isn't one of its two legs`);
       need(sw.spring === undefined || typeof sw.spring === "boolean", `switch ${id}: spring must be true or false`);
     }
-    for (const id of MAP_EDGES) need(has(NODES, id), `map edge ${id}: node doesn't exist`);
+    for (const id of MAP_EDGES) {
+      need(has(NODES, id), `map edge ${id}: node doesn't exist`);
+      need(!!EDGE_BOARDS[id], `map edge ${id}: a switch or end of track stands within EDGE_BOARD_DISTANCE (${EDGE_BOARD_DISTANCE.toFixed(0)} m) of it, so its shunting-limit board has no plain track (#268)`);
+    }
     if (TURNTABLE) {                      // a bridge out to the pit's far rim (#21)
       const b = SEGMENTS[TURNTABLE.bridge];
       need(!!b, `turntable: bridge ${TURNTABLE.bridge} doesn't exist`);

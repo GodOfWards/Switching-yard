@@ -20,7 +20,10 @@
       need(sw.legs.length === 2 && sw.legs.includes(sw.normal), `switch ${id}: normal ${sw.normal} isn't one of its two legs`);
       need(sw.spring === undefined || typeof sw.spring === "boolean", `switch ${id}: spring must be true or false`);
     }
-    for (const id of MAP_EDGES) need(has(NODES, id), `map edge ${id}: node doesn't exist`);
+    for (const id of MAP_EDGES) {
+      need(has(NODES, id), `map edge ${id}: node doesn't exist`);
+      need(!!EDGE_BOARDS[id], `map edge ${id}: a switch or end of track stands within EDGE_BOARD_DISTANCE (${EDGE_BOARD_DISTANCE.toFixed(0)} m) of it, so its shunting-limit board has no plain track (#268)`);
+    }
     if (TURNTABLE) {                      // a bridge out to the pit's far rim (#21)
       const b = SEGMENTS[TURNTABLE.bridge];
       need(!!b, `turntable: bridge ${TURNTABLE.bridge} doesn't exist`);

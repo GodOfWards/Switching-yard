@@ -190,7 +190,9 @@ ODbL), and prints WORLD DATA's track. It lays track with
   −230 m and +1,450 m (Tom, 2026-12-14). A track crossing a cut ends there:
   at a buffer for yard tracks 1 to 3, the diagonal toward the depot and the
   siding beside SM-10; off the map, with no buffer, for the main, SM-9 and
-  SM-10. The two short tracks south of the station join the rest only west
+  SM-10. SM-9 alone runs on 40 m past the east cut, to +1,490 m, so the
+  shunting-limit board short of its edge leaves a Gran Sud move room past
+  R19 (Tom, 2026-12-29, #268). The two short tracks south of the station join the rest only west
   of the cut and are left out.
 - **The same 19 switches** as the plan in #144, R1 to R19 from west to
   east. One, R6, where the siding joins SM-10, stood 21 m from R8 and was

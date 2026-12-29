@@ -72,6 +72,54 @@
              minY: Math.min(...ys) - VIEW_MARGIN, maxY: Math.max(...ys) + VIEW_MARGIN };
   }
   const BOUNDS = boundsOf(Object.keys(SEGMENTS));
+  // Where each shunting-limit board stands (#268), once: on the left of
+  // the line facing the edge, as FA put its signals and boards (RITO art.
+  // 107, 453 a 2), on a post BOARD_POST
+  // long, unless that brings it within BOARD_CLEAR of another track or
+  // another board, as at Rufino's west end, where yard track 1, the main,
+  // SM-10 and the loop end close side by side; then on a post
+  // BOARD_POST_SHORT long, or on the right. Every way of setting them is
+  // tried: the one with every board clear and the fewest on the right,
+  // then the fewest short, wins, or failing that the one whose closest
+  // board stands clearest. `side` is the world offset from the track to
+  // the post's foot, 2 m out, and `post` its length. Implementation
+  // choice, retunable.
+  const BOARD_POST = 3.5, BOARD_POST_SHORT = 1.5, BOARD_CLEAR = 3, BOARD_GROUP = 30;
+  const BOARD_SPOTS = {};
+  {
+    const samples = Object.keys(SEGMENTS).flatMap(seg => {
+      const out = [];
+      for (let s = 0, len = segmentLength(seg); s <= len; s += 1) out.push(pointOn(seg, s));
+      return out;
+    });
+    const near = (a, pts) => Math.min(...pts.map(q => Math.hypot(q.x - a.x, q.y - a.y)));
+    // Each board's four choices, left or right, long post or short: where
+    // the board stands, how clear of track it is, and what it costs.
+    const choices = Object.keys(EDGE_BOARDS).map(edge => {
+      const b = EDGE_BOARDS[edge], p = pointOn(b.seg, b.s), left = { x: p.uy * b.travel, y: -p.ux * b.travel };
+      return [left, { x: -left.x, y: -left.y }].flatMap((side, right) => [BOARD_POST, BOARD_POST_SHORT].map((post, short) => {
+        const top = { x: p.x + side.x * (2 + post), y: p.y + side.y * (2 + post) };
+        return { edge, p, side, post, top, clear: near(top, samples), cost: right * 10 + short };
+      }));
+    });
+    // Boards within BOARD_GROUP of each other are set together; groups
+    // apart can't crowd each other, so each is tried on its own.
+    const groups = [];
+    for (const c of choices) {
+      const g = groups.find(g => g.some(o => Math.hypot(o[0].p.x - c[0].p.x, o[0].p.y - c[0].p.y) < BOARD_GROUP));
+      if (g) g.push(c); else groups.push([c]);
+    }
+    for (const group of groups) {
+      let best = null;
+      for (let code = 0; code < 4 ** group.length; code++) {
+        const pick = group.map((c, i) => c[Math.floor(code / 4 ** i) % 4]);
+        const clear = Math.min(...pick.map((c, i) => Math.min(c.clear, ...pick.filter((_, j) => j !== i).map(o => Math.hypot(o.top.x - c.top.x, o.top.y - c.top.y)))));
+        const score = clear >= BOARD_CLEAR ? 1e6 - pick.reduce((n, c) => n + c.cost, 0) : clear;
+        if (!best || score > best.score) best = { pick, score };
+      }
+      for (const c of best.pick) BOARD_SPOTS[c.edge] = { p: c.p, side: c.side, post: c.post };
+    }
+  }
   // Each switch's legs, each walked to the next switch or buffer (#29),
   // once, from WORLD DATA: LEG_REACH[switch][leg] is the stretch a run off
   // the points that way passes, its segments in order, each with the end
@@ -627,6 +675,9 @@
   // A bad-order label's card (#273) is BAD_ORDER_LABEL_M square, at
   // least 5 px and at most 0.6 of the car's width on the screen. Retunable.
   const BAD_ORDER_LABEL_M = 1.2;
+  // A shunting-limit board's letters show from this size in px (#268):
+  // the closest two zooms. Retunable.
+  const BOARD_WORDS_PX = 20;
   // The yard in play, at the camera's zoom.
   function drawYard() {
     const k = view.k;
@@ -743,6 +794,31 @@
       const c = view.toScreen(top.x, top.y);
       ctx.fillStyle = clear ? PALETTE.signalClear : PALETTE.signalDanger; ctx.strokeStyle = PALETTE.switchEdge; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(c.x, c.y, Math.max(5, k * 1.1), 0, Math.PI * 2); ctx.stroke(); ctx.fill();
+    }
+
+    // The shunting-limit boards (#268), one short of each map edge, on the
+    // left of the line facing a train heading for the edge, where FA put
+    // its fixed signals and boards (RITO art. 107, 453 a 2), or where the
+    // left is crowded on a shorter post or the right, as art. 107 allows
+    // for want of space (BOARD_SPOTS): a white board lettered in black,
+    // as its speed boards are (art. 129), reading LM, límite de maniobras.
+    // FA's own board for it isn't found, so it is Invented (docs/reference/
+    // fa-yard-operations.md). Too small to read, two black bars stand for
+    // the letters. Retunable.
+    for (const edge in EDGE_BOARDS) {
+      const { p, side: n, post } = BOARD_SPOTS[edge];
+      const foot = { x: p.x + n.x * 2, y: p.y + n.y * 2 }, top = { x: p.x + n.x * (2 + post), y: p.y + n.y * (2 + post) };
+      const c = view.toScreen(top.x, top.y), w = Math.max(10, k * 2.4);
+      if (c.x < -w || c.x > screenW + w || c.y < -w || c.y > screenH + w) continue;
+      line(foot.x, foot.y, top.x, top.y, PALETTE.light, Math.max(1.5, k * 0.25));
+      ctx.fillStyle = PALETTE.light; ctx.strokeStyle = PALETTE.switchEdge; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.rect(c.x - w / 2, c.y - w / 2, w, w); ctx.stroke(); ctx.fill();
+      ctx.fillStyle = PALETTE.switchEdge;
+      if (w >= BOARD_WORDS_PX) {
+        ctx.font = `bold ${Math.floor(w * 0.5)}px system-ui, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText("LM", c.x, c.y + w * 0.04);
+        ctx.textAlign = "start"; ctx.textBaseline = "alphabetic";
+      } else for (const i of [-1, 1]) ctx.fillRect(c.x - w * 0.3, c.y + i * w * 0.18 - w * 0.07, w * 0.6, w * 0.14);
     }
 
     // Vehicles, each drawn end to end with a small gap; couplings bridge
