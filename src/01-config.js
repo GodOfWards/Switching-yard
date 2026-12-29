@@ -1,7 +1,7 @@
   // ==================================================
   // CONFIG
   // ==================================================
-  const GAME_CONFIG = { VERSION: "0.36.0" };
+  const GAME_CONFIG = { VERSION: "0.36.1" };
   const STEP_SECONDS = 1 / 60;          // fixed simulation step
   const MAX_STEPS_PER_FRAME = 5;        // drop time rather than spiral after a stall
   const VIEW_MARGIN = 8;                // metres of ground kept around the yard
@@ -355,8 +355,11 @@
   const RED_LABEL_SPEED = 10 / 3.6;     // m/s; retunable
   const RED_FIX_TIME = 2 * HOUR;        // s of game time; retunable
   // A car in the loco's train moving faster than this with its hand brake
-  // on is being dragged: a notice says so (#134).
+  // on is being dragged: a notice says so (#134), naming the cars up to
+  // DRAG_NAMES_MAX of them, or else counting them (#277; the car cards
+  // show which).
   const HAND_BRAKE_DRAG_SPEED = 2 / 3.6;  // m/s; retunable
+  const DRAG_NAMES_MAX = 2;             // retunable
   // A car stands clear of the ladder where its yard track is this far from
   // any other track, centre to centre: about a car's width. Each track's
   // fouling point is worked out from it. Tracks 4 and 5 run as little as

@@ -49,7 +49,9 @@ an economy or reward system.
   A car run into a buffer stop faster than that is damaged the same way,
   and a car pulled or pushed in the loco's train with its hand brake on
   gets a notice ("Dragging FA 71842: hand brake on") above 2 km/h, with no
-  other consequence (#134).
+  other consequence (#134). Past two cars it counts them instead ("Dragging
+  5 cars: hand brakes on"), since the car cards show which (#277; the
+  threshold is retunable).
   Overheating the traction motors until they trip also counts as rough
   handling on the jobs being worked (Tom, 2026-11-24;
   [traction.md](traction.md)). What a damaged car's label means for where

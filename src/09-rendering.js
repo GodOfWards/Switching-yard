@@ -110,6 +110,12 @@
   // The north arrow, in the top right corner: its centre from the right
   // and the top, and its size, in CSS px. The dev labels keep clear of it.
   const NORTH_ARROW = { right: 26, top: 34, size: 10 };
+  // A notice (#277): centred under the clock, within the screen's width
+  // less NOTICE.margin each side, which keeps it clear of the zoom buttons
+  // as the clock bar is (#clockBar); one too wide wraps at a space onto
+  // further lines, NOTICE.lines at most, the last cut with an ellipsis if
+  // still too long. In CSS px. Retunable.
+  const NOTICE = { margin: 52, lines: 2, lineHeight: 19 };
 
   // A yard wider than it is tall, on a screen taller than it is wide, is
   // turned a quarter anticlockwise: +x runs up the screen and +y runs right.
@@ -471,6 +477,28 @@
     return { type, w, body: w(body), bar: livery ? livery.side : body, livery };
   }
 
+  // A notice's text broken into lines no wider than `w` px in the
+  // current font, at spaces; NOTICE.lines at most, the last cut with an
+  // ellipsis if the text runs on. A word wider than `w` on its own is cut
+  // too.
+  function noticeLines(text, w) {
+    const fits = t => ctx.measureText(t).width <= w;
+    const lines = [];
+    let line = "";
+    for (const word of text.split(" ")) {
+      const next = line ? `${line} ${word}` : word;
+      if (!line || fits(next)) line = next;
+      else { lines.push(line); line = word; }
+    }
+    lines.push(line);
+    if (lines.length > NOTICE.lines) lines.splice(NOTICE.lines - 1, Infinity, lines.slice(NOTICE.lines - 1).join(" "));
+    return lines.map(l => {
+      if (fits(l)) return l;
+      while (l.length > 1 && !fits(l + "…")) l = l.slice(0, -1);
+      return l.trimEnd() + "…";
+    });
+  }
+
   function render() {
     view = makeView(screenW, screenH);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -505,7 +533,8 @@
       ctx.font = "600 15px system-ui, sans-serif"; ctx.textAlign = "center";
       ctx.fillStyle = PALETTE.light;
       const chips = openChipCount() + (paused ? 1 : 0);
-      ctx.fillText(state.notice.text, screenW / 2, 72 + 38 * chips);   // under the clock, the chips and Paused
+      noticeLines(state.notice.text, screenW - 2 * NOTICE.margin)
+        .forEach((line, i) => ctx.fillText(line, screenW / 2, 72 + 38 * chips + i * NOTICE.lineHeight));   // under the clock, the chips and Paused
       ctx.globalAlpha = 1; ctx.textAlign = "start";
     }
     const pb = pausedBox();
