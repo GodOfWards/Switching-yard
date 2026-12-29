@@ -3,6 +3,23 @@
 Design calls Tom has made, newest first, with where they were made. The
 values these produced live in CONFIG and WORLD DATA in `index.html`.
 
+## 2026-12-29: The map-edge board is sized for the air on; SM-9 runs on 40 m (#268)
+
+Made in the "Build the map-edge board" thread (Tom's pick on a decision
+card, of the option Claude recommended).
+
+- **The shunting-limit board's distance is sized for trains with their
+  air on** (#268): the stop from the yard's top speed under the emergency
+  brake with every car braked, plus the brakes' build-up and a margin,
+  about 69 m. A heavy cut shoved past it without its air may still reach
+  the edge, where it stops as a cut rolling free does. Sizing for the air
+  off (about 365–410 m) was turned down, as it would have needed Rufino's
+  map about 300 m wider.
+- **Rufino's SM-9 runs on 40 m past the map's east cut** (#268), to
+  +1,490 m, so its board stands about 122 m past R19 and a loco and 6
+  hoppers still fit there for Gran Sud work. Rules in
+  [design/living-railway.md](design/living-railway.md).
+
 ## 2026-12-29: The loco may shove an uncoupled red cut (#302)
 
 Made in the project chat ("I agree", on the coordinator's suggestion).
