@@ -304,7 +304,7 @@
       if (st.phase >= st.next) {
         st.phase -= st.next;
         const c = cyl[ENGINE_FIRING[st.k] - 1], odd = st.k % 2 ? 1 : -1;
-        const burns = burn >= 1 || rnd() < burn;
+        const burns = burn > 0.999 || rnd() < burn;   // glide() leaves it just short of 1
         const a = c.gain * (0.93 + 0.14 * rnd()) * (1 - odd * gallop * ENGINE_GALLOP[1]) * (burns ? 1 : ENGINE_COMPRESSION);
         st.k = (st.k + 1) % ENGINE_CYLINDERS;
         st.next = 1 + odd * gallop * ENGINE_GALLOP[0] + cyl[ENGINE_FIRING[st.k] - 1].shift - c.shift + 0.02 * (rnd() - 0.5);
