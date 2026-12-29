@@ -3082,11 +3082,12 @@
   // toward the head), `hold` from brakes, and the resistance to rolling
   // (`roll`) or to getting a standing vehicle moving (`start`). Curves add
   // to both. The train brake reaches only cars with their air connected and
-  // charged; a hand brake holds its car whatever train it is in. A
-  // red-labelled car's locked brake (#273) holds it fast once it stands:
-  // no train moves it off (#294; Tom, 2026-12-29).
+  // charged; a hand brake holds its car whatever train it is in. In the
+  // player's train, a red-labelled car's locked brake (#273) holds it fast
+  // once it stands: the loco can't move it off (#294; Tom, 2026-12-29). A
+  // hit on a cut holding one still shoves it, as before.
   function vehicleForces(t, out) {
-    const reach = brakeReach(t);
+    const reach = brakeReach(t), own = t.id === playerLoco().train;
     let trainApplied = 0;
     for (const id of t.vehicles) {
       const c = state.vehicles[id].controls;
@@ -3099,7 +3100,7 @@
       if (c) hold += c.locoApplied * LOCO_BRAKE_RATIO * weight;
       hold += trainApplied * TRAIN_BRAKE_RATIO * weight * reach[id];
       if (v.handBrake) hold += HAND_BRAKE_FORCE;
-      if (v.handBrake && v.speed === 0 && redLabel(id)) hold = Infinity;
+      if (own && v.handBrake && v.speed === 0 && redLabel(id)) hold = Infinity;
       if (state.turntable && state.turntable.vehicle === id) hold = Infinity;   // held on the turning bridge (#21)
       const radius = SHAPES[v.seg].radius;
       const curve = radius ? CURVE_RESISTANCE / radius * weight : 0;
@@ -3376,7 +3377,7 @@
     const loco = playerLoco(), c = loco.controls;
     const held = c.pull && c.reverser && trainOf(loco).vehicles.find(id => redLabel(id) && state.vehicles[id].speed === 0);
     if (held) {
-      const text = `Held by ${carName(held)}, red label until ${clockText(state.cars[held].badOrder.fixAt)}: uncouple it`;
+      const text = `Held by ${carName(held)}, red label until ${clockText(state.cars[held].badOrder.fixAt)}: shut off and uncouple`;
       if (!state.notice || state.notice.text === text) setNotice(text);
       return;
     }

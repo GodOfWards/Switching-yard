@@ -41,7 +41,8 @@ formation are related but distinct processes.
     the shunter won't hook up to a train holding it; uncoupling it is
     allowed. A red car hit while coupled in the player's own train holds
     that train where it stands: the loco can't pull or shove it off, and
-    a notice says to uncouple it (#294; Tom, 2026-12-29, a design call).
+    a notice says to shut off and uncouple it (#294; Tom, 2026-12-29, a
+    design call). A hit on a cut holding a red car still shoves it.
     It's fixed where it stands two hours later (`RED_FIX_TIME`).
     Off-screen crews leave a track holding a red car alone, and on a
     job's sheet a red car counts as where it belongs. A blue car on the
