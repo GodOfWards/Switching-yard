@@ -354,6 +354,12 @@
   const DAMAGE_SPEED = HARD_HIT_SPEED;  // retunable
   const RED_LABEL_SPEED = 10 / 3.6;     // m/s; retunable
   const RED_FIX_TIME = 2 * HOUR;        // s of game time; retunable
+  // In the player's train its locked brake holds the train (#294; Tom,
+  // 2026-12-29) while the loco pulls. Moving, the car skids with
+  // RED_SKID_SHARE times the most the loco can pull (its grip, sanded), so
+  // the train comes to a stand within metres of the hit even under full
+  // power; standing, it holds outright. Invented; retunable.
+  const RED_SKID_SHARE = 2;
   // Once fixed, a car that had a red label needs more than light repair,
   // which the yard can't do: it's billed away, once empty, to Alianza's
   // shop or Palmira's repair sidings (#274; WORLD DATA's `shop`

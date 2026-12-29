@@ -246,11 +246,14 @@
   // (`roll`) or to getting a standing vehicle moving (`start`). Curves add
   // to both. The train brake reaches only cars with their air connected and
   // charged; a hand brake holds its car whatever train it is in. In the
-  // player's train, a red-labelled car's locked brake (#273) holds it fast
-  // once it stands: the loco can't move it off (#294; Tom, 2026-12-29). A
-  // hit on a cut holding one still shoves it, as before.
+  // player's train, while the loco pulls, a red-labelled car's locked
+  // brake (#273) skids if it moves, bringing the train to a stand
+  // (RED_SKID_SHARE), and holds it fast once it stands: the loco can't
+  // move it off (#294; Tom, 2026-12-29). A hit still shoves it, on a cut
+  // or on the player's train with the power off, as before.
   function vehicleForces(t, out) {
-    const reach = brakeReach(t), own = t.id === playerLoco().train;
+    const reach = brakeReach(t), loco = playerLoco(), own = t.id === loco.train;
+    const skid = own && RED_SKID_SHARE * ADHESION.sanded * tractionOf(loco).driven * vehicleMass(loco) * G;
     let trainApplied = 0;
     for (const id of t.vehicles) {
       const c = state.vehicles[id].controls;
@@ -263,7 +266,7 @@
       if (c) hold += c.locoApplied * LOCO_BRAKE_RATIO * weight;
       hold += trainApplied * TRAIN_BRAKE_RATIO * weight * reach[id];
       if (v.handBrake) hold += HAND_BRAKE_FORCE;
-      if (own && v.handBrake && v.speed === 0 && redLabel(id)) hold = Infinity;
+      if (own && loco.controls.pull && v.handBrake && redLabel(id)) hold = v.speed === 0 ? Infinity : hold + skid;
       if (state.turntable && state.turntable.vehicle === id) hold = Infinity;   // held on the turning bridge (#21)
       const radius = SHAPES[v.seg].radius;
       const curve = radius ? CURVE_RESISTANCE / radius * weight : 0;
