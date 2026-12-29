@@ -624,7 +624,7 @@
       // from the ladder end; one with ordering `none` only needs its cars there,
       // and one in `exact` order each car on its own spot.
       const BLOCKS = {
-        retiro:  { name: "Retiro",    ordering: "block", groups: ["ohiggins", "membrillar", "retiro"] },
+        retiro:  { name: "Retiro",    ordering: "block", groups: ["ohiggins", "membrillar", "alianza", "retiro"] },
         mendoza: { name: "Mendoza",   ordering: "none" },
         local:   { name: "Local",     ordering: "none" },
         empties: { name: "Empties",   ordering: "none" },
@@ -675,7 +675,17 @@
         materials:  { name: "Junín, the materials track", block: "empties" },
         stored:     { name: "Storage",            block: "storage" },
         tassara:    { name: "Molinos Tassara",    block: "local",   away: 2 * DAY, westEnd: true },
+        // Where a car needing more than light repair is billed (#274; MR
+        // 4-001 Annex 8, docs/reference/fa-yard-operations.md): Alianza, the
+        // San Martín's wagon shop (taller, 570), near Retiro, and Palmira's
+        // repair sidings (desvío, 583), near Mendoza. Each one's `away` is
+        // its `near` station's plus SHOP_TIME, set below (assumed,
+        // retunable). A car goes to the one whose block, or `serves`, its
+        // waybill's block is; otherwise to the `fallback` one.
+        alianza:    { name: "Alianza", block: "retiro",  near: "retiro",  shop: { fallback: true } },
+        palmira:    { name: "Palmira", block: "mendoza", near: "mendoza", shop: {} },
       };
+      for (const d of Object.values(DESTINATIONS)) if (d.shop) d.away = DESTINATIONS[d.near].away + SHOP_TIME;
       // The traffic plan (#50): each flow carries `load` in cars of kind
       // `type` from one station to another, `perWeek` loaded cars a week, and
       // each car goes back empty to where it was loaded. Stations are
@@ -1359,7 +1369,12 @@
         // Junín's goods shed's. Implementation choice, retunable.
         minetti:           { name: "Rufino, the Minetti mill", block: "local" },
         stored:            { name: "Storage",            block: "storage" },
+        // Repair away (#274), as Junín's: Palmira also takes the San Rafael
+        // line's side, which leaves the main west of Rufino.
+        alianza:           { name: "Alianza", block: "buenosAires", near: "retiro",  shop: { fallback: true } },
+        palmira:           { name: "Palmira", block: "mendoza",     near: "mendoza", shop: { serves: ["sanRafael"] } },
       };
+      for (const d of Object.values(DESTINATIONS)) if (d.shop) d.away = DESTINATIONS[d.near].away + SHOP_TIME;
       // The traffic plan (#144): Mendoza and the ports, the largest
       // wagonload flow; Mendoza and Buenos Aires; Buenos Aires and San Rafael;
       // grain off SM-10 for the ports; Rufino's own grain out from its
