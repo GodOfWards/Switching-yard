@@ -3,7 +3,7 @@
 Design calls Tom has made, newest first, with where they were made. The
 values these produced live in CONFIG and WORLD DATA in `index.html`.
 
-## 2026-12-29: A skip runs past a train held for a road train stuck on the player (#293)
+## 2026-12-29: A skip runs past a train held for a road train stuck on the player; a red car holds the player's train (#293, #294)
 
 Made in the project chat ("Alright", on the coordinator's suggestion).
 
@@ -11,6 +11,10 @@ Made in the project chat ("Alright", on the coordinator's suggestion).
   itself stuck on the player** while they can't act (their loco out of
   fuel), as in #292, one step removed. The train stays held, its wait the
   yard's, and the skip stops when fuel is brought out.
+- **A red-labelled car coupled in the player's own train holds it**
+  (#294): its brake is locked, so the train can't be driven off until
+  the player uncouples the car. Rules in
+  [design/disposition.md](design/disposition.md).
 
 ## 2026-12-28: A skip never runs past a held through train; notices stay on screen (#283, #292, #277)
 

@@ -245,9 +245,15 @@
   // toward the head), `hold` from brakes, and the resistance to rolling
   // (`roll`) or to getting a standing vehicle moving (`start`). Curves add
   // to both. The train brake reaches only cars with their air connected and
-  // charged; a hand brake holds its car whatever train it is in.
+  // charged; a hand brake holds its car whatever train it is in. In the
+  // player's train, while the loco pulls, a red-labelled car's locked
+  // brake (#273) skids if it moves, bringing the train to a stand
+  // (RED_SKID_SHARE), and holds it fast once it stands: the loco can't
+  // move it off (#294; Tom, 2026-12-29). A hit still shoves it, on a cut
+  // or on the player's train with the power off, as before.
   function vehicleForces(t, out) {
-    const reach = brakeReach(t);
+    const reach = brakeReach(t), loco = playerLoco(), own = t.id === loco.train;
+    const skid = own && RED_SKID_SHARE * ADHESION.sanded * tractionOf(loco).driven * vehicleMass(loco) * G;
     let trainApplied = 0;
     for (const id of t.vehicles) {
       const c = state.vehicles[id].controls;
@@ -260,6 +266,7 @@
       if (c) hold += c.locoApplied * LOCO_BRAKE_RATIO * weight;
       hold += trainApplied * TRAIN_BRAKE_RATIO * weight * reach[id];
       if (v.handBrake) hold += HAND_BRAKE_FORCE;
+      if (own && loco.controls.pull && v.handBrake && redLabel(id)) hold = v.speed === 0 ? Infinity : hold + skid;
       if (state.turntable && state.turntable.vehicle === id) hold = Infinity;   // held on the turning bridge (#21)
       const radius = SHAPES[v.seg].radius;
       const curve = radius ? CURVE_RESISTANCE / radius * weight : 0;
@@ -529,8 +536,17 @@
 
   // A car in the player's train moving with its hand brake on is being
   // dragged (#134): a notice names it, or counts them past DRAG_NAMES_MAX
-  // (#277), kept up while it lasts, unless another notice is showing.
+  // (#277), kept up while it lasts, unless another notice is showing. A
+  // standing red-labelled car holding the train while the loco pulls says
+  // so instead (#294): it has to be uncoupled.
   function noteDraggedBrakes() {
+    const loco = playerLoco(), c = loco.controls;
+    const held = c.pull && c.reverser && trainOf(loco).vehicles.find(id => redLabel(id) && state.vehicles[id].speed === 0);
+    if (held) {
+      const text = `Held by ${carName(held)}, red label until ${clockText(state.cars[held].badOrder.fixAt)}: shut off and uncouple`;
+      if (!state.notice || state.notice.text === text) setNotice(text);
+      return;
+    }
     const names = trainOf(playerLoco()).vehicles.map(id => state.vehicles[id])
       .filter(v => v.handBrake && Math.abs(v.speed) > HAND_BRAKE_DRAG_SPEED).map(v => carName(v.id));
     if (!names.length) return;

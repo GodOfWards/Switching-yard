@@ -39,7 +39,14 @@ formation are related but distinct processes.
     (`RED_LABEL_SPEED`) a red one, and a blue car hit that hard turns red.
     A red car's hand brake goes on at the hit and can't be let off, and
     the shunter won't hook up to a train holding it; uncoupling it is
-    allowed. It's fixed where it stands two hours later (`RED_FIX_TIME`).
+    allowed. A red car in the player's own train holds that train: the
+    loco can't pull or shove it off, and a notice says to shut off and
+    uncouple it (#294; Tom, 2026-12-29, a design call). If the car is
+    moving when it's labelled and the loco is under power, its locked
+    brake skids and brings the train to a stand within metres
+    (`RED_SKID_SHARE`, retunable). A hit still shoves a red car, in a cut
+    or in the player's train with the power off.
+    It's fixed where it stands two hours later (`RED_FIX_TIME`).
     Off-screen crews leave a track holding a red car alone, and on a
     job's sheet a red car counts as where it belongs. A blue car on the
     repair track is repaired at the next shift change; a loaded one runs

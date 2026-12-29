@@ -2,6 +2,15 @@
 
 Newest first. One entry per version bump.
 
+## 0.37.2
+
+**Changed**
+- A red-labelled car in your own train now holds it where it stands
+  (#294): its brake is locked, so the loco can't pull or shove it off,
+  and a car labelled while you're under power skids the train to a stand
+  within metres. A notice names the car and its fix time; shut off and
+  uncouple it to go on.
+
 ## 0.37.1
 
 **Fixed**
