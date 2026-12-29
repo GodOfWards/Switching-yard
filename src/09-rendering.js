@@ -627,6 +627,9 @@
   // A bad-order label's card (#273) is BAD_ORDER_LABEL_M square, at
   // least 5 px and at most 0.6 of the car's width on the screen. Retunable.
   const BAD_ORDER_LABEL_M = 1.2;
+  // A shunting-limit board's letters show from this size in px (#268):
+  // the closest two zooms. Retunable.
+  const BOARD_WORDS_PX = 20;
   // The yard in play, at the camera's zoom.
   function drawYard() {
     const k = view.k;
@@ -743,6 +746,29 @@
       const c = view.toScreen(top.x, top.y);
       ctx.fillStyle = clear ? PALETTE.signalClear : PALETTE.signalDanger; ctx.strokeStyle = PALETTE.switchEdge; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(c.x, c.y, Math.max(5, k * 1.1), 0, Math.PI * 2); ctx.stroke(); ctx.fill();
+    }
+
+    // The shunting-limit boards (#268), one short of each map edge, on the
+    // left of the line facing a train heading for the edge, where FA put
+    // its fixed boards (RITO art. 452): a white board lettered in black,
+    // as its speed boards are (art. 129), reading LM, límite de maniobras.
+    // FA's own board for it isn't found, so it is Invented (docs/reference/
+    // fa-yard-operations.md). Too small to read, two black bars stand for
+    // the letters. Retunable.
+    for (const edge in EDGE_BOARDS) {
+      const b = EDGE_BOARDS[edge], p = pointOn(b.seg, b.s), nx = p.uy * b.travel, ny = -p.ux * b.travel, side = 3.5;
+      const foot = { x: p.x + nx * 2, y: p.y + ny * 2 }, top = { x: p.x + nx * (2 + side), y: p.y + ny * (2 + side) };
+      const c = view.toScreen(top.x, top.y), w = Math.max(10, k * 2.4);
+      if (c.x < -w || c.x > screenW + w || c.y < -w || c.y > screenH + w) continue;
+      line(foot.x, foot.y, top.x, top.y, PALETTE.light, Math.max(1.5, k * 0.25));
+      ctx.fillStyle = PALETTE.light; ctx.strokeStyle = PALETTE.switchEdge; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.rect(c.x - w / 2, c.y - w / 2, w, w); ctx.stroke(); ctx.fill();
+      ctx.fillStyle = PALETTE.switchEdge;
+      if (w >= BOARD_WORDS_PX) {
+        ctx.font = `bold ${Math.floor(w * 0.5)}px system-ui, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText("LM", c.x, c.y + w * 0.04);
+        ctx.textAlign = "start"; ctx.textBaseline = "alphabetic";
+      } else for (const i of [-1, 1]) ctx.fillRect(c.x - w * 0.3, c.y + i * w * 0.18 - w * 0.07, w * 0.6, w * 0.14);
     }
 
     // Vehicles, each drawn end to end with a small gap; couplings bridge

@@ -90,6 +90,14 @@ an economy or reward system.
   the outcome. Implementation choices, retunable: the buzz, the wording,
   and counting again only once the whole train has been off that
   authority's track.
+- **Passing a shunting-limit board is an overrun too** (Tom, 2026-12-28,
+  #268): the board short of each map edge
+  ([living-railway.md](living-railway.md)) is shown, logged and noted the
+  same way ("Passed the shunting limit: the brakes went on"; "Shunting
+  limit passed at 06:05" under the result), once each time the train
+  goes past, again only once the whole train has been back inside it. It
+  doesn't change the outcome. Implementation choices, retunable: the
+  buzz and the wording.
 - **A hard slack run-in can be felt** (Tom, 2026-12-26, #37): a hard
   run-in or run-out shows a short notice ("Slack ran in", "Slack ran
   out"), and the phone

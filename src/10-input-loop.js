@@ -690,6 +690,7 @@
       (j.departed && j.departed.missed ? `<small class="warn">${missedText(j.departed)}</small>` : "") : "";
     if (r.by === "crew") return `<div class="result"><b>Done by another crew</b><small>At ${shortTime(r.at)}</small>${train}` +
       `${r.left.length ? `<small class="warn">Left where they stood, the track blocked or full: ${r.left.map(carName).join(", ")}</small>` : ""}</div>`;
+    const limits = j.limitsPassed.filter(l => l.authority), boards = j.limitsPassed.filter(l => l.edge);
     const rows = [
       `${r.met} of ${r.total} car${r.total === 1 ? "" : "s"} where they belong${r.inOrder === null || r.met < r.total ? "" : r.inOrder ? ", in block order" : ", out of block order"}`,
       r.cut && !(r.cut.one && r.cut.clean) ? `<span class="warn">${!r.cut.one ? "Not one coupled cut" : "Another car in the cut"}</span>` : "",
@@ -702,7 +703,8 @@
       `${j.trainsHeld.length ? `<small class="warn">Main line: ${j.trainsHeld.map(h => `${h.number} held ${lateText(h.delay)}`).join(", ")}</small>` : ""}` +
       `${j.overruns.length ? `<small class="warn">Main kept past the time asked: ${j.overruns.map(lateText).join(", ")}</small>` : ""}` +
       `${j.overheats.length ? `<small class="warn">Rough handling: traction motors overheated at ${j.overheats.map(clockText).join(", ")}, power cut</small>` : ""}` +
-      `${j.limitsPassed.length ? `<small class="warn">Limit passed without authority: ${j.limitsPassed.map(l => `${AUTHORITIES[l.authority].name} at ${clockText(l.at)}`).join(", ")}</small>` : ""}</div>`;
+      `${limits.length ? `<small class="warn">Limit passed without authority: ${limits.map(l => `${AUTHORITIES[l.authority].name} at ${clockText(l.at)}`).join(", ")}</small>` : ""}` +
+      `${boards.length ? `<small class="warn">Shunting limit passed at ${boards.map(l => clockText(l.at)).join(", ")}</small>` : ""}</div>`;
   }
   // Junín's train register (#62), reached from the board: the trains of
   // the last REGISTER_DAYS days by shift, newest first, each with its
