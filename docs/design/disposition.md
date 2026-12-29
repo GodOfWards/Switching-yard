@@ -45,7 +45,8 @@ formation are related but distinct processes.
     moving when it's labelled and the loco is under power, its locked
     brake skids and brings the train to a stand within metres
     (`RED_SKID_SHARE`, retunable). A hit still shoves a red car, in a cut
-    or in the player's train with the power off.
+    or in the player's train with the power off, and the loco may shove
+    an uncoupled red cut along (#302; Tom, 2026-12-29).
     It's fixed where it stands two hours later (`RED_FIX_TIME`).
     Off-screen crews leave a track holding a red car alone, and on a
     job's sheet a red car counts as where it belongs. A blue car on the
