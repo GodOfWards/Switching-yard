@@ -486,7 +486,7 @@
   // ==================================================
   // CONFIG
   // ==================================================
-  const GAME_CONFIG = { VERSION: "0.39.2" };
+  const GAME_CONFIG = { VERSION: "0.39.3" };
   const STEP_SECONDS = 1 / 60;          // fixed simulation step
   const MAX_STEPS_PER_FRAME = 5;        // drop time rather than spiral after a stall
   const VIEW_MARGIN = 8;                // metres of ground kept around the yard
@@ -7989,8 +7989,9 @@
   // A browser plays nothing before the player touches the page, so with
   // sound on the audio starts on the first touch or key, and every
   // control is one. On an iPhone on silent it stays silent: Web Audio's
-  // default there, kept (implementation choice, retunable). It falls quiet while paused, on
-  // the Map and with the page hidden; the benchmark never starts it.
+  // default there, kept (implementation choice, retunable). It falls
+  // quiet while paused, on the Map and with the page hidden; the
+  // benchmark never starts it.
   //
   // Where a sound is heard from: the player listens from above the
   // middle of the screen, SOUND_HEIGHT_PX / zoom metres up, so a sound

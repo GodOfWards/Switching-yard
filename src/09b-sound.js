@@ -22,8 +22,9 @@
   // A browser plays nothing before the player touches the page, so with
   // sound on the audio starts on the first touch or key, and every
   // control is one. On an iPhone on silent it stays silent: Web Audio's
-  // default there, kept (implementation choice, retunable). It falls quiet while paused, on
-  // the Map and with the page hidden; the benchmark never starts it.
+  // default there, kept (implementation choice, retunable). It falls
+  // quiet while paused, on the Map and with the page hidden; the
+  // benchmark never starts it.
   //
   // Where a sound is heard from: the player listens from above the
   // middle of the screen, SOUND_HEIGHT_PX / zoom metres up, so a sound

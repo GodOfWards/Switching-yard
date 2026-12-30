@@ -2,6 +2,13 @@
 
 Newest first. One entry per version bump.
 
+## 0.39.3
+
+**Changed**
+- Sound is off when you start, until you tap the speaker under Pause, so
+  a phone on silent doesn't play it (Android's silent mode doesn't mute
+  the page). Once you turn it on, it stays on (#233).
+
 ## 0.39.2
 
 **Fixed**
