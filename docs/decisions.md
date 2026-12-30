@@ -5,9 +5,9 @@ values these produced live in CONFIG and WORLD DATA in `index.html`.
 
 ## 2026-12-30: Derailment stays flag and log only (#14)
 
-First made on 2026-12-28, recorded on #14 ("No go for derailment, we're
-leaving it in the backlog"), and kept in the project chat on 2026-12-30
-("I'd prefer derailment to be log only, still").
+Made in the project chat on 2026-12-28 ("No go for derailment, we're
+leaving it in the backlog") and recorded on #14, then kept in the project
+chat on 2026-12-30 ("I'd prefer derailment to be log only, still").
 
 - **A trail-through is only flagged and logged** (#14), as built in
   v0.30.0. Nothing is damaged and nothing derails, although the
