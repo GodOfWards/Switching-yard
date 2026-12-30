@@ -182,7 +182,7 @@
   const ROAD_CAUSES = { track: `Refused: Track ${YARD_TRACKS[ARRIVAL_TRACK].number} not clear`, route: "Route not clear",
                         loco: "Yard loco on the route", build: "Build not ready" };
   const WAIT_TEXT = { track: `Track ${YARD_TRACKS[ARRIVAL_TRACK].number} not clear`, route: "route not clear",
-                      loco: "your loco is on its route", red: "red car in the way", build: "build not ready",
+                      loco: "your loco is on its route", build: "build not ready",
                       through: "a through train is due", train: "another road train" };
   for (const a in AUTHORITIES) { ROAD_CAUSES[a] = `${authorityTitle(a)} held`; WAIT_TEXT[a] = `${AUTHORITIES[a].name} held`; }
   // The cause of a route found not clear by `hits` (legHits()): the yard
@@ -255,11 +255,11 @@
   // and then waited behind through train `behind` lost it to the yard
   // (#47): the whole wait but on other road trains is the yard's, "Lost
   // its path behind 565, build not ready".
-  // Time stopped on sight by a red-labelled car is the route's here
-  // (#326).
+  // Time stopped on sight (stopCause()) counts here as the cause it is
+  // put down as (SIGHT_CAUSES).
   function roadDelay(r, late) {
-    const wait = { ...r.wait }, waited = Object.values(wait).reduce((t, w) => t + w, 0);
-    if (wait.red) { wait.route = (wait.route || 0) + wait.red; delete wait.red; }
+    const wait = {}, waited = Object.values(r.wait).reduce((t, w) => t + w, 0);
+    for (const c in r.wait) { const k = SIGHT_CAUSES[c] || c; wait[k] = (wait[k] || 0) + r.wait[c]; }
     if (late > waited) wait.route = (wait.route || 0) + late - waited;
     const worst = Object.keys(ROAD_CAUSES).filter(c => wait[c] > 0).sort((a, b) => wait[b] - wait[a])[0];
     if (r.kind === "departure" && r.path && r.behind && wait.through > 0 && worst)
@@ -444,15 +444,26 @@
     return onWay.length ? onWay : other.vehicles.slice();
   }
   // What road run `r` stands stopped on sight by, as a cause of its wait
-  // (#326): "loco" when any of those vehicles is in the player's train,
-  // else "red" when any has a red label, else "route"; null when it isn't
-  // stopped so (or stands off its route, which stoppedRoadIds() doesn't
-  // name). Recorded as it stops, in play and over a skip (stepRoad()).
+  // (#326), kept apart from the waits that refused it (arrivalRoot()
+  // reads those): "sightLoco" when any of those vehicles is in the
+  // player's train, else "sightRed" when any has a red label, else
+  // "sightLoco" when any is the player's to move (a cut standing, in no
+  // road or through train), else "sightRoute" (another train); null when
+  // it isn't stopped so (or stands off its route, which stoppedRoadIds()
+  // doesn't name). Recorded as it stops, in play and over a skip
+  // (stepRoad()). The register puts them down as SIGHT_CAUSES says.
+  const SIGHT_CAUSES = { sightLoco: "loco", sightRed: "route", sightRoute: "route" };
   function stopCause(r) {
     const ids = stoppedRoadIds(r);
     if (!ids) return null;
-    return ids.some(id => inPlayerTrain(state.vehicles[id])) ? "loco" : ids.some(redLabel) ? "red" : "route";
+    if (ids.some(id => inPlayerTrain(state.vehicles[id]))) return "sightLoco";
+    if (ids.some(redLabel)) return "sightRed";
+    return ids.some(id => !state.vehicles[id].run) ? "sightLoco" : "sightRoute";
   }
+  // When each road run standing was last looked at by stopCause(), so one
+  // it can't name is looked at every ROAD_CHECK_SECONDS, not every step.
+  // Not saved.
+  const stopLooked = new WeakMap();
   // When the player can clear what road run `r` is stopped on sight by,
   // if they can't now, or null (wayClearAt()): a road train stopped by
   // their loco or cuts while the loco is out of fuel, or by a red-labelled
@@ -582,6 +593,10 @@
     let n = 1;
     while (n < order.length && n < DEPARTURE_MAX_CARS && forTrain(r, order[n])) n++;
     if (n < order.length) splitBehind(order[n - 1], order[n]);
+    // A car taken that its build didn't list joins the list, so the job's
+    // record and the cars' histories have it (#288).
+    const job = jobById(r.job);
+    for (const id of order.slice(0, n)) if (!job.cars.includes(id)) job.cars.push(id);
     const taken = trainOf(state.vehicles[order[0]]);
     const end = taken.vehicles.length === 1 ? which : taken.vehicles[0] === order[0] ? "head" : "tail";
     for (const id of taken.vehicles) moveVehicle(state.vehicles[id], (end === "head" ? 1 : -1) * gap);
@@ -665,8 +680,9 @@
       // What stopped it on sight, looked at as it stops and then every
       // ROAD_CHECK_SECONDS while it stands (stopCause()); none once it
       // moves.
-      if (r.speed !== 0) { if (r.why) noteWait(r, state.clock, null, true); }
-      else if (r.why === null || state.clock - r.checkedAt >= ROAD_CHECK_SECONDS) {
+      if (r.speed !== 0) { if (r.why) noteWait(r, state.clock, null, true); stopLooked.delete(r); }
+      else if (!(state.clock - stopLooked.get(r) < ROAD_CHECK_SECONDS)) {
+        stopLooked.set(r, state.clock);
         const why = stopCause(r);
         if (why || r.why) noteWait(r, state.clock, why, true);
       }
