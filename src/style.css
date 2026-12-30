@@ -262,6 +262,55 @@
     touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   #carCard button:active { background: var(--button-down); }
   #carCard button.on { color: var(--accent); border-color: var(--accent); }
+  /* The Engine button (#311) in the yard's bottom-left corner, across from
+     Jobs, its dot sage running, ochre starting, warming or at Idle, grey
+     stopped; and the cab panel it opens, sliding up from the bottom of the
+     yard as the sheet does: the gauges in a row, the five controls in
+     their order, three switches over the two held buttons, each thumb-sized
+     with its number, its name, FA's name small, and its setting; the next
+     step's control edged in sage, and a line naming it. Retunable. */
+  #engineBtn { position: absolute; left: 8px; bottom: 8px; display: flex; align-items: center; gap: 8px; min-height: 44px;
+    padding: 0 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--overlay);
+    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); color: var(--fg); font: 600 15px system-ui, sans-serif;
+    touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  #engineBtn::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--line); }
+  #engineBtn.on::before { background: var(--accent); }
+  #engineBtn.warn::before { background: var(--warn); }
+  #enginePanel { position: absolute; left: 0; right: 0; bottom: 0; max-width: 560px; margin: 0 auto; max-height: calc(100% - 52px);
+    overflow-y: auto; box-sizing: border-box; padding: 0 16px 12px; border: 1px solid var(--line); border-bottom: 0;
+    border-radius: 18px 18px 0 0; background: var(--sheet); transform: translateY(100%); visibility: hidden;
+    transition: transform 0.2s ease, visibility 0.2s; font-variant-numeric: tabular-nums; }
+  #enginePanel.open { transform: none; visibility: visible; }
+  #enginePanel .grab { width: 40px; height: 4px; margin: 8px auto 4px; border-radius: 2px; background: var(--line); }
+  #enginePanel header { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; }
+  #enginePanel h2 { margin: 0; font-size: 18px; font-weight: 600; }
+  #enginePanel .state { flex: 1; color: var(--muted); font-size: 13px; }
+  #enginePanel header button { min-width: 40px; min-height: 40px; border: 0; background: none; color: var(--muted);
+    font: 15px system-ui, sans-serif; touch-action: manipulation; }
+  #enginePanel .gauges { display: grid; grid-template-columns: 1.2fr 0.8fr 1.2fr 0.8fr; gap: 8px; align-items: center;
+    margin-bottom: 10px; font-size: 11px; color: var(--muted); }
+  #enginePanel .gauges b { color: var(--fg); font-weight: 600; }
+  #enginePanel [data-g="rpm"] b { display: block; font-size: 13px; }
+  #enginePanel .dial { position: relative; height: 8px; margin-top: 3px; border-radius: 3px; background: var(--line); }
+  #enginePanel .dial i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 3px; background: var(--accent); }
+  #enginePanel .dial u { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--warn); }
+  #enginePanel .light { height: 32px; box-sizing: border-box; border-radius: 9px; border: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: center; font-weight: 600; color: var(--line); }
+  #enginePanel .light.on { background: #2f7a45; border-color: #2f7a45; color: #fff; }
+  #enginePanel .steps { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  #enginePanel .steps button { grid-column: span 2; position: relative; display: flex; flex-direction: column; align-items: flex-start;
+    min-height: 64px; padding: 6px 8px 6px 26px; border-radius: 12px; border: 1px solid var(--line); background: var(--button);
+    color: var(--fg); font: 600 13px/1.2 system-ui, sans-serif; text-align: left; touch-action: none;
+    -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
+  #enginePanel .steps button[data-hold] { grid-column: span 3; min-height: 56px; }
+  #enginePanel .steps button:active { background: var(--button-down); }
+  #enginePanel .steps i { position: absolute; left: 8px; top: 7px; font-style: normal; color: var(--muted); font-size: 12px; }
+  #enginePanel .steps small { color: var(--muted); font-size: 10px; font-weight: 500; font-style: italic; }
+  #enginePanel .steps em { margin-top: auto; padding-top: 2px; font-style: normal; font-size: 12px; color: var(--muted); }
+  #enginePanel .steps button.on em { color: var(--accent); }
+  #enginePanel .steps button[data-hold="stop"].on, #enginePanel .steps button[data-hold="start"].on { background: var(--button-down); }
+  #enginePanel .steps button.next { border-color: var(--accent); }
+  #enginePanel .hint { margin: 8px 2px 0; font-size: 13px; color: var(--fg); }
   /* A phone on its side has little height to spare: the controls move to the
      right-hand edge instead, in two columns to keep that edge narrow: the
      load meter, reverser and throttle, then the two brakes, then

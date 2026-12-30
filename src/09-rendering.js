@@ -637,20 +637,22 @@
     fuelGauge.classList.toggle("warn", fuelShare < FUEL_LOW);
     // The load meter: motor current as a share of continuous, and past it
     // the band it's in, the minutes allowed from cold. The light shows a
-    // wheel slip, or else the power cut by hot motors or an empty tank.
+    // wheel slip, or else the power cut by hot motors, an empty tank or
+    // the engine stopped (#311).
     const r = c.pull / tr.continuous, band = [...LOAD_METER_BANDS].reverse().find(b => r <= b.r);
     loadNeedle.style.width = meterAt(r);
     loadMeter.classList.toggle("over", r > 1);
     loadText.textContent = c.tripped ? "power cut" : r > 1 ? (band ? `${band.minutes} min` : `< ${LOAD_METER_MINUTES[LOAD_METER_MINUTES.length - 1]} min`) : "";
-    const light = c.slip ? "Wheel slip" : c.tripped ? "Motors hot" : c.fuel <= 0 ? "No fuel" : "Wheel slip";
+    const light = c.slip ? "Wheel slip" : c.tripped ? "Motors hot" : c.fuel <= 0 ? "No fuel" : !c.running ? "Engine off" : "Wheel slip";
     if (slipLight.textContent !== light) slipLight.textContent = light;
     slipLight.classList.toggle("on", c.slip);
-    slipLight.classList.toggle("danger", !c.slip && (c.tripped || c.fuel <= 0));
+    slipLight.classList.toggle("danger", !c.slip && (c.tripped || c.fuel <= 0 || !c.running));
     sandBtn.classList.toggle("on", c.sanding && c.sand > 0);
     const sandText = c.sand > 0 ? `Sand <small>${Math.round(c.sand * 100)}%</small>` : "No sand";
     if (sandBtn.innerHTML !== sandText) sandBtn.innerHTML = sandText;
     renderClock();
     renderJobs();
+    renderEngine();
     renderMainChip();
     renderDevPanel();
     followBtn.classList.toggle("on", camera.follow && !camera.map);

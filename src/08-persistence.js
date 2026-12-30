@@ -4,7 +4,7 @@
   // The yard is saved as it stands, mid-move included: every vehicle with
   // its speed, the trains, couplings' slack and air, switches, hand brakes,
   // the loco's controls and its traction (load, slip, sand, motor heat and
-  // fuel; sand held on is let go), the clock, the cars' traffic, the jobs and the
+  // fuel; its cab panel, #311; sand, Start and Stop held on are let go), the clock, the cars' traffic, the jobs and the
   // road trains. That is all of STATE but the notice. A yard saved before
   // road trains isn't carried over: its cars stand where they didn't
   // expect them, and none are away. A save
@@ -23,7 +23,7 @@
   // The benchmark page (index.html?bench, CHECKS) saves under keys of its
   // own, never over the player's yard.
   const BENCH = new URLSearchParams(location.search).has("bench");
-  const saveKeyOf = id => `switching-game.${YARDS[id].SAVE_NAME}.25` + (BENCH ? ".bench" : "");
+  const saveKeyOf = id => `switching-game.${YARDS[id].SAVE_NAME}.26` + (BENCH ? ".bench" : "");
   const SAVE_KEY = saveKeyOf(YARD_ID);
   const CARS_KEY = SAVE_KEY + ".cars";
   let saves = 0;
@@ -139,7 +139,8 @@
       if (!(v.s >= 0 && v.s <= segmentLength(v.seg)) || !Number.isFinite(v.speed)) return false;
       if (Math.abs(v.dir) !== 1 || Math.abs(v.flip) !== 1 || !!type.loco !== isObj(v.controls)) return false;
       const c = v.controls;
-      if (c && (!["load", "pull", "sand", "heat", "fuel", "rpm"].every(k => Number.isFinite(c[k]) && c[k] >= 0) || !Number.isFinite(c.rpmRate)
+      if (c && (!["load", "pull", "sand", "heat", "fuel", "rpm", "fuelPressure", "oil", "water"].every(k => Number.isFinite(c[k]) && c[k] >= 0) || !Number.isFinite(c.rpmRate)
+          || !["battery", "fuelPump", "engineRun", "cranking", "stopping", "running"].every(k => typeof c[k] === "boolean")
           || !Number.isInteger(c.throttle) || c.throttle < 0 || c.throttle > THROTTLE_NOTCHES
           || typeof c.slip !== "boolean" || typeof c.tripped !== "boolean" || typeof c.sanding !== "boolean"
           || (c.emptyAt !== null && !Number.isFinite(c.emptyAt)))) return false;
@@ -170,7 +171,7 @@
       if (!saved || !cars || saved.saved !== cars.saved) return false;
       const st = { ...saved.state, cars: cars.cars, pool: cars.pool };
       if (fitsYard(st)) {
-        for (const id in st.vehicles) if (st.vehicles[id].controls) st.vehicles[id].controls.sanding = false;
+        for (const id in st.vehicles) if (st.vehicles[id].controls) Object.assign(st.vehicles[id].controls, { sanding: false, cranking: false, stopping: false });
         state = st; saves = cars.saved; carsDirty = false; return true;
       }
     } catch (e) { /* unreadable or blocked: start fresh */ }

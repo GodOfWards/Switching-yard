@@ -190,7 +190,7 @@
       const unsure = reach.filter(o => o.d <= bestD + SWITCH_MENU_SLACK_PX);
       if (unsure.length > 1) { const at = view.toWorld(tx, ty); best = () => openSwitchMenu(unsure.map(o => o.id), at); }
     }
-    menuFor = null; switchMenu = null; cardFor = null; sheet = null; askFor = null;
+    menuFor = null; switchMenu = null; cardFor = null; sheet = null; askFor = null; engineOpen = false;
     if (skipOpen) closeSkipMenu();
     if (best) (bestShows ? best : unlessPaused(best))();
   }
@@ -439,7 +439,8 @@
     const ends = Object.values(vehicleEnds(v)).map(e => { const q = pointOn(e.seg, e.s); return view.toScreen(q.x, q.y); });
     const xs = [p.x, ...ends.map(q => q.x)], ys = [p.y, ...ends.map(q => q.y)];
     const carBox = { x0: Math.min(...xs) - CARD_GAP_PX, x1: Math.max(...xs) + CARD_GAP_PX, y0: Math.min(...ys) - CARD_GAP_PX, y1: Math.max(...ys) + CARD_GAP_PX };
-    const jobsBox = { x0: jobsBtn.offsetLeft, x1: jobsBtn.offsetLeft + jobsBtn.offsetWidth, y0: jobsBtn.offsetTop, y1: jobsBtn.offsetTop + jobsBtn.offsetHeight };
+    const boxOf = el => ({ x0: el.offsetLeft, x1: el.offsetLeft + el.offsetWidth, y0: el.offsetTop, y1: el.offsetTop + el.offsetHeight });
+    const jobsBox = boxOf(jobsBtn), engineBox = boxOf(engineBtn);
     const top = noticeFoot(), clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
     const place = (x, y) => {
       const x0 = clamp(x, 52, screenW - w - 8), y0 = Math.max(clearTop(), Math.min(screenH - h - 8, Math.max(top, y)));
@@ -450,7 +451,7 @@
     const right = place(carBox.x1, p.y - h / 2), left = place(carBox.x0 - w, p.y - h / 2);
     let best = null, bestCost = Infinity;
     for (const r of screenW > screenH ? [right, left, above, below] : [above, below, right, left]) {
-      const cost = covers(r, carBox) * 1e3 + covers(r, jobsBox);
+      const cost = covers(r, carBox) * 1e3 + covers(r, jobsBox) + covers(r, engineBox);
       if (cost < bestCost) { best = r; bestCost = cost; }
     }
     carCard.style.left = `${best.x0}px`;
@@ -493,7 +494,8 @@
           : `${trainName(tt)} leaves${j ? (j.taken ? "<small>It waits for your build</small>" : crew) : ""}`)
         : j ? `${j.title} falls due${crew}` : e.industry ? `Work done at ${INDUSTRIES[e.industry].name}<small>A pull job opens</small>`
         : e.kind === "fuelled" ? `Loco fuelled<small>A full tank, and sand</small>`
-        : e.kind === "fuel" ? `Fuel brought out<small>The engine runs again</small>`
+        : e.kind === "fuel" ? `Fuel brought out<small>Then start the engine</small>`
+        : e.kind === "warm" ? `Engine warm<small>The throttle notches up</small>`
         : e.kind === "turned" ? `Loco turned<small>On the turntable</small>`
         : e.kind === "fixed" ? `${carName(e.car)} fixed<small>Its red label turns blue</small>`
         : `Shift change<small>The next jobs open</small>`;
@@ -887,15 +889,116 @@
   });
   jobsBtn.addEventListener("pointerdown", e => {
     e.preventDefault();
-    sheet = sheet ? null : {}; menuFor = null; switchMenu = null; cardFor = null;
+    sheet = sheet ? null : {}; menuFor = null; switchMenu = null; cardFor = null; engineOpen = false;
     if (skipOpen) closeSkipMenu();
   });
   jobChip.addEventListener("pointerdown", e => {
     e.preventDefault();
     const j = openJobs().find(j => j.taken);
-    sheet = j ? { job: j.id } : null; menuFor = null; switchMenu = null; cardFor = null;
+    sheet = j ? { job: j.id } : null; menuFor = null; switchMenu = null; cardFor = null; engineOpen = false;
     if (skipOpen) closeSkipMenu();
   });
+
+  // The Engine button, over the yard's bottom-left corner, and the cab
+  // panel it opens (#311): the five controls in their order, battery, fuel
+  // pump, engine control, Start and Stop, each in English with FA's name
+  // small beneath (analogue: FA's RSD-16 crews' names, La Fraternidad
+  // 1985), over the gauges they answer to, and a line naming the next
+  // step. A switch is tapped; Start and Stop are held while a finger stays
+  // down, let go wherever it lifts, even paused. The panel is built once
+  // and only its values change, so a held button stays the same element.
+  // The button's dot: sage running and answering the throttle, ochre
+  // running on Idle, warming or starting, grey stopped. Retunable.
+  const engineBtn = document.getElementById("engineBtn"), enginePanel = document.getElementById("enginePanel");
+  let engineOpen = false, engineHeld = null;
+  const PANEL_CONTROLS = [
+    { ctl: "battery", name: "Battery", fa: "llave cuchilla" },
+    { ctl: "fuelPump", name: "Fuel pump", fa: "llaves F.P.B." },
+    { ctl: "engineRun", name: "Engine control", fa: "llave control" },
+    { hold: "start", name: "Start", fa: "botón de arranque" },
+    { hold: "stop", name: "Stop", fa: "botón de parada" },
+  ];
+  enginePanel.innerHTML = `<div class="grab"></div><header><h2>Engine</h2><span class="state"></span>` +
+    `<button data-act="close" aria-label="Close">✕&#xFE0E;</button></header>` +
+    `<div class="gauges"><div data-g="fuel"><span>Fuel pressure</span><div class="dial"><i></i></div></div>` +
+    `<div data-g="oil" class="light">Low oil</div>` +
+    `<div data-g="water"><span>Water <b></b></span><div class="dial"><i></i><u style="left:${(WATER_WARM_C - WATER_COLD_C) / (WATER_RUN_C - WATER_COLD_C) * 100}%"></u></div></div>` +
+    `<div data-g="rpm"><span>Engine</span><b></b></div></div>` +
+    `<div class="steps">${PANEL_CONTROLS.map((k, i) => `<button ${k.ctl ? `data-ctl="${k.ctl}"` : `data-hold="${k.hold}"`}>` +
+      `<i>${i + 1}</i><b>${k.name}</b><small>${k.fa}</small><em></em></button>`).join("")}</div><p class="hint"></p>`;
+  const panelEls = {
+    state: enginePanel.querySelector(".state"), hint: enginePanel.querySelector(".hint"),
+    fuel: enginePanel.querySelector('[data-g="fuel"] i'), oil: enginePanel.querySelector('[data-g="oil"]'),
+    water: enginePanel.querySelector('[data-g="water"] i'), waterText: enginePanel.querySelector('[data-g="water"] b'),
+    rpm: enginePanel.querySelector('[data-g="rpm"] b'),
+    buttons: Object.fromEntries(PANEL_CONTROLS.map(k => [k.ctl || k.hold, enginePanel.querySelector(`[data-${k.ctl ? "ctl" : "hold"}="${k.ctl || k.hold}"]`)])),
+  };
+  const setText = (el, t) => { if (el.textContent !== t) el.textContent = t; };
+  // The engine's state in a word or two, the next step on the panel (the
+  // control it names is marked), and the button's dot.
+  function enginePanelSteps(c) {
+    const warm = `water ${Math.floor(c.water)} of ${WATER_WARM_C} °C`;
+    if (c.running && c.stopping) return { state: "Stopping", hint: "Hold Stop until the oil light comes on", next: "stop", dot: "warn" };
+    if (c.running && c.cranking) return { state: "Caught", hint: "Let go of Start", next: null, dot: "warn" };
+    if (c.running && !c.engineRun) return { state: "Running at Idle", hint: "Next: engine control to Run. To stop: hold Stop", next: "engineRun", dot: "warn" };
+    if (c.running && !engineAnswers(c)) return { state: "Warming up", hint: `The throttle waits for warm water: ${warm}. Skip covers it`, next: null, dot: "warn" };
+    if (c.running) return { state: "Running", hint: "To stop: engine control to Idle, then hold Stop", next: null, dot: "on" };
+    if (c.cranking) return { state: "Cranking", hint: "Hold Start until the oil light goes out", next: "start", dot: "warn" };
+    if (c.rpm > 0) return { state: "Stopping", hint: "Wait for the engine to stop turning", next: null, dot: "" };
+    const off = { state: "Stopped", dot: "" };
+    if (!c.battery) return { ...off, hint: "Next: battery on", next: "battery" };
+    if (!c.fuelPump) return { ...off, hint: "Next: fuel pump on, or battery off to finish", next: "fuelPump" };
+    if (c.fuel <= 0) return { ...off, hint: "No fuel: the tank is dry", next: null };
+    if (c.fuelPressure < 1) return { ...off, hint: "Fuel pressure building…", next: null };
+    if (c.engineRun) return { ...off, hint: "Next: engine control to Idle", next: "engineRun" };
+    if (c.throttle) return { ...off, hint: "Next: throttle to idle", next: null };
+    return { ...off, hint: "Next: hold Start. Or fuel pump off, then battery off, to finish", next: "start" };
+  }
+  function renderEngine() {
+    const c = playerLoco().controls, steps = enginePanelSteps(c);
+    engineBtn.className = steps.dot;
+    setText(engineBtn, "Engine");
+    enginePanel.classList.toggle("open", engineOpen);
+    if (!engineOpen) return;
+    setText(panelEls.state, steps.state);
+    setText(panelEls.hint, steps.hint);
+    panelEls.fuel.style.width = `${c.fuelPressure * 100}%`;
+    panelEls.oil.classList.toggle("on", (c.battery || c.running) && c.oil < OIL_LIGHT_SHARE);
+    panelEls.water.style.width = `${Math.max(0, Math.min(1, (c.water - WATER_COLD_C) / (WATER_RUN_C - WATER_COLD_C))) * 100}%`;
+    setText(panelEls.waterText, `${Math.floor(c.water)} °C`);
+    setText(panelEls.rpm, `${Math.round(c.rpm)} rpm`);
+    const states = { battery: c.battery ? "On" : "Off", fuelPump: c.fuelPump ? "On" : "Off", engineRun: c.engineRun ? "Run · MARCHA" : "Idle",
+                     start: c.cranking ? "Held" : "Hold", stop: c.stopping ? "Held" : "Hold" };
+    for (const k in panelEls.buttons) {
+      const b = panelEls.buttons[k];
+      setText(b.querySelector("em"), states[k]);
+      b.classList.toggle("on", k === "start" ? c.cranking : k === "stop" ? c.stopping : !!c[k]);
+      b.classList.toggle("next", steps.next === k);
+    }
+  }
+  engineBtn.addEventListener("pointerdown", e => {
+    e.preventDefault();
+    engineOpen = !engineOpen; sheet = null; menuFor = null; switchMenu = null; cardFor = null;
+    if (skipOpen) closeSkipMenu();
+  });
+  enginePanel.addEventListener("pointerdown", e => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    e.preventDefault();
+    if (b.dataset.act === "close") { engineOpen = false; return; }
+    if (b.dataset.ctl) unlessPaused(() => setPanelSwitch(b.dataset.ctl, !playerLoco().controls[b.dataset.ctl]))();
+    else if (b.dataset.hold && !paused) {
+      engineHeld = b.dataset.hold;
+      (engineHeld === "start" ? setStart : setStop)(true);
+    }
+  });
+  const letGoEngine = () => {
+    if (!engineHeld) return;
+    (engineHeld === "start" ? setStart : setStop)(false);
+    engineHeld = null;
+  };
+  for (const ev of ["pointerup", "pointercancel"]) window.addEventListener(ev, letGoEngine);
+  window.addEventListener("blur", letGoEngine);
 
   // The dev overlay (#42): a long press of DEV_PRESS_SECONDS on the version
   // number turns it on or off; a tap on the panel's header folds it; Save

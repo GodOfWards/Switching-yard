@@ -18,18 +18,47 @@ number is retunable.
   easing in and out: about 3.6 s a notch and 12.6 s idle to full. Out of
   fuel it runs down to a stop; over a skip it idles. The engine sound
   follows it.
-- **The engine starts itself** (#310; Tom, 2026-12-29): on a new game the
-  player's loco is cold, and an engine that ran dry starts once it has
-  fuel again. The generator cranks it, about 1 s up to 110 rpm and 4 s
-  on to 150. Cranking gives no power and burns no fuel. At 150 it catches
-  and runs rough, misfiring, up to 250 rpm in 4 s, and the governor takes
-  it on to idle: about 13 s in all, shortened from the real 45–60 s.
-  From the catch the loco pulls as far as the rpm allows, so weakly at
-  first. A notice stays up while it cranks ("Engine starting: no
-  power until it catches") and another shows when it catches ("Engine
-  running: power builds as it revs up"); neither pushes aside another
-  notice, such as the rescue's. A skip finishes the start at once. There is no start or stop
-  control yet; a full start-up procedure is #311.
+- **The engine starts as #310 has it** (Tom, 2026-12-29): the generator
+  cranks it, about 1 s up to 110 rpm and 4 s on to 150. Cranking gives no
+  power and burns no fuel. At 150 it catches and runs rough, misfiring,
+  up to 250 rpm in 4 s, and the governor takes it on to idle: about 13 s
+  in all, shortened from the real 45–60 s.
+- **The player starts and stops it on a cab panel** (#311; Tom,
+  2026-12-30; sources in
+  [../reference/locomotive-start-up.md](../reference/locomotive-start-up.md)).
+  An Engine button in the yard's bottom-left corner opens it. Five
+  controls, in order, each in English with FA's name small beneath (the
+  RSD-16 crews' names, analogue for the RSD-35):
+  1. **Battery** (*llave cuchilla*), on or off.
+  2. **Fuel pump** (*llaves F.P.B.*), one switch for the control and fuel
+     pump breakers; on, its fuel pressure gauge fills in 2 s.
+  3. **Engine control**, Idle or Run (*llave control*, *MARCHA*): Idle to
+     start, Run as the start's last step. Only at Run does the engine
+     answer the throttle; at Idle it idles and gives no power.
+  4. **Start** (*botón de arranque*), held until the green low oil light
+     goes out (oil pressure at 35 psi of the 58 it runs at): about 9.5 s,
+     past the catch. Then the engine holds by itself. Let go sooner and it
+     stops, and it must stop turning before another try.
+  5. **Stop** (*botón de parada*), held until the oil light comes on
+     again, about 5.5 s; let go sooner and it picks up again.
+
+  Shutdown is the start backwards: engine control to Idle, hold Stop,
+  fuel pump off, battery off. Every control works only in that order: one
+  out of order does nothing, no harm done, and a notice names the step
+  missing (Start also wants the throttle at idle). The panel names the
+  next step and edges its control. There is no generator field switch.
+- **Warm-up gates notching up** (Tom): the throttle stays at idle until
+  the cooling water reaches 49 °C (120 °F, the RS-11 manual's "before
+  notching up"), shown on a gauge with a mark at 49. From cold (15 °C) that
+  takes a minute at idle; Skip offers the engine warm as an event, so it
+  can be skipped. Water warms on to 75 °C while the engine runs and cools
+  back toward 15 °C while it stands, slowly (a 3-hour time constant), so a
+  short wait needs no warm-up. The temperatures but 49 are invented.
+- **A new shift starts with the engine idling** and warm (Tom): the panel
+  is for shutting it down on a long wait, to save idle fuel, and starting
+  it again. A stopped engine burns nothing, over a skip too.
+- **A stopped engine costs nothing else** for now: the battery doesn't
+  run down and the brakes work as before (#338 asks whether they should).
 - **The load builds** toward the notch's over about 4 s, and falls in
   about 1 s, after a notch change; a meter under the throttle shows it.
   **Pull follows the rpm:** the load can't pass the power of the notch the
@@ -65,10 +94,10 @@ number is retunable.
   loco"** task shows on the board (not a job: nobody else does it, and
   it isn't assessed). The loco fills, and its sand box with it, standing
   at the fuel point beside the turntable. Run dry, the engine stops and fuel is brought out an hour
-  later.
+  later; the player then starts it on the cab panel (#311).
 - **Skipping needs the throttle shut** as well as everything standing;
-  over a skip the motors cool, the engine idles and a loco at the fuel
-  point fills.
+  over a skip the motors cool, a running engine idles (a stopped one
+  stays stopped) and a loco at the fuel point fills.
 - **The turntable turns a loco end for end** (Tom, 2026-12-26, #21): a
   loco standing fully on Junín's turntable bridge is turned 180° with a
   tap, over about two game minutes (retunable), and leaves by the same

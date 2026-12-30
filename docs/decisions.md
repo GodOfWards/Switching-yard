@@ -3,6 +3,28 @@
 Design calls Tom has made, newest first, with where they were made. The
 values these produced live in CONFIG and WORLD DATA in `index.html`.
 
+## 2026-12-30: The start-up panel's controls (#311)
+
+Made in the project chat, on the steps proposed after the research
+([reference/locomotive-start-up.md](reference/locomotive-start-up.md),
+#324). Built in [design/traction.md](design/traction.md).
+
+- **Five controls, in order**, in English with FA's names small beneath:
+  Battery (*llave cuchilla*), Fuel pump (one switch for the control and
+  fuel pump breakers; its gauge fills in a couple of seconds; no prime
+  button), Engine control Idle/Run (*MARCHA*: Idle to start, Run as the
+  start's last step), Start (*botón de arranque*, held until the oil
+  light goes out; let go early and the engine stops, and must stop
+  turning before another try) and Stop (*botón de parada*, held).
+- **Shutdown** is the start backwards: Idle, hold Stop, fuel pump off,
+  battery off.
+- **No generator field switch**: one more thing before every move, for no
+  play. Retunable.
+- **Warm-up gates notching up**: the throttle stays at idle until the
+  water reaches 49 °C, about a minute, and a skip covers it. Retunable.
+- **A new shift starts with the engine idling**: the panel is for
+  shutting down on a long wait and starting again.
+
 ## 2026-12-30: Start-up panel, skip past a road train stopped by what the player can't clear, sound off by default (#311, #295, #233)
 
 Made on the project thread's decision cards, each the option Claude

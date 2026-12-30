@@ -234,7 +234,7 @@
   // invented, to tune by ear; all retunable.
   const ENGINE_GALLOP = [0.1, 0.3];             // alternate firings' interval and strength, ±: invented, fitted to the recording's orders
   // Starting (#310): a firing that doesn't burn (engineFiring, SIMULATION:
-  // none while cranking or out of fuel, some misfiring as it catches) is
+  // none while cranking, stopping or out of fuel, some misfiring as it catches) is
   // only the air pushed out, ENGINE_COMPRESSION as strong and without the
   // burn's roar, and while the main generator cranks it, its hum rises
   // with the rpm, ENGINE_STARTER_ORDER times a turn. Once it burns it is
