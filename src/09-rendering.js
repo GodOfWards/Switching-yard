@@ -1258,9 +1258,10 @@
     // wholly off the screen isn't under it and stays off.
     // The clock, Skip and any open chip stand over the top too (#258), and
     // so does the notice while it shows, as for the switch names (#259).
-    // The top edge is a line along y = 0: a disc across it is cut off,
-    // and one wholly above it is off the screen and stays put (#328).
-    const topEdge = { x0: -Infinity, x1: Infinity, y0: 0, y1: 0 };
+    // The top edge is a line along y = 0, the screen's width: a disc
+    // across it is cut off, and one wholly above it, or wholly off a
+    // side, is off the screen and stays put (#328).
+    const topEdge = { x0: 0, x1: screenW, y0: 0, y1: 0 };
     const buttons = nameButtonBoxes().map((b, i) => i === 0 ? { ...b, x0: 0 } : b)
       .concat(clockBoxes(), openChipBoxes(), locoArrowBoxes(), pausedBox() || [], noticeBox() || [], topEdge);
     const offButtons = c => buttons.every(b => c.x + discR <= b.x0 || c.x - discR >= b.x1 || c.y + discR <= b.y0 || c.y - discR >= b.y1);
