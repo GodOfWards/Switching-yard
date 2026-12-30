@@ -28,6 +28,13 @@ Files beside this one:
 
 ## Decided (Tom)
 
+- **2026-12-30, decision card: Palmira's east end is played, with an
+  invented South Yard** (#336): from 100 m west of the station to 2,450 m
+  east. The North Yard is today's track; the South Yard is drawn in as 4
+  tracks (about 430 m in the design, retunable) on the strip of section
+  3, whose placing stays Unconfirmed. It receives every train from the
+  east, and cars are built into trains in the North Yard. In
+  [../decisions.md](../decisions.md).
 - **2026-12-28, decision card: Palmira is the third yard** (#243), over
   Laboulaye, the Buenos Aires end and holding off. In
   [../decisions.md](../decisions.md).

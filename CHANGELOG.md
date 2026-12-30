@@ -2,6 +2,14 @@
 
 Newest first. One entry per version bump.
 
+## 0.39.6
+
+**Fixed**
+- On a small phone on its side (down to 320 px tall), the controls fit
+  the screen (#332): they're laid out four across, as when the phone is
+  upright, and the page no longer scrolls.
+- Track number discs no longer sit over the north arrow (#333).
+
 ## 0.39.5
 
 **Fixed**
