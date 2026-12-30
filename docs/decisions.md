@@ -3,10 +3,10 @@
 Design calls Tom has made, newest first, with where they were made. The
 values these produced live in CONFIG and WORLD DATA in `index.html`.
 
-## 2026-12-30: Start-up panel, skip past a road train stopped by what the player can't clear, sound as is (#311, #295, #233)
+## 2026-12-30: Start-up panel, skip past a road train stopped by what the player can't clear, sound off by default (#311, #295, #233)
 
 Made on the project thread's decision cards, each the option Claude
-recommended.
+recommended; #233's default then changed in the project chat.
 
 - **The engine start-up is a short cab panel, strict, with shutdown**
   (#311): about five thumb-sized controls in the real order (battery,
@@ -20,11 +20,14 @@ recommended.
   red-labelled car, as for through trains in #292 and #293. It stands
   through the skip, its wait the yard's, and the skip stops when fuel
   comes or the car is fixed.
-- **Sound stays as built** (#233): on by default (an iPhone on silent
-  stays silent; Android's silent mode doesn't mute it), the on/off
-  button under Pause. A horn with RITO's signals comes later, as #322.
-  This settles the three calls the 2026-12-28 sound entry (#228) lists
-  as still open.
+- **Sound is off by default** (#233; Tom, in the project chat: "Off
+  until you tap the speaker, by default"): it stays off until the player
+  taps the speaker, and the choice is kept from then on. The card first
+  kept it on, on the premise that a phone on silent stays silent; that
+  holds on an iPhone, but Android's silent mode doesn't mute a page's
+  sound, so Tom changed the pick. The on/off button stays under Pause.
+  A horn with RITO's signals comes later, as #322. This settles the
+  three calls the 2026-12-28 sound entry (#228) lists as still open.
 
 ## 2026-12-30: Junín's depot fuel is gas oil, 2 tanks a week (#318)
 

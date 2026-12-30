@@ -7983,10 +7983,13 @@
   // recording is looped with LOCAL_LOOP_FADE across its seam. Without
   // ?audio nothing is fetched, so no missing file is asked for.
 
-  // A browser plays nothing before the player touches the page, so the
-  // audio starts on the first touch or key, and every control is one. On
-  // an iPhone on silent it stays silent: Web Audio's default there, kept
-  // (implementation choice, retunable). It falls quiet while paused, on
+  // Sound is off until the player taps the speaker (Tom, 2026-12-30,
+  // #233): Android's silent mode doesn't mute a page's sound, so a game
+  // that started with it on would be heard. Once on, the choice is kept.
+  // A browser plays nothing before the player touches the page, so with
+  // sound on the audio starts on the first touch or key, and every
+  // control is one. On an iPhone on silent it stays silent: Web Audio's
+  // default there, kept (implementation choice, retunable). It falls quiet while paused, on
   // the Map and with the page hidden; the benchmark never starts it.
   //
   // Where a sound is heard from: the player listens from above the
@@ -7995,7 +7998,7 @@
   // whole yard. At START_ZOOM a sound under the middle is at full volume;
   // zooming in never makes it louder. It pans with its place across the
   // screen, up to SOUND_PAN_MAX.
-  const SOUND_KEY = "switching-yard-sound";    // localStorage: "off", or on
+  const SOUND_KEY = "switching-yard-sound";    // localStorage: "on", or off
   const SOUND_VOLUME = 0.8;                     // the whole mix; retunable
   const SOUND_HEIGHT_PX = 200;                  // retunable
   const SOUND_PAN_MAX = 0.6;                    // retunable
@@ -8424,7 +8427,7 @@
   };
   const LOCAL_LOOP_FADE = 0.25;                 // s
 
-  let soundOn = (() => { try { return localStorage.getItem(SOUND_KEY) !== "off"; } catch (e) { return true; } })();
+  let soundOn = (() => { try { return localStorage.getItem(SOUND_KEY) === "on"; } catch (e) { return false; } })();
   let audio = null, voices = 0;
   // The engine as heard: its rpm, the wall clock it was last moved at,
   // and the loops playing, by notch, each with its source and gain.
