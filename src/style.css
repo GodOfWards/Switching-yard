@@ -265,9 +265,10 @@
   /* A phone on its side has little height to spare: the controls move to the
      right-hand edge instead, in two columns to keep that edge narrow: the
      load meter, reverser and throttle, then the two brakes, then
-     Emergency, Release, the wheel slip light and Sand. The edge is wide
-     enough for the light's words on one line, with a little room either
-     side (#262); retunable. */
+     Emergency, Release, the wheel slip light and Sand. From 600 px wide
+     the edge is wide enough for the light's words on one line, with a
+     little room either side (#262); narrower, it stays 232 px so the yard
+     is still wider than tall and isn't turned. Retunable. */
   @media (orientation: landscape) and (max-height: 520px) {
     body { flex-direction: row; padding-bottom: env(safe-area-inset-bottom); }
     #bar { border-top: 0; border-left: 1px solid var(--line); justify-content: center;
@@ -296,4 +297,8 @@
        so it may run down to the yard's foot, short of the Jobs button
        (--dev-foot, set by RENDERING) (#219). */
     #devPanel { max-height: calc(100% - var(--dev-top, 54px) - var(--dev-foot, 8px)); }
+  }
+  @media (orientation: landscape) and (max-height: 520px) and (max-width: 599px) {
+    #bar { width: 232px; }
+    #slipLight { white-space: normal; }
   }

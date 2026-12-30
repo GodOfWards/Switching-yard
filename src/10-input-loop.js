@@ -456,10 +456,8 @@
     carCard.style.left = `${best.x0}px`;
     carCard.style.top = `${best.y0}px`;
   }
-  // The car card's room from its car's ends, in CSS px; and how far off
-  // the screen's middle a car shown from a job's sheet stands, as a share
-  // of the screen's width or height. Retunable.
-  const CARD_GAP_PX = 12, SHOWN_CAR_SHIFT = 1 / 6;
+  // The car card's room from its car's ends, in CSS px. Retunable.
+  const CARD_GAP_PX = 12;
   handBrakeBtn.addEventListener("pointerdown", e => {
     e.preventDefault(); e.stopPropagation();
     if (cardFor) unlessPaused(toggleHandBrake)(cardFor);
@@ -872,13 +870,19 @@
     } else if (line) {                    // show the car, with its card
       const v = state.vehicles[line.dataset.car], p = pointOn(v.seg, v.s);
       Object.assign(camera, { map: 0, follow: false, cx: p.x, cy: p.y, zoom: Math.max(camera.zoom, START_ZOOM) });
-      // Off the middle by SHOWN_CAR_SHIFT of the screen, left on a screen
-      // wider than tall and up on one taller, so its card has room beside
-      // or below it (#285).
-      const wide = screenW > screenH, shown = makeView(screenW, screenH), mid = shown.toWorld(screenW / 2, screenH / 2);
-      const off = shown.toWorld(screenW / 2 + (wide ? screenW * SHOWN_CAR_SHIFT : 0), screenH / 2 + (wide ? 0 : screenH * SHOWN_CAR_SHIFT));
-      camera.cx += off.x - mid.x; camera.cy += off.y - mid.y;
       sheet = null; cardFor = line.dataset.car; menuFor = null;
+      // Off the middle, left on a screen wider than tall and up on one
+      // taller, just far enough that the car, CARD_GAP_PX and its card,
+      // as wide or tall as it opens, sit centred in the room the card
+      // may take (#285); never nearer the edge than half the car and a
+      // little, nor past the middle. Placed once here to measure the card.
+      placeCarCard();
+      const wide = screenW > screenH, shown = makeView(screenW, screenH), mid = shown.toWorld(screenW / 2, screenH / 2);
+      const half = vehicleType(v).length / 2 * shown.k, card = wide ? carCard.offsetWidth : carCard.offsetHeight;
+      const [lo, hi] = wide ? [52, screenW - 8] : [noticeFoot(), screenH - 8], middle = wide ? screenW / 2 : screenH / 2;
+      const at = Math.min(middle, Math.max(lo + half + 8, lo + (hi - lo - (2 * half + CARD_GAP_PX + card)) / 2 + half));
+      const off = shown.toWorld(screenW / 2 + (wide ? middle - at : 0), screenH / 2 + (wide ? 0 : middle - at));
+      camera.cx += off.x - mid.x; camera.cy += off.y - mid.y;
     } else if (row) sheet = { job: row.dataset.job };
   });
   jobsBtn.addEventListener("pointerdown", e => {
