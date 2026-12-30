@@ -2,6 +2,13 @@
 
 Newest first. One entry per version bump.
 
+## 0.39.1
+
+**Changed**
+- Junín's depot now takes **gas oil**, 2 tanks a week instead of fuel
+  oil at 8, in FA's green internal-service tanks with black bands and
+  dome (#318). A Junín save from before starts a fresh yard.
+
 ## 0.39.0
 
 **Added**
