@@ -290,15 +290,15 @@
     transition: transform 0.2s ease, visibility 0.2s; font-variant-numeric: tabular-nums; }
   #enginePanel.open { transform: none; visibility: visible; }
   #enginePanel .grab { width: 40px; height: 4px; margin: 8px auto 4px; border-radius: 2px; background: var(--line); }
-  #enginePanel header { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; }
+  #enginePanel header { display: flex; align-items: center; gap: 8px; margin: 0 0 2px; }
   #enginePanel h2 { margin: 0; font-size: 18px; font-weight: 600; }
   #enginePanel .state { flex: 1; color: var(--muted); font-size: 13px; }
   #enginePanel header button { min-width: 40px; min-height: 40px; border: 0; background: none; color: var(--muted);
     font: 15px system-ui, sans-serif; touch-action: manipulation; }
   #enginePanel .gauges { display: grid; grid-template-columns: 1.2fr 0.8fr 1.2fr 0.8fr; gap: 8px; align-items: center;
-    margin-bottom: 10px; font-size: 11px; color: var(--muted); }
+    margin-bottom: 8px; font-size: 11px; color: var(--muted); }
   #enginePanel .gauges b { color: var(--fg); font-weight: 600; }
-  #enginePanel [data-g="rpm"] b { display: block; font-size: 13px; }
+  #enginePanel [data-g="rpm"] b { display: block; font-size: 13px; white-space: nowrap; }
   #enginePanel .dial { position: relative; height: 8px; margin-top: 3px; border-radius: 3px; background: var(--line); }
   #enginePanel .dial i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 3px; background: var(--accent); }
   #enginePanel .dial u { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--warn); }
@@ -307,18 +307,18 @@
   #enginePanel .light.on { background: #2f7a45; border-color: #2f7a45; color: #fff; }
   #enginePanel .steps { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
   #enginePanel .steps button { grid-column: span 2; position: relative; display: flex; flex-direction: column; align-items: flex-start;
-    min-height: 64px; padding: 6px 8px 6px 26px; border-radius: 12px; border: 1px solid var(--line); background: var(--button);
+    min-height: 56px; padding: 5px 8px 5px 26px; border-radius: 12px; border: 1px solid var(--line); background: var(--button);
     color: var(--fg); font: 600 13px/1.2 system-ui, sans-serif; text-align: left; touch-action: none;
     -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
-  #enginePanel .steps button[data-hold] { grid-column: span 3; min-height: 56px; }
+  #enginePanel .steps button[data-hold] { grid-column: span 3; min-height: 48px; }
   #enginePanel .steps button:active { background: var(--button-down); }
-  #enginePanel .steps i { position: absolute; left: 8px; top: 7px; font-style: normal; color: var(--muted); font-size: 12px; }
+  #enginePanel .steps i { position: absolute; left: 8px; top: 6px; font-style: normal; color: var(--muted); font-size: 12px; }
   #enginePanel .steps small { color: var(--muted); font-size: 10px; font-weight: 500; font-style: italic; }
   #enginePanel .steps em { margin-top: auto; padding-top: 2px; font-style: normal; font-size: 12px; color: var(--muted); }
   #enginePanel .steps button.on em { color: var(--accent); }
   #enginePanel .steps button[data-hold="stop"].on, #enginePanel .steps button[data-hold="start"].on { background: var(--button-down); }
   #enginePanel .steps button.next { border-color: var(--accent); }
-  #enginePanel .hint { margin: 8px 2px 0; font-size: 13px; color: var(--fg); }
+  #enginePanel .hint { margin: 6px 2px 0; font-size: 12px; line-height: 1.35; color: var(--fg); }
   /* A phone on its side has little height to spare: the controls move to the
      right-hand edge instead, in two columns to keep that edge narrow: the
      load meter, reverser and throttle, then the two brakes, then
@@ -3318,8 +3318,7 @@
       const idle = () => {
         Object.assign(c, { rpm: c.running ? ENGINE_RPM[0] : 0, rpmRate: 0, oil: c.running ? 1 : 0,
                            fuelPressure: c.fuelPump && (c.battery || c.running) && c.fuel > 0 ? 1 : 0 });
-        // Warmed to the end of a skip to the engine warm (eventsAhead()), it is.
-        if (c.running) c.water = Math.min(WATER_RUN_C, c.water + WATER_WARM_RATE * dt + 1e-9);
+        if (c.running) c.water = Math.min(WATER_RUN_C, c.water + WATER_WARM_RATE * dt);
       };
       if (atFuelPoint(v)) { fillAt(v, tr, (1 - (c.running ? tr.idleBurn : 0) / HOUR / FUEL_FILL_RATE) * dt); idle(); continue; }
       let left = dt, at = state.clock;
@@ -3831,10 +3830,11 @@
       if (full !== null && full < end) out.push({ at: full, kind: "fuelled" });
       else if (c.emptyAt !== null && c.emptyAt + FUEL_RESCUE_SECONDS < end) out.push({ at: c.emptyAt + FUEL_RESCUE_SECONDS, kind: "fuel" });
     }
-    // The player's engine warm enough to notch up (#311).
+    // The player's engine warm enough to notch up (#311), on the next
+    // whole second: the same from step to step, as skipTo() asks.
     const pc = playerLoco().controls;
     if (pc.running && pc.water < WATER_WARM_C) {
-      const at = state.clock + (WATER_WARM_C - pc.water) / WATER_WARM_RATE;
+      const at = Math.ceil(state.clock + (WATER_WARM_C - pc.water) / WATER_WARM_RATE + 1e-6);
       if (at < end) out.push({ at, kind: "warm" });
     }
     if (state.turntable && state.turntable.done < end) out.push({ at: state.turntable.done, kind: "turned" });
@@ -9440,7 +9440,7 @@
   skipBtn.addEventListener("pointerdown", e => {
     e.preventDefault();
     unlessPaused(() => {
-      skipOpen = !skipOpen; marksShown = SKIP_MARKS_SHOWN; menuFor = null; switchMenu = null; cardFor = null; sheet = null;
+      skipOpen = !skipOpen; marksShown = SKIP_MARKS_SHOWN; menuFor = null; switchMenu = null; cardFor = null; sheet = null; engineOpen = false;
       placeSkipMenu();
     })();
   });
@@ -9864,7 +9864,7 @@
     if (c.running && c.cranking) return { state: "Caught", hint: "Let go of Start", next: null, dot: "warn" };
     if (c.running && !c.engineRun) return { state: "Running at Idle", hint: "Next: engine control to Run. To stop: hold Stop", next: "engineRun", dot: "warn" };
     if (c.running && !engineAnswers(c)) return { state: "Warming up", hint: `The throttle waits for warm water: ${warm}. Skip covers it`, next: null, dot: "warn" };
-    if (c.running) return { state: "Running", hint: "To stop: engine control to Idle, then hold Stop", next: null, dot: "on" };
+    if (c.running) return { state: "Running", hint: "To stop: engine control to Idle, then hold Stop", next: "engineRun", dot: "on" };
     if (c.cranking) return { state: "Cranking", hint: "Hold Start until the oil light goes out", next: "start", dot: "warn" };
     if (c.rpm > 0) return { state: "Stopping", hint: "Wait for the engine to stop turning", next: null, dot: "" };
     const off = { state: "Stopped", dot: "" };

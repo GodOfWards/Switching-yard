@@ -285,8 +285,7 @@
       const idle = () => {
         Object.assign(c, { rpm: c.running ? ENGINE_RPM[0] : 0, rpmRate: 0, oil: c.running ? 1 : 0,
                            fuelPressure: c.fuelPump && (c.battery || c.running) && c.fuel > 0 ? 1 : 0 });
-        // Warmed to the end of a skip to the engine warm (eventsAhead()), it is.
-        if (c.running) c.water = Math.min(WATER_RUN_C, c.water + WATER_WARM_RATE * dt + 1e-9);
+        if (c.running) c.water = Math.min(WATER_RUN_C, c.water + WATER_WARM_RATE * dt);
       };
       if (atFuelPoint(v)) { fillAt(v, tr, (1 - (c.running ? tr.idleBurn : 0) / HOUR / FUEL_FILL_RATE) * dt); idle(); continue; }
       let left = dt, at = state.clock;
@@ -798,10 +797,11 @@
       if (full !== null && full < end) out.push({ at: full, kind: "fuelled" });
       else if (c.emptyAt !== null && c.emptyAt + FUEL_RESCUE_SECONDS < end) out.push({ at: c.emptyAt + FUEL_RESCUE_SECONDS, kind: "fuel" });
     }
-    // The player's engine warm enough to notch up (#311).
+    // The player's engine warm enough to notch up (#311), on the next
+    // whole second: the same from step to step, as skipTo() asks.
     const pc = playerLoco().controls;
     if (pc.running && pc.water < WATER_WARM_C) {
-      const at = state.clock + (WATER_WARM_C - pc.water) / WATER_WARM_RATE;
+      const at = Math.ceil(state.clock + (WATER_WARM_C - pc.water) / WATER_WARM_RATE + 1e-6);
       if (at < end) out.push({ at, kind: "warm" });
     }
     if (state.turntable && state.turntable.done < end) out.push({ at: state.turntable.done, kind: "turned" });

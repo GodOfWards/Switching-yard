@@ -518,7 +518,7 @@
   skipBtn.addEventListener("pointerdown", e => {
     e.preventDefault();
     unlessPaused(() => {
-      skipOpen = !skipOpen; marksShown = SKIP_MARKS_SHOWN; menuFor = null; switchMenu = null; cardFor = null; sheet = null;
+      skipOpen = !skipOpen; marksShown = SKIP_MARKS_SHOWN; menuFor = null; switchMenu = null; cardFor = null; sheet = null; engineOpen = false;
       placeSkipMenu();
     })();
   });
@@ -942,7 +942,7 @@
     if (c.running && c.cranking) return { state: "Caught", hint: "Let go of Start", next: null, dot: "warn" };
     if (c.running && !c.engineRun) return { state: "Running at Idle", hint: "Next: engine control to Run. To stop: hold Stop", next: "engineRun", dot: "warn" };
     if (c.running && !engineAnswers(c)) return { state: "Warming up", hint: `The throttle waits for warm water: ${warm}. Skip covers it`, next: null, dot: "warn" };
-    if (c.running) return { state: "Running", hint: "To stop: engine control to Idle, then hold Stop", next: null, dot: "on" };
+    if (c.running) return { state: "Running", hint: "To stop: engine control to Idle, then hold Stop", next: "engineRun", dot: "on" };
     if (c.cranking) return { state: "Cranking", hint: "Hold Start until the oil light goes out", next: "start", dot: "warn" };
     if (c.rpm > 0) return { state: "Stopping", hint: "Wait for the engine to stop turning", next: null, dot: "" };
     const off = { state: "Stopped", dot: "" };
