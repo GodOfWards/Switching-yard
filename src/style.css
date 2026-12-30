@@ -311,4 +311,8 @@
   @media (orientation: landscape) and (max-height: 520px) and (max-width: 599px) {
     #bar { width: 232px; }
     #slipLight { white-space: normal; }
+    /* Columns about 51 px wide: the lever names and Release close up a
+       little to stay inside their cells (#332). Retunable. */
+    .lever { letter-spacing: -0.02em; }
+    #controls #emergBtn, #controls #releaseBtn { padding: 0 2px; font-size: 11px; letter-spacing: 0; }
   }
