@@ -367,6 +367,88 @@ lives in the simulation, where it also caps the pull (#234, #239,
 v0.33.0); the made engine is the inline six firing pressure pulses
 (#240, v0.32.3); live synthesis is #236.
 
+## An RSD-35 cold start, measured (2026-12-29)
+
+A YouTube recording of an FA RSD-35 starting from cold, 28.7 s, 48 kHz
+mp3 (Tom, 2026-12-29). Measured by the sound thread, numbers only; the
+audio isn't ours to ship and stays out of the repo. It's one recording,
+of unknown distance and microphone, so all of this is **Unconfirmed**,
+one analysis, but it is the player's own loco (#307).
+
+- **The start, read from loudness and the harmonic comb.** 0–5.5 s is
+  quiet, about 16 dB under the later idle, with a comb of 6.03 Hz. At
+  the 6-251's firing rate of rpm / 20, that would be cranking at about
+  120 rpm. From about 5.8 s it is loud on the same comb, so first firings
+  while still cranking, perhaps. About 14–17 s has a comb of 12.7 Hz, an
+  overshoot of about 510 rpm if that is order 1.5. From 18 s it idles:
+  the reading is uncertain until there.
+- **Idle rpm: about 440–455.** Three readings agree from 19–24 s: the
+  strongest line, 22.6 Hz (the firing, order 3, so 452 rpm); a comb of
+  11.32 Hz (order 1.5); and a weaker one of 3.76 Hz (order ½). It drifts
+  down to about 440 rpm by 27 s (comb 10.99 Hz), so a warm idle may be
+  lower. The game assumes 400 (Figures); changing that is a separate
+  call.
+- **A two-beat gallop.** At idle, orders 3, 4.5 and 6 are all about
+  −12 dB of the whole, order 7.5 −23.5, and order 1.5 only −35. A
+  repeat every 240° of crank, two firings, means alternate firings
+  differ. That could be in timing, strength or pulse shape; the
+  exhaust's grouping is a guess. The even six of v0.33.3 had order 4.5
+  at −33 dB. Uneven timing alone raises 4.5 but empties order 6;
+  alternate strength alone barely moves 4.5. Both together, ±10 % in
+  interval and ±30 % in strength (`ENGINE_GALLOP`, Assumed, invented,
+  fitted to these orders), give −11.4 for 4.5 and −17.5 for 6.
+- **Colour at idle**, dB of each band's share up to 11 kHz, 18–28.7 s:
+
+  | Band (Hz) | 30 | 60 | 120 | 250 | 500 | 1k | 2k | 4k | 8k |
+  |---|---|---|---|---|---|---|---|---|---|
+  | RSD-35 idle | −9.1 | −7.3 | −9.2 | −7.1 | −5.7 | −16.7 | −18.4 | −29.3 | −35.6 |
+  | GT22CW idle (Tom's set) | −21.5 | −11.6 | −15.8 | −8.7 | −4.8 | −6.0 | −11.7 | −9.6 | −23.5 |
+
+  Much darker: from 1 kHz up it is 7–20 dB under the GT22, and 30–60 Hz
+  is 12 dB over. The recording's background, before the start, is about
+  16 dB under the idle, so it barely colours this.
+- **A second recording: two RSD-35s working** (YouTube, 69 s, Tom,
+  2026-12-29). This is two locos together, moving, at an unknown
+  distance, so the lines are smeared. It is **Unconfirmed**.
+  - Firing comb of 26–30.5 Hz, so about 520–610 rpm if that is order 3,
+    with order 1 also showing.
+  - Orders 1.5 at −43 to −57 dB of the whole, and 4.5 2–11 dB under
+    order 3: the gallop is much weaker working than at idle.
+  - Colour, 20–60 s: −9.4, −3.5, −8.9, −8.7, −10.3, −15.3, −19.6,
+    −24.9, −34.0 (bands as in the table above). Dark like the idle,
+    the 60–120 Hz band strongest.
+- **A start, from a TV programme** (Tom, 2026-12-29; the start-up
+  from 12:10 of part 2, with narration over it). It is **Unconfirmed**,
+  read from numbers alone.
+  - About 14 s of cranking, quiet, with a weak steady beat.
+  - The catch, about 7 dB louder within a second.
+  - About 15 s of rough running with no steady rhythm.
+  - Then about 30 s of settling: the beat speeds up from about 335 to
+    405 rpm, if read as order 1.5.
+  - Warm idle later in the programme reads about 400–415 rpm (13:20–15:25
+    and 17:05–18:00). Its colour, under the narration, is brighter than
+    the cold-start clip's. One stretch with little speech, 16:20–16:45,
+    is 5–11 dB brighter above 500 Hz than the game's targets, but its
+    rpm can't be told apart (512 or 1,025).
+  - With the cold start above, the game's start (#310) is cranking, a
+    sudden catch, rough running, then a settle. Cranking measures 7–16 dB
+    under idle and the rough running about as loud as idle. The game
+    makes cranking 12 dB under idle and the catch 8 dB over the cranking.
+- **What it means for the game** (Code, #307): Tom chose the RSD-35's
+  sound after hearing an A/B render (2026-12-29). `ENGINE_RSD35_IDLE` is
+  the idle row. Each notch above keeps the GT22's change from idle with
+  the same tilt (RSD-35 idle less GT22 idle, band by band, Assumed,
+  invented), since the recording has no notches. The second
+  recording's colour around notch 3 falls near that rule's: 60–120 Hz
+  strongest, and 4–11 kHz within about 5 dB. The gallop is
+  `ENGINE_GALLOP`. It is at full strength at idle and fades out over
+  the first `ENGINE_GALLOP_FADE` (150) rpm above it, so it is gone by
+  550 rpm, below the second recording's 520–610. Kept on at full, it
+  made order 1.5 about 10–20 dB stronger, depending on the method, a
+  boom at 25.6 Hz. The second recording's mid-range order 4.5 isn't
+  modelled: its lines are smeared by two engines and motion (Assumed,
+  invented; retunable).
+
 ## Step plan
 
 For #234's thread, which owns the sound code; each step a small pull

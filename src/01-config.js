@@ -1,7 +1,7 @@
   // ==================================================
   // CONFIG
   // ==================================================
-  const GAME_CONFIG = { VERSION: "0.38.0" };
+  const GAME_CONFIG = { VERSION: "0.39.0" };
   const STEP_SECONDS = 1 / 60;          // fixed simulation step
   const MAX_STEPS_PER_FRAME = 5;        // drop time rather than spiral after a stall
   const VIEW_MARGIN = 8;                // metres of ground kept around the yard
@@ -87,6 +87,25 @@
   const ENGINE_RAMP_UP = 60;            // rpm/s
   const ENGINE_RAMP_DOWN = 45;          // rpm/s
   const ENGINE_RAMP_EASE = 25;          // rpm/s²
+  // The engine's start (#310; Tom, 2026-12-29). A fuelled engine under
+  // idle that isn't running starts itself, on a new game (the player's
+  // loco starts cold) and once a dry one has fuel again. The main
+  // generator cranks it, spinning up at ENGINE_CRANK_SPINUP to
+  // ENGINE_CRANK_RPM and then turning on to ENGINE_CATCH_RPM in
+  // ENGINE_CRANK_SECONDS. There it catches, and runs rough, misfiring,
+  // up to ENGINE_ROUGH_RPM in ENGINE_ROUGH_SECONDS, then the governor
+  // takes it on to idle at the ramp above: about 13 s in all, against
+  // 45–60 s in two RSD-35 recordings (docs/reference/diesel-sound.md),
+  // shortened for play. Cranking, it gives no power; from the catch, the
+  // power the rpm allows. The figures are invented within the recordings';
+  // all retunable.
+  const ENGINE_CRANK_RPM = 110;
+  const ENGINE_CRANK_SPINUP = 110;      // rpm/s
+  const ENGINE_CATCH_RPM = 150;
+  const ENGINE_CRANK_SECONDS = 4;
+  const ENGINE_ROUGH_RPM = 250;
+  const ENGINE_ROUGH_SECONDS = 4;
+  const ENGINE_CATCH_FIRING = 0.5;      // the share of firings that burn at the catch, rising to all at idle
   const engineNotchRpm = n => ENGINE_RPM[0] + (n - 1) / (THROTTLE_NOTCHES - 1) * (ENGINE_RPM[1] - ENGINE_RPM[0]);
   // Where `rpm` lies among the notches: 0 at idle and notch 1, up to
   // THROTTLE_NOTCHES − 1 at full; below idle, negative.

@@ -69,6 +69,9 @@
       if (track && cars.length === t.vehicles.length)
         cars.reduce((a, b) => trackOffset(track, b.seg, b.s) > trackOffset(track, a.seg, a.s) ? b : a).handBrake = true;
     }
+    // The player's loco starts cold, its engine stopped, and starts itself
+    // (#310).
+    if (st.vehicles[PLAYER_LOCO] && st.vehicles[PLAYER_LOCO].controls) st.vehicles[PLAYER_LOCO].controls.rpm = 0;
     for (const id in CARS) {
       const t = START_TRAFFIC[id] || {}, car = CARS[id];
       st.cars[id] = { type: car.type, number: car.number, line: car.line || null, loaded: car.loaded,

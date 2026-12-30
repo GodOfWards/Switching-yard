@@ -2,6 +2,22 @@
 
 Newest first. One entry per version bump.
 
+## 0.39.0
+
+**Added**
+- The engine starts itself (#310). On a new game the RSD-35 is cold. It
+  cranks, catches, runs rough and settles to idle in about 13 s, and an
+  engine that ran dry does the same once it has fuel. It pulls from the
+  catch, weakly until it reaches idle. A notice stays up while it
+  cranks, and another says when it catches.
+
+## 0.38.1
+
+**Changed**
+- The engine sounds like the RSD-35 (#307): darker, with the ALCo's
+  two-beat gallop at idle that fades as it revs, measured from
+  recordings of the real loco.
+
 ## 0.38.0
 
 **Added**
