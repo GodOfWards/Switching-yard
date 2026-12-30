@@ -2,6 +2,15 @@
 
 Newest first. One entry per version bump.
 
+## 0.39.2
+
+**Fixed**
+- A skip is no longer refused while a road train stands stopped short of
+  your loco when it's out of fuel, or short of a red-labelled car (#295).
+  The train stays where it is through the skip, the skip stops when fuel
+  comes or the car is fixed, and an arrival's wait counts as the yard's. A through
+  train held for a road train stuck on a red car lets the skip run too.
+
 ## 0.39.1
 
 **Changed**

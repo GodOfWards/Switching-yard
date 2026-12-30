@@ -404,7 +404,48 @@
   // way in (its first leg, to its track): over a skip it waits at its edge
   // then, never laid in over it (#299). In play it comes on if its first
   // train length is clear (enterArrival()) and stops on sight.
-  const keptAtEdge = r => legHits(legsOf(r, "in")[0], 0, Infinity, r).some(h => !state.vehicles[h.id].run);
+  // keptIds(): those vehicles, by id.
+  const keptIds = r => [...new Set(legHits(legsOf(r, "in")[0], 0, Infinity, r).map(h => h.id).filter(id => !state.vehicles[id].run))];
+  const keptAtEdge = r => keptIds(r).length > 0;
+  // What road run `r` is stopped on sight by, if it stands so (#295): a
+  // run running, or a departure's loco off shed, at a stand (speed 0),
+  // either short of a train in its way that isn't the cut it takes, or
+  // held at a switch its leg sets with a vehicle over it (#130). The ids
+  // of that train's vehicles on its leg ahead, or fouling it, as for a
+  // through train's way (throughBlock()), not the rest of a train lying
+  // across it (the whole train if none is found there); or of those over
+  // the switch; else null. Not `blocked` alone, which is set while it
+  // still brakes.
+  function stoppedRoadIds(r) {
+    if ((r.status !== "running" && r.status !== "shed") || r.speed !== 0 || !r.vehicles.length) return null;
+    if (!r.legSet) {
+      const set = ROAD_ROUTES[r.route][r.leg].set, ids = [];
+      for (const id in state.vehicles) {
+        const nodes = [];
+        vehicleEnds(state.vehicles[id], nodes);
+        if (nodes.some(n => set[n] !== undefined && state.switches[n].set !== set[n])) ids.push(id);
+      }
+      return ids.length ? ids : null;
+    }
+    if (!r.blocked) return null;
+    const leg = ROAD_LEGS[r.route][r.leg], t = trainOf(state.vehicles[r.vehicles[0]]);
+    const hit = findObstacle(roadHead(r), ROAD_SIGHT_MARGIN + 5, t.id), other = hit && hit.kind === "train" && state.trains[hit.train];
+    if (!other || (leg.stop === "cut" && takesFrom(r, other, endVehicle(other, hit.which).id))) return null;
+    const end = roadHead(r);
+    if (!leg.index[end.seg]) return null;   // off its route (driveRoad()): it stands, and refuses the skip
+    const ahead = new Set(legHits(leg, alongOf(leg, end.seg, end.s), Infinity, r).map(h => h.id));
+    const onWay = other.vehicles.filter(id => ahead.has(id));
+    return onWay.length ? onWay : other.vehicles.slice();
+  }
+  // When the player can clear what road run `r` is stopped on sight by,
+  // if they can't now, or null (wayClearAt()): a road train stopped by
+  // their loco or cuts while the loco is out of fuel, or by a red-labelled
+  // car, doesn't refuse a skip but stands through it, and the skip stops
+  // then (#295; Tom, 2026-12-30).
+  function roadStoppedClearAt(r) {
+    const ids = stoppedRoadIds(r);
+    return ids ? wayClearAt(ids) : null;
+  }
   // Moves run `r` on at `now`, as far as it can go without moving a
   // vehicle (stepRoad() drives those); `instant` in a skip, which does its
   // moves at once.

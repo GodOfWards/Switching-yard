@@ -218,14 +218,25 @@
 
   // Skips the clock ahead to `at`, an event ahead or a SKIP_MARK_SECONDS
   // mark, only while every vehicle stands still and the throttle is shut,
-  // and no through train is held by the yard (#283).
+  // and no through train is held by the yard (#283). A road train stopped
+  // on sight by what the player can't clear stands through it, and the
+  // skip stops when they can (#295; Tom, 2026-12-30). For an arrival,
+  // or a departure's loco off shed, the time skipped goes into its
+  // lateness, the yard's, as time lost stopped on sight (roadDelay()), as
+  // it would have in play; a departure pulling out was registered as it
+  // left, so its stand isn't counted (#329).
   // Nothing else moves or changes: no physics runs during a skip; the
   // locos' heat and fuel are worked out at once (restLocos()).
   function skipTo(at) {
     if (!(at > state.clock) || !(at % SKIP_MARK_SECONDS === 0 || eventsAhead().some(e => e.at === at))) return false;
     if (playerLoco().speed !== 0) { setNotice("Stop the loco before skipping"); return false; }
     if (playerLoco().controls.throttle) { setNotice("Shut the throttle before skipping"); return false; }
-    const moving = state.road.find(r => r.status === "running" || r.status === "shed");
+    const stopped = new Map();   // each road train standing through the skip, with when it can go on
+    for (const r of state.road) {
+      const clear = roadStoppedClearAt(r);
+      if (clear !== null && clear > state.clock) stopped.set(r, clear);
+    }
+    const moving = state.road.find(r => (r.status === "running" || r.status === "shed") && !stopped.has(r));
     if (moving) { setNotice(`Wait for ${moving.status === "shed" ? "the road loco" : roadName(moving)} to stand`); return false; }
     for (const id in state.vehicles) {
       if (state.vehicles[id].speed !== 0 && !state.vehicles[id].run) { setNotice("Wait for the cars to stop"); return false; }
@@ -236,6 +247,7 @@
     if (refusal) { setNotice(refusal); return false; }
     const due = throughHeldDue(at);
     if (due !== null) at = due;
+    for (const clear of stopped.values()) if (clear < at) at = clear;
     // A through train running clear, or standing at the station to its
     // time, passes on during the skip, as late as it was held; one whose
     // way on isn't clear stays.
