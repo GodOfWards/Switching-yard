@@ -5,7 +5,7 @@ values these produced live in CONFIG and WORLD DATA in `index.html`.
 
 ## 2026-12-30: The engine idles at 400 rpm (#309)
 
-Recorded on the issue ("keep idle at 400 rpm"; closed as not planned).
+Recorded on the issue, which was closed as not planned.
 
 - **Idle stays at 400 rpm** (#309), not the 440–455 rpm heard just after
   the RSD-35 cold start measured for #307. The warm idle in a second
