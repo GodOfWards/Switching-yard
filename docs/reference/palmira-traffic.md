@@ -13,6 +13,10 @@ Tags as in [palmira-yard.md](palmira-yard.md): **sourced**,
 
 ## Decided (Tom)
 
+- **2026-12-30, project chat: no harvest season for now** (#336): the
+  game's days carry no date, so the seasonal swing of section 3 waits
+  for a calendar; and **SM-26 and SM-27 are taken as open** until #245
+  dates them. In [../decisions.md](../decisions.md).
 - **2026-12-30, decision card: eastbound departures run up to 30 cars**
   (#336), as 1970's maximum (section 2), for the Buenos Aires and ports
   trains; branch locals and arrivals stay shorter. Chosen over Junín's
