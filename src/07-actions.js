@@ -220,9 +220,11 @@
   // mark, only while every vehicle stands still and the throttle is shut,
   // and no through train is held by the yard (#283). A road train stopped
   // on sight by what the player can't clear stands through it, and the
-  // skip stops when they can (#295; Tom, 2026-12-30). The time skipped
-  // goes into its lateness, the yard's, as time lost stopped on sight
-  // (roadDelay()), as it would have in play.
+  // skip stops when they can (#295; Tom, 2026-12-30). For an arrival,
+  // or a departure's loco off shed, the time skipped goes into its
+  // lateness, the yard's, as time lost stopped on sight (roadDelay()), as
+  // it would have in play; a departure pulling out was registered as it
+  // left, so its stand isn't counted (#329).
   // Nothing else moves or changes: no physics runs during a skip; the
   // locos' heat and fuel are worked out at once (restLocos()).
   function skipTo(at) {

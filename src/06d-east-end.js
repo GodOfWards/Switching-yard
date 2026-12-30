@@ -411,8 +411,11 @@
   // run running, or a departure's loco off shed, at a stand (speed 0),
   // either short of a train in its way that isn't the cut it takes, or
   // held at a switch its leg sets with a vehicle over it (#130). The ids
-  // of that train's vehicles, or of those over the switch; else null.
-  // Not `blocked` alone, which is set while it still brakes.
+  // of that train's vehicles on its leg ahead, or fouling it, as for a
+  // through train's way (throughBlock()), not the rest of a train lying
+  // across it (the whole train if none is found there); or of those over
+  // the switch; else null. Not `blocked` alone, which is set while it
+  // still brakes.
   function stoppedRoadIds(r) {
     if ((r.status !== "running" && r.status !== "shed") || r.speed !== 0 || !r.vehicles.length) return null;
     if (!r.legSet) {
@@ -428,7 +431,9 @@
     const leg = ROAD_LEGS[r.route][r.leg], t = trainOf(state.vehicles[r.vehicles[0]]);
     const hit = findObstacle(roadHead(r), ROAD_SIGHT_MARGIN + 5, t.id), other = hit && hit.kind === "train" && state.trains[hit.train];
     if (!other || (leg.stop === "cut" && takesFrom(r, other, endVehicle(other, hit.which).id))) return null;
-    return other.vehicles.slice();
+    const end = roadHead(r), ahead = new Set(legHits(leg, alongOf(leg, end.seg, end.s), Infinity, r).map(h => h.id));
+    const onWay = other.vehicles.filter(id => ahead.has(id));
+    return onWay.length ? onWay : other.vehicles.slice();
   }
   // When the player can clear what road run `r` is stopped on sight by,
   // if they can't now, or null (wayClearAt()): a road train stopped by
