@@ -71,9 +71,13 @@ From EMD's booklet *Pull: Tractive Effort of Diesel Locomotives*
   **Unconfirmed**.
 - G12 tank 2,840 L ([Wikipedia](https://en.wikipedia.org/wiki/EMD_G12)) —
   **Secondary**.
-- No FA rule for shutting diesels down when idle was found; RITO art. 290
-  is written for steam. US practice idled for hours. **Assumed: the
-  switcher idles all shift.**
+- **FA's rule on stopping a diesel** (RITO art. 243 b, 1993 text,
+  p. 118): the engine is stopped if nobody stays on watch with the loco
+  — **Confirmed** (corrected 2026-12-30, #311; see
+  [locomotive-start-up.md](locomotive-start-up.md#fas-rule-an-unattended-diesel-is-stopped)).
+  No FA rule on idling during a wait with the crew aboard was found; RITO
+  art. 290 is written for steam. US practice idled for hours. **Assumed:
+  the switcher idles all shift while crewed.**
 - **Where Junín fuelled:** archive plans show underground oil reserve tanks
   (c. 1950) beside the turntable, today the "Estación de Servicio Junín"
   that maintains the San Martín's freight locos
