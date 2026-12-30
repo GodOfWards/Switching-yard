@@ -451,7 +451,8 @@
     },
     // A round barrel narrower than the frame, the dome at the middle, and
     // its service's two bands round the barrel a sixth in from each end
-    // (NEFA 560) where it has them; close up, the platform round the dome.
+    // (NEFA 560) where it has them, the dome then in the bands' colour;
+    // close up, the platform round the dome.
     tank(L, W, k, fine, p, type, loaded) {
       const P = type.paint, bw = W * 0.82;
       box(-W / 2, 0, W, L, p.w(P.frame));
@@ -459,7 +460,7 @@
       if (p.band) for (const at of [L / 6, L * 5 / 6]) box(-bw / 2, at - 0.25 * k, bw, 0.5 * k, p.band);
       if (!loaded) hollow(L, W, k);
       if (fine) box(-W / 2, L / 2 - 0.8 * k, W, 1.6 * k, p.w(P.platform));
-      ctx.fillStyle = shade(p.body, 0.85); ctx.beginPath(); ctx.arc(0, L / 2, bw * 0.28, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = p.band || shade(p.body, 0.85); ctx.beginPath(); ctx.arc(0, L / 2, bw * 0.28, 0, Math.PI * 2); ctx.fill();
     },
     // Its sides at the edges (a blue body outside, a red stripe), wide
     // enough to tell its livery, the grey roof, its ends and dark gangways; close up, the roof vents.
@@ -524,7 +525,9 @@
     if (car && car.line) body = LINE_PAINT;
     const livery = type.liveries ? type.liveries[Math.floor(stockPick(key, 2) * type.liveries.length)] : null;
     const f = Math.round((1 + PAINT_WEAR * (stockPick(key, 3) - 0.5)) * 100) / 100, w = hex => shade(hex, f);
-    const band = type.bandByLoad && Object.prototype.hasOwnProperty.call(type.bandByLoad, load) ? w(type.bandByLoad[load]) : null;
+    // A car in its old line's paint predates the service livery: no bands.
+    const band = !(car && car.line) && type.bandByLoad && Object.prototype.hasOwnProperty.call(type.bandByLoad, load)
+      ? w(type.bandByLoad[load]) : null;
     return { type, w, body: w(body), bar: livery ? livery.side : body, livery, band };
   }
 

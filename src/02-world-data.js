@@ -26,7 +26,8 @@
   // (#176): a tank carries one of wine, fuel oil or gas oil (Tom,
   // 2026-12-30, #318), never two. A tank's body is by its service
   // (`byLoad`; any other, fuel oil's black), and so are the two bands
-  // round its barrel (`bandByLoad`; none where it has none), so it doesn't
+  // round its barrel and its dome (`bandByLoad`; none where it has none,
+  // nor on a car in its old line's paint), so it doesn't
   // change between trips. Gas oil is the railway's own depot fuel, in
   // FA's internal-service livery: green, black bands and dome (NEFA 560,
   // servicio interno; docs/reference/fa-service-traffic.md); the green
