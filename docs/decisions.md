@@ -3,6 +3,37 @@
 Design calls Tom has made, newest first, with where they were made. The
 values these produced live in CONFIG and WORLD DATA in `index.html`.
 
+## 2026-12-30: The engine idles at 400 rpm (#309)
+
+Recorded on the issue, which was closed as not planned.
+
+- **Idle stays at 400 rpm** (#309), not the 440–455 rpm heard just after
+  the RSD-35 cold start measured for #307. The warm idle in a second
+  recording (about 405–415 rpm, measured for #310) fits 400 better, and
+  moving it would mean retuning the gallop fade for no clear gain. A
+  source (an ALCo 251 notch table, an FA manual) can reopen it. Figures in
+  [reference/diesel-sound.md](reference/diesel-sound.md#figures).
+
+## 2026-12-29: The engine sounds like the RSD-35 and starts itself (#307, #310)
+
+Made on the issues: #307 after an A/B render, #310's spec on the issue,
+and its notices in the project chat ("Agreed", then "Yes").
+
+- **The engine sound is modelled on the RSD-35** (#307, "Use the RSD-35
+  version"), not the GT22CW recordings it was first matched to: the
+  darker colour and the ALCo gallop at idle, taken as band levels from a
+  recording of an RSD-35 cold start. The recording itself stays out of
+  the repository, as in #228. Research in
+  [reference/diesel-sound.md](reference/diesel-sound.md).
+- **The engine starts itself** (#310) on a new game and when a dry
+  engine is refuelled. It cranks, catches and settles to idle in about
+  13 s, and gives power from the catch. The player has no control of it
+  yet; the full start-up procedure is #311.
+- **Two notices show the start**, with no new HUD element: "Engine
+  starting" while it cranks, and "Engine running" at the catch, when
+  power comes, rather than at idle. A mark on the load meter can come
+  with #311. Rules in [design/traction.md](design/traction.md).
+
 ## 2026-12-29: The map-edge board is sized for the air on; SM-9 runs on 40 m (#268)
 
 Made in the "Build the map-edge board" thread (Tom's pick on a decision
