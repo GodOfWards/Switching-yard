@@ -12,10 +12,10 @@ close #336's design.
   third more general trains in February to April
   ([reference/palmira-traffic.md](reference/palmira-traffic.md),
   section 3), but the game's days carry no date, so a season would need
-  a calendar first.
+  a calendar first (#342).
 - **SM-26 (*Circuito Rivadavia*) and SM-27 (Tres Porteñas) are taken as
   open** in the game's years until network stage 1 (#245) dates them; if
-  either closed before 1977, its trains drop out.
+  either closed before 1977, its trains drop out (by the 1977 rule, #66).
 
 ## 2026-12-30: Palmira's east end is played, with an invented South Yard, and trains up to 30 cars (#336)
 
