@@ -2,6 +2,15 @@
 
 Newest first. One entry per version bump.
 
+## 0.39.5
+
+**Fixed**
+- On a phone on its side with a notch, the controls keep their full
+  width (#320): the strip no longer gives up the notch's room twice.
+- Track number discs no longer sit under a notice or cut off at the top
+  of the screen (#328): they step along their track into view, or are
+  left out until there's room.
+
 ## 0.39.4
 
 **Changed**

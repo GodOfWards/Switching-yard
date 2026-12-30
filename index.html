@@ -502,7 +502,7 @@
   // ==================================================
   // CONFIG
   // ==================================================
-  const GAME_CONFIG = { VERSION: "0.39.4" };
+  const GAME_CONFIG = { VERSION: "0.39.5" };
   const STEP_SECONDS = 1 / 60;          // fixed simulation step
   const MAX_STEPS_PER_FRAME = 5;        // drop time rather than spiral after a stall
   const VIEW_MARGIN = 8;                // metres of ground kept around the yard
@@ -7561,8 +7561,9 @@
   // the clock, Skip, an open chip (#258) or the notice while it shows, or
   // one cut off by the screen's top edge (#328), moves on the same way
   // (#210), or else back toward its fouling point, and failing a clear
-  // spot is left out, so neither half hides the other. By track id: the world point `p` and the screen point `c`, or
-  // null where it's left out. Worked out once for each view.
+  // spot is left out, so neither half hides the other. By track id: the
+  // world point `p` and the screen point `c`, or null where it's left
+  // out. Worked out once for each view.
   const BADGE_PAST = 12;   // m; retunable
   let badgeMemo = { view: null, at: null };
   function trackBadges() {

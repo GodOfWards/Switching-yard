@@ -1245,8 +1245,9 @@
   // the clock, Skip, an open chip (#258) or the notice while it shows, or
   // one cut off by the screen's top edge (#328), moves on the same way
   // (#210), or else back toward its fouling point, and failing a clear
-  // spot is left out, so neither half hides the other. By track id: the world point `p` and the screen point `c`, or
-  // null where it's left out. Worked out once for each view.
+  // spot is left out, so neither half hides the other. By track id: the
+  // world point `p` and the screen point `c`, or null where it's left
+  // out. Worked out once for each view.
   const BADGE_PAST = 12;   // m; retunable
   let badgeMemo = { view: null, at: null };
   function trackBadges() {
