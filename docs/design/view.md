@@ -62,9 +62,12 @@ and the Big-map lab are linked there.
   wrong throw is seen.
 - **A notice stays within the screen** (#277; Tom, 2026-12-28). It sits
   centred under the clock; one too wide for the screen, less a margin
-  each side that keeps it clear of the zoom buttons, wraps onto a second
-  line, both centred. Two lines at most: a longer one is cut with an
-  ellipsis on the second. The margin and the two lines are retunable.
+  each side that keeps it clear of the zoom buttons, wraps onto further
+  lines, all centred. Three lines at most, so the longest notices read
+  whole on a phone 320 px wide (#301): a longer one is cut with an
+  ellipsis on the third. The margin and the three lines are retunable.
+  Switch names under a notice are left out while it shows, and the arrow
+  to the loco keeps below it (#259).
 - **Each kind of loco and car is drawn with its own shape from above**
   (#169; Tom, 2026-12-25 and 2026-12-26), in FA's paint, flat: a loco's
   hoods, cab and walkways; a box car's roof; a hopper's roof between its

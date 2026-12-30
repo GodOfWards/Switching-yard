@@ -75,7 +75,11 @@
     border: 1px solid var(--line); background: var(--overlay); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
     color: var(--fg); font: 13px system-ui, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     font-variant-numeric: tabular-nums; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-  #jobChip.open, #mainChip.open { display: block; }
+  #mainChip.open { display: block; }
+  /* Its name gives way to its progress, which is never cut off (#271). */
+  #jobChip.open { display: flex; align-items: center; }
+  #jobChip span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  #jobChip span:last-child { flex: none; white-space: pre; }
   /* The main line: a chip under the clock (and job chip) while a through
      train is offered or the player holds the main; holding it, it reports
      clear. */
@@ -261,11 +265,14 @@
   /* A phone on its side has little height to spare: the controls move to the
      right-hand edge instead, in two columns to keep that edge narrow: the
      load meter, reverser and throttle, then the two brakes, then
-     Emergency, Release, the wheel slip light and Sand. */
+     Emergency, Release, the wheel slip light and Sand. From 600 px wide
+     the edge is wide enough for the light's words on one line, with a
+     little room either side (#262); narrower, it stays 232 px so the yard
+     is still wider than tall and isn't turned. Retunable. */
   @media (orientation: landscape) and (max-height: 520px) {
     body { flex-direction: row; padding-bottom: env(safe-area-inset-bottom); }
     #bar { border-top: 0; border-left: 1px solid var(--line); justify-content: center;
-      padding: 8px calc(12px + env(safe-area-inset-right)) 8px 12px; width: 232px; box-sizing: border-box; }
+      padding: 8px calc(12px + env(safe-area-inset-right)) 8px 12px; width: 260px; box-sizing: border-box; }
     #controls { grid-template-columns: repeat(4, 1fr); gap: 3px 6px;
       grid-template-areas: "load load load load" "revUp revUp thrUp thrUp" "revL revL thrL thrL" "revDown revDown thrDown thrDown"
         "lbUp lbUp tbUp tbUp" "lbL lbL tbL tbL" "lbDown lbDown tbDown tbDown" "emerg release slip sand"; }
@@ -278,6 +285,8 @@
     #loadMeter .dial { flex: 1; margin-top: 0; }
     #slipLight { grid-area: slip; } #sandBtn { grid-area: sand; }
     #slipLight, #sandBtn { margin: 6px 0 0; height: auto; min-height: 40px; font-size: 10px; }
+    #slipLight { white-space: nowrap; padding: 0 4px; }
+    #emergBtn, #releaseBtn, #sandBtn { padding: 0 4px; }
     #sandBtn small { display: block; }
     #lbUp, #tbUp, #emergBtn, #releaseBtn { margin-top: 6px; }
     #revUp { grid-area: revUp; } #thrUp { grid-area: thrUp; } #lbUp { grid-area: lbUp; } #tbUp { grid-area: tbUp; }
@@ -288,4 +297,8 @@
        so it may run down to the yard's foot, short of the Jobs button
        (--dev-foot, set by RENDERING) (#219). */
     #devPanel { max-height: calc(100% - var(--dev-top, 54px) - var(--dev-foot, 8px)); }
+  }
+  @media (orientation: landscape) and (max-height: 520px) and (max-width: 599px) {
+    #bar { width: 232px; }
+    #slipLight { white-space: normal; }
   }
