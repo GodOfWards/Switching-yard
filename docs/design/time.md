@@ -39,10 +39,28 @@ The clock underneath is #70.
   waits on the player while they can't act (#293; Tom, 2026-12-29). In
   play that's an arrival accepted but kept at the map's edge by the
   player's train or cuts anywhere on its way in, while their loco is out
-  of fuel; the skip stops when fuel is brought out. A train still running
+  of fuel or a red-labelled car is among them, or a road train stopped on
+  sight by such a thing (below); the skip stops when fuel is brought out
+  or the car is fixed. A red car counting for a road train's way is
+  retunable (#295 widened #293's dry-loco-only choice). A train still running
   in toward such a hold refuses the skip until it stands, since it would
   otherwise be sent on through, and so does one held for another through
   train until that one has gone. Stopping there rather than running on
   to the chosen event is retunable.
+- **A road train stopped on sight by what the player can't clear**
+  (#295; Tom, 2026-12-30) doesn't refuse a skip either. One running, or a
+  departure's loco running light off shed, that stands (not still
+  braking) short of the player's train or cuts while their loco is out of
+  fuel, or short of a red-labelled car, or held at a switch its route
+  sets with such a vehicle over it, stays where it is through the skip,
+  and the skip stops when fuel is brought out or the car is fixed. What
+  counts is what lies on its way ahead, not the rest of a train standing
+  across it. An arrival's wait goes into its lateness, the yard's, as
+  time lost stopped on sight ("Route not clear"), and so does a shed
+  loco's, through when its departure pulls out; a departure already
+  pulling out is registered as it leaves, so time it stands after that
+  isn't counted (#329). Any other road train moving still refuses the
+  skip, with "Wait for … to stand" (its wording for one that stands is
+  #330).
 - **Jobs not taken that fall due during a skip are done off-screen**, and
   the skip warns first which jobs it hands to other crews.

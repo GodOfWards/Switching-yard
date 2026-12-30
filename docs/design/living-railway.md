@@ -207,7 +207,11 @@ station side ([traffic.md](traffic.md)).
   2401, build not ready" (or "route not clear", "main held").
 - **A skip** does a road train's moves at once, at their times: an
   arrival accepted is laid on Track 3 as before #78, a departure's cars
-  leave at its time. A skip waits while one is moving.
+  leave at its time. A skip waits while one is moving, unless it stands
+  stopped on sight by what the player can't clear: their train or cuts
+  while their loco is out of fuel, or a red-labelled car. Then it stays
+  where it is through the skip, which stops when fuel comes or the car
+  is fixed (#295, [time.md](time.md)).
 
 ## Open
 
