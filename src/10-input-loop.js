@@ -336,10 +336,11 @@
     return { html, warn };
   }
   // The chip in full where it fits, else with the trains' numbers for
-  // their names, and failing that in a smaller type, down to
-  // MAIN_CHIP_MIN_PX, so where a train goes is not cut off. Measured only
-  // when the text or the screen's width changes. Retunable.
-  const MAIN_CHIP_MIN_PX = 11;
+  // their names, and failing that in a smaller type, down to CHIP_MIN_PX
+  // (the job chip's floor too: #271), so where a train goes is not cut
+  // off. Measured only when the text or the screen's width changes.
+  // Retunable.
+  const CHIP_MIN_PX = 11;
   let mainChipKey = "";
   function renderMainChip() {
     const { html, warn } = mainChipText(false), key = `${screenW} ${html}`;
@@ -350,7 +351,7 @@
       mainChip.style.fontSize = "";
       const over = () => html && mainChip.scrollWidth > mainChip.clientWidth;
       if (over()) mainChip.innerHTML = mainChipText(true).html;
-      for (let px = parseFloat(getComputedStyle(mainChip).fontSize) - 1; over() && px >= MAIN_CHIP_MIN_PX; px--) mainChip.style.fontSize = `${px}px`;
+      for (let px = parseFloat(getComputedStyle(mainChip).fontSize) - 1; over() && px >= CHIP_MIN_PX; px--) mainChip.style.fontSize = `${px}px`;
     }
     mainChip.classList.toggle("warn", warn);
     mainChip.style.top = jobChip.classList.contains("open") ? "92px" : "54px";
@@ -426,13 +427,37 @@
     handBrakeBtn.textContent = redLabel(cardFor) ? `Hand brake locked until ${clockText(c.badOrder.fixAt)}`
       : v.handBrake ? "Release hand brake" : "Set hand brake";
     handBrakeBtn.classList.toggle("on", v.handBrake);
-    // Beside the car, kept on screen and clear of the zoom buttons: above
-    // it, or below it where there's no room above, but never off the
-    // bottom (a labelled car's card is taller: #273).
+    // Next to the car and clear of it (#285): on a screen wider than tall,
+    // too short for a card above or below a car mid-screen, beside it
+    // first, else above or below it first; the first place clear of the
+    // car and the Jobs button, or failing that the one covering least of
+    // the car. Always on screen (a labelled car's card is taller: #273),
+    // clear of the zoom buttons, and below the clock, any chip, Paused and
+    // the notice's lines, so a notice raised from the card is read; where
+    // the screen is too short for that, its foot stays on screen first.
     const w = carCard.offsetWidth, h = carCard.offsetHeight;
-    carCard.style.left = `${Math.max(52, Math.min(screenW - w - 8, p.x - w / 2))}px`;
-    carCard.style.top = `${Math.max(8, p.y - h - 24 < 8 ? Math.min(p.y + 24, screenH - h - 8) : p.y - h - 24)}px`;
+    const ends = Object.values(vehicleEnds(v)).map(e => { const q = pointOn(e.seg, e.s); return view.toScreen(q.x, q.y); });
+    const xs = [p.x, ...ends.map(q => q.x)], ys = [p.y, ...ends.map(q => q.y)];
+    const carBox = { x0: Math.min(...xs) - CARD_GAP_PX, x1: Math.max(...xs) + CARD_GAP_PX, y0: Math.min(...ys) - CARD_GAP_PX, y1: Math.max(...ys) + CARD_GAP_PX };
+    const jobsBox = { x0: jobsBtn.offsetLeft, x1: jobsBtn.offsetLeft + jobsBtn.offsetWidth, y0: jobsBtn.offsetTop, y1: jobsBtn.offsetTop + jobsBtn.offsetHeight };
+    const top = noticeFoot(), clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const place = (x, y) => {
+      const x0 = clamp(x, 52, screenW - w - 8), y0 = Math.max(clearTop(), Math.min(screenH - h - 8, Math.max(top, y)));
+      return { x0, y0, x1: x0 + w, y1: y0 + h };
+    };
+    const covers = (a, b) => Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) * Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));
+    const above = place(p.x - w / 2, carBox.y0 - h), below = place(p.x - w / 2, carBox.y1);
+    const right = place(carBox.x1, p.y - h / 2), left = place(carBox.x0 - w, p.y - h / 2);
+    let best = null, bestCost = Infinity;
+    for (const r of screenW > screenH ? [right, left, above, below] : [above, below, right, left]) {
+      const cost = covers(r, carBox) * 1e3 + covers(r, jobsBox);
+      if (cost < bestCost) { best = r; bestCost = cost; }
+    }
+    carCard.style.left = `${best.x0}px`;
+    carCard.style.top = `${best.y0}px`;
   }
+  // The car card's room from its car's ends, in CSS px. Retunable.
+  const CARD_GAP_PX = 12;
   handBrakeBtn.addEventListener("pointerdown", e => {
     e.preventDefault(); e.stopPropagation();
     if (cardFor) unlessPaused(toggleHandBrake)(cardFor);
@@ -511,7 +536,7 @@
   // only to look: taking, handing back and reporting done are actions.
   const jobChip = document.getElementById("jobChip"), jobsBtn = document.getElementById("jobsBtn");
   const sheetEl = document.getElementById("sheet");
-  let sheet = null, sheetHtml = "", chipHtml = "";   // sheet: null, {} for the board, { job: id }, or { job: id, consist: true }
+  let sheet = null, sheetHtml = "", chipKey = "";   // sheet: null, {} for the board, { job: id }, or { job: id, consist: true }
   const shortTime = at => `${clockText(at)}${dayOf(at) === dayOf(state.clock) ? "" : `, day ${dayOf(at)}`}`;
   const dayClock = at => `Day ${dayOf(at)} ${clockText(at)}`;
   function tracksText(block) {
@@ -525,10 +550,20 @@
     let chip = "";
     if (worked) {
       const st = jobStatus(worked);
-      chip = `${worked.short} · <em>${st.met} of ${st.lines.length}</em> done${readyBy(worked) <= state.clock ? " · late" : ""}`;
+      chip = `<span>${worked.short}</span><span> · <em>${st.met} of ${st.lines.length}</em> done${readyBy(worked) <= state.clock ? " · late" : ""}</span>`;
     }
-    if (chip !== chipHtml) jobChip.innerHTML = chipHtml = chip;
     jobChip.classList.toggle("open", !!worked);
+    // In full where it fits, else in a smaller type down to CHIP_MIN_PX,
+    // as the main-line chip (#167); failing that only the job's name is
+    // cut short, never its progress (#271). Measured only when the text
+    // or the screen's width changes.
+    if (`${screenW} ${chip}` !== chipKey) {
+      chipKey = `${screenW} ${chip}`;
+      jobChip.innerHTML = chip;
+      jobChip.style.fontSize = "";
+      const name = jobChip.firstElementChild, over = () => name && name.scrollWidth > name.clientWidth;
+      for (let px = parseFloat(getComputedStyle(jobChip).fontSize) - 1; over() && px >= CHIP_MIN_PX; px--) jobChip.style.fontSize = `${px}px`;
+    }
     const label = taken.length ? `Jobs · ${taken.length} taken` : fresh.length ? `Jobs · ${fresh.length} new` : "Jobs";
     if (jobsBtn.textContent !== label) jobsBtn.textContent = label;
     jobsBtn.classList.toggle("on", !!open.length || !!fuelTask());
@@ -836,6 +871,18 @@
       const v = state.vehicles[line.dataset.car], p = pointOn(v.seg, v.s);
       Object.assign(camera, { map: 0, follow: false, cx: p.x, cy: p.y, zoom: Math.max(camera.zoom, START_ZOOM) });
       sheet = null; cardFor = line.dataset.car; menuFor = null;
+      // Off the middle, left on a screen wider than tall and up on one
+      // taller, just far enough that the car, CARD_GAP_PX and its card,
+      // as wide or tall as it opens, sit centred in the room the card
+      // may take (#285); never nearer the edge than half the car and a
+      // little, nor past the middle. Placed once here to measure the card.
+      placeCarCard();
+      const wide = screenW > screenH, shown = makeView(screenW, screenH), mid = shown.toWorld(screenW / 2, screenH / 2);
+      const half = vehicleType(v).length / 2 * shown.k, card = wide ? carCard.offsetWidth : carCard.offsetHeight;
+      const [lo, hi] = wide ? [52, screenW - 8] : [noticeFoot(), screenH - 8], middle = wide ? screenW / 2 : screenH / 2;
+      const at = Math.min(middle, Math.max(lo + half + 8, lo + (hi - lo - (2 * half + CARD_GAP_PX + card)) / 2 + half));
+      const off = shown.toWorld(screenW / 2 + (wide ? middle - at : 0), screenH / 2 + (wide ? 0 : middle - at));
+      camera.cx += off.x - mid.x; camera.cy += off.y - mid.y;
     } else if (row) sheet = { job: row.dataset.job };
   });
   jobsBtn.addEventListener("pointerdown", e => {

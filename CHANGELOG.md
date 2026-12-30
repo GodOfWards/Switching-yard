@@ -2,6 +2,24 @@
 
 Newest first. One entry per version bump.
 
+## 0.39.3
+
+**Fixed**
+- The car card keeps clear of the car it describes and of the notice
+  under the clock (#285). On a phone on its side it opens beside the
+  car, and a car shown from a job's sheet is framed off-centre so its
+  card fits.
+- The job chip shows the job's progress however long its name (#271):
+  it uses a smaller type, then shortens the name.
+- On a phone on its side, "Wheel slip" fits on one line (#262): the
+  controls' strip is a little wider.
+- A long notice reads whole on the narrowest phones (#301): it can run
+  to three lines.
+- Switch names and the arrow to the loco no longer sit under a notice
+  (#259).
+- Track number discs no longer sit under the clock, Skip or the chips
+  (#258).
+
 ## 0.39.2
 
 **Fixed**
