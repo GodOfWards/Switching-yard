@@ -1242,9 +1242,10 @@
   // numbers on top of each other; one off the screen stays put, as moving
   // it could bring it on. A disc under the buttons at the top left, the
   // Jobs button, the arrow to the loco and its distance (#231), Paused,
-  // the clock, Skip or an open chip (#258) moves on the same way (#210), or else back toward its fouling point,
-  // and failing a clear spot is left out, so neither half hides the
-  // other. By track id: the world point `p` and the screen point `c`, or
+  // the clock, Skip, an open chip (#258) or the notice while it shows, or
+  // one cut off by the screen's top edge (#328), moves on the same way
+  // (#210), or else back toward its fouling point, and failing a clear
+  // spot is left out, so neither half hides the other. By track id: the world point `p` and the screen point `c`, or
   // null where it's left out. Worked out once for each view.
   const BADGE_PAST = 12;   // m; retunable
   let badgeMemo = { view: null, at: null };
@@ -1255,8 +1256,13 @@
     // The column of buttons reaches to the screen's left edge, so a disc
     // moved out from under it never stops as a sliver in the gap; one
     // wholly off the screen isn't under it and stays off.
-    // The clock, Skip and any open chip stand over the top too (#258).
-    const buttons = nameButtonBoxes().map((b, i) => i === 0 ? { ...b, x0: 0 } : b).concat(clockBoxes(), openChipBoxes(), locoArrowBoxes(), pausedBox() || []);
+    // The clock, Skip and any open chip stand over the top too (#258), and
+    // so does the notice while it shows, as for the switch names (#259).
+    // The top edge is a line along y = 0: a disc across it is cut off,
+    // and one wholly above it is off the screen and stays put (#328).
+    const topEdge = { x0: -Infinity, x1: Infinity, y0: 0, y1: 0 };
+    const buttons = nameButtonBoxes().map((b, i) => i === 0 ? { ...b, x0: 0 } : b)
+      .concat(clockBoxes(), openChipBoxes(), locoArrowBoxes(), pausedBox() || [], noticeBox() || [], topEdge);
     const offButtons = c => buttons.every(b => c.x + discR <= b.x0 || c.x - discR >= b.x1 || c.y + discR <= b.y0 || c.y - discR >= b.y1);
     const offTargets = c => targets.every(t => Math.hypot(t.x - c.x, t.y - c.y) >= clearance);
     const offPlaced = c => placed.every(o => Math.hypot(o.x - c.x, o.y - c.y) >= discR * 2 + 4);

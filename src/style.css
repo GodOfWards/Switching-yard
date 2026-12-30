@@ -271,8 +271,11 @@
      is still wider than tall and isn't turned. Retunable. */
   @media (orientation: landscape) and (max-height: 520px) {
     body { flex-direction: row; padding-bottom: env(safe-area-inset-bottom); }
+    /* The body's padding already keeps the strip clear of a notch or the
+       home bar on either side, so its own padding takes no safe area and
+       the controls are as wide whatever the inset (#320). */
     #bar { border-top: 0; border-left: 1px solid var(--line); justify-content: center;
-      padding: 8px calc(12px + env(safe-area-inset-right)) 8px 12px; width: 260px; box-sizing: border-box; }
+      padding: 8px 12px; width: 260px; box-sizing: border-box; }
     #controls { grid-template-columns: repeat(4, 1fr); gap: 3px 6px;
       grid-template-areas: "load load load load" "revUp revUp thrUp thrUp" "revL revL thrL thrL" "revDown revDown thrDown thrDown"
         "lbUp lbUp tbUp tbUp" "lbL lbL tbL tbL" "lbDown lbDown tbDown tbDown" "emerg release slip sand"; }
