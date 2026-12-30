@@ -449,15 +449,20 @@
       if (fine) ribs(-W / 2 + sill, W / 2 - sill, 0, L, 0.6 * k, shade(p.body, 0.82));
       if (loaded) box(-W * 0.35, k, W * 0.7, L - 2 * k, p.w(P.load));
     },
-    // A round barrel narrower than the frame, the dome at the middle;
-    // close up, the platform round the dome.
+    // A round barrel narrower than the frame, the dome at the middle, and
+    // its service's two bands round the barrel where it has them (NEFA 560:
+    // one toward each end), the dome then in the bands' colour; close up,
+    // the platform round the dome. A sixth in and half a metre wide are the
+    // game's choice (the drawing has them over the bogies, about 14% in and
+    // 0.8 m wide); retunable.
     tank(L, W, k, fine, p, type, loaded) {
       const P = type.paint, bw = W * 0.82;
       box(-W / 2, 0, W, L, p.w(P.frame));
       roundBox(-bw / 2, 0.5 * k, bw, L - k, bw / 2, p.body);
+      if (p.band) for (const at of [L / 6, L * 5 / 6]) box(-bw / 2, at - 0.25 * k, bw, 0.5 * k, p.band);
       if (!loaded) hollow(L, W, k);
       if (fine) box(-W / 2, L / 2 - 0.8 * k, W, 1.6 * k, p.w(P.platform));
-      ctx.fillStyle = shade(p.body, 0.85); ctx.beginPath(); ctx.arc(0, L / 2, bw * 0.28, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = p.band || shade(p.body, 0.85); ctx.beginPath(); ctx.arc(0, L / 2, bw * 0.28, 0, Math.PI * 2); ctx.fill();
     },
     // Its sides at the edges (a blue body outside, a red stripe), wide
     // enough to tell its livery, the grey roof, its ends and dark gangways; close up, the roof vents.
@@ -522,7 +527,10 @@
     if (car && car.line) body = LINE_PAINT;
     const livery = type.liveries ? type.liveries[Math.floor(stockPick(key, 2) * type.liveries.length)] : null;
     const f = Math.round((1 + PAINT_WEAR * (stockPick(key, 3) - 0.5)) * 100) / 100, w = hex => shade(hex, f);
-    return { type, w, body: w(body), bar: livery ? livery.side : body, livery };
+    // A car in its old line's paint predates the service livery: no bands.
+    const band = !(car && car.line) && type.bandByLoad && Object.prototype.hasOwnProperty.call(type.bandByLoad, load)
+      ? w(type.bandByLoad[load]) : null;
+    return { type, w, body: w(body), bar: livery ? livery.side : body, livery, band };
   }
 
   // A notice's text broken into lines no wider than `w` px in the
