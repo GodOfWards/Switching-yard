@@ -17,7 +17,9 @@ line, the British companies before 1948, or a foreign standard) or
 - **2026-12-30** (project thread decision card, #318): Junín's depot
   fuel becomes **gas oil, 2 tanks a week**, as a third tank service
   beside wine and fuel oil. 2 a week is the derived ceiling below;
-  retunable. Built in #318.
+  retunable. Built in #318. Paint: the card said a yellow band; NEFA
+  560 gives green with black bands for internal service, found after
+  Tom's pick, so #318 builds green (retunable), not as part of his call.
 
 ## Answer
 
@@ -34,8 +36,8 @@ line, the British companies before 1948, or a foreign standard) or
   apart from public service: internal-service gas oil is a **green body
   with black bands and dome**, where a public-service (customer) gas-oil
   tank is black with a yellow band. A tank kept for departmental service
-  says so on its marking panel. **Confirmed** (NEFA 560, in force by 1976
-  and revised to 1983).
+  says so on its marking panel. **Confirmed** (NEFA 560, in force by 1976;
+  last dated 1983).
 - **Fuel came from an oil company refinery as service traffic, in a
   regular train, and the empties went back.** On the Belgrano in the
   1980s a twice-weekly local brought tank cars of locomotive diesel from
@@ -66,7 +68,7 @@ line, the British companies before 1948, or a foreign standard) or
 | "Service traffic is excluded from the cycles set by this regulation; the carriage of fuel and materials that one company makes for the use of others also counts as service traffic" (*El tráfico de servicio está excluído de los ciclos …; se considerará también como tráfico de servicio el transporte de combustible y materiales que realice una empresa para uso de otras*) | RGF 1995 compilation, car-supply regulation, art. 5 (`research/turnaround/sources/rgf-1995.pdf`, project files) | Confirmed | sourced |
 | FA's tank-car code: class 8 *tanque*, **8-0 petróleo y fuel-oil, 8-1 nafta y kerosene, 8-2 gas oil y diesel oil**, 8-6 water | NEFA 956–958 via [fa-freight-cars.md](fa-freight-cars.md) | Confirmed | sourced |
 | Paint (NEFA 560), **public service**: a **gas oil, diesel or kerosene** tank is black with a **yellow band** and black dome; a **petróleo or asphalt** tank black with a black band and dome | [fa-freight-cars.md](fa-freight-cars.md), Paint | Confirmed | sourced |
-| Paint (NEFA 560), **internal service** (*servicio interno*), a section of its own: **gas oil: green body (IRAM 01-1-140), black bands, black dome, white lettering**; lubricating oil green with green bands and black dome; weedkiller green throughout; fire service red. The bands (*faja*) are two hoops round the barrel, one toward each end. Note 6: a tank in exclusively departmental service says so in the panel's *reserva operativa* space (NEFA 555). Revisions: fire service added 24 Aug 1976, private owners 16 Jan 1978, last listed 5 Sep 1983 | [NEFA 560](https://www.argentina.gob.ar/sites/default/files/subidos_tanda_3/NEFA_560.pdf) (`fa-tank-car-paint-nefa560.png`, beside this file) | Confirmed | sourced |
+| Paint (NEFA 560), **internal service** (*servicio interno*), a section of its own: **gas oil: green body (IRAM 01-1-140), black bands, black dome, white lettering**; lubricating oil green with green bands and black dome; weedkiller green throughout; fire service red. The bands (*faja*) are two hoops round the barrel, one toward each end. Note 6: a tank in exclusively departmental service says so in the panel's *reserva operativa* space (NEFA 555). Revisions: fire service added 24 Aug 1976, private owners 16 Jan 1978, last dated 5 Sep 1983, emission 8 undated | [NEFA 560](https://www.argentina.gob.ar/sites/default/files/subidos_tanda_3/NEFA_560.pdf) (`fa-tank-car-paint-nefa560.png`, beside this file) | Confirmed | sourced |
 | In a train not hauled by an electric, diesel-electric or oil-burning loco (so coal or wood steam), loaded gas-oil or diesel-oil tanks ride as far from the loco as possible and at least six vehicles back; nafta or alcohol tanks, loaded or empty, likewise. Behind a diesel there is no such rule | RITO 1993 art. 197 b) 2 (`research/fa-operations/rito-1993.pdf`) | Confirmed | sourced |
 | Track work trains are asked for by the *jefe del distrito de Vía y Obras* from Control: loco, cars by class, where they gather, the exact site, days and hours | RITO 1993 art. 316–325 | Confirmed | sourced |
 | Switching of *coches y vagones de servicio* is kept to a minimum, and they are set on a track apart where possible while the rest of the train is worked | RITO 1993 art. 382 a) | Confirmed | sourced |
