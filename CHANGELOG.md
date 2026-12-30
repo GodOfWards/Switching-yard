@@ -2,6 +2,20 @@
 
 Newest first. One entry per version bump.
 
+## 0.40.1
+
+**Fixed**
+- A car that gets a red label after an east-end road loco has coupled on
+  stays where it stands: the train leaves without it and the cars beyond
+  it, and they say why (#287).
+- A departure held at the east end no longer waits forever for a car for
+  its own block that its build didn't list: the road loco takes it, up to
+  the 16-car limit (#288).
+- Time a departure stands on its way out, stopped short of something in
+  its way, now counts in the register as the yard's delay (#329). A road
+  train stopped by your train or your cars is put down as "Yard loco on
+  the route", no longer "Route not clear" (#326).
+
 ## 0.39.5
 
 **Fixed**
