@@ -227,6 +227,18 @@
       if (player) setNotice("Engine stopped: let go of Stop, then fuel pump off and battery off");
     } else if (c.running && c.fuelPressure < FUEL_PRESSURE_FIRES) c.running = false;
   }
+  // A new shift finds the player's engine idling, warm (#311; Tom,
+  // 2026-12-30): one left stopped is running when the shift changes, at
+  // Run unless the throttle was left open. One run dry stays dry until
+  // fuel comes. A skip over the change counts the engine stopped to the
+  // skip's end (restLocos() runs first). Retunable.
+  function engineForNewShift() {
+    const c = playerLoco().controls;
+    if (!c || c.running || c.fuel <= 0) return;
+    Object.assign(c, { battery: true, fuelPump: true, engineRun: !c.throttle, running: true, cranking: false, stopping: false,
+                       rpm: ENGINE_RPM[0], rpmRate: 0, fuelPressure: 1, oil: 1, water: Math.max(c.water, WATER_RUN_C) });
+    setNotice("Shift change: the new shift has the engine idling");
+  }
   function stepTraction(v, dt) {
     const c = v.controls, tr = tractionOf(v);
     if (!tr) return;

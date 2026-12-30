@@ -16,7 +16,8 @@ number is retunable.
   the governor's rpm, idle and notch 1 at 400, notch 8 at 1,025, evenly
   between. The rpm moves toward it at up to 60 rpm/s up and 45 down,
   easing in and out: about 3.6 s a notch and 12.6 s idle to full. Out of
-  fuel it runs down to a stop; over a skip it idles. The engine sound
+  fuel it runs down to a stop; over a skip it idles, unless the player
+  has stopped it (#311). The engine sound
   follows it.
 - **The engine starts as #310 has it** (Tom, 2026-12-29): the generator
   cranks it, about 1 s up to 110 rpm and 4 s on to 150. Cranking gives no
@@ -26,7 +27,7 @@ number is retunable.
 - **The player starts and stops it on a cab panel** (#311; Tom,
   2026-12-30; sources in
   [../reference/locomotive-start-up.md](../reference/locomotive-start-up.md)).
-  An Engine button in the yard's bottom-left corner opens it. Five
+  An Engine button at the yard's foot, beside the zoom buttons, opens it. Five
   controls, in order, each in English with FA's name small beneath (the
   RSD-16 crews' names, analogue for the RSD-35):
   1. **Battery** (*llave cuchilla*), on or off.
@@ -54,9 +55,11 @@ number is retunable.
   can be skipped. Water warms on to 75 °C while the engine runs and cools
   back toward 15 °C while it stands, slowly (a 3-hour time constant), so a
   short wait needs no warm-up. The temperatures but 49 are invented.
-- **A new shift starts with the engine idling** and warm (Tom): the panel
-  is for shutting it down on a long wait, to save idle fuel, and starting
-  it again. A stopped engine burns nothing, over a skip too.
+- **A new shift starts with the engine idling** and warm (Tom): a new
+  game, and each shift change, finds it running, at Run unless the
+  throttle was left open (an engine run dry stays dry). The panel is for
+  shutting it down on a long wait, to save idle fuel, and starting it
+  again. A stopped engine burns nothing, over a skip too.
 - **A stopped engine costs nothing else** for now: the battery doesn't
   run down and the brakes work as before (#338 asks whether they should).
 - **The load builds** toward the notch's over about 4 s, and falls in

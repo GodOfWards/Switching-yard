@@ -899,18 +899,18 @@
     if (skipOpen) closeSkipMenu();
   });
 
-  // The Engine button, over the yard's bottom-left corner, and the cab
+  // The Engine button, at the yard's foot beside the zoom column, and the cab
   // panel it opens (#311): the five controls in their order, battery, fuel
   // pump, engine control, Start and Stop, each in English with FA's name
   // small beneath (analogue: FA's RSD-16 crews' names, La Fraternidad
   // 1985), over the gauges they answer to, and a line naming the next
-  // step. A switch is tapped; Start and Stop are held while a finger stays
-  // down, let go wherever it lifts, even paused. The panel is built once
+  // step. A switch is tapped; Start and Stop are held while the finger
+  // that pressed it stays down, let go wherever it lifts, even paused. The panel is built once
   // and only its values change, so a held button stays the same element.
   // The button's dot: sage running and answering the throttle, ochre
   // running on Idle, warming or starting, grey stopped. Retunable.
   const engineBtn = document.getElementById("engineBtn"), enginePanel = document.getElementById("enginePanel");
-  let engineOpen = false, engineHeld = null;
+  let engineOpen = false, engineHeld = null;   // engineHeld: the held button and the finger holding it
   const PANEL_CONTROLS = [
     { ctl: "battery", name: "Battery", fa: "llave cuchilla" },
     { ctl: "fuelPump", name: "Fuel pump", fa: "llaves F.P.B." },
@@ -942,7 +942,7 @@
     if (c.running && c.cranking) return { state: "Caught", hint: "Let go of Start", next: null, dot: "warn" };
     if (c.running && !c.engineRun) return { state: "Running at Idle", hint: "Next: engine control to Run. To stop: hold Stop", next: "engineRun", dot: "warn" };
     if (c.running && !engineAnswers(c)) return { state: "Warming up", hint: `The throttle waits for warm water: ${warm}. Skip covers it`, next: null, dot: "warn" };
-    if (c.running) return { state: "Running", hint: "To stop: engine control to Idle, then hold Stop", next: "engineRun", dot: "on" };
+    if (c.running) return { state: "Running", hint: "To stop: Idle, then hold Stop", next: "engineRun", dot: "on" };
     if (c.cranking) return { state: "Cranking", hint: "Hold Start until the oil light goes out", next: "start", dot: "warn" };
     if (c.rpm > 0) return { state: "Stopping", hint: "Wait for the engine to stop turning", next: null, dot: "" };
     const off = { state: "Stopped", dot: "" };
@@ -987,18 +987,19 @@
     e.preventDefault();
     if (b.dataset.act === "close") { engineOpen = false; return; }
     if (b.dataset.ctl) unlessPaused(() => setPanelSwitch(b.dataset.ctl, !playerLoco().controls[b.dataset.ctl]))();
-    else if (b.dataset.hold && !paused) {
-      engineHeld = b.dataset.hold;
-      (engineHeld === "start" ? setStart : setStop)(true);
+    else if (b.dataset.hold && !paused && !engineHeld) {     // one held at a time; a second finger does nothing
+      engineHeld = { hold: b.dataset.hold, pointer: e.pointerId };
+      (engineHeld.hold === "start" ? setStart : setStop)(true);
     }
   });
-  const letGoEngine = () => {
-    if (!engineHeld) return;
-    (engineHeld === "start" ? setStart : setStop)(false);
+  // Only the finger that pressed it lets it go (or the page losing focus).
+  const letGoEngine = e => {
+    if (!engineHeld || (e && e.pointerId !== undefined && e.pointerId !== engineHeld.pointer)) return;
+    (engineHeld.hold === "start" ? setStart : setStop)(false);
     engineHeld = null;
   };
   for (const ev of ["pointerup", "pointercancel"]) window.addEventListener(ev, letGoEngine);
-  window.addEventListener("blur", letGoEngine);
+  window.addEventListener("blur", () => letGoEngine(null));
 
   // The dev overlay (#42): a long press of DEV_PRESS_SECONDS on the version
   // number turns it on or off; a tap on the panel's header folds it; Save
