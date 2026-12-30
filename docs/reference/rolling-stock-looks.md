@@ -19,6 +19,11 @@ covers the look.
   not the gasoil yellow band. Wine is NEFA 560's own row; fuel oil has
   none, so its colour is derived from the petroleum and asphalt row. **No grain triangles**: they're
   on the sides only.
+  *Added 2026-12-30 (#318):* Junín's depot tanks carry **gas oil** in
+  NEFA 560's internal-service (*servicio interno*) livery: green body
+  (IRAM 01-1-140), black bands and dome. Confirmed for the paint; the
+  screen green is matched by eye, and the bands' place and width are the
+  game's (retunable). See [fa-service-traffic.md](fa-service-traffic.md).
 - **Paint: clean, with a little wear**: base colours from the drawings, a
   slight fade or grime per car that stays the same, subtle enough that
   kinds still read apart.

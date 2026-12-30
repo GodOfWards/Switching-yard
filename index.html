@@ -6689,9 +6689,11 @@
       if (loaded) box(-W * 0.35, k, W * 0.7, L - 2 * k, p.w(P.load));
     },
     // A round barrel narrower than the frame, the dome at the middle, and
-    // its service's two bands round the barrel a sixth in from each end
-    // (NEFA 560) where it has them, the dome then in the bands' colour;
-    // close up, the platform round the dome.
+    // its service's two bands round the barrel where it has them (NEFA 560:
+    // one toward each end), the dome then in the bands' colour; close up,
+    // the platform round the dome. A sixth in and half a metre wide are the
+    // game's choice (the drawing has them over the bogies, about 14% in and
+    // 0.8 m wide); retunable.
     tank(L, W, k, fine, p, type, loaded) {
       const P = type.paint, bw = W * 0.82;
       box(-W / 2, 0, W, L, p.w(P.frame));
