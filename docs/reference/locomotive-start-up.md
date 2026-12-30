@@ -151,7 +151,9 @@ design point for #311.
   oil pressure, which also sounds the alarm and stops the engine). Its
   control compartment has the start button, a stop button and the
   *llave control* side by side, as on the RS-11 (La Fraternidad pp. 204,
-  209, 212). **Confirmed**, sourced for the RSD-16 at FA. Where its
+  209, 212). That diagram is titled "Gabinete alta tensión – ALCO": it
+  draws an ALCo-built RSD-16, and the MLW-built ("Montreal")
+  compartment isn't drawn. **Confirmed**, sourced for the RSD-16 at FA. Where its
   engine control switch sits for the start is not stated.
 - **For the RSD-35 (251 engine, 1961–63)** no source says which. Both
   families agree on the cue: **let go once a light goes out because oil
@@ -194,7 +196,7 @@ inspection sheet uses the same name it is noted (2010s, today's practice).
   ***llave de potencia (roseta)*** that must be at ***"MARCHA"*** for the
   engine to rev and the loco to pull (pp. 205–206), and the control
   compartment's diagram labels a ***llave control*** beside the start and
-  stop buttons (p. 212). By function and place these are the engine
+  stop buttons (p. 212, the ALCo-built compartment). By function and place these are the engine
   control switch; whether the two names are one switch is
   **Unconfirmed**. At **Idle** the engine runs but stays at idle whatever
   the throttle says, and its unit gives no power or dynamic braking:
@@ -211,7 +213,7 @@ inspection sheet uses the same name it is noted (2010s, today's practice).
   the light goes out. Let go sooner and the governor shuts the fuel off.
   **Confirmed** for the WDM-2; analogue for the RSD-35.
 - **Stop button**, ***botón de parada*** (FA's RSD-16 control
-  compartment, p. 212). The normal stop. **Confirmed**.
+  compartment, p. 212, the ALCo-built one). The normal stop. **Confirmed**.
 - **Emergency stop**, ***botón o interruptor de parada de emergencia***:
   on FA's RSD-16, once used it is "saltado hacia el exterior el botón
   negro" and is reset by pushing the black button back in; until then
@@ -250,8 +252,9 @@ RSD-16 at FA; analogue for the RSD-35.
 
 | | FA RSD-16 | ALCo RS-11 |
 |---|---|---|
-| Fuel | 3.5 kg/cm² | 35–50 psi (2.4–3.4 bar) |
-| Engine oil | 4–5 kg/cm² | 35 psi (2.4 bar) minimum after start |
+| Fuel | 3.5 kg/cm² (50 psi) | 35–50 psi (2.4–3.4 bar) "at all engine speeds" |
+| Engine oil, running | 4–5 kg/cm² (57–71 psi) | 55–60 psi (3.9–4.2 bar), "Lubricating Oil Pressure Gauge" |
+| Engine oil, just after the start | | 35 psi (2.4 bar) minimum, step 12 |
 | Main reservoirs | 8–9 kg/cm² | |
 
 ## Shutting down
@@ -270,7 +273,7 @@ RSD-35.
 6. **Open the battery switch.**
 
 - **FA:** the stop button is there on FA's RSD-16 (*botón de parada*,
-  p. 212), and art. 243 b requires the engine stopped when nobody stays
+  p. 212, ALCo-built), and art. 243 b requires the engine stopped when nobody stays
   with the loco (above). **Confirmed**.
 - **The red stop button** on the control stand (the stop-run switch)
   stops the engine, and every engine in a multiple-unit consist, but is
@@ -312,8 +315,11 @@ RSD-35.
   RSD-16's does is **analogue**.
 - **MLW-built units.** FA's RSD-16 manual tells "unidades Montreal"
   apart from ALCo-built ones where parts sit differently (the D.M.R.
-  relay, air cocks, shutter cocks); the start and stop controls are
-  given once for both (La Fraternidad pp. 205–206, 210). The San
+  relay, air cocks, shutter cocks). Its fault tables give the start and
+  stop controls once for both (La Fraternidad pp. 204–206, 210), but its
+  one compartment diagram (p. 212) is the ALCo-built unit's; the Montreal
+  compartment, the kind the RSD-35s had, isn't drawn, so where each
+  switch sits on an MLW unit is **Unconfirmed**. The San
   Martín's 70 RSD-35s were MLW-built ([locomotives.md](locomotives.md#alco-rsd-35-the-yard-engine)).
   **Confirmed** for the RSD-16; analogue for the RSD-35.
 - **Brakes.** The DL-535 has an air compressor-exhauster; that this is
