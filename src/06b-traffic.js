@@ -299,17 +299,20 @@
     const nextRun = runsBetween(job.due + 1, job.due + 2 * DAY).find(r => timetableEntry(r.tt).block === job.block);
     const next = nextRun ? timetableEntry(nextRun.tt).number : null;
     for (const id of going) sendAway(id, at, `Left on ${trainName(tt)}${late >= ON_TIME_SECONDS ? `, ${lateText(late)} late` : ""}`, !!taken);
-    for (const id of missed) logCar(id, `Missed ${tt.number}, ${missedWhy(id, job.block)}${next ? `; waits for ${next}` : ""}`, at);
+    for (const id of missed) logCar(id, `Missed ${tt.number}, ${missedWhy(id, job.block, going.length >= DEPARTURE_MAX_CARS)}${next ? `; waits for ${next}` : ""}`, at);
     job.departed = { at, cars: going.length, late, missed: missed.length, next };
     const d = { ...(delay || { cause: "Build not ready", yardLate: late }) };
     if (job.root && d.cause && /build not ready$/i.test(d.cause)) d.cause += `, ${job.root}`;
     registerTrain({ number: tt.number, name: trainName(tt), passenger: false, kind: "departure", booked: job.due, late,
                     ...d, missed: missed.length, next });
   }
-  // Why car `id`, for `block`, wasn't on its train.
-  function missedWhy(id, block) {
+  // Why car `id`, for `block`, wasn't on its train: `full` when the train
+  // left with DEPARTURE_MAX_CARS (#288). One coupled to a red-labelled
+  // car was cut off with it (#287).
+  function missedWhy(id, block, full = false) {
     if (inPlayerTrain(state.vehicles[id])) return "in the loco's train";
-    if (dispositionMet(id)) return "not in its cut";
+    if (dispositionMet(id)) return trainOf(state.vehicles[id]).vehicles.some(redLabel) ? "behind a red-labelled car"
+      : full ? "train full" : "not in its cut";
     return `not on Track ${blockTracks(block).map(t => YARD_TRACKS[t].number).join(" or ")}`;
   }
   // Car `id` leaves at `at` on a trip to its waybill's station: off the
