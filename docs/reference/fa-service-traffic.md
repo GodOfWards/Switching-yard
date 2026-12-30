@@ -14,8 +14,10 @@ line, the British companies before 1948, or a foreign standard) or
 
 ## Decided (Tom)
 
-None yet. The retune questions are in [What this means for the
-game](#what-this-means-for-the-game).
+- **2026-12-30** (project thread decision card, #318): Junín's depot
+  fuel becomes **gas oil, 2 tanks a week**, as a third tank service
+  beside wine and fuel oil. 2 a week is the derived ceiling below;
+  retunable. Built in #318.
 
 ## Answer
 
@@ -24,16 +26,23 @@ game](#what-this-means-for-the-game).
   the rules that cycle revenue cars. **Confirmed**, FA's freight
   regulations.
 - **A diesel depot took gas oil, not fuel oil.** FA's car code gives gas
-  oil and diesel oil their own tank class, and paints those tanks with a
-  yellow band; fuel oil (*petróleo*) is a different class and band.
-  Fuel oil fired steam and industry. **Confirmed.** The game loads Junín's
-  depot tanks with "fuel oil": see below.
+  oil and diesel oil their own tank class; fuel oil (*petróleo*) is a
+  different class. Fuel oil fired steam and industry. **Confirmed.** The
+  game loads Junín's depot tanks with "fuel oil": see below.
+- **FA had its own tanks for gas oil in internal service, painted
+  green.** FA's tank paint standard has a *servicio interno* section
+  apart from public service: internal-service gas oil is a **green body
+  with black bands and dome**, where a public-service (customer) gas-oil
+  tank is black with a yellow band. A tank kept for departmental service
+  says so on its marking panel. **Confirmed** (NEFA 560, in force by 1976
+  and revised to 1983).
 - **Fuel came from an oil company refinery as service traffic, in a
   regular train, and the empties went back.** On the Belgrano in the
   1980s a twice-weekly local brought tank cars of locomotive diesel from
   YPF's La Plata refinery to the Tapiales depot, a "company-freight"
-  train. **Secondary**, analogue for the San Martín. Who owned the tanks
-  (FA, YPF or a private owner) is **Unconfirmed**.
+  train. **Secondary**, analogue for the San Martín. That such trains
+  used FA's green internal-service tanks fits NEFA 560 but no photo of
+  one was found (**Unconfirmed**).
 - **At the depot the tanks emptied into underground cisterns beside the
   engine shed**, and a pump lifted the fuel to the locos' filling point.
   The British companies did the same with fuel oil before 1948; Junín has
@@ -56,7 +65,8 @@ game](#what-this-means-for-the-game).
 |---|---|---|---|
 | "Service traffic is excluded from the cycles set by this regulation; the carriage of fuel and materials that one company makes for the use of others also counts as service traffic" (*El tráfico de servicio está excluído de los ciclos …; se considerará también como tráfico de servicio el transporte de combustible y materiales que realice una empresa para uso de otras*) | RGF 1995 compilation, car-supply regulation, art. 5 (`research/turnaround/sources/rgf-1995.pdf`, project files) | Confirmed | sourced |
 | FA's tank-car code: class 8 *tanque*, **8-0 petróleo y fuel-oil, 8-1 nafta y kerosene, 8-2 gas oil y diesel oil**, 8-6 water | NEFA 956–958 via [fa-freight-cars.md](fa-freight-cars.md) | Confirmed | sourced |
-| Paint (NEFA 560): a **gas oil, diesel or kerosene** tank is black with a **yellow band** and black dome; a **petróleo or asphalt** tank black with a black band and dome | [fa-freight-cars.md](fa-freight-cars.md), Paint | Confirmed | sourced |
+| Paint (NEFA 560), **public service**: a **gas oil, diesel or kerosene** tank is black with a **yellow band** and black dome; a **petróleo or asphalt** tank black with a black band and dome | [fa-freight-cars.md](fa-freight-cars.md), Paint | Confirmed | sourced |
+| Paint (NEFA 560), **internal service** (*servicio interno*), a section of its own: **gas oil: green body (IRAM 01-1-140), black bands, black dome, white lettering**; lubricating oil green with green bands and black dome; weedkiller green throughout; fire service red. The bands (*faja*) are two hoops round the barrel, one toward each end. Note 6: a tank in exclusively departmental service says so in the panel's *reserva operativa* space (NEFA 555). Revisions: fire service added 24 Aug 1976, private owners 16 Jan 1978, last listed 5 Sep 1983 | [NEFA 560](https://www.argentina.gob.ar/sites/default/files/subidos_tanda_3/NEFA_560.pdf) (`fa-tank-car-paint-nefa560.png`, beside this file) | Confirmed | sourced |
 | In a train not hauled by an electric, diesel-electric or oil-burning loco (so coal or wood steam), loaded gas-oil or diesel-oil tanks ride as far from the loco as possible and at least six vehicles back; nafta or alcohol tanks, loaded or empty, likewise. Behind a diesel there is no such rule | RITO 1993 art. 197 b) 2 (`research/fa-operations/rito-1993.pdf`) | Confirmed | sourced |
 | Track work trains are asked for by the *jefe del distrito de Vía y Obras* from Control: loco, cars by class, where they gather, the exact site, days and hours | RITO 1993 art. 316–325 | Confirmed | sourced |
 | Switching of *coches y vagones de servicio* is kept to a minimum, and they are set on a track apart where possible while the rest of the train is worked | RITO 1993 art. 382 a) | Confirmed | sourced |
@@ -96,9 +106,13 @@ Retiro → Junín; west is the live alternative. What would settle it: a
 San Martín working timetable showing a fuel train, or FA's YPF supply
 contract by depot.
 
-**Whose tanks: Unconfirmed.** The Belgrano caption calls the train
-"company freight", which says the traffic was the railway's own, not who
-owned the cars; YPF and private owners also ran tanks (NEFA 560 note 4).
+**Whose tanks: FA's own, in green internal-service paint, is the
+reading NEFA 560 supports.** Its *servicio interno* gas-oil row shows FA
+kept tanks for its own gas oil, apart from customers' (**Confirmed** that
+the class existed). That a given depot's fuel came in them rather than in
+YPF's or a private owner's tanks is **Unconfirmed**; the Belgrano caption
+calls the train "company freight", which describes the traffic, not the
+owner.
 
 ## 3. Unloading at the depot
 
@@ -187,14 +201,15 @@ The game's figures against the research (fixing them is Tom's call):
 
 | | Game (v0.39.0) | Research | Status |
 |---|---|---|---|
-| Fuel load | "fuel oil", a fuel-oil tank (black band) | **Gas oil**, class 8-2, yellow band | Confirmed |
+| Fuel load | "fuel oil", a fuel-oil tank (black band) | **Gas oil**, class 8-2 | Confirmed |
+| Fuel tanks' paint | black (fuel oil's) | FA's internal-service gas oil: **green, black bands and dome** (a customer's gas-oil tank would be black with a yellow band) | Confirmed (paint); that Junín's came in them Unconfirmed |
 | Fuel origin | Retiro → Junín | East (260 km) is the likelier; west from Luján de Cuyo on the line's own fuel-oil traffic is the alternative; not found | Assumed |
 | Fuel rate | 8 tanks a week | Switchers alone: a tank every 4–14 weeks; about 2 a week is the ceiling if every passing road loco fuelled at Junín (not found). 8 a week is about the whole line's supply | Unconfirmed (derived) |
 | Unloading | a cut in 3 h (`DEPOT_UNLOAD_TIME`) | ½–1 h a tank pumped, longer by gravity; a 6-tank cut on one hose in 3–6 h | Unconfirmed |
-| Fuel cars' owner | pool cars like any tank | Service traffic (Secondary, Belgrano); owner FA, YPF or private not found | Unconfirmed |
+| Fuel cars' owner | pool cars like any tank | FA's internal-service tanks existed (Confirmed); that Junín's fuel came in them, likely but Unconfirmed | Unconfirmed |
 | Materials | Junín → Membrillar, open cars, 4 a week | Junín shipped materials (Secondary); a few cars a week rests on its being the line's stores (Unconfirmed); Membrillar invented | Unconfirmed |
 
-Not changed in the game by this research; the retune is put to Tom.
+Not changed in the game by this research; Tom's retune is built in #318.
 
 ## Searched, not found (2026-12-30)
 
