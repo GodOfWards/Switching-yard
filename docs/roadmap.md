@@ -73,8 +73,8 @@ In the order the plan reaches them; none blocks steps 1 to 9.
 Decided since the draft (Tom, 2026-12-28): **Palmira is the third yard**
 (#243, decision card), and **derailment stays in the backlog** (#14).
 
-1. **Sound's open calls** (#233): on by default, where the button goes,
-   a horn now or later.
+1. ~~**Sound's open calls** (#233)~~: decided 2026-12-30, off by
+   default, the button under Pause, the horn later (#322).
 2. **Long runs** (#187), before network stage 6.
 3. **The phone playtest** (#19), whenever Tom plays; its notes are tuned
    CONFIG values and go ahead of everything else when they come.

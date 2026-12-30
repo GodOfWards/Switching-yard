@@ -3,6 +3,32 @@
 Design calls Tom has made, newest first, with where they were made. The
 values these produced live in CONFIG and WORLD DATA in `index.html`.
 
+## 2026-12-30: Start-up panel, skip past a road train stopped by what the player can't clear, sound off by default (#311, #295, #233)
+
+Made on the project thread's decision cards, each the option Claude
+recommended; #233's default then changed in the project chat.
+
+- **The engine start-up is a short cab panel, strict, with shutdown**
+  (#311): about five thumb-sized controls in the real order (battery,
+  fuel pump, engine control switch, hold Start until it catches, warm-up
+  before loading). A missed or out-of-order step does no damage: the
+  engine won't crank or catch, and a notice says which step is missing.
+  A Stop control lets the player save idle fuel. The exact steps wait
+  on research into the RSD-35's real start and shutdown.
+- **A skip goes ahead while a road train stands stopped on sight by
+  what the player can't clear** (#295): their loco out of fuel, or a
+  red-labelled car, as for through trains in #292 and #293. It stands
+  through the skip, its wait the yard's, and the skip stops when fuel
+  comes or the car is fixed.
+- **Sound is off by default** (#233; Tom, in the project chat: "Off
+  until you tap the speaker, by default"): it stays off until the player
+  taps the speaker, and the choice is kept from then on. The card first
+  kept it on, on the premise that a phone on silent stays silent; that
+  holds on an iPhone, but Android's silent mode doesn't mute a page's
+  sound, so Tom changed the pick. The on/off button stays under Pause.
+  A horn with RITO's signals comes later, as #322. This settles the
+  three calls the 2026-12-28 sound entry (#228) lists as still open.
+
 ## 2026-12-30: Junín's depot fuel is gas oil, 2 tanks a week (#318)
 
 Made on the project thread's decision card, after the service-traffic
@@ -231,7 +257,8 @@ Made in the "Add sound to the game" project thread.
   sure they may be published) and over sounds made in code with no
   reference.
 - Still open on the issue: whether sound is on by default, where the
-  button sits, and a horn control.
+  button sits, and a horn control. Settled in the 2026-12-30 entry
+  above (#233).
 
 ## 2026-12-27: Par for set-back tracks, on-demand lines, the yardmaster's role (#204, #179, #60)
 
