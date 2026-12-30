@@ -3,6 +3,21 @@
 Design calls Tom has made, newest first, with where they were made. The
 values these produced live in CONFIG and WORLD DATA in `index.html`.
 
+## 2026-12-30: Derailment stays flag and log only (#14)
+
+Made in the project chat on 2026-12-28 ("No go for derailment, we're
+leaving it in the backlog") and recorded on #14, then kept in the project
+chat on 2026-12-30 ("I'd prefer derailment to be log only, still").
+
+- **A trail-through is only flagged and logged** (#14), as built in
+  v0.30.0. Nothing is damaged and nothing derails, although the
+  spring-switch research (#183) is done and the physics check in
+  [reference/fa-switches.md](reference/fa-switches.md) found
+  trail-through detection sound, the two conditions the 2026-12-26 call
+  waited on. The damage and derailment rule decided then stays written
+  down in [design/results.md](design/results.md) in case it comes back,
+  which it does only when Tom asks.
+
 ## 2026-12-30: The engine idles at 400 rpm (#309)
 
 Recorded on the issue, which was closed as not planned.

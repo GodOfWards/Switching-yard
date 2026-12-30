@@ -64,10 +64,11 @@ an economy or reward system.
   label. Implementation choices, retunable: the rerailing and repair
   times, whether a derailed car also gets a red label, and how the player
   is told a switch is damaged.
-  **For now, flag and log only** (Tom, 2026-12-26): a trail-through is
-  shown and logged, but nothing is damaged and nothing derails, until the
-  spring-switch research (#183) is done and the physics is shown to
-  detect a trail-through correctly. It is flagged when the leading end of
+  **Flag and log only** (Tom, 2026-12-26; kept on 2026-12-28 and
+  2026-12-30 after the research and the physics check were done): a
+  trail-through is shown and logged, but nothing is damaged and nothing
+  derails. The damage and derailment above are in the backlog and come
+  back only when Tom asks. It is flagged when the leading end of
   a move (the player's train, a cut not coupled to the loco, or a train
   the station drives) trails through a switch set against it: a notice
   ("Trailed through R7 against its setting"), a line on the browser
