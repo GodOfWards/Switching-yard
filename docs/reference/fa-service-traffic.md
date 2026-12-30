@@ -171,7 +171,7 @@ not on a measurement** (**Unconfirmed**). The renewal plan gives only a
 loose line-wide ceiling, since most renewal tonnage didn't start at
 Junín: rails came from the mills and La Plata's welding shop, ties from
 the quebracho supply; Junín's own output was fittings, spikes and brake
-shoes. The working: 1,142 km of full renewal over the 1979–1983 plan
+shoes. The working: 1,142 km of full renewal spread over about the 1979–1983 plan
 (World Bank 1979 ¶2.19 and ¶2.08, Confirmed) is about 230 km a year
 FA-wide; the San Martín's 13–20% share is 30–46 km a year. At about
 250 t a km of rails, ties and fittings (rails 2 × 1,000 m at about
