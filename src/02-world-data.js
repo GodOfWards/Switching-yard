@@ -23,16 +23,21 @@
   // screen values matched by eye, as the IRAM codes' are not published,
   // and fuel oil's black lightened to a dark grey so it reads on the yard.
   // A kind with `oneService` keeps one service, a flow's load, for good
-  // (#176): a tank carries wine or fuel oil, never both. A tank's body is
-  // by its service (`byLoad`; any other, fuel oil's black), so it doesn't
-  // change between trips, and a share of the wine tanks are private
+  // (#176): a tank carries one of wine, fuel oil or gas oil (Tom,
+  // 2026-12-30, #318), never two. A tank's body is by its service
+  // (`byLoad`; any other, fuel oil's black), and so are the two bands
+  // round its barrel (`bandByLoad`; none where it has none), so it doesn't
+  // change between trips. Gas oil is the railway's own depot fuel, in
+  // FA's internal-service livery: green, black bands and dome (NEFA 560,
+  // servicio interno; docs/reference/fa-service-traffic.md); the green
+  // matched by eye. A share of the wine tanks are private
   // owners' blue (NEFA 560 note 4; not dated to the FA era, so the share
   // is retunable). A coach's sides are one of its kind's `liveries`, picked
   // per coach.
   const FA_PAINT = {
     yellow: "#e8a92e", red: "#c23b2e", charcoal: "#33302c", frame: "#2a2a2a",
     grey: "#a7abaa", greyDark: "#8d9190", runningBoard: "#6f6a62", floor: "#4a3d33", load: "#8b7f70",
-    deck: "#d0ab36", oil: "#4a4c51", wine: "#9fa4a6", privateBlue: "#3d6db0", platform: "#555753",
+    deck: "#d0ab36", oil: "#4a4c51", wine: "#9fa4a6", serviceGreen: "#3f6b44", privateBlue: "#3d6db0", platform: "#555753",
     coachRoof: "#b8bbbc", coachGrey: "#c9c5ca", white: "#e9e8e3", blue: "#2a5aa8", darkBlue: "#1d3561",
     brown: "#6e4a33", gangway: "#2b2b2b",
   };
@@ -89,7 +94,8 @@
     plataforma: { name: "Plataforma",     code: "68", length: 19.5, tare: 19, carga: 61, axles: 4, bearing: "plain",
                  look: "flat", colour: FA_PAINT.deck, paint: { frame: FA_PAINT.frame, load: FA_PAINT.load } },
     tanque:    { name: "Vagón tanque",    code: "82", length: 14,   tare: 21, carga: 50, axles: 4, bearing: "plain",
-                 look: "tank", colour: FA_PAINT.oil, byLoad: { wine: FA_PAINT.wine }, oneService: true,
+                 look: "tank", colour: FA_PAINT.oil, byLoad: { wine: FA_PAINT.wine, "gas oil": FA_PAINT.serviceGreen },
+                 bandByLoad: { "gas oil": FA_PAINT.oil }, oneService: true,
                  privateOwner: { load: "wine", share: 0.25, colour: FA_PAINT.privateBlue },
                  paint: { frame: FA_PAINT.frame, platform: FA_PAINT.platform } },
     // Passenger coaches (#77): one Materfer body, a kind for each FA code.
@@ -702,7 +708,10 @@
         wineJunin:    { from: "mendoza", to: "junin",      type: "cubierto",  load: "wine in casks",           perWeek: 10, atHome: "shed" },
         merchMendoza: { from: "retiro",  to: "mendoza",    type: "cubierto",  load: "merchandise",             perWeek: 22 },
         merchJunin:   { from: "retiro",  to: "junin",      type: "cubierto",  load: "merchandise",             perWeek: 16, atHome: "shed" },
-        fuelJunin:    { from: "retiro",  to: "junin",      type: "tanque",    load: "fuel oil",                perWeek: 8, atHome: "depot" },
+        // The depot's own gas oil (Tom, 2026-12-30, #318): 2 a week, the
+        // derived ceiling if every road loco through Junín fuelled here
+        // (docs/reference/fa-service-traffic.md). Retunable.
+        fuelJunin:    { from: "retiro",  to: "junin",      type: "tanque",    load: "gas oil",                 perWeek: 2, atHome: "depot" },
         lotsVedia:    { from: "junin",   to: "vedia",      type: "cubierto",  load: "small lots",              perWeek: 8, atHome: "shed" },
         lotsOHiggins: { from: "junin",   to: "ohiggins",   type: "cubierto",  load: "small lots",              perWeek: 4, atHome: "shed" },
         materials:    { from: "junin",   to: "membrillar", type: "bordeAlto", load: "materials",               perWeek: 4, atHome: "materials" },
