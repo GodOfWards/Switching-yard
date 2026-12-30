@@ -431,7 +431,9 @@
     const leg = ROAD_LEGS[r.route][r.leg], t = trainOf(state.vehicles[r.vehicles[0]]);
     const hit = findObstacle(roadHead(r), ROAD_SIGHT_MARGIN + 5, t.id), other = hit && hit.kind === "train" && state.trains[hit.train];
     if (!other || (leg.stop === "cut" && takesFrom(r, other, endVehicle(other, hit.which).id))) return null;
-    const end = roadHead(r), ahead = new Set(legHits(leg, alongOf(leg, end.seg, end.s), Infinity, r).map(h => h.id));
+    const end = roadHead(r);
+    if (!leg.index[end.seg]) return null;   // off its route (driveRoad()): it stands, and refuses the skip
+    const ahead = new Set(legHits(leg, alongOf(leg, end.seg, end.s), Infinity, r).map(h => h.id));
     const onWay = other.vehicles.filter(id => ahead.has(id));
     return onWay.length ? onWay : other.vehicles.slice();
   }
