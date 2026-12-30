@@ -45,6 +45,7 @@ game builds on them are in [../design/](../design/README.md).
 |---|---|
 | [locomotives.md](locomotives.md) | Switcher candidates (Class 08, SW1500, GM G12, GAIA); why the yard engine is an ALCO RSD-35, its figures; the ALCo RSD-16 on the *Aconcagua* and the through freights |
 | [diesel-traction.md](diesel-traction.md) | How a DC diesel-electric pulls: notches, adhesion and slip, traction motor heating and short-time ratings, fuel per notch, a switcher's duty cycle, fuelling at Junín, inspection |
+| [locomotive-start-up.md](locomotive-start-up.md) | Starting and shutting down an ALCo diesel, from ALCo's 1959 and 1963 operating manuals: battery, control and fuel pump, engine control switch, start button held until the starting light goes out, warm-up to 49 °C, generator field; the stop button and shutdown; what the starting circuit waits for (WDM-2); FA's RSD-35 as the case; against #311's guessed panel |
 | [diesel-sound.md](diesel-sound.md) | How a locomotive diesel sounds and why: the ALCo 251's firing frequencies (six, twelve, sixteen) against an EMD 645, rpm ramp, load and turbo lag; why v0.32.0's engine misses; how sims and procedural audio make one; the recommended model; freely licensed recordings with licences |
 | [train-physics.md](train-physics.md) | Rolling and starting resistance (Davis), curve drag, brakes, air, hand brakes, slack, FA coupler types and which vehicles carried them |
 | [argentine-rolling-stock-naming.md](argentine-rolling-stock-naming.md) | Line initials, FA loco numbers, Spanish car type names, current operators |
