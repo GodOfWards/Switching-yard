@@ -166,33 +166,41 @@
 
   // When what the yard holds a through train for, its block `b`, can be
   // cleared by the player, if it can't now (#292; Tom, 2026-12-28), or
-  // null: with anything in the train's way, or on the track of the
-  // authority it waits for, nothing moves while their loco is out of fuel,
-  // until fuel is brought out; and a red-labelled car (#273) stays there
-  // until it's fixed. The later of those. Held for a road train (#293;
-  // Tom, 2026-12-29): when the player can clear what that road train
-  // waits on, if it's theirs. In play that's an arrival accepted but kept
-  // at its edge past its time by anything of the player's on its way in
-  // (keptAtEdge()), which can't move while their loco is out of fuel,
-  // until fuel is brought out. The other causes are covered for
-  // when they arise (none can hold a through train today: a road train
-  // stopped on sight already refuses the skip, #295): an authority the
-  // player holds, as above, or their loco, its route or its track in its
-  // way while their loco is dry. A road train waiting on anything else
-  // goes on by itself, so the skip waits.
+  // null: what is in the train's way, or on the track of the authority it
+  // waits for (wayClearAt()). Held for a road train (#293; Tom,
+  // 2026-12-29): when the player can clear what that road train waits
+  // on, if it's theirs. In play that's an arrival accepted but kept at
+  // its edge past its time by anything of the player's on its way in
+  // (keptAtEdge()), or a road train stopped on sight by it (#295), each
+  // as for the through train's own way: their loco out of fuel, or a
+  // red-labelled car (#295 widened #293 to count one, retunable). The
+  // other causes are covered for when they arise (none can hold a
+  // through train today): an authority the player holds, as above, or
+  // their loco, its route or its track in its way while their loco is
+  // dry, a red car not counted there. A road train waiting on anything
+  // else goes on by itself, so the skip waits.
   function clearableAt(b) {
     if (b.road) {
       const o = b.road, c = playerLoco().controls;
       if (AUTHORITIES[o.why]) return clearableAt({ authority: o.why });
-      const kept = o.kind === "arrival" && o.status === "accepted" && state.clock >= o.enters && keptAtEdge(o);
-      const onPlayer = kept || ["track", "route", "loco"].includes(o.why) || (o.status === "running" && o.blocked);
-      return onPlayer && c.emptyAt !== null ? c.emptyAt + FUEL_RESCUE_SECONDS : null;
+      const stopped = stoppedRoadIds(o);
+      if (stopped) return wayClearAt(stopped);
+      const kept = o.kind === "arrival" && o.status === "accepted" && state.clock >= o.enters ? keptIds(o) : [];
+      if (kept.length) return wayClearAt(kept);
+      return ["track", "route", "loco"].includes(o.why) && c.emptyAt !== null ? c.emptyAt + FUEL_RESCUE_SECONDS : null;
     }
-    const ids = b.way ? b.ids : b.authority ? Object.keys(state.vehicles).filter(id => {
+    return wayClearAt(b.way ? b.ids : b.authority ? Object.keys(state.vehicles).filter(id => {
       const v = state.vehicles[id], e = vehicleEnds(v);
       return !v.run && [v, e.head, e.tail].some(q => AUTHORITY_OF[q.seg] === b.authority);
-    }) : [];
-    if (!ids.length) return null;
+    }) : []);
+  }
+  // When the player can clear vehicles `ids` out of a train's way, if
+  // they can't now, or null: with anything there, nothing moves while
+  // their loco is out of fuel, until fuel is brought out; a red-labelled
+  // car (#273) stays until it's fixed. The later of those. Null too when
+  // any is a run's, which goes on by itself.
+  function wayClearAt(ids) {
+    if (!ids.length || ids.some(id => state.vehicles[id].run)) return null;
     const c = playerLoco().controls, times = c.emptyAt !== null ? [c.emptyAt + FUEL_RESCUE_SECONDS] : [];
     for (const id of ids) { const bo = state.cars[id] && state.cars[id].badOrder; if (bo && bo.label === "red") times.push(bo.fixAt); }
     return times.length ? Math.max(...times) : null;
