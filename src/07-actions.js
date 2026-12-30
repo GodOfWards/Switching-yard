@@ -218,14 +218,23 @@
 
   // Skips the clock ahead to `at`, an event ahead or a SKIP_MARK_SECONDS
   // mark, only while every vehicle stands still and the throttle is shut,
-  // and no through train is held by the yard (#283).
+  // and no through train is held by the yard (#283). A road train stopped
+  // on sight by what the player can't clear stands through it, and the
+  // skip stops when they can (#295; Tom, 2026-12-30): its wait goes into
+  // its lateness, the yard's, under "Yard loco on the route" when it was
+  // the player's train in its way.
   // Nothing else moves or changes: no physics runs during a skip; the
   // locos' heat and fuel are worked out at once (restLocos()).
   function skipTo(at) {
     if (!(at > state.clock) || !(at % SKIP_MARK_SECONDS === 0 || eventsAhead().some(e => e.at === at))) return false;
     if (playerLoco().speed !== 0) { setNotice("Stop the loco before skipping"); return false; }
     if (playerLoco().controls.throttle) { setNotice("Shut the throttle before skipping"); return false; }
-    const moving = state.road.find(r => r.status === "running" || r.status === "shed");
+    const stopped = new Map();
+    for (const r of state.road) {
+      const clear = roadStoppedClearAt(r);
+      if (clear !== null && clear > state.clock) stopped.set(r, clear);
+    }
+    const moving = state.road.find(r => (r.status === "running" || r.status === "shed") && !stopped.has(r));
     if (moving) { setNotice(`Wait for ${moving.status === "shed" ? "the road loco" : roadName(moving)} to stand`); return false; }
     for (const id in state.vehicles) {
       if (state.vehicles[id].speed !== 0 && !state.vehicles[id].run) { setNotice("Wait for the cars to stop"); return false; }
@@ -236,6 +245,11 @@
     if (refusal) { setNotice(refusal); return false; }
     const due = throughHeldDue(at);
     if (due !== null) at = due;
+    for (const clear of stopped.values()) if (clear < at) at = clear;
+    for (const r of stopped.keys()) {
+      const why = stoppedRoadIds(r).some(id => inPlayerTrain(state.vehicles[id])) ? "loco" : "route";
+      r.wait[why] = (r.wait[why] || 0) + at - state.clock;   // before the clock moves, while what stopped it still stands
+    }
     // A through train running clear, or standing at the station to its
     // time, passes on during the skip, as late as it was held; one whose
     // way on isn't clear stays.
