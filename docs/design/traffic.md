@@ -44,7 +44,8 @@ exists independently of the player's jobs.
     load and a rate in cars a week, sized to what the timetable can carry
     (each side balances in and out);
   - **a tank keeps one service**, wine or fuel oil (Tom, 2026-12-26,
-    #176), and only joins flows of that service, so its paint doesn't
+    #176), or gas oil (Tom, 2026-12-30, #318), and only joins flows of
+    that service, so its paint doesn't
     change between trips. A tank new to the yard, at the start or from
     the pool, gets its service by the yard's shares of tank flows;
   - each car serves one flow: loaded, it is billed to where its load goes;
@@ -89,6 +90,14 @@ exists independently of the player's jobs.
     and the times are implementation choices, retunable. A car with no
     flow still meets the placeholder: loaded and left on the local track,
     it is unloaded at the next shift change, then rebilled.
+  - **The depot's fuel is gas oil, 2 tanks a week** (Tom, 2026-12-30,
+    #318), from Retiro: a diesel depot took gas oil, not fuel oil, and 2
+    a week is the derived ceiling if every road loco through Junín
+    fuelled there ([fa-service-traffic.md](../reference/fa-service-traffic.md)).
+    The tanks are FA's internal-service livery, green with black bands
+    and dome (NEFA 560; the card said a yellow band, a customer's gas-oil
+    tank, so green is the research's, retunable). Materials stay 4 a week
+    to Membrillar, an invented destination.
   - **Fuel tanks aren't placed as dangerous goods yet** (Tom, 2026-12-26,
     #59): only loaded tanks need art. 197's mid-train place, and Junín
     never sends a loaded fuel tank out on a train the player builds.

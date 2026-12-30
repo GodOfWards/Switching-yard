@@ -3,6 +3,21 @@
 Design calls Tom has made, newest first, with where they were made. The
 values these produced live in CONFIG and WORLD DATA in `index.html`.
 
+## 2026-12-30: Junín's depot fuel is gas oil, 2 tanks a week (#318)
+
+Made on the project thread's decision card, after the service-traffic
+research ([reference/fa-service-traffic.md](reference/fa-service-traffic.md), #316).
+
+- **Junín's depot takes gas oil, 2 tanks a week** (#318), not fuel oil
+  at 8. Gas oil becomes a third tank service beside wine and fuel oil
+  (extending the 2026-12-26 rule, #176). 2 a week is the derived ceiling
+  if every road loco through Junín fuelled there; no source gives the
+  real rate. Retunable.
+- The card described the tanks with a yellow band. NEFA 560, read after,
+  gives FA's internal-service gas oil a green body with black bands and
+  dome, so the tanks are built green; that colour is the research's, not
+  part of Tom's call, and retunable.
+
 ## 2026-12-30: Derailment stays flag and log only (#14)
 
 Made in the project chat on 2026-12-28 ("No go for derailment, we're
