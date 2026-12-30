@@ -460,10 +460,6 @@
   // the screen's middle a car shown from a job's sheet stands, as a share
   // of the screen's width or height. Retunable.
   const CARD_GAP_PX = 12, SHOWN_CAR_SHIFT = 1 / 6;
-  // The foot of the notice's lines, NOTICE.lines of them under the clock,
-  // any chip and Paused, where render() draws them (#277), whether or not
-  // a notice shows, so the card doesn't jump when one is raised.
-  const noticeFoot = () => 72 + 38 * (openChipCount() + (paused ? 1 : 0)) + NOTICE.lineHeight * (NOTICE.lines - 1) + 6;
   handBrakeBtn.addEventListener("pointerdown", e => {
     e.preventDefault(); e.stopPropagation();
     if (cardFor) unlessPaused(toggleHandBrake)(cardFor);

@@ -6409,8 +6409,9 @@
   // less NOTICE.margin each side, which keeps it clear of the zoom buttons
   // as the clock bar is (#clockBar); one too wide wraps at a space onto
   // further lines, NOTICE.lines at most, the last cut with an ellipsis if
-  // still too long. In CSS px. Retunable.
-  const NOTICE = { margin: 52, lines: 2, lineHeight: 19 };
+  // still too long. Three lines, so the longest notices are read whole on
+  // a phone 320 px wide (#301). In CSS px. Retunable.
+  const NOTICE = { margin: 52, lines: 3, lineHeight: 19, font: "600 15px system-ui, sans-serif" };
 
   // A yard wider than it is tall, on a screen taller than it is wide, is
   // turned a quarter anticlockwise: +x runs up the screen and +y runs right.
@@ -6802,6 +6803,29 @@
     });
   }
 
+  // The notice's first baseline, under the clock, any chip and Paused;
+  // and the foot of the room it may take, NOTICE.lines of it, whether or
+  // not a notice shows, which the car card keeps below (#285).
+  const noticeBaseline = () => 72 + 38 * (openChipCount() + (paused ? 1 : 0));
+  const noticeFoot = () => noticeBaseline() + NOTICE.lineHeight * (NOTICE.lines - 1) + 6;
+  // The notice showing: its lines and the box they cover, 4 px round, for
+  // the switch names and the arrow to the loco to keep clear of (#259);
+  // null with none. Worked out again only when its text, the screen's
+  // width or its place changes.
+  let noticeMemo = { key: null, box: null };
+  function noticeBox() {
+    if (!state.notice) return null;
+    const y = noticeBaseline(), key = `${screenW} ${y} ${state.notice.text}`;
+    if (noticeMemo.key !== key) {
+      const font = ctx.font;
+      ctx.font = NOTICE.font;
+      const lines = noticeLines(state.notice.text, screenW - 2 * NOTICE.margin), w = Math.max(...lines.map(l => ctx.measureText(l).width));
+      ctx.font = font;
+      noticeMemo = { key, box: { lines, y, x0: screenW / 2 - w / 2 - 4, x1: screenW / 2 + w / 2 + 4, y0: y - 15, y1: y + NOTICE.lineHeight * (lines.length - 1) + 8 } };
+    }
+    return noticeMemo.box;
+  }
+
   function render() {
     view = makeView(screenW, screenH);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -6831,13 +6855,12 @@
       ctx.globalAlpha = 1; ctx.textAlign = "start"; ctx.textBaseline = "alphabetic";
     }
 
-    if (state.notice) {
+    const nb = noticeBox();
+    if (nb) {
       ctx.globalAlpha = Math.min(1, state.notice.time);
-      ctx.font = "600 15px system-ui, sans-serif"; ctx.textAlign = "center";
+      ctx.font = NOTICE.font; ctx.textAlign = "center";
       ctx.fillStyle = PALETTE.light;
-      const chips = openChipCount() + (paused ? 1 : 0);
-      noticeLines(state.notice.text, screenW - 2 * NOTICE.margin)
-        .forEach((line, i) => ctx.fillText(line, screenW / 2, 72 + 38 * chips + i * NOTICE.lineHeight));   // under the clock, the chips and Paused
+      nb.lines.forEach((line, i) => ctx.fillText(line, screenW / 2, nb.y + i * NOTICE.lineHeight));   // under the clock, the chips and Paused
       ctx.globalAlpha = 1; ctx.textAlign = "start";
     }
     const pb = pausedBox();
@@ -7251,7 +7274,8 @@
   function locoArrow() {
     const lp = pointOn(playerLoco().seg, playerLoco().s), ls = view.toScreen(lp.x, lp.y);
     if (camera.map || (ls.x >= 0 && ls.x <= screenW && ls.y >= 0 && ls.y <= screenH)) return null;
-    const size = 12, edge = { top: clearTop() + size + 4, right: 24, bottom: 24, left: MAP_INSET.left + 8 };   // its tip under any chip and Paused
+    const nb = noticeBox(), top = Math.max(clearTop(), nb ? nb.y1 : 0);   // its tip under any chip, Paused and the notice (#259)
+    const size = 12, edge = { top: top + size + 4, right: 24, bottom: 24, left: MAP_INSET.left + 8 };
     const cx = screenW / 2, cy = screenH / 2, dx = ls.x - cx, dy = ls.y - cy;
     const t = Math.min((dx > 0 ? screenW - edge.right - cx : cx - edge.left) / Math.abs(dx || 1e-9),
                        (dy > 0 ? screenH - edge.bottom - cy : cy - edge.top) / Math.abs(dy || 1e-9));
@@ -7464,8 +7488,8 @@
   // same way (#168), so two tracks off one ladder switch never show their
   // numbers on top of each other; one off the screen stays put, as moving
   // it could bring it on. A disc under the buttons at the top left, the
-  // Jobs button, the arrow to the loco and its distance (#231) or Paused
-  // moves on the same way (#210), or else back toward its fouling point,
+  // Jobs button, the arrow to the loco and its distance (#231), Paused,
+  // the clock, Skip or an open chip (#258) moves on the same way (#210), or else back toward its fouling point,
   // and failing a clear spot is left out, so neither half hides the
   // other. By track id: the world point `p` and the screen point `c`, or
   // null where it's left out. Worked out once for each view.
@@ -7478,7 +7502,8 @@
     // The column of buttons reaches to the screen's left edge, so a disc
     // moved out from under it never stops as a sliver in the gap; one
     // wholly off the screen isn't under it and stays off.
-    const buttons = nameButtonBoxes().map((b, i) => i === 0 ? { ...b, x0: 0 } : b).concat(locoArrowBoxes(), pausedBox() || []);
+    // The clock, Skip and any open chip stand over the top too (#258).
+    const buttons = nameButtonBoxes().map((b, i) => i === 0 ? { ...b, x0: 0 } : b).concat(clockBoxes(), openChipBoxes(), locoArrowBoxes(), pausedBox() || []);
     const offButtons = c => buttons.every(b => c.x + discR <= b.x0 || c.x - discR >= b.x1 || c.y + discR <= b.y0 || c.y - discR >= b.y1);
     const offTargets = c => targets.every(t => Math.hypot(t.x - c.x, t.y - c.y) >= clearance);
     const offPlaced = c => placed.every(o => Math.hypot(o.x - c.x, o.y - c.y) >= discR * 2 + 4);
@@ -7685,6 +7710,20 @@
     return nameButtons.boxes;
   }
 
+  // The clock and Skip, as boxes on the canvas, 2 px round, for the track
+  // discs to keep clear of (#258): read again only when the screen's size
+  // or the clock's shift text changes.
+  let clockMemo = { key: null, boxes: [] };
+  function clockBoxes() {
+    const key = `${screenW}x${screenH} ${clockShift.textContent}`;
+    if (clockMemo.key !== key) {
+      const cr = canvas.getBoundingClientRect();
+      clockMemo = { key, boxes: ["clock", "skipBtn"].map(id => { const q = document.getElementById(id).getBoundingClientRect();
+        return { x0: q.left - cr.left - 2, x1: q.right - cr.left + 2, y0: q.top - cr.top - 2, y1: q.bottom - cr.top + 2 }; }) };
+    }
+    return clockMemo.boxes;
+  }
+
   // Switch names (#139), so a job sheet's "run round via J5" can be
   // followed: each switch's id beside its target, on the side away from
   // its diverging leg, or else the other side, or else round it, off the
@@ -7695,9 +7734,10 @@
   // own. A name that would cover a switch target, a track disc, a padlock,
   // a coupling, the north arrow, the arrow to the loco or another name,
   // or sit under the clock, the buttons at the top left, the Jobs
-  // button, an open chip (#173) or Paused, is left out, so a crowded view
-  // thins itself; so is one whose switch's target is wholly off the
-  // screen (#232), as it names nothing the player can see.
+  // button, an open chip (#173), Paused or the notice showing (#259), is
+  // left out, so a crowded view thins itself; so is one whose switch's
+  // target is wholly off the screen (#232), as it names nothing the player
+  // can see.
   // A taken job's run-round switch is placed first, so it shows if it can.
   function drawSwitchNames() {
     if (camera.map === 3) return;
@@ -7715,8 +7755,9 @@
     for (const id in YARD_TRACKS) if (trackBadges()[id]) keep(trackBadges()[id].c, discR);
     { const A = NORTH_ARROW, ar = A.size * 2 + 8; used.push({ x0: screenW - A.right - ar, x1: screenW - A.right + ar, y0: A.top - ar, y1: A.top + ar }); }
     used.push(...nameButtonBoxes(), ...openChipBoxes(), ...locoArrowBoxes());
-    const pb = pausedBox();
+    const pb = pausedBox(), nb = noticeBox();
     if (pb) used.push(pb);
+    if (nb) used.push(nb);   // #259
     if (!onMap) for (const cp of couplings()) keep(view.toScreen(cp.at.x, cp.at.y), Math.max(2.5, k * 0.5) * 2.4 + 2);
     const flash = switchFlashLabel();
     if (flash) used.push(flash.box);
@@ -9055,10 +9096,6 @@
   // the screen's middle a car shown from a job's sheet stands, as a share
   // of the screen's width or height. Retunable.
   const CARD_GAP_PX = 12, SHOWN_CAR_SHIFT = 1 / 6;
-  // The foot of the notice's lines, NOTICE.lines of them under the clock,
-  // any chip and Paused, where render() draws them (#277), whether or not
-  // a notice shows, so the card doesn't jump when one is raised.
-  const noticeFoot = () => 72 + 38 * (openChipCount() + (paused ? 1 : 0)) + NOTICE.lineHeight * (NOTICE.lines - 1) + 6;
   handBrakeBtn.addEventListener("pointerdown", e => {
     e.preventDefault(); e.stopPropagation();
     if (cardFor) unlessPaused(toggleHandBrake)(cardFor);
