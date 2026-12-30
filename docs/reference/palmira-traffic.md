@@ -11,6 +11,13 @@ Unconfirmed, Assumed) plus **Derived** (worked out here, inputs given).
 Tags as in [palmira-yard.md](palmira-yard.md): **sourced**,
 **analogue**, **invented**, **n/a**.
 
+## Decided (Tom)
+
+- **2026-12-30, decision card: eastbound departures run up to 30 cars**
+  (#336), as 1970's maximum (section 2), for the Buenos Aires and ports
+  trains; branch locals and arrivals stay shorter. Chosen over Junín's
+  sizes (8 to 12 in, up to 16 out). In [../decisions.md](../decisions.md).
+
 ## The short answer
 
 1. **Palmira was where Mendoza's freight was gathered and its wine and

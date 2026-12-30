@@ -12,9 +12,11 @@ project files, `design/palmira/east-end-plan.png`.
 - **Palmira's east end is played, with the South Yard**: from 100 m west
   of the station to 2,450 m east (2.55 km). The North Yard is today's
   track from OSM; the **South Yard** is drawn in, invented, as 4 tracks
-  of about 430 m on the strip where the 1985 *Playa Sur* most likely
-  stood ([reference/palmira-yard.md](reference/palmira-yard.md),
-  section 3), and receives every train from the east. Chosen over the
+  (about 430 m in the design, retunable) on the strip where the 1985
+  *Playa Sur* is placed by inference (Unconfirmed;
+  [reference/palmira-yard.md](reference/palmira-yard.md), section 3).
+  It receives every train from the east, and cars are built into trains
+  in the North Yard. Chosen over the
   east end on today's track only and the west end (the depot fan, which
   would play like Junín's).
 - **Eastbound departures run up to 30 cars**, as 1970's maximum
