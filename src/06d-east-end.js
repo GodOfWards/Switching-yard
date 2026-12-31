@@ -530,7 +530,7 @@
   function acceptArrival(r, now) {
     lockRoute(r, routeOf(r, "in"));
     Object.assign(r, { status: "accepted", enters: now + OFFER_LEAD_SECONDS });
-    if (r.wait.track || r.wait.route || r.wait.main || r.wait.through || r.wait.train)
+    if (r.wait.track || r.wait.route || r.wait.loco || r.wait.main || r.wait.through || r.wait.train)
       setNotice(`${roadName(r)} leaves ${heldAt(timetableEntry(r.tt))}, for Track ${YARD_TRACKS[ARRIVAL_TRACK].number}`);
   }
   // An arrival reaches the map's east edge at `now`, at line speed, loco
