@@ -2,7 +2,7 @@
 
 Newest first. One entry per version bump.
 
-## 0.40.1
+## 0.39.7
 
 **Fixed**
 - A car that gets a red label after an east-end road loco has coupled on
@@ -15,6 +15,14 @@ Newest first. One entry per version bump.
   its way, now counts in the register as the yard's delay (#329). A road
   train stopped by your train or your cars is put down as "Yard loco on
   the route", no longer "Route not clear" (#326).
+
+## 0.39.6
+
+**Fixed**
+- On a small phone on its side (down to 320 px tall), the controls fit
+  the screen (#332): they're laid out four across, as when the phone is
+  upright, and the page no longer scrolls.
+- Track number discs no longer sit over the north arrow (#333).
 
 ## 0.39.5
 

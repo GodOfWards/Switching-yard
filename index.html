@@ -20,7 +20,9 @@
   body { display: flex; flex-direction: column; height: 100dvh;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
     box-sizing: border-box; -webkit-user-select: none; user-select: none; }
-  #view { flex: 1; min-height: 0; position: relative; background: var(--ground); }
+  /* The yard clips what it holds, so the job sheet waiting below its foot
+     never makes the page scroll (#332). */
+  #view { flex: 1; min-height: 0; position: relative; background: var(--ground); overflow: hidden; overflow: clip; }
   canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
   #bar { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line);
     padding: 8px 16px calc(10px + env(safe-area-inset-bottom)); }
@@ -271,25 +273,30 @@
   #carCard button:active { background: var(--button-down); }
   #carCard button.on { color: var(--accent); border-color: var(--accent); }
   /* A phone on its side has little height to spare: the controls move to the
-     right-hand edge instead, in two columns to keep that edge narrow: the
-     load meter, reverser and throttle, then the two brakes, then
-     Emergency, Release, the wheel slip light and Sand. From 600 px wide
-     the edge is wide enough for the light's words on one line, with a
-     little room either side (#262); narrower, it stays 232 px so the yard
-     is still wider than tall and isn't turned. Retunable. */
+     right-hand edge instead, four across as in portrait: the load meter,
+     then the reverser and the three levers, each an up, its setting and a
+     down, then Emergency, Release, the wheel slip light and Sand. Five
+     rows fit a screen 320 px tall with the home bar's inset (#332). From
+     600 px wide the edge is wide enough for the light's words on one line,
+     with a little room either side (#262); narrower, it stays 232 px so the
+     yard is still wider than tall and isn't turned. Retunable. */
   @media (orientation: landscape) and (max-height: 520px) {
     body { flex-direction: row; padding-bottom: env(safe-area-inset-bottom); }
     /* The body's padding already keeps the strip clear of a notch or the
        home bar on either side, so its own padding takes no safe area and
        the controls are as wide whatever the inset (#320). */
     #bar { border-top: 0; border-left: 1px solid var(--line); justify-content: center;
-      padding: 8px 12px; width: 260px; box-sizing: border-box; }
-    #controls { grid-template-columns: repeat(4, 1fr); gap: 3px 6px;
-      grid-template-areas: "load load load load" "revUp revUp thrUp thrUp" "revL revL thrL thrL" "revDown revDown thrDown thrDown"
-        "lbUp lbUp tbUp tbUp" "lbL lbL tbL tbL" "lbDown lbDown tbDown tbDown" "emerg release slip sand"; }
+      padding: 8px; width: 260px; box-sizing: border-box; }
+    #controls { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px 4px;
+      grid-template-areas: "load load load load" "revUp thrUp lbUp tbUp" "revL thrL lbL tbL" "revDown thrDown lbDown tbDown"
+        "emerg release slip sand"; }
+    .lever { font-size: 10px; }
     #controls .spacer { display: none; }
     #bar { gap: 6px; }
     #readout { flex-wrap: wrap; gap: 0 8px; font-size: 13px; }
+    /* The version's target reaches only as far as the strip's padding, so
+       it never runs off the screen's edge and widens the page (#332). */
+    #version { padding: 12px 8px; margin: -12px -8px; }
     #loadMeter { grid-area: load; display: flex; align-items: center; gap: 8px; margin-bottom: 2px; }
     #loadMeter .label { flex: none; display: block; }
     #loadMeter .label b { margin-left: 4px; }
@@ -299,7 +306,7 @@
     #slipLight { white-space: nowrap; padding: 0 4px; }
     #emergBtn, #releaseBtn, #sandBtn { padding: 0 4px; }
     #sandBtn small { display: block; }
-    #lbUp, #tbUp, #emergBtn, #releaseBtn { margin-top: 6px; }
+    #emergBtn, #releaseBtn { margin-top: 6px; }
     #revUp { grid-area: revUp; } #thrUp { grid-area: thrUp; } #lbUp { grid-area: lbUp; } #tbUp { grid-area: tbUp; }
     #revLever { grid-area: revL; } #thrLever { grid-area: thrL; } #lbLever { grid-area: lbL; } #tbLever { grid-area: tbL; }
     #revDown { grid-area: revDown; } #thrDown { grid-area: thrDown; } #lbDown { grid-area: lbDown; } #tbDown { grid-area: tbDown; }
@@ -312,6 +319,12 @@
   @media (orientation: landscape) and (max-height: 520px) and (max-width: 599px) {
     #bar { width: 232px; }
     #slipLight { white-space: normal; }
+    /* Columns about 51 px wide: the lever names, their settings (EMERG
+       the widest) and Release close up a little to stay inside their
+       cells (#332). Retunable. */
+    .lever { letter-spacing: -0.02em; }
+    .lever b { font-size: 14px; }
+    #controls #emergBtn, #controls #releaseBtn { padding: 0 2px; font-size: 11px; letter-spacing: 0; }
   }
 </style>
 </head>
@@ -502,7 +515,7 @@
   // ==================================================
   // CONFIG
   // ==================================================
-  const GAME_CONFIG = { VERSION: "0.40.1" };
+  const GAME_CONFIG = { VERSION: "0.39.7" };
   const STEP_SECONDS = 1 / 60;          // fixed simulation step
   const MAX_STEPS_PER_FRAME = 5;        // drop time rather than spiral after a stall
   const VIEW_MARGIN = 8;                // metres of ground kept around the yard
@@ -6558,8 +6571,14 @@
   // saved, so each session starts from the automatic turn.
   const camera = { zoom: START_ZOOM, follow: true, cx: 0, cy: 0, map: 0, twist: 0 };
   // The north arrow, in the top right corner: its centre from the right
-  // and the top, and its size, in CSS px. The dev labels keep clear of it.
+  // and the top, and its size, in CSS px. The switch names, the dev labels
+  // and the track discs (#333) keep clear of northArrowBox(), the arrow
+  // and its N wherever it points (#136).
   const NORTH_ARROW = { right: 26, top: 34, size: 10 };
+  const northArrowBox = () => {
+    const A = NORTH_ARROW, r = A.size * 2 + 8;
+    return { x0: screenW - A.right - r, x1: screenW - A.right + r, y0: A.top - r, y1: A.top + r };
+  };
   // A notice (#277): centred under the clock, within the screen's width
   // less NOTICE.margin each side, which keeps it clear of the zoom buttons
   // as the clock bar is (#clockBar); one too wide wraps at a space onto
@@ -7644,12 +7663,12 @@
   // numbers on top of each other; one off the screen stays put, as moving
   // it could bring it on. A disc under the buttons at the top left, the
   // Jobs button, the arrow to the loco and its distance (#231), Paused,
-  // the clock, Skip, an open chip (#258) or the notice while it shows, or
-  // one cut off by the screen's top edge (#328), moves on the same way
-  // (#210), or else back toward its fouling point, and failing a clear
-  // spot is left out, so neither half hides the other. By track id: the
-  // world point `p` and the screen point `c`, or null where it's left
-  // out. Worked out once for each view.
+  // the clock, Skip, an open chip (#258), the notice while it shows, the
+  // north arrow (#333), or one cut off by the screen's top edge (#328),
+  // moves on the same way (#210), or else back toward its fouling point,
+  // and failing a clear spot is left out, so neither half hides the
+  // other. By track id: the world point `p` and the screen point `c`, or
+  // null where it's left out. Worked out once for each view.
   const BADGE_PAST = 12;   // m; retunable
   let badgeMemo = { view: null, at: null };
   function trackBadges() {
@@ -7666,7 +7685,7 @@
     // side, is off the screen and stays put (#328).
     const topEdge = { x0: 0, x1: screenW, y0: 0, y1: 0 };
     const buttons = nameButtonBoxes().map((b, i) => i === 0 ? { ...b, x0: 0 } : b)
-      .concat(clockBoxes(), openChipBoxes(), locoArrowBoxes(), pausedBox() || [], noticeBox() || [], topEdge);
+      .concat(clockBoxes(), openChipBoxes(), locoArrowBoxes(), pausedBox() || [], noticeBox() || [], northArrowBox(), topEdge);
     const offButtons = c => buttons.every(b => c.x + discR <= b.x0 || c.x - discR >= b.x1 || c.y + discR <= b.y0 || c.y - discR >= b.y1);
     const offTargets = c => targets.every(t => Math.hypot(t.x - c.x, t.y - c.y) >= clearance);
     const offPlaced = c => placed.every(o => Math.hypot(o.x - c.x, o.y - c.y) >= discR * 2 + 4);
@@ -7916,7 +7935,7 @@
       if (!onMap && padlocked(id)) { const l = padlockSpot(id); keep(l, l.w * 0.6); }
     }
     for (const id in YARD_TRACKS) if (trackBadges()[id]) keep(trackBadges()[id].c, discR);
-    { const A = NORTH_ARROW, ar = A.size * 2 + 8; used.push({ x0: screenW - A.right - ar, x1: screenW - A.right + ar, y0: A.top - ar, y1: A.top + ar }); }
+    used.push(northArrowBox());
     used.push(...nameButtonBoxes(), ...openChipBoxes(), ...locoArrowBoxes());
     const pb = pausedBox(), nb = noticeBox();
     if (pb) used.push(pb);
@@ -8022,10 +8041,7 @@
     const keep = (x, y, r) => { const c = view.toScreen(x, y); used.push({ x0: c.x - r, x1: c.x + r, y0: c.y - r, y1: c.y + r }); };
     const swR = camera.map ? 4 : Math.max(6, k * 1.6) * 1.2, discR = camera.map ? 9 : Math.max(8, Math.min(12, k * 2));
     for (const id in SWITCHES) keep(NODES[id].x, NODES[id].y, swR);          // the switch targets and track discs, kept clear
-    { // the north arrow and its N, wherever it points (#136)
-      const A = NORTH_ARROW, r = A.size * 2 + 8;
-      used.push({ x0: screenW - A.right - r, x1: screenW - A.right + r, y0: A.top - r, y1: A.top + r });
-    }
+    used.push(northArrowBox());   // the north arrow and its N, wherever it points (#136)
     for (const id in YARD_TRACKS) { const b = trackBadges()[id]; if (b) keep(b.p.x, b.p.y, discR); }
     if (!camera.map) {
       const cs = couplings(), ring = Math.max(2.5, k * 0.5) * 2.4 + 2;
