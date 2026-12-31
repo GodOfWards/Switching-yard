@@ -312,7 +312,8 @@
       // Its water and brake air: warm and full for the time it runs, then
       // cooling and leaking for the rest (#311, #338).
       const rest = ran => {
-        if (ran > 0) Object.assign(c, { water: Math.min(WATER_RUN_C, c.water + WATER_WARM_RATE * ran), reservoir: 1 });
+        if (ran > 0) Object.assign(c, { water: Math.min(WATER_RUN_C, c.water + WATER_WARM_RATE * ran),
+                                        reservoir: Math.min(1, c.reservoir + ran / AIR_PUMP_SECONDS) });
         c.water = cooledWater(c.water, dt - ran);
         c.reservoir = Math.max(0, c.reservoir - AIR_LEAK_RATE * (dt - ran));
       };
