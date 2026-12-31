@@ -130,6 +130,37 @@ this is decided.
 3. More of Julio Pastine's 1985 Palmira photos on RailPictures.net, whose
    captions name the yards.
 
+## How the east end became game track
+
+Done 2026-12-31 (#243, step 1 of #336's design). `tools/palmira_east.py`
+reads the OSM download of 2026-12-28 (project files,
+`research/palmira/palmira-2026-12-28.osm`) and prints WORLD DATA's
+track. It lays track with `tools/junin_east.py`'s functions and settings
+([junin-yard.md](junin-yard.md), "How the east end became game track").
+Following the research method (Tom, 2026-12-26), today's OSM track is
+the minimum; the two abandoned branches are put back from OSM's
+lifecycle tags; nothing older was found to add (section 3, Not found),
+so the South Yard is drawn to FA practice. Each part, tagged as in the
+tables above:
+
+| Part | How it is laid | Tag |
+|---|---|---|
+| The frame | Turned 32.4° from east (a bearing of 122.4°), which levels the main to 0.02°; `NORTH` keeps true north. The game's (0, 0) is the south main abreast of the station building, which stands 12 m south of it | n/a |
+| The slice | Everything joined to the lead between the cuts at −100 m and +2,450 m (Tom, 2026-12-30). A track crossing a cut ends there: at a buffer for North Yard tracks 1, 2 and 10 to 14 and the depot lead and spur, off the map for both mains and SM-27 | n/a |
+| Left out | North of y = −225 m and west of +760 m: the balloon loop and the four tracks beyond Track 14 (#336); a track cut off there goes back to its switch. One 21 m stub into the depot area at the west cut (way 1597653191) | n/a |
+| North Yard, spurs, fan, loops | Today's track (OSM, Confirmed for today), as laid out in sections 2 and 4: 14 tracks, the spurs' lead with D1, D2 and E1 to E6 (eight spurs, not six as section 2 counted: the outer branch forks three times), the stub fan F1 to F16 (sixteen stubs, with the three short ones off the loops), and the loops L1 to L5 south of the mains | analogue for the FA era (today's track; section 3) |
+| The double main | OSM's two mains. East of the crossover OSM's north main has few nodes and comes within 2.5 m of the south main; from +1,600 m it is laid 4.5 m north of it, as Junín's yard tracks are apart | analogue |
+| SM-26 | OSM's 182 m of abandoned track (way 1597722197), from where it leaves yard track 1597722200, which it runs on from to the south lead at P15; then on along its last bearing past the fan to the map's edge at y = +184 m | sourced for where it left; invented past OSM's last node |
+| SM-27 | OSM's abandoned way 123201304, from the main at P69 to the east cut | sourced for the route |
+| The South Yard | Invented (Tom, 2026-12-30, #336): four tracks, S1 to S4, 5 m apart, S1 10 m north of the main, on the strip where the 1985 Playa Sur most likely stood (section 3). Each end is a ladder of 1-in-6 turnouts 30 m apart, every track's switch set short of its line by the turnout's rise so the track comes straight off its curve. The west end leaves the lead at P55 (+1,440 m), short of the lead's junction with the main, so cuts move between the yards off the main; the east end joins the main at P68 (+2,130 m), 32 m short of SM-27. S1 is 530 m between switches, S2 470, S3 and S4 about 410 | invented |
+| Switches | P1 to P69, west to east. Three stood closer than 25 m to a neighbour and were moved out: P57 (the lead onto the main, 10.4 m), P15 (SM-26's track off the south lead, 8 m), P34 (0.7 m) | n/a |
+| Names | North Yard tracks 1 to 14 from the main-line side (OSM ways 1189992860, 1597544991, 1597545018, 1597545017, 123122615, 1597653222, 1597653223, 123122632, 242088425, 123122588, 123122596, 123122630, 1597653218, 1597653219); the lead (1597544991 east of P26, and 1189992860 east of P51); D1 (1597544992 past P47) and D2 (123122601); E1 to E6 from the lead outward; L1 (1189992856), L2 (1189992858), L3 (1189992857), L4 (1597904269), L5 (1597904270); F1 (1597722201) to F16 from the mains outward. Between switches, a piece is named for its two switches, as P12P18. The names are the game's, retunable | n/a |
+
+The yard is about 3.5 times Rufino's in track pieces (516 segments, 69
+switches, 47 yard tracks), and the Performance check's render timing is
+over its budget there (#352). The lines out of Palmira, for the Map's
+outermost step, are not drawn yet (#353).
+
 ## Sources
 
 - OpenStreetMap, API download of 2026-12-28 for -33.07 to -33.03,
