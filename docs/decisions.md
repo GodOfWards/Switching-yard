@@ -3,6 +3,20 @@
 Design calls Tom has made, newest first, with where they were made. The
 values these produced live in CONFIG and WORLD DATA in `index.html`.
 
+## 2026-12-30: Palmira: no harvest season for now; its wine branches taken as open (#336)
+
+Made in the project chat ("Agreed"), both as Claude recommended. These
+close #336's design.
+
+- **No grape-harvest season for now.** The 1970 figures show about a
+  third more general trains in February to April
+  ([reference/palmira-traffic.md](reference/palmira-traffic.md),
+  section 3), but the game's days carry no date, so a season would need
+  a calendar first (#342).
+- **SM-26 (*Circuito Rivadavia*) and SM-27 (Tres Porteñas) are taken as
+  open** in the game's years until network stage 1 (#245) dates them; if
+  either closed before 1977, its trains drop out (by the 1977 rule, #66).
+
 ## 2026-12-30: Palmira's east end is played, with an invented South Yard, and trains up to 30 cars (#336)
 
 Made in the Palmira design project thread, on decision cards, each the

@@ -156,8 +156,14 @@
   // saved, so each session starts from the automatic turn.
   const camera = { zoom: START_ZOOM, follow: true, cx: 0, cy: 0, map: 0, twist: 0 };
   // The north arrow, in the top right corner: its centre from the right
-  // and the top, and its size, in CSS px. The dev labels keep clear of it.
+  // and the top, and its size, in CSS px. The switch names, the dev labels
+  // and the track discs (#333) keep clear of northArrowBox(), the arrow
+  // and its N wherever it points (#136).
   const NORTH_ARROW = { right: 26, top: 34, size: 10 };
+  const northArrowBox = () => {
+    const A = NORTH_ARROW, r = A.size * 2 + 8;
+    return { x0: screenW - A.right - r, x1: screenW - A.right + r, y0: A.top - r, y1: A.top + r };
+  };
   // A notice (#277): centred under the clock, within the screen's width
   // less NOTICE.margin each side, which keeps it clear of the zoom buttons
   // as the clock bar is (#clockBar); one too wide wraps at a space onto
@@ -1244,12 +1250,12 @@
   // numbers on top of each other; one off the screen stays put, as moving
   // it could bring it on. A disc under the buttons at the top left, the
   // Jobs button, the arrow to the loco and its distance (#231), Paused,
-  // the clock, Skip, an open chip (#258) or the notice while it shows, or
-  // one cut off by the screen's top edge (#328), moves on the same way
-  // (#210), or else back toward its fouling point, and failing a clear
-  // spot is left out, so neither half hides the other. By track id: the
-  // world point `p` and the screen point `c`, or null where it's left
-  // out. Worked out once for each view.
+  // the clock, Skip, an open chip (#258), the notice while it shows, the
+  // north arrow (#333), or one cut off by the screen's top edge (#328),
+  // moves on the same way (#210), or else back toward its fouling point,
+  // and failing a clear spot is left out, so neither half hides the
+  // other. By track id: the world point `p` and the screen point `c`, or
+  // null where it's left out. Worked out once for each view.
   const BADGE_PAST = 12;   // m; retunable
   let badgeMemo = { view: null, at: null };
   function trackBadges() {
@@ -1266,7 +1272,7 @@
     // side, is off the screen and stays put (#328).
     const topEdge = { x0: 0, x1: screenW, y0: 0, y1: 0 };
     const buttons = nameButtonBoxes().map((b, i) => i === 0 ? { ...b, x0: 0 } : b)
-      .concat(clockBoxes(), openChipBoxes(), locoArrowBoxes(), pausedBox() || [], noticeBox() || [], topEdge);
+      .concat(clockBoxes(), openChipBoxes(), locoArrowBoxes(), pausedBox() || [], noticeBox() || [], northArrowBox(), topEdge);
     const offButtons = c => buttons.every(b => c.x + discR <= b.x0 || c.x - discR >= b.x1 || c.y + discR <= b.y0 || c.y - discR >= b.y1);
     const offTargets = c => targets.every(t => Math.hypot(t.x - c.x, t.y - c.y) >= clearance);
     const offPlaced = c => placed.every(o => Math.hypot(o.x - c.x, o.y - c.y) >= discR * 2 + 4);
@@ -1516,7 +1522,7 @@
       if (!onMap && padlocked(id)) { const l = padlockSpot(id); keep(l, l.w * 0.6); }
     }
     for (const id in YARD_TRACKS) if (trackBadges()[id]) keep(trackBadges()[id].c, discR);
-    { const A = NORTH_ARROW, ar = A.size * 2 + 8; used.push({ x0: screenW - A.right - ar, x1: screenW - A.right + ar, y0: A.top - ar, y1: A.top + ar }); }
+    used.push(northArrowBox());
     used.push(...nameButtonBoxes(), ...openChipBoxes(), ...locoArrowBoxes());
     const pb = pausedBox(), nb = noticeBox();
     if (pb) used.push(pb);
@@ -1622,10 +1628,7 @@
     const keep = (x, y, r) => { const c = view.toScreen(x, y); used.push({ x0: c.x - r, x1: c.x + r, y0: c.y - r, y1: c.y + r }); };
     const swR = camera.map ? 4 : Math.max(6, k * 1.6) * 1.2, discR = camera.map ? 9 : Math.max(8, Math.min(12, k * 2));
     for (const id in SWITCHES) keep(NODES[id].x, NODES[id].y, swR);          // the switch targets and track discs, kept clear
-    { // the north arrow and its N, wherever it points (#136)
-      const A = NORTH_ARROW, r = A.size * 2 + 8;
-      used.push({ x0: screenW - A.right - r, x1: screenW - A.right + r, y0: A.top - r, y1: A.top + r });
-    }
+    used.push(northArrowBox());   // the north arrow and its N, wherever it points (#136)
     for (const id in YARD_TRACKS) { const b = trackBadges()[id]; if (b) keep(b.p.x, b.p.y, discR); }
     if (!camera.map) {
       const cs = couplings(), ring = Math.max(2.5, k * 0.5) * 2.4 + 2;

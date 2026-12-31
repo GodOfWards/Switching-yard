@@ -12,7 +12,9 @@
   body { display: flex; flex-direction: column; height: 100dvh;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
     box-sizing: border-box; -webkit-user-select: none; user-select: none; }
-  #view { flex: 1; min-height: 0; position: relative; background: var(--ground); }
+  /* The yard clips what it holds, so the job sheet waiting below its foot
+     never makes the page scroll (#332). */
+  #view { flex: 1; min-height: 0; position: relative; background: var(--ground); overflow: hidden; overflow: clip; }
   canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
   #bar { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line);
     padding: 8px 16px calc(10px + env(safe-area-inset-bottom)); }
@@ -312,25 +314,30 @@
   #enginePanel .steps button.next { border-color: var(--accent); }
   #enginePanel .hint { margin: 6px 2px 0; font-size: 12px; line-height: 1.35; color: var(--fg); }
   /* A phone on its side has little height to spare: the controls move to the
-     right-hand edge instead, in two columns to keep that edge narrow: the
-     load meter, reverser and throttle, then the two brakes, then
-     Emergency, Release, the wheel slip light and Sand. From 600 px wide
-     the edge is wide enough for the light's words on one line, with a
-     little room either side (#262); narrower, it stays 232 px so the yard
-     is still wider than tall and isn't turned. Retunable. */
+     right-hand edge instead, four across as in portrait: the load meter,
+     then the reverser and the three levers, each an up, its setting and a
+     down, then Emergency, Release, the wheel slip light and Sand. Five
+     rows fit a screen 320 px tall with the home bar's inset (#332). From
+     600 px wide the edge is wide enough for the light's words on one line,
+     with a little room either side (#262); narrower, it stays 232 px so the
+     yard is still wider than tall and isn't turned. Retunable. */
   @media (orientation: landscape) and (max-height: 520px) {
     body { flex-direction: row; padding-bottom: env(safe-area-inset-bottom); }
     /* The body's padding already keeps the strip clear of a notch or the
        home bar on either side, so its own padding takes no safe area and
        the controls are as wide whatever the inset (#320). */
     #bar { border-top: 0; border-left: 1px solid var(--line); justify-content: center;
-      padding: 8px 12px; width: 260px; box-sizing: border-box; }
-    #controls { grid-template-columns: repeat(4, 1fr); gap: 3px 6px;
-      grid-template-areas: "load load load load" "revUp revUp thrUp thrUp" "revL revL thrL thrL" "revDown revDown thrDown thrDown"
-        "lbUp lbUp tbUp tbUp" "lbL lbL tbL tbL" "lbDown lbDown tbDown tbDown" "emerg release slip sand"; }
+      padding: 8px; width: 260px; box-sizing: border-box; }
+    #controls { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px 4px;
+      grid-template-areas: "load load load load" "revUp thrUp lbUp tbUp" "revL thrL lbL tbL" "revDown thrDown lbDown tbDown"
+        "emerg release slip sand"; }
+    .lever { font-size: 10px; }
     #controls .spacer { display: none; }
     #bar { gap: 6px; }
     #readout { flex-wrap: wrap; gap: 0 8px; font-size: 13px; }
+    /* The version's target reaches only as far as the strip's padding, so
+       it never runs off the screen's edge and widens the page (#332). */
+    #version { padding: 12px 8px; margin: -12px -8px; }
     #loadMeter { grid-area: load; display: flex; align-items: center; gap: 8px; margin-bottom: 2px; }
     #loadMeter .label { flex: none; display: block; }
     #loadMeter .label b { margin-left: 4px; }
@@ -340,7 +347,7 @@
     #slipLight { white-space: nowrap; padding: 0 4px; }
     #emergBtn, #releaseBtn, #sandBtn { padding: 0 4px; }
     #sandBtn small { display: block; }
-    #lbUp, #tbUp, #emergBtn, #releaseBtn { margin-top: 6px; }
+    #emergBtn, #releaseBtn { margin-top: 6px; }
     #revUp { grid-area: revUp; } #thrUp { grid-area: thrUp; } #lbUp { grid-area: lbUp; } #tbUp { grid-area: tbUp; }
     #revLever { grid-area: revL; } #thrLever { grid-area: thrL; } #lbLever { grid-area: lbL; } #tbLever { grid-area: tbL; }
     #revDown { grid-area: revDown; } #thrDown { grid-area: thrDown; } #lbDown { grid-area: lbDown; } #tbDown { grid-area: tbDown; }
@@ -353,4 +360,10 @@
   @media (orientation: landscape) and (max-height: 520px) and (max-width: 599px) {
     #bar { width: 232px; }
     #slipLight { white-space: normal; }
+    /* Columns about 51 px wide: the lever names, their settings (EMERG
+       the widest) and Release close up a little to stay inside their
+       cells (#332). Retunable. */
+    .lever { letter-spacing: -0.02em; }
+    .lever b { font-size: 14px; }
+    #controls #emergBtn, #controls #releaseBtn { padding: 0 2px; font-size: 11px; letter-spacing: 0; }
   }
