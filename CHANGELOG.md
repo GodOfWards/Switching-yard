@@ -2,6 +2,12 @@
 
 Newest first. One entry per version bump.
 
+## 0.42.2
+
+**Changed**
+- The yard draws faster, most of all at Palmira, by skipping what lies
+  off the screen (#352). Nothing looks different.
+
 ## 0.42.1
 
 **Fixed**
