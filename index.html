@@ -569,7 +569,7 @@
   // ==================================================
   // CONFIG
   // ==================================================
-  const GAME_CONFIG = { VERSION: "0.40.2" };
+  const GAME_CONFIG = { VERSION: "0.41.1" };
   const STEP_SECONDS = 1 / 60;          // fixed simulation step
   const MAX_STEPS_PER_FRAME = 5;        // drop time rather than spiral after a stall
   const VIEW_MARGIN = 8;                // metres of ground kept around the yard
@@ -793,6 +793,20 @@
   // back to the loco. A coupling's air, once connected, charges over
   // AIR_CHARGE_SECONDS; a real brake pipe takes minutes.
   const AIR_CHARGE_SECONDS = 15;        // retunable
+  // The loco's main reservoir (#338; Tom, 2026-12-31), a share of full:
+  // the engine's compressor pumps it up at idle, empty to full in
+  // AIR_PUMP_SECONDS, and with the engine stopped it leaks, down to
+  // AIR_LOW_SHARE in AIR_LOW_AFTER ("about an hour": Tom) and on toward
+  // empty. Below AIR_LOW_SHARE the brakes hold on whatever the levers
+  // say and the engine gives no power, until a short idle pumps it back
+  // up. AIR_LOW_SHARE is a 5 kg/cm² brake supply in FA's RSD-16's 8–9
+  // kg/cm² main reservoirs (docs/reference/locomotive-start-up.md);
+  // analogue for the RSD-35. The pump and leak times are invented. All
+  // retunable.
+  const AIR_PUMP_SECONDS = 40;
+  const AIR_LOW_SHARE = 5 / 8.5;
+  const AIR_LOW_AFTER = 3600;           // s
+  const AIR_LEAK_RATE = (1 - AIR_LOW_SHARE) / AIR_LOW_AFTER;  // share/s
   // A hand brake: about a tenth of a loaded car's weight pressed on the
   // shoes, at a shoe friction near 0.3. The same force on every car, so an
   // empty stops sooner than a load. Unconfirmed; retunable.
@@ -2752,7 +2766,8 @@
     // at Run (`engineRun`, false at Idle), Start held (`cranking`) or Stop
     // (`stopping`), whether the engine is `running`, holding by itself,
     // and its fuel pressure, oil pressure (each a share of full) and
-    // cooling `water` (°C). A loco starts idling and warm, with a full
+    // cooling `water` (°C), and its main `reservoir` of brake air, a share
+    // of full (#338). A loco starts idling and warm, with a full
     // tank and box: a new shift finds the engine running (Tom,
     // 2026-12-30).
     const tr = VEHICLE_TYPES[type].traction;
@@ -2761,7 +2776,7 @@
       load: 0, pull: 0, slip: false, sanding: false, sand: 1, heat: 0, tripped: false, fuel: tr ? tr.tank : 0, emptyAt: null,
       rpm: tr ? ENGINE_RPM[0] : 0, rpmRate: 0,
       battery: !!tr, fuelPump: !!tr, engineRun: !!tr, cranking: false, stopping: false, running: !!tr,
-      fuelPressure: tr ? 1 : 0, oil: tr ? 1 : 0, water: tr ? WATER_RUN_C : WATER_COLD_C };
+      fuelPressure: tr ? 1 : 0, oil: tr ? 1 : 0, water: tr ? WATER_RUN_C : WATER_COLD_C, reservoir: 1 };
   }
   // Lays vehicles `ids` out as one train, coupled and bunched, back from
   // its head end, which stands `s` metres along `segment` facing `dir` (+1
@@ -3086,14 +3101,19 @@
   // vibrates briefly where it can (INPUT / LOOP does it, once).
   function setNotice(text, buzz = false) { state.notice = { text, time: NOTICE_SECONDS, buzz }; }
 
-  // Moves each lever's brake force toward its setting.
+  // Moves each lever's brake force toward its setting; with the brake air
+  // low, toward full, whatever the levers say (#338).
   function stepBrakes(c, dt) {
     const approach = (cur, target, upRate, downRate) => target > cur
       ? Math.min(target, cur + upRate * dt) : Math.max(target, cur - downRate * dt);
-    c.locoApplied = approach(c.locoApplied, c.locoBrake / LOCO_BRAKE_NOTCHES, LOCO_BRAKE_RATE, LOCO_BRAKE_RATE);
-    c.trainApplied = approach(c.trainApplied, c.trainBrake / TRAIN_BRAKE_NOTCHES,
+    const held = airLow(c);
+    c.locoApplied = approach(c.locoApplied, held ? 1 : c.locoBrake / LOCO_BRAKE_NOTCHES, LOCO_BRAKE_RATE, LOCO_BRAKE_RATE);
+    c.trainApplied = approach(c.trainApplied, held ? 1 : c.trainBrake / TRAIN_BRAKE_NOTCHES,
       c.emergency ? EMERGENCY_RATE : TRAIN_BRAKE_APPLY_RATE, TRAIN_BRAKE_RELEASE_RATE);
   }
+  // Whether loco controls `c`'s brake air is too low to work the brakes
+  // (#338).
+  const airLow = c => c.reservoir < AIR_LOW_SHARE;
 
   // Charges the air at each coupling linked to a loco by connected air all
   // the way; any other coupling's air is bled off.
@@ -3186,7 +3206,7 @@
     if (c.emptyAt === null || at < c.emptyAt + FUEL_RESCUE_SECONDS) return;
     Object.assign(c, { fuel: tr.tank, emptyAt: null });
     if (v.id === PLAYER_LOCO) setNotice("Fuel brought out: start the engine on the Engine panel");
-    else Object.assign(c, { running: true, rpm: ENGINE_RPM[0], rpmRate: 0, fuelPressure: 1, oil: 1 });
+    else Object.assign(c, { running: true, rpm: ENGINE_RPM[0], rpmRate: 0, fuelPressure: 1, oil: 1, reservoir: 1 });
   }
   // Fills loco `v`'s tank, and its sand box, at the fuel point for `dt`.
   function fillAt(v, tr, dt) {
@@ -3247,6 +3267,9 @@
   // Whether it answers the throttle (#311): running, its engine control
   // at Run, and warm.
   const engineAnswers = c => c.running && !c.stopping && c.engineRun && c.water >= WATER_WARM_C;
+  // Whether it pulls when the throttle is open: answering it, and the
+  // brake air up (#338).
+  const enginePulls = c => engineAnswers(c) && !airLow(c);
   // The share of firings that burn (#310): none while it doesn't burn,
   // ENGINE_CATCH_FIRING at the catch, rising to all at idle.
   const engineFiring = c => !engineBurns(c) ? 0
@@ -3265,6 +3288,12 @@
     c.fuelPressure = Math.max(0, Math.min(1, c.fuelPressure + (feed ? dt : -dt) / FUEL_PUMP_SECONDS));
     c.oil += (Math.min(1, c.rpm / ENGINE_RPM[0]) - c.oil) * Math.min(1, dt / OIL_SECONDS);
     c.water = c.running ? Math.min(WATER_RUN_C, c.water + WATER_WARM_RATE * dt) : cooledWater(c.water, dt);
+    // The brake air (#338): pumped up while the engine burns, leaking while
+    // it stands; the player is told as it falls low and comes back.
+    const low = airLow(c);
+    c.reservoir = engineBurns(c) ? Math.min(1, c.reservoir + dt / AIR_PUMP_SECONDS) : Math.max(0, c.reservoir - AIR_LEAK_RATE * dt);
+    if (player && low !== airLow(c)) setNotice(low ? "Brake air up: the brakes answer the levers again"
+      : "Brake air low: the brakes hold on until the engine pumps it up");
     if (!c.running && c.cranking && engineBurns(c) && c.oil >= OIL_LIGHT_SHARE) {
       c.running = true;
       if (player) setNotice("Oil light out: the engine holds. Let go of Start, then engine control to Run");
@@ -3282,14 +3311,14 @@
     const c = playerLoco().controls;
     if (!c || c.running || c.fuel <= 0) return;
     Object.assign(c, { battery: true, fuelPump: true, engineRun: !c.throttle, running: true, cranking: false, stopping: false,
-                       rpm: ENGINE_RPM[0], rpmRate: 0, fuelPressure: 1, oil: 1, water: Math.max(c.water, WATER_RUN_C) });
+                       rpm: ENGINE_RPM[0], rpmRate: 0, fuelPressure: 1, oil: 1, water: Math.max(c.water, WATER_RUN_C), reservoir: 1 });
     setNotice("Shift change: the new shift has the engine idling");
   }
   function stepTraction(v, dt) {
     const c = v.controls, tr = tractionOf(v);
     if (!tr) return;
     stepPanel(v, c, dt);
-    const answers = engineAnswers(c), notch = answers && !c.tripped && c.reverser ? c.throttle : 0;
+    const answers = engineAnswers(c), notch = enginePulls(c) && !c.tripped && c.reverser ? c.throttle : 0;
     stepEngine(c, c.running && !c.stopping ? (answers ? engineNotchRpm(Math.max(1, c.throttle)) : ENGINE_RPM[0])
       : engineCranking(c) || (c.cranking && engineBurns(c)) ? ENGINE_RPM[0] : 0, dt);
     // The player is told of the start while it cranks (#310, #311),
@@ -3297,12 +3326,14 @@
     if (v.id === PLAYER_LOCO) {
       const mine = !state.notice || state.notice.text === ENGINE_STARTING_TEXT;
       if (c.cranking && !c.running && c.rpm > 0 && mine) setNotice(ENGINE_STARTING_TEXT);
+      // The throttle opened before the brake air is back (#338).
+      if (answers && airLow(c) && c.throttle && !state.notice) setNotice("Brake air low: no power until the engine pumps it up");
     }
     const target = notch ? Math.min(NOTCH_POWER[notch - 1], rpmPower(c.rpm)) : 0;
     // The load builds or falls toward the notch's, as far as the engine
-    // has run up to it; slipping, it holds. Tripped, or the engine not
-    // answering the throttle, power is cut at once.
-    if (!answers || c.tripped) c.load = 0;
+    // has run up to it; slipping, it holds. Tripped, the engine not
+    // answering the throttle, or the brake air low, power is cut at once.
+    if (!enginePulls(c) || c.tripped) c.load = 0;
     else if (!c.slip || target < c.load) {
       const tau = (target > c.load ? LOAD_UP_SECONDS : LOAD_DOWN_SECONDS) / 3;    // within 5 % in three time constants
       c.load += (target - c.load) * Math.min(1, dt / tau);
@@ -3339,19 +3370,24 @@
       Object.assign(c, { load: 0, pull: 0, slip: false });
       c.heat *= Math.exp(-BLOWER_IDLE * dt / MOTOR_HEAT_SECONDS);
       checkTrip(c);
-      if (!c.running) c.water = cooledWater(c.water, dt);
-      const idle = () => {
-        Object.assign(c, { rpm: c.running ? ENGINE_RPM[0] : 0, rpmRate: 0, oil: c.running ? 1 : 0,
-                           fuelPressure: c.fuelPump && (c.battery || c.running) && c.fuel > 0 ? 1 : 0 });
-        if (c.running) c.water = Math.min(WATER_RUN_C, c.water + WATER_WARM_RATE * dt);
+      // Its water and brake air: warm and full for the time it runs, then
+      // cooling and leaking for the rest (#311, #338).
+      const rest = ran => {
+        if (ran > 0) Object.assign(c, { water: Math.min(WATER_RUN_C, c.water + WATER_WARM_RATE * ran),
+                                        reservoir: Math.min(1, c.reservoir + ran / AIR_PUMP_SECONDS) });
+        c.water = cooledWater(c.water, dt - ran);
+        c.reservoir = Math.max(0, c.reservoir - AIR_LEAK_RATE * (dt - ran));
       };
-      if (atFuelPoint(v)) { fillAt(v, tr, (1 - (c.running ? tr.idleBurn : 0) / HOUR / FUEL_FILL_RATE) * dt); idle(); continue; }
+      const idle = () => Object.assign(c, { rpm: c.running ? ENGINE_RPM[0] : 0, rpmRate: 0, oil: c.running ? 1 : 0,
+                                            fuelPressure: c.fuelPump && (c.battery || c.running) && c.fuel > 0 ? 1 : 0 });
+      if (atFuelPoint(v)) { fillAt(v, tr, (1 - (c.running ? tr.idleBurn : 0) / HOUR / FUEL_FILL_RATE) * dt); rest(c.running ? dt : 0); idle(); continue; }
       let left = dt, at = state.clock;
       if (c.fuel > 0 && c.running) {
         const lasts = c.fuel / tr.idleBurn * HOUR, t = Math.min(left, lasts);
         burnFuel(v, tr, t >= lasts ? c.fuel : tr.idleBurn * t / HOUR, at + t);
         left -= t; at += t;
-      }
+        rest(t);
+      } else rest(0);
       if (left > 0 && c.emptyAt !== null && c.emptyAt + FUEL_RESCUE_SECONDS <= state.clock + dt) {
         const from = c.emptyAt + FUEL_RESCUE_SECONDS;
         rescueDue(v, tr, from);
@@ -3359,6 +3395,10 @@
       }
       idle();
     }
+    // Back from a skip with the brake air low, the player is told why the
+    // brakes hold (#338).
+    const pc = playerLoco().controls;
+    if (pc && airLow(pc)) setNotice("Brake air low: start the engine to pump it up");
   }
 
   // The forces on each vehicle of a train this step, by id: `pull` (+
@@ -6464,7 +6504,7 @@
   // The benchmark page (index.html?bench, CHECKS) saves under keys of its
   // own, never over the player's yard.
   const BENCH = new URLSearchParams(location.search).has("bench");
-  const saveKeyOf = id => `switching-game.${YARDS[id].SAVE_NAME}.26` + (BENCH ? ".bench" : "");
+  const saveKeyOf = id => `switching-game.${YARDS[id].SAVE_NAME}.27` + (BENCH ? ".bench" : "");
   const SAVE_KEY = saveKeyOf(YARD_ID);
   const CARS_KEY = SAVE_KEY + ".cars";
   let saves = 0;
@@ -6580,7 +6620,7 @@
       if (!(v.s >= 0 && v.s <= segmentLength(v.seg)) || !Number.isFinite(v.speed)) return false;
       if (Math.abs(v.dir) !== 1 || Math.abs(v.flip) !== 1 || !!type.loco !== isObj(v.controls)) return false;
       const c = v.controls;
-      if (c && (!["load", "pull", "sand", "heat", "fuel", "rpm", "fuelPressure", "oil", "water"].every(k => Number.isFinite(c[k]) && c[k] >= 0) || !Number.isFinite(c.rpmRate)
+      if (c && (!["load", "pull", "sand", "heat", "fuel", "rpm", "fuelPressure", "oil", "water", "reservoir"].every(k => Number.isFinite(c[k]) && c[k] >= 0) || !Number.isFinite(c.rpmRate)
           || !["battery", "fuelPump", "engineRun", "cranking", "stopping", "running"].every(k => typeof c[k] === "boolean")
           || !Number.isInteger(c.throttle) || c.throttle < 0 || c.throttle > THROTTLE_NOTCHES
           || typeof c.slip !== "boolean" || typeof c.tripped !== "boolean" || typeof c.sanding !== "boolean"
@@ -7288,15 +7328,15 @@
     // The load meter: motor current as a share of continuous, and past it
     // the band it's in, the minutes allowed from cold. The light shows a
     // wheel slip, or else the power cut by hot motors, an empty tank or
-    // the engine stopped (#311).
+    // the brake air low (#338) or the engine stopped (#311).
     const r = c.pull / tr.continuous, band = [...LOAD_METER_BANDS].reverse().find(b => r <= b.r);
     loadNeedle.style.width = meterAt(r);
     loadMeter.classList.toggle("over", r > 1);
     loadText.textContent = c.tripped ? "power cut" : r > 1 ? (band ? `${band.minutes} min` : `< ${LOAD_METER_MINUTES[LOAD_METER_MINUTES.length - 1]} min`) : "";
-    const light = c.slip ? "Wheel slip" : c.tripped ? "Motors hot" : c.fuel <= 0 ? "No fuel" : !c.running ? "Engine off" : "Wheel slip";
+    const light = c.slip ? "Wheel slip" : c.tripped ? "Motors hot" : c.fuel <= 0 ? "No fuel" : airLow(c) ? "Air low" : !c.running ? "Engine off" : "Wheel slip";
     if (slipLight.textContent !== light) slipLight.textContent = light;
     slipLight.classList.toggle("on", c.slip);
-    slipLight.classList.toggle("danger", !c.slip && (c.tripped || c.fuel <= 0 || !c.running));
+    slipLight.classList.toggle("danger", !c.slip && (c.tripped || c.fuel <= 0 || !c.running || airLow(c)));
     sandBtn.classList.toggle("on", c.sanding && c.sand > 0);
     const sandText = c.sand > 0 ? `Sand <small>${Math.round(c.sand * 100)}%</small>` : "No sand";
     if (sandBtn.innerHTML !== sandText) sandBtn.innerHTML = sandText;

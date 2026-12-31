@@ -2,7 +2,7 @@
 
 Newest first. One entry per version bump.
 
-## 0.40.2
+## 0.41.1
 
 **Fixed**
 - A road train stopped short of something on its way names what's in
@@ -13,6 +13,14 @@ Newest first. One entry per version bump.
   stand (#330).
 - The train register no longer lists an arrival twice, as waiting and as
   arrived, while its loco cuts off (#325).
+
+## 0.41.0
+
+**Added**
+- A stopped engine slowly leaks its brake air (#338). After about an
+  hour stopped, the brakes hold on and the loco has no power until a
+  short idle pumps the air back up; the bar's light reads "Air low"
+  until then. The battery doesn't drain.
 
 ## 0.40.1
 
