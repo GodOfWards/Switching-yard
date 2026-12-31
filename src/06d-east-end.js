@@ -453,6 +453,11 @@
   // doesn't name). Recorded as it stops, in play and over a skip
   // (stepRoad()). The register puts them down as SIGHT_CAUSES says.
   const SIGHT_CAUSES = { sightLoco: "loco", sightRed: "route", sightRoute: "route" };
+  // How the chip names each (#326), and a skip refused while it stands
+  // (#330): "1101 · stopped: your train in the way", "1101 from Retiro
+  // stopped by your train".
+  const SIGHT_TEXT = { sightLoco: "your train in the way", sightRed: "red car in the way", sightRoute: "route not clear" };
+  const SIGHT_REFUSAL = { sightLoco: "stopped by your train", sightRed: "stopped by a red car", sightRoute: "stopped: route not clear" };
   function stopCause(r) {
     const ids = stoppedRoadIds(r);
     if (!ids) return null;
