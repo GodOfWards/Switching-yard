@@ -56,11 +56,15 @@ The clock underneath is #70.
   and the skip stops when fuel is brought out or the car is fixed. What
   counts is what lies on its way ahead, not the rest of a train standing
   across it. An arrival's wait goes into its lateness, the yard's, as
-  time lost stopped on sight ("Route not clear"), and so does a shed
-  loco's, through when its departure pulls out; a departure already
-  pulling out is registered as it leaves, so time it stands after that
-  isn't counted (#329). Any other road train moving still refuses the
-  skip, with "Wait for … to stand" (its wording for one that stands is
-  #330).
+  time lost stopped on sight, put down as what stopped it: "Yard loco on
+  the route" for the player's train or cuts, otherwise "Route not clear"
+  (#326). So does a shed loco's, through when its departure pulls out,
+  and a departure's stand after it pulled out is added to its register
+  line once it is off the map (#329). Any other road train still refuses
+  the skip: while it moves, with "Wait for 1101 from Retiro to stand";
+  while it stands stopped on sight, naming what stopped it, "1101 from
+  Retiro stopped by your train", "… stopped by a red car" or "…
+  stopped: route not clear" ("Road loco for 1102 …" for a road loco off
+  shed) (#330).
 - **Jobs not taken that fall due during a skip are done off-screen**, and
   the skip warns first which jobs it hands to other crews.

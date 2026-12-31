@@ -227,10 +227,11 @@ station side ([traffic.md](traffic.md)).
   stopped on sight by what the player can't clear: their train or cuts
   while their loco is out of fuel, or a red-labelled car. Then it stays
   where it is through the skip, which stops when fuel comes or the car
-  is fixed (#295, [time.md](time.md)). A skip refused while a road train stands stopped
-  on sight says what stopped it: "1101 from Retiro stopped by your
-  train", "… stopped by a red car" or "… stopped: route not clear"; while
-  it moves, "Wait for 1101 from Retiro to stand" (#330).
+  is fixed (#295, [time.md](time.md)). A skip refused while a road
+  train stands stopped on sight says what stopped it: "1101 from Retiro
+  stopped by your train", "… stopped by a red car" or "… stopped: route
+  not clear"; while it moves, "Wait for 1101 from Retiro to stand"
+  (#330).
 
 ## Open
 
