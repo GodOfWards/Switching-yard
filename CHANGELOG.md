@@ -12,6 +12,12 @@ Newest first. One entry per version bump.
 - An arrival held by your train says when it leaves for the yard, as
   one held on the track or route does (#349).
 
+## 0.43.1
+
+**Changed**
+- The yard draws faster, most of all at Palmira, by skipping what lies
+  off the screen (#352). Nothing looks different.
+
 ## 0.43.0
 
 **Added**
