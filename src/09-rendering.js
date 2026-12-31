@@ -1256,33 +1256,35 @@
   // and failing a clear spot is left out, so neither half hides the
   // other. On the Map, where a yard's tracks can be a few px apart (#355),
   // a disc that finds no spot clear of the discs placed so far is left out
-  // too, rather than lying on one; there each group of tracks (S1 to S4,
-  // F1 to F16, the plain numbers) places its two ends first, so a crowded
-  // group still shows where it starts and stops. In play the order is the
-  // tracks' own. By track id: the world point `p` and the screen point
+  // too, rather than lying on one; and where that leaves out an end of a
+  // group of tracks (S1 to S4, F1 to F16, the plain numbers), the discs
+  // are placed again with each group's ends first, kept if that shows
+  // more ends, so a crowded group shows where it starts and stops where
+  // there's room. By track id: the world point `p` and the screen point
   // `c`, or null where it's left out. Worked out once for each view.
   const BADGE_PAST = 12;   // m; retunable
-  // The yard tracks with each group's ends first: a group is the tracks
-  // whose numbers share the letters before the digits. Implementation
+  // A group is the tracks whose numbers share the letters before their
+  // digits; its ends are its lowest and highest numbers. A track numbered
+  // without digits is in no group. DISC_ENDS lists the ends, and
+  // DISC_ENDS_FIRST every yard track, the ends first. Implementation
   // choice, retunable.
-  const DISC_ENDS_FIRST = (() => {
+  const DISC_ENDS = (() => {
     const groups = {};
     for (const id in YARD_TRACKS) {
-      const m = /^(\D*)(\d*)/.exec(String(YARD_TRACKS[id].number));
-      (groups[m[1]] = groups[m[1]] || []).push({ id, n: Number(m[2]) });
+      const m = /^(\D*)(\d+)$/.exec(String(YARD_TRACKS[id].number));
+      if (m) (groups[m[1]] = groups[m[1]] || []).push({ id, n: Number(m[2]) });
     }
-    const ends = [], rest = [];
-    for (const g of Object.values(groups)) {
+    return Object.values(groups).flatMap(g => {
       const lo = Math.min(...g.map(t => t.n)), hi = Math.max(...g.map(t => t.n));
-      for (const t of g) (t.n === lo || t.n === hi ? ends : rest).push(t.id);
-    }
-    return ends.concat(rest);
+      return g.filter(t => t.n === lo || t.n === hi).map(t => t.id);
+    });
   })();
+  const DISC_ENDS_FIRST = DISC_ENDS.concat(Object.keys(YARD_TRACKS).filter(id => !DISC_ENDS.includes(id)));
   let badgeMemo = { view: null, at: null };
   function trackBadges() {
     if (badgeMemo.view === view) return badgeMemo.at;
     const discR = trackDiscR(), clearance = switchTargetR() + discR + 2, ds = Math.max(1, 4 / view.k);   // a step of 4 px
-    const targets = Object.keys(SWITCHES).map(id => view.toScreen(NODES[id].x, NODES[id].y)), placed = [];
+    const targets = Object.keys(SWITCHES).map(id => view.toScreen(NODES[id].x, NODES[id].y));
     // The column of buttons reaches to the screen's left edge, so a disc
     // moved out from under it never stops as a sliver in the gap; one
     // wholly off the screen isn't under it and stays off.
@@ -1296,32 +1298,42 @@
       .concat(clockBoxes(), openChipBoxes(), locoArrowBoxes(), pausedBox() || [], noticeBox() || [], northArrowBox(), topEdge);
     const offButtons = c => buttons.every(b => c.x + discR <= b.x0 || c.x - discR >= b.x1 || c.y + discR <= b.y0 || c.y - discR >= b.y1);
     const offTargets = c => targets.every(t => Math.hypot(t.x - c.x, t.y - c.y) >= clearance);
-    const offPlaced = c => placed.every(o => Math.hypot(o.x - c.x, o.y - c.y) >= discR * 2 + 4);
-    const clear = c => offTargets(c) && offButtons(c) && offPlaced(c);
     const offScreen = c => c.x + discR < 0 || c.x - discR > screenW || c.y + discR < 0 || c.y - discR > screenH;
-    const at = {}, moving = [];
-    for (const id of camera.map ? DISC_ENDS_FIRST : Object.keys(YARD_TRACKS)) {
-      const p = trackPoint(id, TRACK_GEOM[id].fouling + BADGE_PAST), c = view.toScreen(p.x, p.y);
-      at[id] = { p, c };
-      if (offTargets(c) && offButtons(c) && (offScreen(c) || offPlaced(c))) placed.push(c); else moving.push(id);
+    // The discs placed in the order given.
+    function place(order) {
+      const placed = [], at = {}, moving = [];
+      const offPlaced = c => placed.every(o => Math.hypot(o.x - c.x, o.y - c.y) >= discR * 2 + 4);
+      const clear = c => offTargets(c) && offButtons(c) && offPlaced(c);
+      for (const id of order) {
+        const p = trackPoint(id, TRACK_GEOM[id].fouling + BADGE_PAST), c = view.toScreen(p.x, p.y);
+        at[id] = { p, c };
+        if (offTargets(c) && offButtons(c) && (offScreen(c) || offPlaced(c))) placed.push(c); else moving.push(id);
+      }
+      for (const id of moving) {
+        const g = TRACK_GEOM[id], last = g.length - discR / view.k, under = !offButtons(at[id].c);
+        // A disc moved from under a button takes only a spot wholly on the
+        // screen, so it shows or is left out, never parked just off an edge.
+        const fits = c => clear(c) && (!under || (c.x - discR >= 0 && c.x + discR <= screenW && c.y - discR >= 0 && c.y + discR <= screenH));
+        let found = false;
+        for (let s = g.fouling + BADGE_PAST + ds; s <= last; s += ds) {
+          const p = trackPoint(id, s), c = view.toScreen(p.x, p.y);
+          if (fits(c)) { at[id] = { p, c }; found = true; break; }
+        }
+        // Under a button, it may also step back toward the fouling point.
+        for (let s = g.fouling + BADGE_PAST - ds; under && !found && s >= g.fouling + discR / view.k; s -= ds) {
+          const p = trackPoint(id, s), c = view.toScreen(p.x, p.y);
+          if (fits(c)) { at[id] = { p, c }; found = true; }
+        }
+        if (!found && (under || (camera.map && !offPlaced(at[id].c)))) at[id] = null;
+        else placed.push(at[id].c);
+      }
+      return at;
     }
-    for (const id of moving) {
-      const g = TRACK_GEOM[id], last = g.length - discR / view.k, under = !offButtons(at[id].c);
-      // A disc moved from under a button takes only a spot wholly on the
-      // screen, so it shows or is left out, never parked just off an edge.
-      const fits = c => clear(c) && (!under || (c.x - discR >= 0 && c.x + discR <= screenW && c.y - discR >= 0 && c.y + discR <= screenH));
-      let found = false;
-      for (let s = g.fouling + BADGE_PAST + ds; s <= last; s += ds) {
-        const p = trackPoint(id, s), c = view.toScreen(p.x, p.y);
-        if (fits(c)) { at[id] = { p, c }; found = true; break; }
-      }
-      // Under a button, it may also step back toward the fouling point.
-      for (let s = g.fouling + BADGE_PAST - ds; under && !found && s >= g.fouling + discR / view.k; s -= ds) {
-        const p = trackPoint(id, s), c = view.toScreen(p.x, p.y);
-        if (fits(c)) { at[id] = { p, c }; found = true; }
-      }
-      if (!found && (under || (camera.map && !offPlaced(at[id].c)))) at[id] = null;
-      else placed.push(at[id].c);
+    let at = place(Object.keys(YARD_TRACKS));
+    const ends = a => DISC_ENDS.filter(id => a[id]).length;
+    if (camera.map && ends(at) < DISC_ENDS.length) {
+      const again = place(DISC_ENDS_FIRST);
+      if (ends(again) > ends(at)) at = again;
     }
     badgeMemo = { view, at };
     return at;
@@ -1533,9 +1545,10 @@
     if (camera.map === 3) return;
     const k = view.k, onMap = camera.map > 0, px = onMap ? SWITCH_NAME_MAP_PX : SWITCH_NAME_PX, h = px + 2, used = [];
     // On the Map a name also keeps SWITCH_NAME_MAP_GAP from the names
-    // placed before it (#355).
+    // placed before it above and below it (#355); side by side, the 4 px
+    // the box adds to the name's width keeps them apart.
     const names = [], apart = onMap ? SWITCH_NAME_MAP_GAP : 0;
-    const hits = (b, o, g) => b.x0 - g < o.x1 && b.x1 + g > o.x0 && b.y0 - g < o.y1 && b.y1 + g > o.y0;
+    const hits = (b, o, g) => b.x0 < o.x1 && b.x1 > o.x0 && b.y0 - g < o.y1 && b.y1 + g > o.y0;
     const free = b => b.x0 >= 0 && b.x1 <= screenW && b.y0 >= MAP_INSET.top && b.y1 <= screenH &&
       !used.some(o => hits(b, o, 0)) && !names.some(o => hits(b, o, apart));
     const keep = (c, r) => used.push({ x0: c.x - r, x1: c.x + r, y0: c.y - r, y1: c.y + r });

@@ -39,11 +39,12 @@ and the Big-map lab are linked there.
   out, so a button never half hides a number; a disc wholly off the
   screen stays off (#210; retunable). On the Map, where a big yard's
   tracks lie a few px apart, a disc that finds no spot clear of the
-  discs already placed is left out rather than lying on one, and each
-  group of tracks (S1 to S4, F1 to F16, the plain numbers) places its two
-  ends first, so a crowded group still shows where it starts and stops;
-  switch names there also keep a little apart from each other (#355;
-  retunable).
+  discs already placed is left out rather than lying on one; where that
+  leaves out an end of a group of tracks (S1 to S4, F1 to F16, the plain
+  numbers), the discs are placed again with each group's ends first, so
+  the ends show where there's room. Switch names there keep a little
+  apart from the names above and below them, and one with no room for
+  that is left out (#355; retunable).
 - **Close switches ask which** (#23; Tom, 2026-12-24). A tap squarely on
   one switch throws it. A tap with a second switch in reach, not much
   farther than the nearest, opens a small menu over the spot instead, a

@@ -34,8 +34,9 @@
   const DEV_PROBLEMS_SECONDS = 1;
   // Switch names in play and on the Map's yard steps (#139): SWITCH_NAME_PX
   // high in play, SWITCH_NAME_MAP_PX on the Map, where each name also
-  // keeps SWITCH_NAME_MAP_GAP px clear of the other names, so close ones
-  // don't run together (#355). Retunable.
+  // keeps SWITCH_NAME_MAP_GAP px clear of the names above and below it,
+  // so stacked ones don't run together (#355); a name with no room for
+  // that is left out. Retunable.
   const SWITCH_NAME_PX = 12;
   const SWITCH_NAME_MAP_PX = 10;
   const SWITCH_NAME_MAP_GAP = 2;
