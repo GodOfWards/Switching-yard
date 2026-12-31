@@ -304,9 +304,11 @@
   // go to flows short of cars; cars for a station reached through the west
   // end go out (toWestEnd()); set-outs open at the industries free for
   // them; and a job opens to sort the cars still not where they belong. A
-  // car in an open job is left alone.
+  // car in an open job is left alone. The player's engine, left stopped,
+  // is found idling (#311).
   function shiftChange(at) {
     carsChanged();
+    engineForNewShift();
     for (const j of openJobs()) if (!j.taken && j.kind !== "build" && j.due <= at) doOffScreen(j, at);
     toWestEnd(at);
     for (const id of Object.keys(state.cars)) {
