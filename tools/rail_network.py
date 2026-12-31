@@ -3,10 +3,11 @@
 
 Research tool for #52, not part of the game. Reads an OSM extract (.osm.pbf),
 keeps the network-level track (railway=rail or railway=disused, without a
-`service` tag, not tourism), and walks every line out of the start station
+`service` tag, not tourism, and the lifted lines a yard takes as open), and walks every line out of the start station
 until it meets a real junction or ends. Writes GeoJSON, a summary table and a
 map picture. The method is in docs/reference/rail-network-junin.md; Rufino's
-lines are in docs/reference/rail-network-rufino.md.
+lines are in docs/reference/rail-network-rufino.md, Palmira's in
+docs/reference/rail-network-palmira.md.
 
 Needs: pip install osmium matplotlib
 
@@ -17,23 +18,36 @@ Needs: pip install osmium matplotlib
   python3 tools/rail_network.py neighbours > neighbours.js
 
 `game` writes the NETWORK_LINES block for the yard's entry in WORLD DATA's YARDS: the lines in
-the yard's own metres (its track tool's frame: tools/junin_east.py or
-tools/rufino_east.py), simplified, with the lines closed by the game's year
+the yard's own metres (its track tool's frame: tools/junin_east.py,
+tools/rufino_east.py or tools/palmira_east.py), simplified, with the lines closed by the game's year
 marked. It needs nothing beyond the stdlib.
 
 `neighbours` writes the NEIGHBOUR_LINES block that follows YARDS in WORLD DATA
 (#159): for each yard, every other yard's station and lines, from their
 docs/reference/rail-network-<yard>.geojson, in the viewing yard's metres, so
-its Map can draw them faintly. The other yard's line that comes back to the
+its Map can draw them faintly. Only yards joined by a line are each other's
+neighbours: one of them has a line that ends at the other's station, as SM-C
+joins Junín and Rufino. The other yard's line that comes back to the
 viewing yard is left out: the viewer's own line already runs there. Stdlib only.
 """
 import argparse, collections, json, math, os, sys
 
 # The yards' stations (#144): each walk starts at one, and `game` writes its
-# lines in that yard's own frame, from its track tool.
+# lines in that yard's own frame, from its track tool. `offset` is the frame
+# point that becomes the game's (0, 0), where the track tool works it out
+# as it runs rather than naming it as OFFSET: tools/palmira_east.py prints
+# it ("Origin: the south main at frame y -8.70"). `open` names lines lifted
+# in OSM (railway=abandoned, or razed:railway) that the yard takes as open in
+# the game's years; `onward` names lines walked on from where one of the
+# yard's lines ends, drawn from the station by way of that line.
 STARTS = {
     "junin": {"name": "Junín", "lon": -60.9498, "lat": -34.5842, "frame": "junin_east"},
     "rufino": {"name": "Rufino", "lon": -62.7108153, "lat": -34.2607679, "frame": "rufino_east"},
+    # SM-26 and SM-27 are open until #245 dates them, and SM-28 runs on from
+    # Fray Luis Beltrán to Espejo, San Juan's way to Palmira (Tom, 2026-12-30, #336).
+    "palmira": {"name": "Palmira", "lon": -68.5621417, "lat": -33.0473632, "frame": "palmira_east",
+                "offset": (0, -8.70), "open": ("SM-26", "SM-27"), "onward": ("SM-28",),
+                "stops": ("Fray Luis Beltrán", "José Néstor Lencinas", "Espejo")},
 }
 START = dict(STARTS["junin"])
 BOX_DEG = (3.0, 2.5)        # half-width, half-height of the box kept by `extract`
@@ -43,6 +57,7 @@ BRANCH_MIN_M = 5000         # a branch reaching less far than this is a spur, no
 STATION_SNAP_M = 400        # a station node this close to a line is on it
 SIMPLIFY_M = 50             # Douglas-Peucker tolerance for the size estimate
 KEEP = ("rail", "disused")
+LIFTED = ("abandoned", "razed")  # OSM's railway= values, or lifecycle prefixes, for track taken up
 # Lines closed by the game's years (1977 or later; docs/reference/rail-network-fa-era.md).
 # A walk passes the place where one leaves, as a station, not a junction (#142),
 # and the game draws them as closed.
@@ -78,14 +93,20 @@ def extract(pbf, out):
     class H(osmium.SimpleHandler):
         def way(self, w):
             t = w.tags
-            if t.get("railway") not in KEEP or "service" in t or t.get("usage") == "tourism":
+            tags = dict(t)
+            # A lifted line the yard takes as open is kept, marked abandoned
+            # whichever way OSM tags it, so it is drawn and counted apart.
+            lifted = t.get("railway") in LIFTED or any(f"{k}:railway" in t for k in LIFTED)
+            if lifted and t.get("ref") in START.get("open", ()) and "service" not in t:
+                tags["railway"] = "abandoned"
+            elif t.get("railway") not in KEEP or "service" in t or t.get("usage") == "tourism":
                 return
             try:
                 pts = [(n.ref, n.lon, n.lat) for n in w.nodes]
             except osmium.InvalidLocationError:
                 return
             if any(inside(lo, la) for _, lo, la in pts):
-                ways.append({"id": w.id, "tags": dict(t), "nodes": pts})
+                ways.append({"id": w.id, "tags": tags, "nodes": pts})
 
         def node(self, n):
             t = n.tags
@@ -247,6 +268,30 @@ def walk_line(g, prev, cur, area):
         path.append(cur); seen.add(cur)
 
 
+def follow(g, prev, cur, ref, area):
+    """Follow line `ref` from prev->cur along its own track (or unnamed track
+    leading to it) until it
+    comes to one of the yard's `stops` or its own track runs out. For a yard
+    whose junctions OSM draws among a station's loops, where `walk_line`
+    can't tell them (Palmira: Fray Luis Beltrán, Alto Verde). Where it
+    divides it takes the branch reaching furthest from the yard, so double
+    track that comes back towards it isn't taken."""
+    stops = [(s["lon"], s["lat"]) for s in g.stations if s["tags"].get("name") in START["stops"]]
+    stops = [p for p in stops if metres(p, g.pos[prev]) > STATION_AREA_M]   # not the stop it starts from
+    path, seen = [prev, cur], {prev, cur} | area
+    while True:
+        if any(metres(g.pos[cur], p) <= STATION_SNAP_M for p in stops):
+            return path, "junction"
+        nxt = [m for m in g.adj[cur] if m not in seen]
+        own = [m for m in nxt if g.edge[frozenset((cur, m))]["tags"].get("ref") == ref] or [
+            m for m in nxt if not g.edge[frozenset((cur, m))]["tags"].get("ref") and first_ref(g, cur, m) == ref]
+        if not own:
+            return path, "end"
+        out = lambda m: max(metres(g.pos[n], (START["lon"], START["lat"])) for n in g.reach(cur, m, seen, BRANCH_SEARCH_M)[0])
+        prev, cur = cur, max(own, key=out)
+        path.append(cur); seen.add(cur)
+
+
 def double_track(g, path, seen, firsts):
     """At a split, a line that only divides into tracks of its own ref is double
     track, not a junction (SM-B at Membrillar, #107): walk each track and keep the
@@ -279,7 +324,7 @@ def off_line(p, pts):
 def nearest_station(g, p):
     best = min(g.stations, key=lambda s: metres((s["lon"], s["lat"]), p))
     d = metres((best["lon"], best["lat"]), p)
-    name = best["tags"].get("name", "?")
+    name = best["tags"].get("name", "?").removeprefix("Estación ")   # OSM's "Estación Tres Porteñas"
     return name if d < 1000 else f"{d / 1000:.0f} km from {name}"
 
 
@@ -314,17 +359,29 @@ def walk(src, outdir):
         used.update(same)
         if far < BRANCH_MIN_M:
             continue
-        lines.append(walk_line(g, a, b, area))
+        lines.append(follow(g, a, b, first_ref(g, a, b), area) if "stops" in START else walk_line(g, a, b, area))
     # Two exits that run side by side and meet beyond the station are one line:
     # keep the one with the most track in use.
     def in_use(path):
         return sum(g.length(p, q) for p, q in zip(path, path[1:])
                    if g.edge[frozenset((p, q))]["tags"]["railway"] == "rail")
+    # A followed line (`stops`) may end on another's track, as SM-26 comes
+    # back onto SM-D at Alto Verde: only the track before its end counts.
+    inner = (lambda p: set(p[2:-1])) if "stops" in START else (lambda p: set(p[2:]))
     kept = []
     for path, how in sorted(lines, key=lambda l: -in_use(l[0])):
-        if not any(set(path[2:]) & set(k[2:]) for k, _ in kept):
+        if not any(inner(path) & inner(k) for k, _ in kept):
             kept.append((path, how))
     lines = [(path, how, START["name"]) for path, how in kept]
+    # Lines followed on from a stop where one of the yard's lines ends
+    # (`onward`): each from its track nearest that stop, away from it.
+    for ref in START.get("onward", ()):
+        ends = [path[-1] for path, how, _ in lines if how == "junction"]
+        on = [n for e, w in g.edge.items() if w["tags"].get("ref") == ref for n in e]
+        end, a = min(((e, n) for e in ends for n in on), key=lambda t: metres(g.pos[t[0]], g.pos[t[1]]))
+        bs = [m for m in g.adj[a] if g.edge[frozenset((a, m))]["tags"].get("ref") == ref]
+        b = max(bs, key=lambda m: g.reach(a, m, {a}, BRANCH_SEARCH_M)[1])
+        lines.append((*follow(g, a, b, ref, area | {end}), nearest_station(g, g.pos[end])))
 
     feats, rows = [], []
     for path, how, start in lines:
@@ -352,6 +409,7 @@ def walk(src, outdir):
         kept = simplify(pts, SIMPLIFY_M)
         rows.append({"from": start, "ref": ref, "name": name, "km": round(total / 1000, 1),
                      "rail_km": round(by["rail"] / 1000, 1), "disused_km": round(by["disused"] / 1000, 1),
+                     **({"abandoned_km": round(by["abandoned"] / 1000, 1)} if by["abandoned"] else {}),
                      "gauge": "/".join(sorted(gauges)), "ends": how, "end_name": end_name,
                      "end": [round(end[0], 5), round(end[1], 5)], "stations": len(on),
                      "osm_points": len(pts), "points_at_50m": len(kept)})
@@ -369,20 +427,38 @@ def walk(src, outdir):
 GAME_SIMPLIFY_M = 200      # Douglas-Peucker tolerance for the game's copy; retunable
 
 
+def frame_of(start):
+    """The yard's track tool's projection and the frame point that is the game's (0, 0)."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    frame = __import__(start["frame"])
+    return frame.project, start.get("offset") or frame.OFFSET
+
+
+def from_station(feats):
+    """Each line's points from the yard's station: a line followed on from a
+    stop (`onward`, its `from` another station) is drawn by way of the line
+    that ends there, as the game draws every line from the station."""
+    by_end = {f["properties"]["end_name"]: f for f in feats}
+    out = []
+    for f in feats:
+        p, pts = f["properties"], f["geometry"]["coordinates"]
+        if p["from"] in by_end:
+            pts = by_end[p["from"]]["geometry"]["coordinates"] + pts
+        out.append((p, pts))
+    return out
+
+
 def game(src):
     """The lines as a WORLD DATA block, in the game's metres."""
-    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-    frame = __import__(START["frame"])
-    project, OFFSET = frame.project, frame.OFFSET
+    project, OFFSET = frame_of(START)
     out = [f"      // The lines out of {START['name']} to their next junction (#52), for the Map's",
            "      // outermost step (#53). Generated by tools/rail_network.py game from",
            f"      // docs/reference/{os.path.basename(src)}: OSM, simplified to",
            f"      // {GAME_SIMPLIFY_M} m, in the yard's metres. `closed` lines had stopped by the",
            "      // game's years. Don't edit by hand.",
            "      const NETWORK_LINES = ["]
-    for f in json.load(open(src))["features"]:
-        p = f["properties"]
-        pts = simplify(f["geometry"]["coordinates"], GAME_SIMPLIFY_M)
+    for p, pts in from_station(json.load(open(src))["features"]):
+        pts = simplify(pts, GAME_SIMPLIFY_M)
         xy = [project(lo, la) for lo, la in pts]
         xy = ", ".join(f"[{round(x - OFFSET[0])}, {round(y - OFFSET[1])}]" for x, y in xy)
         closed = ", closed: true" if p["ref"] in CLOSED else ""
@@ -394,8 +470,10 @@ def game(src):
 
 def neighbours():
     """Each yard's view of the other yards' lines (#159), as a WORLD DATA block."""
-    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     ref = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs", "reference")
+    feats = {y: json.load(open(os.path.join(ref, f"rail-network-{y}.geojson")))["features"] for y in STARTS}
+    # Yards are neighbours when a line of one ends at the other's station.
+    joined = lambda a, b: any(f["properties"]["end_name"] == STARTS[b]["name"] for f in feats[a])
     out = ["  // Each yard's view of the other yards (#159): their stations and the lines",
            "  // out of them, for the Map's outermost step, drawn faintly under the",
            "  // yard's own lines with their destinations. In the viewing yard's metres;",
@@ -405,20 +483,19 @@ def neighbours():
            f"  // {GAME_SIMPLIFY_M} m as each yard's own NETWORK_LINES. Don't edit by hand.",
            "  const NEIGHBOUR_LINES = {"]
     for viewer, v in STARTS.items():
-        frame = __import__(v["frame"])
-        at = lambda lo, la: tuple(round(c - o) for c, o in zip(frame.project(lo, la), frame.OFFSET))
+        project, offset = frame_of(v)
+        at = lambda lo, la: tuple(round(c - o) for c, o in zip(project(lo, la), offset))
         out.append(f"    {viewer}: [")
         for other, o in STARTS.items():
-            if other == viewer:
+            if other == viewer or not (joined(viewer, other) or joined(other, viewer)):
                 continue
             START.clear(); START.update(o)      # simplified in the other yard's own way
             sx, sy = at(o["lon"], o["lat"])
             out.append(f'      {{ yard: "{other}", station: {{ name: "{o["name"]}", x: {sx}, y: {sy} }}, lines: [')
-            for f in json.load(open(os.path.join(ref, f"rail-network-{other}.geojson")))["features"]:
-                p = f["properties"]
+            for p, pts in from_station(feats[other]):
                 if p["end_name"] == v["name"]:
                     continue
-                xy = ", ".join(f"[{x}, {y}]" for x, y in (at(lo, la) for lo, la in simplify(f["geometry"]["coordinates"], GAME_SIMPLIFY_M)))
+                xy = ", ".join(f"[{x}, {y}]" for x, y in (at(lo, la) for lo, la in simplify(pts, GAME_SIMPLIFY_M)))
                 closed = ", closed: true" if p["ref"] in CLOSED else ""
                 out.append(f'        {{ id: "{p["ref"]}", to: "{p["end_name"]}", km: {p["km"]}{closed},')
                 out.append(f"          points: [{xy}] }},")
@@ -441,7 +518,8 @@ def picture(g, feats, box, out):
     for i, f in enumerate(feats):
         xs, ys = zip(*f["geometry"]["coordinates"])
         p = f["properties"]
-        ax.plot(xs, ys, color=colors(i % 10), lw=2.2, label=f'{p["ref"] or "—"} {p["name"]} · {p["from"]} → {p["end_name"]} · {p["km"]} km')
+        lifted = p.get("abandoned_km", 0) > p["km"] / 2
+        ax.plot(xs, ys, "--" if lifted else "-", color=colors(i % 10), lw=2.2, label=f'{p["ref"] or "—"} {p["name"]} · {p["from"]} → {p["end_name"]} · {p["km"]} km' + (" · lifted" if lifted else ""))
         ax.plot(xs[-1], ys[-1], "o", color=colors(i % 10))
         ax.annotate(p["end_name"], (xs[-1], ys[-1]), fontsize=8, xytext=(4, 4), textcoords="offset points")
     ax.plot(START["lon"], START["lat"], "s", color="k")
@@ -451,7 +529,7 @@ def picture(g, feats, box, out):
     ys = [y for f in feats for _, y in f["geometry"]["coordinates"]]
     ax.set_xlim(min(xs) - 0.3, max(xs) + 0.3); ax.set_ylim(min(ys) - 0.3, max(ys) + 0.3)
     ax.legend(loc="lower left", fontsize=7)
-    ax.set_title(f"Lines out of {START['name']} to their next junction · OSM rail (solid) and disused (dotted)\n© OpenStreetMap contributors, ODbL", fontsize=9)
+    ax.set_title(f"Lines out of {START['name']} to their next junction · OSM rail (solid), disused or lifted (dotted)\n© OpenStreetMap contributors, ODbL", fontsize=9)
     fig.tight_layout(); fig.savefig(out)
 
 
