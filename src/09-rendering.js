@@ -146,6 +146,31 @@
     }
   }
   const YARD_BOUNDS = boundsOf(Object.keys(SEGMENTS).filter(id => !RUNNING.has(id)));
+  // Each segment's world box, once, its curve's bow counted, so drawYard()
+  // can skip what lies off the screen (#352): Palmira's east end has over
+  // three times Junín's track.
+  const SEGMENT_BOXES = {};
+  for (const id in SEGMENTS) {
+    const pts = trackPoints(id, 0, segmentLength(id)), xs = pts.map(p => p.x), ys = pts.map(p => p.y);
+    SEGMENT_BOXES[id] = { minX: Math.min(...xs), maxX: Math.max(...xs), minY: Math.min(...ys), maxY: Math.max(...ys) };
+  }
+  // How far round the screen drawYard() still draws (#352), in px and in
+  // metres: past the widest thing it draws at a segment or a switch, the
+  // ballast, a target and its padlock (px), a buffer stop and the bow of a
+  // curve between the points it is drawn through (m). Generous, as
+  // drawing a little too much costs little. Implementation choice,
+  // retunable.
+  const CULL_PAD_PX = 60, CULL_PAD_M = 10;
+  // The world box holding the screen and `px` px round it, then `m` metres
+  // more, in this view: wider than the screen when the view is turned off
+  // square, never narrower.
+  function screenWorldBox(px, m) {
+    const cs = [[-px, -px], [screenW + px, -px], [-px, screenH + px], [screenW + px, screenH + px]].map(([x, y]) => view.toWorld(x, y));
+    const xs = cs.map(p => p.x), ys = cs.map(p => p.y);
+    return { minX: Math.min(...xs) - m, maxX: Math.max(...xs) + m, minY: Math.min(...ys) - m, maxY: Math.max(...ys) + m };
+  }
+  const boxesMeet = (a, b) => a.minX <= b.maxX && a.maxX >= b.minX && a.minY <= b.maxY && a.maxY >= b.minY;
+  const inBox = (p, b) => p.x >= b.minX && p.x <= b.maxX && p.y >= b.minY && p.y <= b.maxY;
 
   // What the screen shows. In play, ZOOM_LEVELS[zoom] px per metre,
   // following the player's loco until a drag pans it to (cx, cy). `map` is
@@ -722,7 +747,9 @@
     const k = view.k;
     const trackWidth = Math.max(3, k);
     const detailed = k >= TRACK_DETAIL_K;
-    for (const id of RUNNING) polyline(trackPoints(id, 0, segmentLength(id)), PALETTE.ballast, Math.max(trackWidth * 3, k * TIE_LENGTH * 1.6));
+    // What lies wholly off the screen is skipped (#352).
+    const seen = screenWorldBox(CULL_PAD_PX, CULL_PAD_M), shows = id => boxesMeet(SEGMENT_BOXES[id], seen);
+    for (const id of RUNNING) if (shows(id)) polyline(trackPoints(id, 0, segmentLength(id)), PALETTE.ballast, Math.max(trackWidth * 3, k * TIE_LENGTH * 1.6));
     // A stretch of track, `s0` to `s1` along segment `id`, zoomed in: two
     // rails on ties.
     function drawTrack(id, s0, s1, alpha) {
@@ -751,13 +778,13 @@
     // greyed legs, then the set, which draw over the others where legs
     // overlap at the points.
     if (!detailed) {
-      for (const id in SEGMENTS) polyline(trackPoints(id, 0, segmentLength(id)), PALETTE.trackFar, trackWidth);
+      for (const id in SEGMENTS) if (shows(id)) polyline(trackPoints(id, 0, segmentLength(id)), PALETTE.trackFar, trackWidth);
       for (const on of [false, true]) for (const id in SWITCHES) for (const leg of SWITCHES[id].legs) {
         if ((leg === state.switches[id].set) !== on) continue;
         let left = LEG_REACH[id][leg].reach;
         for (const { seg, fromA } of LEG_REACH[id][leg].segs) {
           const len = segmentLength(seg), d = Math.min(len, left);
-          polyline(fromA ? trackPoints(seg, 0, d) : trackPoints(seg, len, len - d), on ? PALETTE.trackSet : PALETTE.trackUnset, trackWidth);
+          if (shows(seg)) polyline(fromA ? trackPoints(seg, 0, d) : trackPoints(seg, len, len - d), on ? PALETTE.trackSet : PALETTE.trackUnset, trackWidth);
           if ((left -= d) <= 0) break;
         }
       }
@@ -771,6 +798,7 @@
     // the legs still overlap. They fade in from the switch in a few steps.
     const solid = [];
     if (detailed) for (const id in SEGMENTS) {
+      if (!shows(id)) continue;
       const len = segmentLength(id), ends = dimmed[id] || [], reach = Math.min(SWITCH_DIM_LENGTH, len / 2);
       const s0 = ends.includes("a") ? reach : 0, s1 = ends.includes("b") ? len - reach : len;
       solid.push([id, s0, s1]);
@@ -783,7 +811,7 @@
     for (const [id, s0, s1] of solid) drawTrack(id, s0, s1, 1);
     // Buffer stops at every end of track but the map's edges.
     for (const id in NODES) {
-      if (SEGMENTS_AT[id].length !== 1 || MAP_EDGES.includes(id) || (TURNTABLE && id === SEGMENTS[TURNTABLE.bridge].b)) continue;
+      if (!inBox(NODES[id], seen) || SEGMENTS_AT[id].length !== 1 || MAP_EDGES.includes(id) || (TURNTABLE && id === SEGMENTS[TURNTABLE.bridge].b)) continue;
       const seg = SEGMENTS_AT[id][0], p = pointOn(seg, SEGMENTS[seg].a === id ? 0 : segmentLength(seg));
       line(p.x - p.uy * 2, p.y + p.ux * 2, p.x + p.uy * 2, p.y - p.ux * 2, PALETTE.buffer, Math.max(3, k * 0.8));
     }
@@ -794,6 +822,7 @@
     // switch is set normal, a yellow triangle on black when it is reversed,
     // pointing along the leg it is set to.
     for (const id in SWITCHES) {
+      if (!inBox(NODES[id], seen)) continue;
       const n = NODES[id], set = state.switches[id].set, normal = set === SWITCHES[id].normal;
       const len = segmentLength(set), atA = SEGMENTS[set].a === id;
       const c = view.toScreen(n.x, n.y), r = Math.max(6, k * 1.6);
@@ -869,13 +898,13 @@
     for (const id in state.vehicles) {
       // The loco on a turning turntable is drawn turned with the bridge (#21).
       const base = id === turning ? turnedAbout(plain) : plain;
-      ctx.setTransform(base);
       const v = state.vehicles[id], type = vehicleType(v), e = vehicleEnds(v);
       const head = endPoint(e.head), tail = endPoint(e.tail);
       const front = toward(head, tail, inset), back = toward(tail, head, inset);
       const sf = view.toScreen(front.x, front.y), sb = view.toScreen(back.x, back.y);
       if (Math.max(sf.x, sb.x) < -reach || Math.min(sf.x, sb.x) > screenW + reach
         || Math.max(sf.y, sb.y) < -reach || Math.min(sf.y, sb.y) > screenH + reach) continue;
+      ctx.setTransform(base);   // only for those drawn: setting it costs (#352)
       if (id === cardFor) line(back.x, back.y, front.x, front.y, PALETTE.accent, bodyWidth + 4);  // its card is open
       const car = state.cars[id], p = stockPaint(id, type), loaded = !car || loadedNow(id);
       // Its own frame: y from its front (a loco's cab end) to the other end, x across.
@@ -951,12 +980,14 @@
     }
     // Each yard track: a clearance mark across it at its fouling point, and
     // its number on a disc a little past it.
+    // Those off the screen are skipped (#352).
     for (const id in YARD_TRACKS) {
       const g = TRACK_GEOM[id], p = trackPoint(id, g.fouling), h = GAUGE * 1.2;
-      line(p.x - p.uy * h, p.y + p.ux * h, p.x + p.uy * h, p.y - p.ux * h, PALETTE.buffer, Math.max(1.5, k * 0.3));
+      if (inBox(p, seen)) line(p.x - p.uy * h, p.y + p.ux * h, p.x + p.uy * h, p.y - p.ux * h, PALETTE.buffer, Math.max(1.5, k * 0.3));
       const badge = trackBadges()[id], r = trackDiscR();
       if (!badge) continue;
       const c = badge.c;
+      if (c.x + r + 2 < 0 || c.x - r - 2 > screenW || c.y + r + 2 < 0 || c.y - r - 2 > screenH) continue;
       ctx.fillStyle = PALETTE.label; ctx.strokeStyle = PALETTE.trackFar; ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.arc(c.x, c.y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.fillStyle = PALETTE.light; ctx.font = `600 ${Math.round(r * 1.1)}px system-ui, sans-serif`;
@@ -1297,17 +1328,43 @@
     const buttons = nameButtonBoxes().map((b, i) => i === 0 ? { ...b, x0: 0 } : b)
       .concat(clockBoxes(), openChipBoxes(), locoArrowBoxes(), pausedBox() || [], noticeBox() || [], northArrowBox(), topEdge);
     const offButtons = c => buttons.every(b => c.x + discR <= b.x0 || c.x - discR >= b.x1 || c.y + discR <= b.y0 || c.y - discR >= b.y1);
-    const offTargets = c => targets.every(t => Math.hypot(t.x - c.x, t.y - c.y) >= clearance);
+    // The targets filed in a grid of `clearance` squares, so a spot is
+    // checked only against those in its own square and the eight round it,
+    // the only ones that can be nearer than `clearance` (#352).
+    const cell = v => Math.floor(v / clearance), near = new Map();
+    for (const t of targets) {
+      const key = cell(t.x) * 1e6 + cell(t.y);
+      if (!near.has(key)) near.set(key, []);
+      near.get(key).push(t);
+    }
+    const offTargets = c => {
+      const i = cell(c.x), j = cell(c.y);
+      for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++)
+        for (const t of near.get(a * 1e6 + b) || []) if (Math.hypot(t.x - c.x, t.y - c.y) < clearance) return false;
+      return true;
+    };
     const offScreen = c => c.x + discR < 0 || c.x - discR > screenW || c.y + discR < 0 || c.y - discR > screenH;
-    // The discs placed in the order given.
-    function place(order) {
-      const placed = [], at = {}, moving = [];
-      const offPlaced = c => placed.every(o => Math.hypot(o.x - c.x, o.y - c.y) >= discR * 2 + 4);
+    const apart = discR * 2 + 4, pcell = v => Math.floor(v / apart);
+    // The discs placed in the order given (#355).
+    function placeAll(order) {
+      // The discs placed, filed the same way in squares of the gap they keep.
+      const filed = new Map(), at = {}, moving = [];
+      const file = c => {
+        const key = pcell(c.x) * 1e6 + pcell(c.y);
+        if (!filed.has(key)) filed.set(key, []);
+        filed.get(key).push(c);
+      };
+      const offPlaced = c => {
+        const i = pcell(c.x), j = pcell(c.y);
+        for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++)
+          for (const o of filed.get(a * 1e6 + b) || []) if (Math.hypot(o.x - c.x, o.y - c.y) < apart) return false;
+        return true;
+      };
       const clear = c => offTargets(c) && offButtons(c) && offPlaced(c);
       for (const id of order) {
         const p = trackPoint(id, TRACK_GEOM[id].fouling + BADGE_PAST), c = view.toScreen(p.x, p.y);
         at[id] = { p, c };
-        if (offTargets(c) && offButtons(c) && (offScreen(c) || offPlaced(c))) placed.push(c); else moving.push(id);
+        if (offTargets(c) && offButtons(c) && (offScreen(c) || offPlaced(c))) file(c); else moving.push(id);
       }
       for (const id of moving) {
         const g = TRACK_GEOM[id], last = g.length - discR / view.k, under = !offButtons(at[id].c);
@@ -1325,14 +1382,14 @@
           if (fits(c)) { at[id] = { p, c }; found = true; }
         }
         if (!found && (under || (camera.map && !offPlaced(at[id].c)))) at[id] = null;
-        else placed.push(at[id].c);
+        else file(at[id].c);
       }
       return at;
     }
-    let at = place(Object.keys(YARD_TRACKS));
+    let at = placeAll(Object.keys(YARD_TRACKS));
     const ends = a => DISC_ENDS.filter(id => a[id]).length;
     if (camera.map && ends(at) < DISC_ENDS.length) {
-      const again = place(DISC_ENDS_FIRST);
+      const again = placeAll(DISC_ENDS_FIRST);
       if (ends(again) > ends(at)) at = again;
     }
     badgeMemo = { view, at };
@@ -1395,12 +1452,16 @@
   // yard's middle, where the player looks; the switch names keep clear of
   // it. Null when not paused. Retunable.
   const PAUSED_FONT = "600 15px system-ui, sans-serif";
+  let pausedWidth = null;   // measured once: setting the font each frame costs (#352)
   function pausedBox() {
     if (!paused) return null;
-    const font = ctx.font;
-    ctx.font = PAUSED_FONT;
-    const w = ctx.measureText("Paused").width + 28, y0 = 54 + 38 * openChipCount();
-    ctx.font = font;
+    if (pausedWidth === null) {
+      const font = ctx.font;
+      ctx.font = PAUSED_FONT;
+      pausedWidth = ctx.measureText("Paused").width + 28;
+      ctx.font = font;
+    }
+    const w = pausedWidth, y0 = 54 + 38 * openChipCount();
     return { x0: screenW / 2 - w / 2, x1: screenW / 2 + w / 2, y0, y1: y0 + 32 };
   }
 
@@ -1568,11 +1629,18 @@
     if (!onMap) for (const cp of couplings()) keep(view.toScreen(cp.at.x, cp.at.y), Math.max(2.5, k * 0.5) * 2.4 + 2);
     const flash = switchFlashLabel();
     if (flash) used.push(flash.box);
+    // A name's box is always within the screen below MAP_INSET.top, so
+    // what lies wholly outside that can't be in its way (#352).
+    const inside = { x0: 0, x1: screenW, y0: MAP_INSET.top, y1: screenH };
+    const crossing = used.filter(o => o.x1 > inside.x0 && o.x0 < inside.x1 && o.y1 > inside.y0 && o.y0 < inside.y1);
+    used.length = 0; used.push(...crossing);
     // A name is read as the nearest switch's, so a spot nearer another
     // switch than its own is never taken.
-    const dots = Object.keys(SWITCHES).map(o => ({ id: o, c: view.toScreen(NODES[o].x, NODES[o].y) }));
+    // A name's box lies inside, so a switch at least `own` from inside is
+    // no nearer it than its own (#352).
     const boxTo = (b, c) => Math.hypot(Math.max(b.x0 - c.x, 0, c.x - b.x1), Math.max(b.y0 - c.y, 0, c.y - b.y1));
-    const ownNearest = (b, id, c) => { const own = boxTo(b, c); return dots.every(d => d.id === id || boxTo(b, d.c) >= own); };
+    const dots = Object.keys(SWITCHES).map(o => { const c = view.toScreen(NODES[o].x, NODES[o].y); return { id: o, c, out: boxTo(inside, c) }; });
+    const ownNearest = (b, id, c) => { const own = boxTo(b, c); return dots.every(d => d.id === id || d.out >= own || boxTo(b, d.c) >= own); };
     const first = new Set(openJobs().filter(j => j.taken).map(jobRunRound).filter(Boolean));
     const order = [...first, ...Object.keys(SWITCHES).filter(id => !first.has(id))];
     // The track on the screen, as pieces, and how far it is drawn either

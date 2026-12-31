@@ -32,10 +32,14 @@
   // along it each node is; the stretches of it on the main; and, by
   // segment off it, each metre within FOULING_CLEARANCE of it, with how
   // far along the path it fouls. A leg after the first starts where its
-  // loco, reversed, stood at the last one's stop (`checkFrom`).
+  // loco, reversed, stood at the last one's stop (`checkFrom`). A leg with
+  // no `from` starts at the far end of its yard `track`, which may be a
+  // switch (Palmira's tracks 3 to 9, #336); a leg that names its `track`
+  // ends on it, or leaves from it, wherever its path runs past.
   function buildLeg(spec) {
-    const leg = { ...spec, pieces: [], index: {}, nodes: { [spec.from]: 0 }, main: [], zone: {}, length: 0, checkFrom: 0 };
-    let node = spec.from, seg = SEGMENTS_AT[node] && SEGMENTS_AT[node].length === 1 ? SEGMENTS_AT[node][0] : null;
+    const from = spec.from || TRACK_GEOM[spec.track].end, segs = spec.track && YARD_TRACKS[spec.track].segments;
+    const leg = { ...spec, from, pieces: [], index: {}, nodes: { [from]: 0 }, main: [], zone: {}, length: 0, checkFrom: 0 };
+    let node = from, seg = !spec.from ? segs[segs.length - 1] : SEGMENTS_AT[node] && SEGMENTS_AT[node].length === 1 ? SEGMENTS_AT[node][0] : null;
     while (seg && !leg.index[seg]) {
       const sense = SEGMENTS[seg].a === node ? 1 : -1, len = segmentLength(seg), piece = { seg, from: leg.length, sense };
       leg.pieces.push(piece);
@@ -85,10 +89,12 @@
     return null;
   }
   // Where a road train `len` long stops on `leg`, as how far along it its
-  // head stands: SET_BACK off the buffer, or ROAD_STAND_CLEAR past the
-  // switch or the yard track's fouling point it clears. Off the map's edge,
-  // or against a cut, it has no fixed stop.
+  // head stands: SET_BACK off the buffer (or, on a through track, off its
+  // far fouling point, as a crew sets a cut: layOnTrack()), or
+  // ROAD_STAND_CLEAR past the switch or the yard track's fouling point it
+  // clears. Off the map's edge, or against a cut, it has no fixed stop.
   function legStop(leg, len) {
+    if (leg.stop === "buffer" && leg.track) return leg.nodes[TRACK_GEOM[leg.track].end] - SET_BACK - TRACK_GEOM[leg.track].endFouling;
     if (leg.stop === "buffer") return leg.length - SET_BACK;
     if (leg.stop === "edge" || leg.stop === "cut") return Infinity;
     const c = leg.stop.clearOf, track = YARD_TRACKS[c];
@@ -145,18 +151,25 @@
   }
   // The yard track a leg ends on (or, leaving the map, starts from), and how
   // far along the leg its switch is.
-  const legTrack = leg => Object.keys(YARD_TRACKS).find(t => TRACK_GEOM[t].end === (MAP_EDGES.includes(leg.end) ? leg.from : leg.end));
+  // How far along a leg ending on a through track that track's far end
+  // is, past which nothing is its way (Infinity on any other leg).
+  const legReach = leg => leg.stop !== "edge" && leg.track ? leg.nodes[TRACK_GEOM[leg.track].end] : Infinity;
+  const legTrack = leg => leg.track || Object.keys(YARD_TRACKS).find(t => TRACK_GEOM[t].end === (MAP_EDGES.includes(leg.end) ? leg.from : leg.end));
   const trackFrom = leg => leg.nodes[YARD_TRACKS[legTrack(leg)].switch];
   // By way (ROAD_WAYS): an arrival's run in, from the edge to the arrival
   // track's buffer; a departure's run out, the longest train from its
   // track's switch until off the map; its loco's run off shed, to a cut
   // halfway down its track. A skip does them at once, taking these times.
-  const LONGEST_DEPARTURE = ROAD_LOCO_LENGTH + DEPARTURE_MAX_CARS
+  // A way only arrivals take has no run out or loco's run, and one only
+  // departures take no run in (Palmira's, #336).
+  const LONGEST_DEPARTURE = ROAD_LOCO_LENGTH + Math.max(DEPARTURE_MAX_CARS, ...TIMETABLE.filter(tt => !tt.arrives).map(maxCars))
     * Math.max(...Object.values(VEHICLE_TYPES).filter(t => !t.loco && !t.coach).map(t => t.length));
   const ROAD_IN_TIME = {}, ROAD_OUT_TIME = {}, LOCO_RUN_TIME = {};
   for (const w in ROAD_WAYS) {
-    const legs = id => ROAD_LEGS[ROAD_WAYS[w][id]], shed = legs("shed"), shedLast = shed[shed.length - 1];
-    ROAD_IN_TIME[w] = nominalTime(legs("in"), 0, 0);
+    const legs = id => ROAD_LEGS[ROAD_WAYS[w][id]];
+    if (ROAD_WAYS[w].in) ROAD_IN_TIME[w] = nominalTime(legs("in"), 0, 0);
+    if (!ROAD_WAYS[w].out) continue;
+    const shed = legs("shed"), shedLast = shed[shed.length - 1];
     ROAD_OUT_TIME[w] = nominalTime(legs("out"), LONGEST_DEPARTURE, trackFrom(legs("out")[0]));
     LOCO_RUN_TIME[w] = nominalTime(shed, ROAD_LOCO_LENGTH, SET_BACK + ROAD_LOCO_LENGTH,
                                    trackFrom(shedLast) + TRACK_GEOM[legTrack(shedLast)].length / 2);
@@ -179,12 +192,18 @@
   // Why a run waits, by cause: the yard's, and the rest (a through train or
   // another road train due, which aren't). The register's cause for each.
   // An authority the player holds is a cause by its id ("Main held").
+  // Track 1 here stands for an arrival's own track (waitText(), roadCause()).
   const ROAD_CAUSES = { track: `Refused: Track ${YARD_TRACKS[ARRIVAL_TRACK].number} not clear`, route: "Route not clear",
                         loco: "Yard loco on the route", build: "Build not ready" };
   const WAIT_TEXT = { track: `Track ${YARD_TRACKS[ARRIVAL_TRACK].number} not clear`, route: "route not clear",
                       loco: "your loco is on its route", build: "build not ready",
                       through: "a through train is due", train: "another road train" };
   for (const a in AUTHORITIES) { ROAD_CAUSES[a] = `${authorityTitle(a)} held`; WAIT_TEXT[a] = `${AUTHORITIES[a].name} held`; }
+  // Why run `r` waits on `why` (its own, if not given), and the register's
+  // cause, naming its arrival's own track (#336); null when it doesn't.
+  const runTrack = r => trackName(arrivalTrack(timetableEntry(r.tt)));
+  const waitText = (r, why = r.why) => why === "track" ? `${runTrack(r)} not clear` : WAIT_TEXT[why] || null;
+  const roadCause = (r, why) => why === "track" ? `Refused: ${runTrack(r)} not clear` : ROAD_CAUSES[why] || null;
   // The cause of a route found not clear by `hits` (legHits()): the yard
   // loco, when it or its train is in the way (#130), else the route.
   const routeCause = hits => hits.some(h => inPlayerTrain(state.vehicles[h.id])) ? "loco" : "route";
@@ -216,7 +235,7 @@
                 path: null, behind: null };
     if (!tt.arrives) r.job = (state.jobs.find(j => j.run === run.id) || openBuild(run, at)).id;
     state.road.push(r);
-    if (tt.arrives) setNotice(`${trainName(tt)} offered, for Track ${YARD_TRACKS[ARRIVAL_TRACK].number}`);
+    if (tt.arrives) setNotice(`${trainName(tt)} offered, for ${trackName(arrivalTrack(tt))}`);
   }
   // The time a run moves on by itself, if it does, for a skip: an
   // arrival accepted is in, a departure's check is done or its time comes.
@@ -238,7 +257,7 @@
       r.behind = tt ? tt.number : null;
     }
     if (why && why !== r.why && !quiet) setNotice(AUTHORITIES[why] ? `Clear the ${AUTHORITIES[why].name} for ${roadName(r)}`
-      : `${roadName(r)}${r.kind === "arrival" ? " refused" : ""}: ${WAIT_TEXT[why]}`);
+      : `${roadName(r)}${r.kind === "arrival" ? " refused" : ""}: ${waitText(r, why)}`);
     r.why = why;
     r.checkedAt = now;
   }
@@ -263,9 +282,9 @@
     if (late > waited) wait.route = (wait.route || 0) + late - waited;
     const worst = Object.keys(ROAD_CAUSES).filter(c => wait[c] > 0).sort((a, b) => wait[b] - wait[a])[0];
     if (r.kind === "departure" && r.path && r.behind && wait.through > 0 && worst)
-      return { cause: `Lost its path behind ${r.behind}, ${WAIT_TEXT[worst]}`, yardLate: Math.max(0, late - (wait.train || 0)) };
+      return { cause: `Lost its path behind ${r.behind}, ${waitText(r, worst)}`, yardLate: Math.max(0, late - (wait.train || 0)) };
     const yardLate = Math.max(0, late - (wait.through || 0) - (wait.train || 0));
-    return { cause: worst ? ROAD_CAUSES[worst] : null, yardLate };
+    return { cause: worst ? roadCause(r, worst) : null, yardLate };
   }
 
   // Whether a through train is due on any of authorities `auths` between
@@ -329,7 +348,7 @@
   // null when nothing stands there (no cut to take), false when what is
   // met first isn't one, or something fouls the way first.
   function cutAhead(leg, from, r) {
-    const hit = legHits(leg, from, Infinity, r)[0];
+    const hit = legHits(leg, from, legReach(leg), r)[0];
     if (!hit) return null;
     const v = state.vehicles[hit.id];
     return !hit.foul && takesFrom(r, trainOf(v), hit.id) ? hit.along : false;
@@ -342,8 +361,8 @@
     if (held) return held;
     if (throughDue(now, OFFER_LEAD_SECONDS + inTime(r), ROUTE_AUTHORITIES[route])) return "through";
     if (roadBusy(r, routeOf(r, "in"))) return "train";
-    if (!trackClear(ARRIVAL_TRACK)) return "track";
-    const hits = legHits(legsOf(r, "in")[0], 0, Infinity, r);
+    if (!trackClear(arrivalTrack(timetableEntry(r.tt)))) return "track";
+    const leg = legsOf(r, "in")[0], hits = legHits(leg, 0, legReach(leg), r);
     return hits.length ? routeCause(hits) : null;
   }
   // Why a departure's loco can't come off shed at `now`, or null: an
@@ -362,7 +381,7 @@
       if (hits.length) return routeCause(hits);
     }
     const cut = cutAhead(legs[last], legs[last].checkFrom, r);
-    if (cut === false) return routeCause(legHits(legs[last], legs[last].checkFrom, Infinity, r).slice(0, 1));
+    if (cut === false) return routeCause(legHits(legs[last], legs[last].checkFrom, legReach(legs[last]), r).slice(0, 1));
     r.light = cut === null;
     return null;
   }
@@ -411,7 +430,7 @@
   // then, never laid in over it (#299). In play it comes on if its first
   // train length is clear (enterArrival()) and stops on sight.
   // keptIds(): those vehicles, by id.
-  const keptIds = r => [...new Set(legHits(legsOf(r, "in")[0], 0, Infinity, r).map(h => h.id).filter(id => !state.vehicles[id].run))];
+  const keptIds = r => { const leg = legsOf(r, "in")[0]; return [...new Set(legHits(leg, 0, legReach(leg), r).map(h => h.id).filter(id => !state.vehicles[id].run))]; };
   const keptAtEdge = r => keptIds(r).length > 0;
   // What road run `r` is stopped on sight by, if it stands so (#295): a
   // run running, or a departure's loco off shed, at a stand (speed 0),
@@ -490,7 +509,7 @@
       }
       if (r.status === "accepted") {
         if (!instant) { if (now >= r.enters) enterArrival(r, now); }
-        else if (now >= r.enters + inTime(r) && trackClear(ARRIVAL_TRACK) && !keptAtEdge(r)) {
+        else if (now >= r.enters + inTime(r) && trackClear(arrivalTrack(timetableEntry(r.tt))) && !keptAtEdge(r)) {
           unlockRoute(r);
           arrive(r, r.enters + inTime(r), r);
           r.status = "gone";
@@ -523,7 +542,7 @@
     lockRoute(r, routeOf(r, "in"));
     Object.assign(r, { status: "accepted", enters: now + OFFER_LEAD_SECONDS });
     if (r.wait.track || r.wait.route || r.wait.main || r.wait.through || r.wait.train)
-      setNotice(`${roadName(r)} leaves ${heldAt(timetableEntry(r.tt))}, for Track ${YARD_TRACKS[ARRIVAL_TRACK].number}`);
+      setNotice(`${roadName(r)} leaves ${heldAt(timetableEntry(r.tt))}, for ${runTrack(r)}`);
   }
   // An arrival reaches the map's east edge at `now`, at line speed, loco
   // first, with the cars due back by when it will stand on the arrival track; with
@@ -591,12 +610,12 @@
     unlockRoute(r);
     Object.assign(r, { status: "check", until: now + DEPARTURE_CHECK });
   }
-  // It takes no more than DEPARTURE_MAX_CARS: the rest, from its build or
-  // not, wait for the next train (#288).
+  // It takes no more than its most cars (maxCars()): the rest, from its
+  // build or not, wait for the next train (#288).
   function coupleCut(r, lt, cut, which, gap) {
-    const order = which === "head" ? cut.vehicles.slice() : cut.vehicles.slice().reverse();
+    const order = which === "head" ? cut.vehicles.slice() : cut.vehicles.slice().reverse(), most = maxCars(timetableEntry(r.tt));
     let n = 1;
-    while (n < order.length && n < DEPARTURE_MAX_CARS && forTrain(r, order[n])) n++;
+    while (n < order.length && n < most && forTrain(r, order[n])) n++;
     if (n < order.length) splitBehind(order[n - 1], order[n]);
     // A car taken that its build didn't list joins the list, so the job's
     // record and the cars' histories have it (#288).
