@@ -91,8 +91,9 @@ MAINS_APART = 4.5                     # m between the mains' centres, as Junín'
 # short of SM-27 and P68, as today's crossover west of the South Yard does
 # for the North Yard. Drawn to FA practice like that one, about 75 m long
 # for the mains' 4.5 m; clear of SM-27's switch and of the shunting-limit
-# boards at the east cut. Retunable.
-EAST_CROSSOVER = dict(north_x=2295, south_x=2370)
+# boards at the east cut, with room for a loco and a few cars between P71
+# and the board. Retunable.
+EAST_CROSSOVER = dict(north_x=2215, south_x=2290)
 SOUTH_YARD = dict(
     lead_x=1440,          # m; its switch on the lead, where the lead starts to curve into the main
     approach_x=1500,      # m; the approach reaches S1's line here
