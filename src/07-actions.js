@@ -14,10 +14,17 @@
     c.reverser = next;
     return true;
   }
-  // The throttle opens only with the reverser in forward or reverse.
-  // Notching down ends a wheel slip (#117).
+  // The throttle opens only with the engine answering it (#311: running,
+  // its engine control at Run and warm) and the reverser in forward or
+  // reverse. Notching down ends a wheel slip (#117).
   function moveThrottle(delta) {
     const c = playerLoco().controls;
+    if (delta > 0 && !engineAnswers(c)) {
+      setNotice(!c.running || c.stopping ? "Engine stopped: start it on the Engine panel"
+        : !c.engineRun ? "Engine control is at Idle: set it to Run on the Engine panel"
+        : `Warming up: notch up at ${WATER_WARM_C} °C (now ${Math.floor(c.water)} °C)`);
+      return;
+    }
     if (delta > 0 && !c.reverser) { setNotice("Reverser is in neutral"); return; }
     const next = clampNotch(c.throttle + delta, 0, THROTTLE_NOTCHES);
     if (next < c.throttle) c.slip = false;
@@ -29,6 +36,71 @@
     const c = playerLoco().controls;
     c.sanding = on;
     if (on && c.sand > 0) c.slip = false;
+  }
+  // The cab panel (#311; Tom, 2026-12-30): the battery, the fuel pump and
+  // the engine control (true at Run), each switched on or off, and Start
+  // and Stop, each held. They work in order: to start, battery, fuel pump,
+  // engine control at Idle, Start held until the oil light goes out
+  // (stepPanel()), then Run; to stop, the same backwards: Idle, Stop held
+  // until the light comes on, fuel pump off, battery off. A control out
+  // of order does nothing, and the notice names the step missing: this
+  // gives it, or null when `control` may go `on` (true) or off.
+  function panelRefusal(control, on) {
+    const c = playerLoco().controls;
+    switch (control) {
+      case "battery": return !on && c.fuelPump ? "Fuel pump off first" : null;
+      case "fuelPump": return on ? (!c.battery ? "Battery on first" : null)
+        : c.running ? "Stop the engine first: engine control to Idle, then hold Stop" : null;
+      case "engineRun": return on && !c.running ? "Start the engine first: Run is the start’s last step" : null;
+      case "start": return c.running ? "The engine is running" : !c.battery ? "Battery on first" : !c.fuelPump ? "Fuel pump on first"
+        : c.fuel <= 0 ? "No fuel: the tank is dry" : c.fuelPressure < 1 ? "Wait for the fuel pressure"
+        : c.engineRun ? "Engine control to Idle first" : c.throttle ? "Throttle to idle first"
+        : c.rpm > 0 ? "Wait for the engine to stop turning" : null;
+      case "stop": return !c.running ? (c.rpm > 0 ? "The engine is stopping" : "The engine is stopped")
+        : c.engineRun ? "Engine control to Idle first" : null;
+    }
+    return null;
+  }
+  // Switches the battery, the fuel pump or the engine control (`control`)
+  // on or off, if it may go.
+  function setPanelSwitch(control, on) {
+    const c = playerLoco().controls;
+    if (c[control] === on) return false;
+    const no = panelRefusal(control, on);
+    if (no) { setNotice(no); return false; }
+    c[control] = on;
+    return true;
+  }
+  // Start, held (`on`) or let go. Let go before the oil light goes out, the
+  // engine stops, and must stop turning before another try. Let go even
+  // paused, so it never sticks on.
+  function setStart(on) {
+    const c = playerLoco().controls;
+    if (!on) {
+      if (c.cranking && !c.running && c.rpm > 0) setNotice("Start let go too soon: the engine stops. Let it stop turning, then try again");
+      c.cranking = false;
+      return false;
+    }
+    if (c.cranking) return false;
+    const no = panelRefusal("start", true);
+    if (no) { setNotice(no); return false; }
+    c.cranking = true;
+    return true;
+  }
+  // Stop, held (`on`) or let go. Let go before the oil light comes on, the
+  // engine picks up again.
+  function setStop(on) {
+    const c = playerLoco().controls;
+    if (!on) {
+      if (c.stopping && c.running) setNotice("Stop let go too soon: hold it until the oil light comes on");
+      c.stopping = false;
+      return false;
+    }
+    if (c.stopping) return false;
+    const no = panelRefusal("stop", true);
+    if (no) { setNotice(no); return false; }
+    c.stopping = true;
+    return true;
   }
   function moveLocoBrake(delta) {
     const c = playerLoco().controls;

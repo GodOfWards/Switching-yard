@@ -69,9 +69,6 @@
       if (track && cars.length === t.vehicles.length)
         cars.reduce((a, b) => trackOffset(track, b.seg, b.s) > trackOffset(track, a.seg, a.s) ? b : a).handBrake = true;
     }
-    // The player's loco starts cold, its engine stopped, and starts itself
-    // (#310).
-    if (st.vehicles[PLAYER_LOCO] && st.vehicles[PLAYER_LOCO].controls) st.vehicles[PLAYER_LOCO].controls.rpm = 0;
     for (const id in CARS) {
       const t = START_TRAFFIC[id] || {}, car = CARS[id];
       st.cars[id] = { type: car.type, number: car.number, line: car.line || null, loaded: car.loaded,
@@ -100,13 +97,21 @@
     // the box (`sand`, a share), its motors' `heat` (1 trips them) and
     // whether they are `tripped`, its `fuel` in litres, when it ran dry
     // (`emptyAt`, or null), and its engine's speed (`rpm`) and how fast
-    // that is changing (`rpmRate`, rpm/s; #239). A loco starts idling,
-    // with a full tank and box.
+    // that is changing (`rpmRate`, rpm/s; #239). Then its cab panel
+    // (#311): the `battery` and `fuelPump` switched on, the engine control
+    // at Run (`engineRun`, false at Idle), Start held (`cranking`) or Stop
+    // (`stopping`), whether the engine is `running`, holding by itself,
+    // and its fuel pressure, oil pressure (each a share of full) and
+    // cooling `water` (°C). A loco starts idling and warm, with a full
+    // tank and box: a new shift finds the engine running (Tom,
+    // 2026-12-30).
     const tr = VEHICLE_TYPES[type].traction;
     if (VEHICLE_TYPES[type].loco) state.vehicles[id].controls = { reverser: 0, throttle: 0, locoBrake: 0, trainBrake: 0,
       locoApplied: 0, trainApplied: 0, emergency: false,
       load: 0, pull: 0, slip: false, sanding: false, sand: 1, heat: 0, tripped: false, fuel: tr ? tr.tank : 0, emptyAt: null,
-      rpm: tr ? ENGINE_RPM[0] : 0, rpmRate: 0 };
+      rpm: tr ? ENGINE_RPM[0] : 0, rpmRate: 0,
+      battery: !!tr, fuelPump: !!tr, engineRun: !!tr, cranking: false, stopping: false, running: !!tr,
+      fuelPressure: tr ? 1 : 0, oil: tr ? 1 : 0, water: tr ? WATER_RUN_C : WATER_COLD_C };
   }
   // Lays vehicles `ids` out as one train, coupled and bunched, back from
   // its head end, which stands `s` metres along `segment` facing `dir` (+1
