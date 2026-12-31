@@ -58,7 +58,7 @@ Files beside this one:
 | Station at **km 1028.5** from Retiro (OSM `railway:position`); first train 1 November 1884 (local history) or 1885 (others). So Palmira is about 607 km past Rufino (km 421.1) and 774 km past Junín (km 254.9) | OSM node 675014137; palmira-mendoza.blogspot.com (2009, quoting local history and a 2004 bill); es.wikipedia *Estación Palmira* gives 1883 | Secondary (the dates disagree) | sourced |
 | **The main line is two tracks** from about Coquimbito (about 20 km west, toward Mendoza) to Alto Verde (about 23 km east; straight-line distances), and single beyond. Mendoza is 34.5 km west (km 1063), La Paz 105 km east (km 923.1) | OSM, two parallel `usage=main` ways each side; positions from OSM station nodes | Confirmed for today; double track in the FA era is **Unconfirmed but likely**: ALL's timetable of December 2004 has it double from Alto Verde to General Gutiérrez, past Coquimbito, and no doubling after 1993 is known ([fa-double-track.md](fa-double-track.md), section 4) | analogue |
 | **SM-28** leaves the main line at Fray Luis Beltrán, 9 km west, and runs north-west by Rodeo de la Cruz to Espejo on the San Juan line (SM-E), so San Juan traffic reached Palmira without passing Mendoza city. In use today | OSM ways with `ref=SM-28`; stations near them | Confirmed for today | sourced, by the 1970 figures in [palmira-traffic.md](palmira-traffic.md) ("a San Juan … de Palmira vía Fray Luis Beltrán") |
-| **SM-26, the *Circuito Rivadavia***: a branch of about 68 km that leaves Palmira and comes back to the main line, by Jorge Newbery, Rodríguez Peña, Medrano, Los Árboles, Andrade, Rivadavia and Philipps. Abandoned; OSM keeps only 182 m of it, leaving the east throat southward, and its station nodes | OSM way 1597722197 and stations; es-academic copy of es.wikipedia *Circuito Rivadavia* | Secondary; FA-era dating is #245's | sourced for the route |
+| **SM-26, the *Circuito Rivadavia***: a branch of about 68 km that leaves Palmira and comes back to the main line, by Jorge Newbery, Rodríguez Peña, Medrano, Los Árboles, Andrade, Rivadavia and Philipps. Abandoned; OSM keeps 182 m of it as abandoned track, leaving the east throat southward, its route on south as razed track (ways 279426476 and 176128684, `razed:railway=rail`), and its station nodes | OSM ways 1597722197, 279426476 and 176128684, and stations; es-academic copy of es.wikipedia *Circuito Rivadavia* | Secondary; FA-era dating is #245's | sourced for the route |
 | **SM-27**: 24 km north-east to Gurruchaga, Chapanay and Tres Porteñas, leaving the main line 2.2 km east of the station. Abandoned in OSM. Opened 1916 "mainly for wine" | OSM way 123201304; es.wikipedia *Estación Palmira* (weakly sourced) | Secondary for the route, Unconfirmed for the date; FA-era dating is #245's | sourced for the route |
 | East of La Paz the main line SM-D is disused toward Villa Mercedes in OSM today; SM-21 (from San Rafael and Monte Comán) joins it at José Néstor Lencinas, about 56 km east of Palmira in a straight line | OSM; [next-yard.md](next-yard.md) | Confirmed for today | n/a |
 | The main line crosses the Mendoza river on a truss bridge 950 m west of the station | OSM ways 53377342, 1178513914 | Confirmed for today | sourced (the river and the bridge predate FA) |
@@ -89,7 +89,7 @@ negative. "North" is the side away from the town, up in the sketch.
 | **Palmira was an inspection station and a repair siding** in 1988: estación revisora 523 and desvío 583 (the San Martín's other repair sidings were Alianza 581 and Avanzada 585; its one wagon shop, *taller*, was Alianza 570). The Mendoza-area inspection stations were Mendoza P. (520, passengers), San Juan (522), Palmira (523), La Paz (525), Monte Comán (526), Malargüe (530), Villa Krausse (531) and Perdriel (533, by the Luján de Cuyo refinery) | FA, Instrucción Técnica MR4-001 No. 6 (May 1988), Annex 8 (CNRT copy, project files `research/junin-yard/`) | Confirmed | sourced |
 | Where the repair siding stood in the yard | | Not found. The east-end spurs and the depot area are candidates | invented |
 | The 1906 workshops: local sources say Palmira got the railway's steam-loco repair shops in 1906 and that in 1958 Palmira and Junín were chosen for the diesel shops. Sagastume's informant, Ítalo Marone, has Palmira as a **wagon** point and Mendoza as the diesel shop; the World Bank's 1979 report mentions "a proposal to sell the Mendoza workshop to private industry" | palmira-mendoza.blogspot.com (2009; a 2004 bill and a student documentary); Sagastume (2021), note 63 (Marone: Talleres Junín from 1950, later its technical office; interview 14, 2011); World Bank 1979 ¶2.25 | Unconfirmed (they disagree; Marone's version and the World Bank's mention of a Mendoza workshop weigh more for the 1970s) | analogue |
-| Removed track not found in OSM's lifecycle tags beyond the two branches and a few razed spurs at the depot. No ghost lines beyond those in section 2 were seen | OSM; imagery | Confirmed as far as looked | n/a |
+| Removed track not found in OSM's lifecycle tags beyond the two branches, a few razed spurs at the depot, a razed track from the turntable to the yard's west ladder (way 1597545007) and a 41 m razed link in the fan, from the end of a stub to the fan's lead (way 1597722202). No ghost lines beyond those in section 2 were seen | OSM; imagery | Confirmed as far as looked | n/a |
 
 ## 4. What the FA-era layout would be, for design
 
@@ -129,6 +129,38 @@ this is decided.
    Trenes) and the Museo Ferroviario.
 3. More of Julio Pastine's 1985 Palmira photos on RailPictures.net, whose
    captions name the yards.
+
+## How the east end became game track
+
+Done 2026-12-31 (#243, step 1 of #336's design). `tools/palmira_east.py`
+reads the OSM download of 2026-12-28 (project files,
+`research/palmira/palmira-2026-12-28.osm`) and prints WORLD DATA's
+track. It lays track with `tools/junin_east.py`'s functions and settings
+([junin-yard.md](junin-yard.md), "How the east end became game track").
+Following the research method (Tom, 2026-12-26), today's OSM track is
+the minimum; the two abandoned branches are put back from OSM's
+lifecycle tags (`abandoned` and `razed`); nothing older was found to add
+(section 3, Not found), so the South Yard and the east crossover are
+drawn to FA practice. Each part, tagged as in the tables above:
+
+| Part | How it is laid | Tag |
+|---|---|---|
+| The frame | Turned 32.4° from east (a bearing of 122.4°), which levels the main to 0.02°; `NORTH` keeps true north. The game's (0, 0) is the south main abreast of the station building, which stands 12 m south of it | n/a |
+| The slice | Everything joined to the lead between the cuts at −100 m and +2,450 m (Tom, 2026-12-30). A track crossing a cut ends there: at a buffer for North Yard tracks 1, 2 and 10 to 14 and the depot lead and spur, off the map for both mains and SM-27 | n/a |
+| Left out | North of y = −225 m and west of +760 m: the balloon loop and the four tracks beyond Track 14 (#336); a track cut off there goes back to its switch. One 21 m stub into the depot area at the west cut (way 1597653191). Two razed tracks: from the turntable to the west ladder (way 1597545007), which leads into the depot, off the map; and the 41 m link from F1's end to the fan's lead (way 1597722202): put back, its switch would stand 7 m from P32, closer than the tool's 25 m, and F1 works as a stub without it (retunable) | n/a |
+| North Yard, spurs, fan, loops | Today's track (OSM, Confirmed for today), as laid out in sections 2 and 4: 14 tracks, the spurs' lead with D1, D2 and E1 to E6 (eight spurs, not six as section 2 counted: the outer branch forks three times), the stub fan F1 to F16 (sixteen stubs, with the three short ones off the loops), and the loops L1 to L5 south of the mains | analogue for the FA era (today's track; section 3) |
+| The double main | OSM's two mains. East of the crossover OSM's north main has few nodes and comes within 2.5 m of the south main; from +1,600 m it is laid 4.5 m north of it, as Junín's yard tracks are apart | analogue |
+| SM-26 | OSM's 182 m of abandoned track (way 1597722197), from where it leaves yard track 1597722200, which it runs on from to the south lead at P15; then OSM's razed route (way 279426476) south, past the fan, to the map's edge at y = +184 m (+1,152 m along), 34 m or more clear of the fan | sourced for the route |
+| The east crossover | Invented (review of #356; Tom can overrule it on #336): a crossover east of SM-27's junction, from the north main at P70 (+2,215 m) to the south main at P71 (+2,290 m), facing a train from the east. With trains on the left (RITO art. 248, #335's findings), arrivals from the east run on the south main, and the South Yard joins only the north main, at P68; this takes them across short of it, as today's crossover at P58 and P62 does for the North Yard. Drawn to FA practice like that one, 75 m for the mains' 4.5 m; clear of SM-27's switch and of the shunting-limit boards at the east cut, with about 90 m between P71 and the south main's board for a loco and a few cars | invented |
+| SM-27 | OSM's abandoned way 123201304, from the main at P69 to the east cut | sourced for the route |
+| The South Yard | Invented (Tom, 2026-12-30, #336): four tracks, S1 to S4, 5 m apart, S1 10 m north of the main, on the strip where the 1985 Playa Sur most likely stood (section 3). Each end is a ladder of 1-in-6 turnouts 30 m apart, every track's switch set short of its line by the turnout's rise so the track comes straight off its curve. The west end leaves the lead at P55 (+1,440 m), short of the lead's junction with the main, so cuts move between the yards off the main; the east end joins the main at P68 (+2,130 m), 32 m short of SM-27. S1 is 530 m between switches, S2 470, S3 and S4 about 410 | invented |
+| Switches | P1 to P71, west to east. Three stood closer than 25 m to a neighbour and were moved out: P57 (the lead onto the main, 10.4 m), P15 (SM-26's track off the south lead, 8 m), P34 (0.7 m) | n/a |
+| Names | North Yard tracks 1 to 14 from the main-line side (OSM ways 1189992860, 1597544991, 1597545018, 1597545017, 123122615, 1597653222, 1597653223, 123122632, 242088425, 123122588, 123122596, 123122630, 1597653218, 1597653219); the lead (1597544991 east of P26, and 1189992860 east of P51); D1 (1597544992 past P47) and D2 (123122601); E1 to E6 from the lead outward; L1 (1189992856), L2 (1189992858), L3 (1189992857), L4 (1597904269), L5 (1597904270); F1 (1597722201) to F16 from the mains outward. Between switches, a piece is named for its two switches, as P12P18. The names are the game's, retunable | n/a |
+
+The yard is about 3.7 times Rufino's in track pieces (528 segments, 71
+switches, 47 yard tracks), and the Performance check's render timing is
+over its budget there (#352). The lines out of Palmira, for the Map's
+outermost step, are not drawn yet (#353).
 
 ## Sources
 

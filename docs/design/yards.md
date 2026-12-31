@@ -1,13 +1,15 @@
 # Yards
 
-The build is #22; the second yard is Rufino's east end (#144).
+The build is #22; the second yard is Rufino's east end (#144), the third
+Palmira's (#243, designed in #336).
 
 ## Rules
 
-- **One yard is played at a time:** Junín's east end, or Rufino's east
-  end (#144). Rufino has its traffic, road trains, jobs, industries and
-  through trains as Junín does, with two authorities
-  (`living-railway.md`, Rufino's running lines).
+- **One yard is played at a time:** Junín's east end, Rufino's east
+  end (#144) or Palmira's east end (#336). Rufino has its traffic, road
+  trains, jobs, industries and through trains as Junín does, with two
+  authorities (`living-railway.md`, Rufino's running lines). Palmira is
+  free switching for now (below).
 - **Each yard keeps its own save.** Choosing one never touches another's;
   the yard last played opens at load.
 - **The ↺ button opens the New yard sheet:** each yard with its day and
@@ -76,6 +78,33 @@ retunable.
   the shift-change placeholder, on Track 6.
 - **The yard engine starts on the ladder** between R5 and R7, off every
   yard track and every road route.
+
+## Palmira
+
+Palmira's east end is built in #336's order of work; step 1, its track as
+free switching, is in. Its track and how it was laid are in
+`docs/reference/palmira-yard.md` ("How the east end became game track").
+Until step 2 (track roles, traffic, road trains, jobs and the repair
+siding), these hold; all are implementation choices, retunable:
+
+- **Cars stand, with no traffic.** 24 cars stand on the yard tracks, each
+  billed to storage, and every yard track is the storage block, so a car
+  standing clear on any track is where it belongs: a sort job opens at a
+  shift change only for cars left on a lead or short of a fouling point.
+- **One authority covers both mains**, their two crossovers and SM-27, as
+  Rufino's main covered its branches before #143. The double main's own
+  rules are step 3, after #335. SM-26 leaves the south lead, not the main,
+  so for now it is worked as yard track.
+- **The South Yard is reached off the lead**, at P55, and joins the north
+  main at its east end, P68; the yard engine can run through it onto the
+  main. An invented crossover east of SM-27 (P70, P71) brings a train
+  from the east off the south main to P68, since trains run on the left
+  (RITO art. 248, #335); Tom can overrule it on #336.
+- **Fuel is brought out to the yard engine wherever it stands**, as at
+  Rufino; the depot is off the map to the west.
+- **The yard engine starts on the lead** between the ladder and the spurs.
+- **The Map's outermost step shows only the station** until the lines out
+  of Palmira are drawn (#353).
 
 ## Open
 
