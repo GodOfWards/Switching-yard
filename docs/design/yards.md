@@ -8,8 +8,9 @@ Palmira's (#243, designed in #336).
 - **One yard is played at a time:** Junín's east end, Rufino's east
   end (#144) or Palmira's east end (#336). Rufino has its traffic, road
   trains, jobs, industries and through trains as Junín does, with two
-  authorities (`living-railway.md`, Rufino's running lines). Palmira is
-  free switching for now (below).
+  authorities (`living-railway.md`, Rufino's running lines). Palmira has
+  its traffic, road trains and jobs, and its own repair siding; its through
+  trains come next (below).
 - **Each yard keeps its own save.** Choosing one never touches another's;
   the yard last played opens at load.
 - **The ↺ button opens the New yard sheet:** each yard with its day and
@@ -81,20 +82,57 @@ retunable.
 
 ## Palmira
 
-Palmira's east end is built in #336's order of work; step 1, its track as
-free switching, is in. Its track and how it was laid are in
+Palmira's east end is built in #336's order of work: step 1, its track as
+free switching, and step 2, its track roles, traffic, road trains, jobs
+and repair siding, are in; step 3, the through trains on the double main
+and its own rules, is next. Its track and how it was laid are in
 `docs/reference/palmira-yard.md` ("How the east end became game track").
-Until step 2 (track roles, traffic, road trains, jobs and the repair
-siding), these hold; all are implementation choices, retunable:
+These hold; beyond Tom's calls on #336, all are implementation choices,
+retunable:
 
-- **Cars stand, with no traffic.** 24 cars stand on the yard tracks, each
-  billed to storage, and every yard track is the storage block, so a car
-  standing clear on any track is where it belongs: a sort job opens at a
-  shift change only for cars left on a lead or short of a fouling point.
+- **Each track has a role** (#336's table): 1 arrivals from the west; 2
+  kept clear for the crude empties of step 3; 3 Retiro (general) and 4 La
+  Paternal (wine), the two Buenos Aires trains split by what they carry;
+  5 the ports, in set-out order (San Luis, Villa Mercedes, San Nicolás,
+  Rosario), the intermediate stations riding with them; 6, and 12 to 14
+  and the fan, empties and storage; 7 Mendoza; 8 San Juan; 9 SM-26; 10
+  SM-27; 11 local; D1 and D2 the repair siding; S1 to S4 the South Yard,
+  arrivals from the east and SM-27; L1 arrivals off SM-26. E1 to E6 and the
+  loops L2 to L5 are free.
+- **Thirteen road trains a day**, #336's timetable: from Buenos Aires at
+  05:30 onto S1 and 17:30 onto S2, and from Tres Porteñas at 10:00 onto
+  S3, each run in at the east end over its locked route, stopping clear of
+  the South Yard's west ladder; to Tres Porteñas (07:00), Retiro (08:30),
+  Rosario (19:00) and La Paternal (23:30), each run out by the lead and
+  the north main, its road loco from the depot along the north main past
+  P58 and back over P57 onto its train. Mendoza's and San Juan's come and
+  go at the west end, as Mendoza's do at Junín. **SM-26's come and go
+  off-screen**: its junction faces east off the south lead, which no
+  yard track but L1 reaches without reversing across both mains, so its
+  local arrives on L1 and leaves from Track 9 as a west-end train does.
+  Running it on the map is filed for later.
+- **Train sizes are each train's**: eastbound departures to Buenos Aires
+  and the ports take up to 30 cars (Tom, 2026-12-30); branch and west
+  trains up to 16 or 20; arrivals up to 12 to 20, with fewer from the
+  branches. A road train's `minCars` and `maxCars` in WORLD DATA set them;
+  Junín's and Rufino's keep CONFIG's.
+- **The traffic plan** is about 160 cars a week (1.2 times Junín's flows,
+  about twice its cars with Palmira's longer trips): wine from SM-27,
+  SM-26, San Juan and Mendoza to La Paternal and Rosario, general to Retiro
+  and the intermediate stations, limestone from San Juan to San Nicolás,
+  merchandise west, and the empties back. No harvest season (Tom,
+  2026-12-30). Most trains run 5 to 15 cars at this traffic; the cap of
+  30 matters when cars are left for a later train.
+- **The repair siding does shop work on the spot** (#336): a car that
+  needs shop work is billed to D1 and D2, not away; set there, the next
+  shift change puts it in the shop, and it comes out repaired SHOP_TIME
+  later, at the first shift change after. Light repair (a blue label)
+  is done there at the next shift change, as on any yard's repair track.
+  Arrivals bringing cars in for repair from elsewhere (#336's 3 a week)
+  are filed for later.
 - **One authority covers both mains**, their two crossovers and SM-27, as
   Rufino's main covered its branches before #143. The double main's own
-  rules are step 3, after #335. SM-26 leaves the south lead, not the main,
-  so for now it is worked as yard track.
+  rules are step 3, after #335.
 - **The South Yard is reached off the lead**, at P55, and joins the north
   main at its east end, P68; the yard engine can run through it onto the
   main. An invented crossover east of SM-27 (P70, P71) brings a train
@@ -102,7 +140,8 @@ siding), these hold; all are implementation choices, retunable:
   (RITO art. 248, #335); Tom can overrule it on #336.
 - **Fuel is brought out to the yard engine wherever it stands**, as at
   Rufino; the depot is off the map to the west.
-- **The yard engine starts on the lead** between the ladder and the spurs.
+- **The yard engine starts on the spurs' lead**, off the lead that every
+  road train at the east end runs along (#336 had it on the lead).
 - **The Map's outermost step shows only the station** until the lines out
   of Palmira are drawn (#353).
 

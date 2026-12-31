@@ -98,14 +98,15 @@
                        trip: { at: x, back, pool: false } });
   }
   // At the start, the first arrival from `side` has cars to bring (#135):
-  // of the cars at its stations, the ARRIVAL_CARS_MIN soonest due are due
-  // by now, as if they came back since a train before the game began.
+  // of the cars at its stations, its fewest (minCars()) soonest due are
+  // due by now, as if they came back since a train before the game began.
   // Flows keep their shares: no car is added.
   function dueForFirstArrival(side) {
+    const tt = TIMETABLE.find(t => t.arrives && t.side === side);
     const ids = Object.keys(state.cars).filter(id => {
       const t = state.cars[id].trip;
       return t && !t.pool && !DESTINATIONS[t.at].westEnd && sideOf(t.at) === side;
-    }).sort((a, b) => state.cars[a].trip.back - state.cars[b].trip.back).slice(0, ARRIVAL_CARS_MIN);
+    }).sort((a, b) => state.cars[a].trip.back - state.cars[b].trip.back).slice(0, tt ? minCars(tt) : ARRIVAL_CARS_MIN);
     for (const id of ids) {
       const c = state.cars[id];
       if (c.trip.back <= state.clock) continue;
@@ -165,11 +166,28 @@
     return id;
   }
 
-  // Lets in the arrivals held outside, first come first, while the arrival
-  // track stands clear and no east-end arrival has its route set for it.
+  // The track an arrival comes onto: its own `track`, its way's at the
+  // east end, or else ARRIVAL_TRACK (#336: Palmira's trains from the east
+  // come into the South Yard, SM-26's onto L1). Every track an arrival
+  // comes onto, and how the board names one.
+  const arrivalTrack = tt => tt.track || (tt.east && ROAD_WAYS[tt.east].track) || ARRIVAL_TRACK;
+  const ARRIVAL_TRACKS = [...new Set([ARRIVAL_TRACK, ...TIMETABLE.filter(tt => tt.arrives).map(arrivalTrack)])];
+  const trackName = t => `Track ${YARD_TRACKS[t].number}`;
+  // The fewest and most cars a road train runs with: its own `minCars` and
+  // `maxCars` (Palmira's eastbound departures take up to 30: Tom,
+  // 2026-12-30, #336), or else CONFIG's.
+  const minCars = tt => tt.minCars || ARRIVAL_CARS_MIN;
+  const maxCars = tt => tt.maxCars || (tt.arrives ? ARRIVAL_CARS_MAX : DEPARTURE_MAX_CARS);
+  // Lets in the arrivals held outside, first come first onto each track,
+  // while it stands clear and no east-end arrival has its route set for it.
   function letInArrivals(at) {
-    while (state.held.length && trackClear(ARRIVAL_TRACK) && !state.road.some(r => r.kind === "arrival" && r.status !== "refused"))
-      arrive(state.held.shift(), at);
+    for (const run of [...state.held]) {
+      const track = arrivalTrack(timetableEntry(run.tt));
+      if (state.held.find(h => arrivalTrack(timetableEntry(h.tt)) === track) !== run || !trackClear(track)
+          || state.road.some(r => r.kind === "arrival" && r.status !== "refused" && arrivalTrack(timetableEntry(r.tt)) === track)) continue;
+      state.held = state.held.filter(h => h !== run);
+      arrive(run, at);
+    }
   }
   // Whether nothing stands on yard track `trackId`, not even an end.
   function trackClear(trackId) {
@@ -181,19 +199,19 @@
     return true;
   }
   // The cars a road train from `tt`'s side brings at `at`: those due back
-  // by then from the stations on its side, soonest due first, up to
-  // ARRIVAL_CARS_MAX, topped up from the pool toward ARRIVAL_CARS_MIN; none
+  // by then from the stations on its side, soonest due first, up to its
+  // most (maxCars()), topped up from the pool toward its fewest; none
   // already on a road train at the east end coming in.
   function arrivalCars(tt, at) {
     const coming = new Set(state.road.flatMap(r => r.cars));
     const ids = Object.keys(state.cars).filter(id => {
       const t = state.cars[id].trip;
       return t && !t.pool && t.back <= at && !coming.has(id) && (DESTINATIONS[t.at].westEnd || sideOf(t.at) === tt.side);
-    }).sort((a, b) => state.cars[a].trip.back - state.cars[b].trip.back).slice(0, ARRIVAL_CARS_MAX);
-    for (let id; ids.length < ARRIVAL_CARS_MIN && (id = joinFromPool(tt.side, at));) ids.push(id);
+    }).sort((a, b) => state.cars[a].trip.back - state.cars[b].trip.back).slice(0, maxCars(tt));
+    for (let id; ids.length < minCars(tt) && (id = joinFromPool(tt.side, at));) ids.push(id);
     return ids;
   }
-  // A road train arrives at `at`, onto the arrival track, with its cars
+  // A road train arrives at `at`, onto its track (arrivalTrack()), with its cars
   // (arrivalCars()). Each is loaded or unloaded at its station by the plan,
   // and billed on. A job opens to break it up, due at the shift change, and
   // one to build each departure that follows it, up to the next arrival.
@@ -204,7 +222,7 @@
     const tt = timetableEntry(run.tt), late = Math.max(0, at - run.at), onMap = !!road && road.vehicles.length > 0;
     const ids = onMap ? road.cars : arrivalCars(tt, at);
     const note = late < ON_TIME_SECONDS ? "" : road ? `, ${lateText(late)} late` : `, held outside ${lateText(late)}`;
-    const delay = road ? roadDelay(road, late) : { cause: `Track ${YARD_TRACKS[ARRIVAL_TRACK].number} not clear`, yardLate: late };
+    const delay = road ? roadDelay(road, late) : { cause: `${trackName(arrivalTrack(tt))} not clear`, yardLate: late };
     registerTrain({ number: tt.number, name: trainName(tt), passenger: false, kind: "arrival", booked: run.at, late, ...delay });
     const root = delay.yardLate >= ON_TIME_SECONDS ? arrivalRoot(tt, delay, road) : null;
     for (const id of ids) {
@@ -214,7 +232,7 @@
       rebill(id, at);
     }
     if (ids.length) {
-      if (!onMap) layOnTrack(ARRIVAL_TRACK, ids);
+      if (!onMap) layOnTrack(arrivalTrack(tt), ids);
       addJob({ kind: "breakup", title: `Break up ${trainName(tt)}`, short: `Break up ${tt.number}`, opens: at,
                due: shiftAt(at).end, cars: ids, run: run.id, arrivedLate: late, root, ...(tt.east ? { east: true } : {}) });
     }
@@ -259,13 +277,13 @@
     return h ? `${timetableEntry(h.run.tt).number} held ${h.where}: its cars aren't in yet` : null;
   }
   // Opens the job to build departure `run`: every car on the map whose
-  // disposition is its block, up to DEPARTURE_MAX_CARS, those already on
+  // disposition is its block, up to its most (maxCars()), those already on
   // its track first.
   function openBuild(run, at) {
     const tt = timetableEntry(run.tt), track = blockTracks(tt.block)[0];
     const onTrack = id => trackAt(state.vehicles[id]) === track ? 0 : 1;
     const cars = Object.keys(state.cars).filter(id => state.cars[id].away === null && dispositionOf(id) === tt.block)
-      .sort((a, b) => onTrack(a) - onTrack(b)).slice(0, DEPARTURE_MAX_CARS);
+      .sort((a, b) => onTrack(a) - onTrack(b)).slice(0, maxCars(tt));
     // An east-end departure's build must be ready for its road loco off shed.
     return addJob({ kind: "build", title: `Build ${trainName(tt)}`, short: `Build ${tt.number}`, opens: at, due: run.at,
                     cars, run: run.id, block: tt.block, departed: null, root: buildRoot(run, cars), ...(tt.east ? { ready: run.at - LOCO_OFF_SHED } : {}) });
@@ -299,7 +317,7 @@
     const nextRun = runsBetween(job.due + 1, job.due + 2 * DAY).find(r => timetableEntry(r.tt).block === job.block);
     const next = nextRun ? timetableEntry(nextRun.tt).number : null;
     for (const id of going) sendAway(id, at, `Left on ${trainName(tt)}${late >= ON_TIME_SECONDS ? `, ${lateText(late)} late` : ""}`, !!taken);
-    for (const id of missed) logCar(id, `Missed ${tt.number}, ${missedWhy(id, job.block, going.length >= DEPARTURE_MAX_CARS)}${next ? `; waits for ${next}` : ""}`, at);
+    for (const id of missed) logCar(id, `Missed ${tt.number}, ${missedWhy(id, job.block, going.length >= maxCars(tt))}${next ? `; waits for ${next}` : ""}`, at);
     job.departed = { at, cars: going.length, late, missed: missed.length, next };
     const d = { ...(delay || { cause: "Build not ready", yardLate: late }) };
     if (job.root && d.cause && /build not ready$/i.test(d.cause)) d.cause += `, ${job.root}`;
@@ -307,7 +325,7 @@
                     ...d, missed: missed.length, next });
   }
   // Why car `id`, for `block`, wasn't on its train: `full` when the train
-  // left with DEPARTURE_MAX_CARS (#288). One coupled to a red-labelled
+  // left with its most cars (#288). One coupled to a red-labelled
   // car was cut off with it (#287).
   function missedWhy(id, block, full = false) {
     if (inPlayerTrain(state.vehicles[id])) return "in the loco's train";
@@ -344,7 +362,7 @@
 
   // Another crew does a job off-screen at `at`: each car not yet where it
   // belongs, standing and not in the loco's train, is set on a track of its
-  // block. A car on the arrival track whose block's tracks are blocked or
+  // block. A car on an arrival track whose block's tracks are blocked or
   // full is set on ARRIVAL_OVERFLOW's instead, to clear the way for the
   // next arrival (#130). Cars it can't set stay put.
   function doOffScreen(job, at) {
@@ -353,9 +371,9 @@
       if (dispositionMet(id)) continue;
       const v = state.vehicles[id], free = v.speed === 0 && !inPlayerTrain(v) && !v.run;
       const track = free && blockTracks(dispositionOf(id)).find(t => setOnTrack(t, id));
-      const overflow = free && !track && trackAt(v) === ARRIVAL_TRACK && blockTracks(ARRIVAL_OVERFLOW).find(t => setOnTrack(t, id));
+      const from = trackAt(v), overflow = free && !track && ARRIVAL_TRACKS.includes(from) && blockTracks(ARRIVAL_OVERFLOW).find(t => setOnTrack(t, id));
       if (track) logCar(id, `Set on ${YARD_TRACKS[track].name} by another crew`, at);
-      else if (overflow) { logCar(id, `Set on ${YARD_TRACKS[overflow].name} by another crew, to clear Track ${YARD_TRACKS[ARRIVAL_TRACK].number}`, at); left.push(id); }
+      else if (overflow) { logCar(id, `Set on ${YARD_TRACKS[overflow].name} by another crew, to clear ${trackName(from)}`, at); left.push(id); }
       else left.push(id);
     }
     job.result = { by: "crew", at, left };
@@ -409,18 +427,20 @@
       cut.sort((a, b) => rank(a) - rank(b));
     }
     const length = cut.reduce((sum, vid) => sum + vehicleType(state.vehicles[vid]).length, 0);
-    if (length + SET_BACK > g.length - g.fouling) return false;
+    if (length + SET_BACK > g.length - g.fouling - g.endFouling) return false;
     for (const vid of cut) detach(vid);
     layOnTrack(trackId, cut);
     return true;
   }
   // Lays vehicles `ids`, in no train, out on yard track `trackId` as one
-  // cut, listed from the buffer, SET_BACK off it, secured by the crew that
-  // left it: the car at the buffer end has its hand brake set (#109), the
-  // rest keep theirs as they were.
+  // cut, listed from the buffer, SET_BACK off it (or off a through track's
+  // far fouling point), secured by the crew that left it: the car at the
+  // buffer end has its hand brake set (#109), the rest keep theirs as they
+  // were.
   function layOnTrack(trackId, ids) {
-    const segs = YARD_TRACKS[trackId].segments, last = segs[segs.length - 1], dir = SEGMENTS[last].b === TRACK_GEOM[trackId].end ? 1 : -1;
-    layTrain(last, dir > 0 ? segmentLength(last) - SET_BACK : SET_BACK, dir, ids);
+    const g = TRACK_GEOM[trackId], segs = YARD_TRACKS[trackId].segments, last = segs[segs.length - 1], dir = SEGMENTS[last].b === g.end ? 1 : -1;
+    const p = walk(last, dir > 0 ? segmentLength(last) - SET_BACK : SET_BACK, -dir, g.endFouling);
+    layTrain(p.seg, p.s, -p.travel, ids);
     if (ids.length) state.vehicles[ids[0]].handBrake = true;
   }
 

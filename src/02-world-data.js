@@ -2767,11 +2767,10 @@
       // Ends of track where the line runs on beyond the map: no buffer stop.
       const MAP_EDGES = ["mainWestEnd", "mainEastEnd", "southMainWestEnd", "southMainEastEnd", "sm26End", "sm27End"];
 
-      // Free switching for now (#336's first step): cars standing on the
-      // yard tracks with no traffic, and no trains, jobs or industries yet.
+      // The cars standing at the start, with their traffic in START_TRAFFIC.
       // Which cars, and where, is the game's; retunable. FA numbers, as at
-      // Junín: wine and fuel-oil tanks, box cars, and high-sided cars for the
-      // limestone (docs/reference/palmira-traffic.md).
+      // Junín: wine tanks, box cars, and high-sided cars for the limestone
+      // (docs/reference/palmira-traffic.md).
       const CARS = {
         car1:  { type: "tanque",     number: "92233", loaded: true },
         car2:  { type: "tanque",     number: "92418", loaded: true },
@@ -2789,28 +2788,33 @@
         car14: { type: "tanque",     number: "93187", loaded: false },
         car15: { type: "tanque",     number: "93342", loaded: false },
         car16: { type: "tanque",     number: "93560", loaded: false },
-        car17: { type: "tanque",     number: "92047", loaded: true },
-        car18: { type: "tanque",     number: "92139", loaded: true },
-        car19: { type: "tanque",     number: "92356", loaded: true },
-        car20: { type: "tanque",     number: "92590", loaded: true },
-        car21: { type: "tanque",     number: "92748", loaded: true },
+        car17: { type: "tanque",     number: "92047", loaded: false },
+        car18: { type: "tanque",     number: "92139", loaded: false },
+        car19: { type: "tanque",     number: "92356", loaded: false },
+        car20: { type: "tanque",     number: "92590", loaded: false },
+        car21: { type: "tanque",     number: "92748", loaded: false },
         car22: { type: "plataforma", number: "83166", loaded: false },
         car23: { type: "plataforma", number: "83402", loaded: false },
         car24: { type: "cubierto",   number: "49027", loaded: false },
       };
-      // Laid out as at Junín. Loaded wine tanks on Track 3, box cars on 5 and
-      // limestone on 9, each well clear of both its switches; empty tanks
-      // against Track 11's buffer at the cut; a cut of loaded tanks in the
-      // South Yard on S2, as off a train from the east; and empties at the
-      // buffer of F6 in the fan. Track 1 (arrivals from the west) and the lead
-      // start empty. The yard engine, an RSD-35 as at Junín and Rufino
-      // (analogue: RSD-35s worked round Mendoza in 1985), starts on the lead
-      // between the ladder and the spurs, facing east (#336). Implementation
-      // choice, retunable.
+      // Laid out as at Junín, each cut well clear of its track's switches.
+      // Track 3 starts with the 08:30 to Retiro's box cars, ready; Track 5
+      // with wine for Rosario and one tank for La Paternal among them;
+      // limestone for San Nicolás on Track 9, the SM-26 block's; empty tanks
+      // for Tres Porteñas against Track 11's buffer, for the 07:00; empties
+      // from the east on S2 in the South Yard, as off a train from Buenos
+      // Aires, for SM-26 and San Juan; and in the fan, on F6, two flats in
+      // store, one of them bad order, and an empty box car for Rosario.
+      // Track 1 (arrivals from the west), the rest of the South Yard and L1
+      // (arrivals) start empty. The yard engine, an RSD-35 as at Junín and
+      // Rufino (analogue: RSD-35s worked round Mendoza in 1985), starts on
+      // the spurs' lead, facing east: off the lead, which every road train
+      // at the east end runs along (#336 had it on the lead). Implementation
+      // choices, retunable.
       const START_TRAINS = [
-        { segment: "lead_4", s: 150, dir: 1, vehicles: [{ id: "loco1", type: "rsd35" }] },
-        { segment: "yard3_4", s: 120, dir: -1, vehicles: [{ id: "car1" }, { id: "car2" }, { id: "car3" }, { id: "car4" }] },
-        { segment: "yard5_6", s: 80, dir: -1, vehicles: [{ id: "car5" }, { id: "car6" }, { id: "car7" }, { id: "car8" }] },
+        { segment: "spurLead_6", s: 70, dir: 1, vehicles: [{ id: "loco1", type: "rsd35" }] },
+        { segment: "yard3_4", s: 120, dir: -1, vehicles: [{ id: "car5" }, { id: "car6" }, { id: "car7" }, { id: "car8" }] },
+        { segment: "yard5_6", s: 80, dir: -1, vehicles: [{ id: "car1" }, { id: "car2" }, { id: "car3" }, { id: "car4" }] },
         { segment: "yard9_5", s: 120, dir: -1, vehicles: [{ id: "car9" }, { id: "car10" }, { id: "car11" }, { id: "car12" }] },
         { segment: "yard11_1", s: 2, dir: -1, vehicles: [{ id: "car13" }, { id: "car14" }, { id: "car15" }, { id: "car16" }] },
         { segment: "s2_4", s: 100, dir: -1, vehicles: [{ id: "car17" }, { id: "car18" }, { id: "car19" }, { id: "car20" },
@@ -2827,68 +2831,79 @@
       // The yard tracks, as at Junín, each with its switch at the ladder end
       // and its segments from there to its far end: the buffer at the cut,
       // at a spur's or the fan's end, or the west switch. A track with
-      // switches at both ends counts from its east one. Their roles and
-      // blocks come with the jobs (#336's second step); until then every
-      // one is storage, so a car standing clear on any of them is where it
-      // belongs. Track 1 is the arrival track.
+      // switches at both ends counts from its east one (a cut is set clear of
+      // the fouling point at its far end too). Their roles are #336's (Tom,
+      // 2026-12-30; retunable), with these implementation choices: 1
+      // arrivals from the west; 2 kept clear for the crude empties, which
+      // come with the through trains (#336's third step); 3 Retiro (general)
+      // and 4 La Paternal (wine), the two Buenos Aires departures split by
+      // what they carry; 5 the ports, with the cars for San Luis and Villa
+      // Mercedes, which its train sets out on the way; 6, #336's
+      // intermediate track, storage, as no train of #336's timetable takes an
+      // intermediate block alone; 7 Mendoza; 8 San Juan; 9 SM-26; 10 SM-27;
+      // 11 local; 12 to 14 and the fan, F1 to F16, empties and storage; D1
+      // and D2 the repair siding; S1 to S4 arrivals from the east and SM-27;
+      // L1 arrivals off SM-26. E1 to E6 and the loops L2 to L5 are free
+      // tracks. L1 ends at P9, where the dock and the link to the south main
+      // leave it.
       const YARD_TRACKS = {
-        yard1:  { name: "Track 1", number: 1, switch: "P51", segments: ["yard1"], block: "storage" },
-        yard2:  { name: "Track 2", number: 2, switch: "P26", segments: ["yard2_2", "yard2_1"], block: "storage" },
+        yard1:  { name: "Track 1", number: 1, switch: "P51", segments: ["yard1"], block: null },
+        yard2:  { name: "Track 2", number: 2, switch: "P26", segments: ["yard2_2", "yard2_1"], block: null },
         yard3:  { name: "Track 3", number: 3, switch: "P16", segments: ["yard3_7", "yard3_6", "yard3_5", "yard3_4", "yard3_3", "yard3_2",
-          "yard3_1"], block: "storage" },
+          "yard3_1"], block: "retiro" },
         yard4:  { name: "Track 4", number: 4, switch: "P19", segments: ["yard4_19", "yard4_18", "yard4_17", "yard4_16", "yard4_15",
           "yard4_14", "yard4_13", "yard4_12", "yard4_11", "yard4_10", "yard4_9", "yard4_8", "yard4_7", "yard4_6", "yard4_5", "yard4_4",
-          "yard4_3", "yard4_2", "yard4_1"], block: "storage" },
+          "yard4_3", "yard4_2", "yard4_1"], block: "laPaternal" },
         yard5:  { name: "Track 5", number: 5, switch: "P19", segments: ["yard5_13", "yard5_12", "yard5_11", "yard5_10", "yard5_9",
-          "yard5_8", "yard5_7", "yard5_6", "yard5_5", "yard5_4", "yard5_3", "yard5_2", "yard5_1"], block: "storage" },
+          "yard5_8", "yard5_7", "yard5_6", "yard5_5", "yard5_4", "yard5_3", "yard5_2", "yard5_1"], block: "ports" },
         yard6:  { name: "Track 6", number: 6, switch: "P21", segments: ["yard6_16", "yard6_15", "yard6_14", "yard6_13", "yard6_12",
           "yard6_11", "yard6_10", "yard6_9", "yard6_8", "yard6_7", "yard6_6", "yard6_5", "yard6_4", "yard6_3", "yard6_2",
           "yard6_1"], block: "storage" },
         yard7:  { name: "Track 7", number: 7, switch: "P21", segments: ["yard7_13", "yard7_12", "yard7_11", "yard7_10", "yard7_9",
-          "yard7_8", "yard7_7", "yard7_6", "yard7_5", "yard7_4", "yard7_3", "yard7_2", "yard7_1"], block: "storage" },
+          "yard7_8", "yard7_7", "yard7_6", "yard7_5", "yard7_4", "yard7_3", "yard7_2", "yard7_1"], block: "mendoza" },
         yard8:  { name: "Track 8", number: 8, switch: "P23", segments: ["yard8_18", "yard8_17", "yard8_16", "yard8_15", "yard8_14",
           "yard8_13", "yard8_12", "yard8_11", "yard8_10", "yard8_9", "yard8_8", "yard8_7", "yard8_6", "yard8_5", "yard8_4", "yard8_3",
-          "yard8_2", "yard8_1"], block: "storage" },
+          "yard8_2", "yard8_1"], block: "sanJuan" },
         yard9:  { name: "Track 9", number: 9, switch: "P22", segments: ["yard9_12", "yard9_11", "yard9_10", "yard9_9", "yard9_8",
-          "yard9_7", "yard9_6", "yard9_5", "yard9_4", "yard9_3", "yard9_2", "yard9_1"], block: "storage" },
+          "yard9_7", "yard9_6", "yard9_5", "yard9_4", "yard9_3", "yard9_2", "yard9_1"], block: "sm26" },
         yard10: { name: "Track 10", number: 10, switch: "P20", segments: ["yard10_15", "yard10_14", "yard10_13", "yard10_12", "yard10_11",
           "yard10_10", "yard10_9", "yard10_8", "yard10_7", "yard10_6", "yard10_5", "yard10_4", "yard10_3", "yard10_2",
-          "yard10_1"], block: "storage" },
+          "yard10_1"], block: "sm27" },
         yard11: { name: "Track 11", number: 11, switch: "P18", segments: ["yard11_9", "yard11_8", "yard11_7", "yard11_6", "yard11_5",
-          "yard11_4", "yard11_3", "yard11_2", "yard11_1"], block: "storage" },
+          "yard11_4", "yard11_3", "yard11_2", "yard11_1"], block: "local" },
         yard12: { name: "Track 12", number: 12, switch: "P12", segments: ["yard12"], block: "storage" },
         yard13: { name: "Track 13", number: 13, switch: "P12", segments: ["yard13_7", "yard13_6", "yard13_5", "yard13_4", "yard13_3",
           "yard13_2", "yard13_1"], block: "storage" },
         yard14: { name: "Track 14", number: 14, switch: "P11", segments: ["yard14_4", "yard14_3", "yard14_2",
           "yard14_1"], block: "storage" },
-        d1:     { name: "Track D1", number: "D1", switch: "P47", segments: ["d1_1", "d1_2"], block: "storage" },
+        d1:     { name: "Track D1", number: "D1", switch: "P47", segments: ["d1_1", "d1_2"], block: "repair" },
         d2:     { name: "Track D2", number: "D2", switch: "P47", segments: ["d2_1", "d2_2", "d2_3", "d2_4", "d2_5", "d2_6", "d2_7",
-          "d2_8"], block: "storage" },
+          "d2_8"], block: "repair" },
         e1:     { name: "Track E1", number: "E1", switch: "P39", segments: ["e1_1", "e1_2", "e1_3", "e1_4", "e1_5", "e1_6", "e1_7",
-          "e1_8", "e1_9"], block: "storage" },
+          "e1_8", "e1_9"], block: null },
         e2:     { name: "Track E2", number: "E2", switch: "P36", segments: ["e2_1", "e2_2", "e2_3", "e2_4", "e2_5", "e2_6", "e2_7",
-          "e2_8", "e2_9"], block: "storage" },
-        e3:     { name: "Track E3", number: "E3", switch: "P40", segments: ["e3_1", "e3_2"], block: "storage" },
-        e4:     { name: "Track E4", number: "E4", switch: "P43", segments: ["e4_1", "e4_2", "e4_3", "e4_4"], block: "storage" },
-        e5:     { name: "Track E5", number: "E5", switch: "P45", segments: ["e5_1", "e5_2", "e5_3", "e5_4"], block: "storage" },
+          "e2_8", "e2_9"], block: null },
+        e3:     { name: "Track E3", number: "E3", switch: "P40", segments: ["e3_1", "e3_2"], block: null },
+        e4:     { name: "Track E4", number: "E4", switch: "P43", segments: ["e4_1", "e4_2", "e4_3", "e4_4"], block: null },
+        e5:     { name: "Track E5", number: "E5", switch: "P45", segments: ["e5_1", "e5_2", "e5_3", "e5_4"], block: null },
         e6:     { name: "Track E6", number: "E6", switch: "P45", segments: ["e6_1", "e6_2", "e6_3", "e6_4", "e6_5",
-          "e6_6"], block: "storage" },
-        s1:     { name: "Track S1", number: "S1", switch: "P67", segments: ["s1_4", "s1_3", "s1_2", "s1_1"], block: "storage" },
+          "e6_6"], block: null },
+        s1:     { name: "Track S1", number: "S1", switch: "P67", segments: ["s1_4", "s1_3", "s1_2", "s1_1"], block: null },
         s2:     { name: "Track S2", number: "S2", switch: "P66", segments: ["s2_7", "s2_6", "s2_5", "s2_4", "s2_3", "s2_2",
-          "s2_1"], block: "storage" },
+          "s2_1"], block: null },
         s3:     { name: "Track S3", number: "S3", switch: "P65", segments: ["s3_7", "s3_6", "s3_5", "s3_4", "s3_3", "s3_2",
-          "s3_1"], block: "storage" },
-        s4:     { name: "Track S4", number: "S4", switch: "P65", segments: ["s4_5", "s4_4", "s4_3", "s4_2", "s4_1"], block: "storage" },
-        l1:     { name: "Track L1", number: "L1", switch: "P14", segments: ["l1_9", "l1_8", "l1_7", "l1_6", "l1_4", "l1_3", "l1_1",
-          "l1_2", "l1_5"], block: "storage" },
+          "s3_1"], block: null },
+        s4:     { name: "Track S4", number: "S4", switch: "P65", segments: ["s4_5", "s4_4", "s4_3", "s4_2", "s4_1"], block: null },
+        l1:     { name: "Track L1", number: "L1", switch: "P14", segments: ["l1_9", "l1_8", "l1_7", "l1_6", "l1_4", "l1_3",
+          "l1_1"], block: null },
         l2:     { name: "Track L2", number: "L2", switch: "P64", segments: ["l2_8", "l2_7", "l2_6", "l2_5", "l2_4", "l2_3", "l2_2",
-          "l2_1"], block: "storage" },
+          "l2_1"], block: null },
         l3:     { name: "Track L3", number: "L3", switch: "P59", segments: ["l3_10", "l3_9", "l3_8", "l3_7", "l3_6", "l3_5", "l3_4",
-          "l3_3", "l3_2", "l3_1"], block: "storage" },
+          "l3_3", "l3_2", "l3_1"], block: null },
         l4:     { name: "Track L4", number: "L4", switch: "P54", segments: ["l4_7", "l4_6", "l4_5", "l4_4", "l4_3", "l4_2",
-          "l4_1"], block: "storage" },
+          "l4_1"], block: null },
         l5:     { name: "Track L5", number: "L5", switch: "P56", segments: ["l5_9", "l5_8", "l5_7", "l5_6", "l5_5", "l5_4", "l5_3",
-          "l5_2", "l5_1"], block: "storage" },
+          "l5_2", "l5_1"], block: null },
         f1:     { name: "Track F1", number: "F1", switch: "P17", segments: ["f1_1", "f1_2", "f1_3", "f1_4", "f1_5",
           "f1_6"], block: "storage" },
         f2:     { name: "Track F2", number: "F2", switch: "P53", segments: ["f2_1", "f2_2"], block: "storage" },
@@ -2909,7 +2924,8 @@
         f16:    { name: "Track F16", number: "F16", switch: "P42", segments: ["f16_1", "f16_2", "f16_3", "f16_4"], block: "storage" },
       };
       const ARRIVAL_TRACK = "yard1";
-      const ARRIVAL_OVERFLOW = null;
+      // As at Junín and Rufino: storage. Implementation choice, retunable.
+      const ARRIVAL_OVERFLOW = "storage";
       const PLACES = [
         { name: "the lead", tracks: ["lead"] },
         { name: "the spurs' lead", tracks: ["spurLead"] },
@@ -2933,28 +2949,175 @@
       const AUTHORITIES = {
         main: { name: "main", tracks: ["main", "southMain", "crossover", "eastCrossover", "sm27"] },
       };
-      // No traffic or trains yet (#336's second step): one block, storage,
-      // which every car is billed to. The checks need one fallback wagon
-      // shop: Alianza, as at Junín and Rufino, by Retiro (Palmira's own
-      // repair siding comes with the jobs).
+      // Blocks, in the order the job sheet lists them, as at Junín. The ports
+      // block stands in the order its train sets out (the game's reading of
+      // the line, retunable): San Luis and Villa Mercedes on the way, then,
+      // past Rufino, San Nicolás and Rosario.
       const BLOCKS = {
-        storage: { name: "Storage", ordering: "none" },
+        retiro:     { name: "Retiro",            ordering: "none" },
+        laPaternal: { name: "La Paternal",       ordering: "none" },
+        ports:      { name: "Ports",             ordering: "block", groups: ["sanLuis", "villaMercedes", "sanNicolas", "rosario"] },
+        mendoza:    { name: "Mendoza",           ordering: "none" },
+        sanJuan:    { name: "San Juan",          ordering: "none" },
+        sm26:       { name: "Circuito Rivadavia", ordering: "none" },
+        sm27:       { name: "Tres Porteñas",     ordering: "none" },
+        local:      { name: "Local",             ordering: "none" },
+        storage:    { name: "Empties and storage", ordering: "none" },
+        repair:     { name: "Repair siding",     ordering: "none" },
       };
+      // No industries of Palmira's own were found (#336): the loading points
+      // are off the map, down the branches.
       const INDUSTRIES = {};
+      // Where a waybill can send a car, as at Junín. `away` is on Junín's and
+      // Rufino's scale, about 8 days near by and 1 day more for each 90 km
+      // or so (Assumed, retunable): Retiro, km 1028.5 from Palmira by the
+      // kilometre posts (docs/reference/fa-double-track.md), and La Paternal
+      // beside it; Rosario and San Nicolás about 850 to 900 km by Rufino;
+      // Villa Mercedes about 340 km and San Luis about 245; San Juan about
+      // 170 by SM-28; Mendoza 34.5 km; Tres Porteñas 24 km up SM-27, and the
+      // Circuito Rivadavia's stations up to about 40 km out
+      // (docs/reference/palmira-yard.md). Every station east comes back on
+      // a train from Buenos Aires (`side`).
       const DESTINATIONS = {
-        retiro:  { name: "Retiro",  block: "storage", away: 20 * DAY },
-        stored:  { name: "Storage", block: "storage" },
-        alianza: { name: "Alianza", block: "storage", near: "retiro", shop: { fallback: true } },
+        retiro:        { name: "Retiro",         block: "retiro",     away: 19 * DAY },
+        laPaternal:    { name: "La Paternal",    block: "laPaternal", away: 19 * DAY, side: "retiro" },
+        sanLuis:       { name: "San Luis",       block: "ports",      away: 11 * DAY, side: "retiro" },
+        villaMercedes: { name: "Villa Mercedes", block: "ports",      away: 12 * DAY, side: "retiro" },
+        sanNicolas:    { name: "San Nicolás",    block: "ports",      away: 18 * DAY, side: "retiro" },
+        rosario:       { name: "Rosario",        block: "ports",      away: 17 * DAY, side: "retiro" },
+        mendoza:       { name: "Mendoza",        block: "mendoza",    away: 8 * DAY },
+        sanJuan:       { name: "San Juan",       block: "sanJuan",    away: 10 * DAY },
+        rivadavia:     { name: "Rivadavia",      block: "sm26",       away: 8 * DAY },
+        tresPortenas:  { name: "Tres Porteñas",  block: "sm27",       away: 8 * DAY },
+        palmira:       { name: "Palmira, to unload", block: "local" },
+        forLoading:    { name: "Palmira, for loading", block: "storage" },
+        stored:        { name: "Storage",        block: "storage" },
+        // Palmira's own repair siding (desvío 583, MR4-001, 1988), D1 and D2:
+        // shop work is done here, on the spot, not billed away (#336). The
+        // one shop, so every car's.
+        repairSiding:  { name: "Palmira's repair siding", block: "repair", shop: { here: true, fallback: true } },
       };
-      for (const d of Object.values(DESTINATIONS)) if (d.shop) d.away = DESTINATIONS[d.near].away + SHOP_TIME;
-      const FLOWS = {};
-      // A car on the map always has a waybill: until the traffic comes,
-      // every one is billed to storage.
-      const START_TRAFFIC = Object.fromEntries(Object.keys(CARS).map(id => [id, { waybill: "stored" }]));
-      const TIMETABLE = [];
+      // The traffic plan (#336): wine east from SM-27, SM-26, San Juan and
+      // Mendoza, to La Paternal's wineries and to Rosario; general (fruit,
+      // and wine in casks) from Mendoza and San Juan to Retiro and the
+      // intermediate stations; limestone from San Juan to San Nicolás's
+      // steelworks (its loading point isn't found: today's route, an
+      // analogue); merchandise west from Retiro and Rosario for Mendoza and
+      // San Juan; and the empties back. No harvest season (Tom, 2026-12-30).
+      // Sized to the timetable at about 160 cars a week, 1.2 times Junín's
+      // flows and, with their longer trips, about twice its cars: each side
+      // balances in and out, about 160 a week in from Buenos Aires (two
+      // trains a day), 28 from SM-27, 21 from SM-26, 54 from San Juan and 57
+      // from Mendoza. Invented, from the 1977 flows' shares
+      // (docs/reference/palmira-traffic.md); retunable.
+      const FLOWS = {
+        wineTres:     { from: "tresPortenas", to: "laPaternal",    type: "tanque",    load: "wine",                    perWeek: 28 },
+        wineRiv:      { from: "rivadavia",    to: "laPaternal",    type: "tanque",    load: "wine",                    perWeek: 21 },
+        wineSanJuan:  { from: "sanJuan",      to: "laPaternal",    type: "tanque",    load: "wine",                    perWeek: 14 },
+        wineRosario:  { from: "mendoza",      to: "rosario",       type: "tanque",    load: "wine",                    perWeek: 14 },
+        cuyoRetiro:   { from: "mendoza",      to: "retiro",        type: "cubierto",  load: "fruit and wine in casks", perWeek: 14 },
+        sanJuanRetiro: { from: "sanJuan",     to: "retiro",        type: "cubierto",  load: "fruit and wine in casks", perWeek: 10 },
+        cuyoMercedes: { from: "mendoza",      to: "villaMercedes", type: "cubierto",  load: "fruit and wine in casks", perWeek: 5 },
+        cuyoSanLuis:  { from: "sanJuan",      to: "sanLuis",       type: "cubierto",  load: "fruit and wine in casks", perWeek: 4 },
+        limestone:    { from: "sanJuan",      to: "sanNicolas",    type: "bordeAlto", load: "limestone",               perWeek: 14 },
+        merchMendoza: { from: "retiro",       to: "mendoza",       type: "cubierto",  load: "merchandise",             perWeek: 14 },
+        merchSanJuan: { from: "retiro",       to: "sanJuan",       type: "cubierto",  load: "merchandise",             perWeek: 12 },
+        merchRosario: { from: "rosario",      to: "mendoza",       type: "cubierto",  load: "merchandise",             perWeek: 10 },
+      };
+      // Each starting car's traffic, as at Junín: Track 3's for Retiro, the
+      // rest a sort for the first shift.
+      const START_TRAFFIC = {
+        car1:  { flow: "wineRosario" },  car2:  { flow: "wineRosario" },  car3:  { flow: "wineTres" },
+        car4:  { flow: "wineRosario" },  car5:  { flow: "cuyoRetiro" },   car6:  { flow: "cuyoRetiro" },
+        car7:  { flow: "sanJuanRetiro" }, car8: { flow: "merchSanJuan" }, car9:  { flow: "limestone" },
+        car10: { flow: "limestone" },    car11: { flow: "limestone" },    car12: { flow: "limestone" },
+        car13: { flow: "wineTres" },     car14: { flow: "wineTres" },     car15: { flow: "wineTres" },
+        car16: { flow: "wineTres" },     car17: { flow: "wineRiv" },      car18: { flow: "wineRiv" },
+        car19: { flow: "wineRiv" },      car20: { flow: "wineSanJuan" },  car21: { flow: "wineSanJuan" },
+        car22: { waybill: "stored" },    car23: { waybill: "stored", badOrder: "Brake rigging down" },
+        car24: { flow: "merchRosario" },
+      };
+      // Road trains (#336; Tom, 2026-12-30; retunable): #336's timetable,
+      // its numbers the game's in the San Martín's 55xx (FA's freight series
+      // round Palmira in 1985, docs/reference/palmira-traffic.md). Mendoza's
+      // and San Juan's appear at, and vanish from, the west end, as Mendoza's
+      // do at Junín and Rufino, arriving on Track 1 at its buffer. The
+      // trains from Buenos Aires and Tres Porteñas run in at the east end
+      // (`east`, by their way in ROAD_WAYS) into the South Yard, each onto
+      // its own track (`track`), stopping clear of its far end; those for
+      // Retiro, La Paternal, Rosario and Tres Porteñas run out at the east
+      // end by the lead. SM-26's come and go across their junction
+      // off-screen for now (implementation choice, retunable): their
+      // junction faces east off the south lead, which no yard track but L1
+      // reaches without reversing across both mains, so the local arrives on
+      // L1 and leaves from Track 9 as Mendoza's do. Eastbound departures to
+      // Buenos Aires and the ports take up to 30 cars (`maxCars`; Tom,
+      // 2026-12-30); arrivals and the branch and west trains run shorter,
+      // their fewest and most cars the game's.
+      const TIMETABLE = [
+        { id: "a5561", number: "5561", arrives: true,  from: "Mendoza",      side: "mendoza", at: 2 * HOUR,    minCars: 4, maxCars: 16 },
+        { id: "d5562", number: "5562", arrives: false, to: "Mendoza",        block: "mendoza", at: 3.5 * HOUR, maxCars: 20 },
+        { id: "a5501", number: "5501", arrives: true,  from: "Buenos Aires", side: "retiro",  at: 5.5 * HOUR,  east: "inS1", maxCars: 20 },
+        { id: "d5522", number: "5522", arrives: false, to: "Tres Porteñas",  block: "sm27",   at: 7 * HOUR,    east: "sm27" },
+        { id: "d5502", number: "5502", arrives: false, to: "Retiro",         block: "retiro", at: 8.5 * HOUR,  east: "retiro", maxCars: 30 },
+        { id: "a5521", number: "5521", arrives: true,  from: "Tres Porteñas", side: "sm27",   at: 10 * HOUR,   east: "inSm27", minCars: 3 },
+        { id: "d5532", number: "5532", arrives: false, to: "Rivadavia",      block: "sm26",   at: 12 * HOUR },
+        { id: "a5541", number: "5541", arrives: true,  from: "San Juan",     side: "sanJuan", at: 13 * HOUR,   minCars: 4, maxCars: 16 },
+        { id: "d5542", number: "5542", arrives: false, to: "San Juan",       block: "sanJuan", at: 15.5 * HOUR, maxCars: 20 },
+        { id: "a5503", number: "5503", arrives: true,  from: "Buenos Aires", side: "retiro",  at: 17.5 * HOUR, east: "inS2", maxCars: 20 },
+        { id: "d5504", number: "5504", arrives: false, to: "Rosario",        block: "ports",  at: 19 * HOUR,   east: "ports", maxCars: 30 },
+        { id: "a5531", number: "5531", arrives: true,  from: "Rivadavia",    side: "sm26",    at: 21 * HOUR,   track: "l1", minCars: 2 },
+        { id: "d5506", number: "5506", arrives: false, to: "La Paternal",    block: "laPaternal", at: 23.5 * HOUR, east: "laPaternal", maxCars: 30 },
+      ];
+      // The routes the station sets and locks for a road train at the east
+      // end, as at Junín. With trains on the left (#335), a train from
+      // Buenos Aires runs in on the south main and over the east crossover
+      // (P71, P70) onto the north main, then into the South Yard at P68; one
+      // from Tres Porteñas off SM-27 at P69 the same way in. Departures leave
+      // their track by the east ladder and the lead onto the north main at
+      // P57, and run out east on it, Tres Porteñas's turning onto SM-27 at
+      // P69. A departure's road loco comes from the depot, off the map to
+      // the west: along the north main through the station to beyond the
+      // crossover at P58, where it reverses, then back over P57 and along
+      // the lead onto its train. The game's reading of the map; retunable.
       const ROAD_LOCO = "rsd16";
-      const ROAD_ROUTES = {};
-      const ROAD_WAYS = {};
+      const EAST_OUT = { P51: "lead_7", P55: "lead_12", P57: "lead_15", P58: "main_5", P68: "main_6" };
+      const SHED_OUT = { from: "mainWestEnd", stop: { clearOf: "P58" }, set: { P57: "main_2", P58: "main_5" } };
+      const TO_TRACK = {
+        yard3:  { P16: "yard3_7", P19: "yard4_19", P26: "P19P26_5", P27: "lead_2" },
+        yard4:  { P6: "yard4_6", P16: "yard4_14", P19: "yard4_19", P26: "P19P26_5", P27: "lead_2" },
+        yard5:  { P19: "yard5_13", P26: "P19P26_5", P27: "lead_2" },
+        yard10: { P4: "yard10_2", P8: "yard10_5", P20: "yard10_15", P22: "P20P22_2", P24: "P22P24_4", P25: "P25P27_1", P27: "P25P27_7" },
+      };
+      const shed = (track, last) => [SHED_OUT, { from: "mainEastEnd", track, stop: "cut", set: { ...TO_TRACK[track], ...EAST_OUT, ...last } }];
+      const out = (track, last) => [track === "yard10" ? { from: "yard10End", stop: "edge", set: { ...TO_TRACK[track], ...EAST_OUT, ...last } }
+        : { track, stop: "edge", set: { ...TO_TRACK[track], ...EAST_OUT, ...last } }];
+      const MAIN_OUT = { P69: "main_9", P70: "main_11" };
+      const FROM_EAST = { P71: "eastCrossover_3", P70: "eastCrossover_1", P69: "main_9", P68: "P67P68_5" };
+      const ROAD_ROUTES = {
+        inS1:    [{ from: "southMainEastEnd", track: "s1", stop: "buffer", set: { ...FROM_EAST, P67: "s1_4" } }],
+        inS2:    [{ from: "southMainEastEnd", track: "s2", stop: "buffer", set: { ...FROM_EAST, P67: "P66P67_2", P66: "s2_7" } }],
+        inSm27:  [{ from: "sm27End", track: "s3", stop: "buffer",
+                    set: { P69: "sm27_1", P68: "P67P68_5", P67: "P66P67_2", P66: "P65P66_2", P65: "s3_7" } }],
+        outRetiro: out("yard3", MAIN_OUT),          shedRetiro: shed("yard3", MAIN_OUT),
+        outPaternal: out("yard4", MAIN_OUT),        shedPaternal: shed("yard4", MAIN_OUT),
+        outPorts: out("yard5", MAIN_OUT),           shedPorts: shed("yard5", MAIN_OUT),
+        outSm27: out("yard10", { P69: "sm27_1" }),  shedSm27: shed("yard10", MAIN_OUT),
+      };
+      // A refused arrival is held at the first station out: Alto Verde on the
+      // main, where the double track ends (docs/reference/palmira-yard.md),
+      // and Gurruchaga on SM-27. Each way of the trains in names the South
+      // Yard track it comes onto; a way of the trains out, none.
+      const ROAD_WAYS = {
+        inS1:       { in: "inS1",   track: "s1", holdAt: "Alto Verde", via: "over the east crossover" },
+        inS2:       { in: "inS2",   track: "s2", holdAt: "Alto Verde", via: "over the east crossover" },
+        inSm27:     { in: "inSm27", track: "s3", holdAt: "Gurruchaga", via: "off SM-27" },
+        retiro:     { out: "outRetiro",   shed: "shedRetiro",   via: "by the lead and the north main" },
+        laPaternal: { out: "outPaternal", shed: "shedPaternal", via: "by the lead and the north main" },
+        ports:      { out: "outPorts",    shed: "shedPorts",    via: "by the lead and the north main" },
+        sm27:       { out: "outSm27",     shed: "shedSm27",     via: "by the lead and SM-27" },
+      };
+      // Through trains on the double main come with #336's third step.
       const THROUGH_TIMETABLE = [];
       const THROUGH_CONSISTS = {};
       const THROUGH_EDGES = {};
@@ -2967,7 +3130,7 @@
       const NETWORK_LINES = [];
 
       const SAVE_NAME = "palmira";
-      const YARD_ABOUT = "Free switching for now: the North Yard's fourteen tracks, the invented South Yard, the fan and the double main.";
+      const YARD_ABOUT = "Where Mendoza's trains are made up: trains from Buenos Aires into the South Yard, wine off the branches, and long trains out east.";
       return {
         NORTH, NODES, SEGMENTS, SWITCHES, MAP_EDGES, CARS, START_TRAINS, PLAYER_LOCO,
         FUEL_POINT, TURNTABLE, YARD_TRACKS, ARRIVAL_TRACK, ARRIVAL_OVERFLOW, PLACES, AUTHORITIES,

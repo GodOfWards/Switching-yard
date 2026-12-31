@@ -62,6 +62,11 @@
       need(!t.setBack || has(SWITCHES, t.setBack), `${t.name}: set-back switch ${t.setBack} doesn't exist`);
     }
     need(has(YARD_TRACKS, ARRIVAL_TRACK), `arrival track ${ARRIVAL_TRACK} doesn't exist`);
+    // An arrival's own track, or its way's (#336).
+    for (const tt of TIMETABLE) need(!tt.track || has(YARD_TRACKS, tt.track), `train ${tt.number}: track ${tt.track} doesn't exist`);
+    for (const w in ROAD_WAYS) need(!ROAD_WAYS[w].track || has(YARD_TRACKS, ROAD_WAYS[w].track), `road way ${w}: track ${ROAD_WAYS[w].track} doesn't exist`);
+    for (const tt of TIMETABLE) need((!tt.minCars || Number.isInteger(tt.minCars)) && (!tt.maxCars || Number.isInteger(tt.maxCars))
+      && (!tt.arrives || minCars(tt) <= maxCars(tt)), `train ${tt.number}: its fewest and most cars aren't whole numbers, fewest first`);
     for (const p of PLACES) for (const name of p.tracks) need(trackHas(name), `${p.name}: track ${name} has no segments`);
     for (const a in AUTHORITIES) for (const name of AUTHORITIES[a].tracks) need(trackHas(name), `running track ${name} (${a}) has no segments`);
     for (const id in BLOCKS) for (const g of BLOCKS[id].groups || []) need(has(DESTINATIONS, g), `block ${id}: group ${g} isn't a destination`);
@@ -75,7 +80,10 @@
     const shops = Object.keys(DESTINATIONS).filter(d => DESTINATIONS[d].shop);
     need(shops.filter(d => DESTINATIONS[d].shop.fallback).length === 1, "destinations: no single fallback wagon shop");
     for (const d of shops) {
-      need(has(DESTINATIONS, DESTINATIONS[d].near) && !!DESTINATIONS[DESTINATIONS[d].near].away, `wagon shop ${d}: near ${DESTINATIONS[d].near}, not a station away`);
+      // One at the yard itself (`here`: Palmira's repair siding, #336) is
+      // on the map, in its block's tracks.
+      if (DESTINATIONS[d].shop.here) need(blockTracks(DESTINATIONS[d].block).length > 0, `wagon shop ${d}: here, but block ${DESTINATIONS[d].block} has no track`);
+      else need(has(DESTINATIONS, DESTINATIONS[d].near) && !!DESTINATIONS[DESTINATIONS[d].near].away, `wagon shop ${d}: near ${DESTINATIONS[d].near}, not a station away`);
       for (const b of DESTINATIONS[d].shop.serves || []) need(has(BLOCKS, b), `wagon shop ${d}: serves block ${b}, which doesn't exist`);
     }
     for (const id in DESTINATIONS) need(!DESTINATIONS[id].side || TIMETABLE.some(tt => tt.arrives && tt.side === DESTINATIONS[id].side),
@@ -94,7 +102,13 @@
     }
     for (const tt of TIMETABLE) need(has(BLOCKS, tt.arrives ? tt.side : tt.block), `train ${tt.number}: block ${tt.side || tt.block} doesn't exist`);
     for (const tt of TIMETABLE) need(!tt.east || has(ROAD_WAYS, tt.east), `train ${tt.number}: way ${tt.east} isn't in ROAD_WAYS`);
-    for (const w in ROAD_WAYS) for (const k of ["in", "out", "shed"]) need(has(ROAD_ROUTES, ROAD_WAYS[w][k]), `road way ${w}: route ${ROAD_WAYS[w][k]} doesn't exist`);
+    // A way has the routes the trains that take it need: an arrival its
+    // run in, a departure its run out and its loco's run off shed (#336).
+    for (const w in ROAD_WAYS) for (const k of ["in", "out", "shed"]) {
+      const used = TIMETABLE.some(tt => tt.east === w && (k === "in") === !!tt.arrives);
+      need(used ? has(ROAD_ROUTES, ROAD_WAYS[w][k]) : !ROAD_WAYS[w][k] || has(ROAD_ROUTES, ROAD_WAYS[w][k]), `road way ${w}: route ${ROAD_WAYS[w][k]} doesn't exist`);
+    }
+    for (const w in ROAD_WAYS) need(!ROAD_WAYS[w].shed === !ROAD_WAYS[w].out, `road way ${w}: a run out needs its loco's run off shed, and the other way round`);
     for (const tt of THROUGH_TIMETABLE) {
       need(has(THROUGH_EDGES, tt.enters), `through train ${tt.number}: edge ${tt.enters} doesn't exist`);
       need(has(THROUGH_CONSISTS, tt.consist), `through train ${tt.number}: make-up ${tt.consist} doesn't exist`);
@@ -126,7 +140,10 @@
     need(has(VEHICLE_TYPES, ROAD_LOCO) && VEHICLE_TYPES[ROAD_LOCO].loco, `road loco ${ROAD_LOCO} isn't a loco`);
     for (const id in ROAD_ROUTES) ROAD_ROUTES[id].forEach((spec, i) => {
       const leg = ROAD_LEGS[id][i], name = `road route ${id}, leg ${i + 1}`;
-      need(has(NODES, spec.from) && SEGMENTS_AT[spec.from].length === 1, `${name}: ${spec.from} isn't an end of track`);
+      // From an end of track, or (no `from`) from the far end of its yard
+      // track; a leg naming its track runs along it (#336).
+      if (spec.from) need(has(NODES, spec.from) && SEGMENTS_AT[spec.from].length === 1, `${name}: ${spec.from} isn't an end of track`);
+      if (spec.track) need(YARD_TRACKS[spec.track].segments.every(seg => has(leg.index, seg)), `${name}: its path doesn't run along ${YARD_TRACKS[spec.track].name}`);
       for (const sw in spec.set) {
         if (!has(SWITCHES, sw)) { out.push(`${name}: switch ${sw} doesn't exist`); continue; }
         need(SWITCHES[sw].legs.includes(spec.set[sw]), `${name}: ${spec.set[sw]} isn't a leg of ${sw}`);
@@ -134,6 +151,8 @@
       }
       const ends = leg.end && SEGMENTS_AT[leg.end].length === 1;
       if (spec.stop === "edge") need(MAP_EDGES.includes(leg.end), `${name}: its path doesn't reach the map's edge`);
+      else if (spec.stop === "buffer" && spec.track) need(has(leg.nodes, TRACK_GEOM[spec.track].end) && legStop(leg, 0) > trackFrom(leg) + TRACK_GEOM[spec.track].fouling,
+        `${name}: no room on ${YARD_TRACKS[spec.track].name} clear of its fouling points`);
       else if (spec.stop === "buffer" || spec.stop === "cut") need(ends && !MAP_EDGES.includes(leg.end) && (spec.stop === "buffer" || legTrack(leg)),
         `${name}: its path doesn't end at a ${spec.stop === "cut" ? "yard track's " : ""}buffer`);
       else {
@@ -182,11 +201,13 @@
   // Where the aging yard's loco is parked, by yard: on a short track, clear
   // of the trains that run as the yard ages. At Junín, clear of Retiro's
   // road trains' routes (#78); at Rufino, off the SM-9 lead every train
-  // uses, on track 8's stub. A yard not named here keeps its loco where
-  // it starts. The benchmark's own choice; retunable.
+  // uses, on track 8's stub; at Palmira, off the lead, on spur E4 (#336).
+  // A yard not named here keeps its loco where it starts. The benchmark's
+  // own choice; retunable.
   const BENCH_PARKING = {
     junin: { segment: "stub2_7", s: 20, dir: -1 },
     rufino: { segment: "yard8_1", s: 20, dir: 1 },
+    palmira: { segment: "e4_4", s: 40, dir: 1 },
   };
   function runBench() {
     const out = { version: GAME_CONFIG.VERSION, yard: YARD_ID, yards: Object.keys(YARDS),

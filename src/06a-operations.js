@@ -49,7 +49,11 @@
   const labelOf = id => { const c = state.cars[id]; return c && c.badOrder ? c.badOrder.label : null; };
   const redLabel = id => labelOf(id) === "red";
   const labelText = (b, loaded) => b.label === "red" ? `Red label, do not move: ${b.why}; fixed by ${clockText(b.fixAt)}`
-    : `Blue label, do not load: ${b.why}${b.shop ? `; for repair at ${DESTINATIONS[b.shop].name}${loaded ? " once empty" : ""}` : ""}`;
+    : `Blue label, do not load: ${b.why}${b.shop ? `; for repair at ${DESTINATIONS[b.shop].name}${loaded ? " once empty" : ""}` : ""}` +
+      (b.fixAt !== null ? `; in the shop until day ${dayOf(b.fixAt)}, ${clockText(b.fixAt)}` : "");
+  // Whether a car's blue label is for shop work done on the map, at the
+  // yard's own repair siding (Palmira's, #336), not away.
+  const shopHere = b => !!b && !!b.shop && !!DESTINATIONS[b.shop].shop.here;
   const blockTracks = block => Object.keys(YARD_TRACKS).filter(t => YARD_TRACKS[t].block === block);
   const inPlayerTrain = v => v.train === playerLoco().train;
   // The yard track a vehicle's middle is on, or null.
@@ -218,7 +222,7 @@
     logCar(id, `Waybill: ${DESTINATIONS[b.shop].name}, for repair`, at);
     const block = DESTINATIONS[b.shop].block;
     for (const j of openJobs())
-      if (j.kind === "build" && j.block === block && !j.taken && j.cars.length < DEPARTURE_MAX_CARS && !j.cars.includes(id)) j.cars.push(id);
+      if (j.kind === "build" && j.block === block && !j.taken && j.cars.length < maxCars(timetableEntry(j.run.split(".")[0])) && !j.cars.includes(id)) j.cars.push(id);
   }
   // Where car `id` is repaired away (#274): the one on the side of its
   // waybill's station, by its block (a shop's own, or one it `serves`);
@@ -298,7 +302,9 @@
   // At a shift change: jobs not taken that fall due are done off-screen;
   // cars staying out in the pool whose trips are over go there, and the
   // pool forgets those out POOL_KEEP_DAYS; cars left on the repair track
-  // are repaired, and loads for Junín left on the local track unloaded and
+  // are repaired (one there for shop work, at the yard's own repair siding,
+  // goes in the shop the first time and comes out SHOP_TIME later: #336),
+  // and loads for Junín left on the local track unloaded and
   // empties for loading left on the empties track loaded (placeholders for
   // the traffic no industry takes), each with a new waybill; stored cars
   // go to flows short of cars; cars for a station reached through the west
@@ -320,7 +326,11 @@
     for (const id in state.cars) {
       const c = state.cars[id], v = state.vehicles[id], block = dispositionOf(id);
       if (c.away !== null || busy.has(id) || v.speed !== 0 || v.run || !block || !dispositionMet(id)) continue;
-      if (c.badOrder && block === "repair") {
+      if (c.badOrder && block === "repair" && shopHere(c.badOrder) && (c.badOrder.fixAt === null || c.badOrder.fixAt > at)) {
+        if (c.badOrder.fixAt !== null) continue;
+        c.badOrder.fixAt = at + SHOP_TIME;
+        logCar(id, `In the shop on ${YARD_TRACKS[trackAt(v)].name}, until day ${dayOf(c.badOrder.fixAt)}, ${clockText(c.badOrder.fixAt)}`, at);
+      } else if (c.badOrder && block === "repair") {
         c.badOrder = null;
         logCar(id, `Repaired on ${YARD_TRACKS[trackAt(v)].name}: label off`, at);
         rebill(id, at);

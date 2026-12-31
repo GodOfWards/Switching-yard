@@ -36,6 +36,15 @@ exists independently of the player's jobs.
   stay off the map. An arrival is **held outside** while the arrival track
   has anything on it, and comes in late when it clears; the delay is
   recorded.
+- **A yard can give each road train its own arrival track and size**
+  (#336): Palmira's trains from the east come into the South Yard, each
+  onto its own track, and SM-26's onto L1, while Track 1 takes the west's;
+  held arrivals go in first come, first served onto each track. A train's
+  fewest and most cars are its own where the yard says so (Palmira's
+  eastbound departures take up to 30), else the 8 to 12 in and 16 out
+  above. On a track with a switch at each end (a through track), an
+  arrival stops, and another crew sets a cut, clear of the far end's
+  fouling point, as off a buffer.
 - **Retiro's road trains run in and out over the crossover** (#78), as
   real trains the game drives: see
   [living-railway.md](living-railway.md#retiro-road-trains).
