@@ -2,13 +2,19 @@
 
 Newest first. One entry per version bump.
 
-## 0.43.1
+## 0.43.2
 
 **Added**
 - Palmira's Map, at its widest step, draws the lines out of Palmira: the
   main line west to Fray Luis Beltrán and east to José Néstor Lencinas,
   SM-28 on to Espejo, and the wine branches SM-26 (round by Rivadavia)
   and SM-27 (to Tres Porteñas) (#353).
+
+## 0.43.1
+
+**Changed**
+- The yard draws faster, most of all at Palmira, by skipping what lies
+  off the screen (#352). Nothing looks different.
 
 ## 0.43.0
 
