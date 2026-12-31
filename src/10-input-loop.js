@@ -935,9 +935,10 @@
     `<div data-g="water"><span>Water <b></b></span><div class="dial"><i></i>${markAt((WATER_WARM_C - WATER_COLD_C) / (WATER_RUN_C - WATER_COLD_C))}</div></div>` +
     `<div data-g="air"><span>Brake air</span><div class="dial"><i></i>${markAt(AIR_LOW_SHARE)}</div></div></div>` +
     `<div class="steps">${PANEL_CONTROLS.map((k, i) => `<button ${k.ctl ? `data-ctl="${k.ctl}"` : `data-hold="${k.hold}"`}>` +
-      `<i>${i + 1}</i><b>${k.name}</b><small>${k.fa}</small><em></em></button>`).join("")}</div><p class="hint"></p>`;
+      `<i>${i + 1}</i><b>${k.name}</b><small>${k.fa}</small><em></em></button>`).join("")}</div><p class="hint"><span></span><b></b></p>`;
   const panelEls = {
     state: enginePanel.querySelector(".state"), hint: enginePanel.querySelector(".hint"),
+    hintText: enginePanel.querySelector(".hint span"), noticeText: enginePanel.querySelector(".hint b"),
     fuel: enginePanel.querySelector('[data-g="fuel"] i'), oil: enginePanel.querySelector('[data-g="oil"]'),
     water: enginePanel.querySelector('[data-g="water"] i'), waterText: enginePanel.querySelector('[data-g="water"] b'),
     air: enginePanel.querySelector('[data-g="air"] i'), rpm: enginePanel.querySelector(".rpm"),
@@ -976,15 +977,15 @@
   // covers is settled once for each notice, as the panel opens or the
   // notice comes, from the panel's top less the hint's own height, so the
   // hint changing can't flip it. Read after the rest of the panel is set
-  // for the frame. While echoed the line keeps at least the hint's height,
-  // so the panel doesn't shrink and bare half the notice above it.
-  // Retunable.
-  let echo = { notice: null, covers: false, height: 0 };
+  // for the frame. The hint stays set, hidden, in the same cell as the
+  // notice, so the line is as tall as the taller of the two and the panel
+  // doesn't shrink and bare half the notice above it. Retunable.
+  let echo = { notice: null, covers: false };
   function noticeCovered() {
-    if (!engineOpen || !state.notice) { echo = { notice: null, covers: false, height: 0 }; return false; }
+    if (!engineOpen || !state.notice) { echo = { notice: null, covers: false }; return false; }
     if (echo.notice !== state.notice) {
-      const nb = noticeBox(), h = echo.covers ? echo.height : panelEls.hint.offsetHeight;
-      echo = { notice: state.notice, covers: !!nb && enginePanel.offsetTop + panelEls.hint.offsetHeight < nb.y1, height: h };
+      const nb = noticeBox();
+      echo = { notice: state.notice, covers: !!nb && enginePanel.offsetTop + panelEls.hint.offsetHeight < nb.y1 };
     }
     return echo.covers;
   }
@@ -1011,10 +1012,9 @@
       b.classList.toggle("next", steps.next === k);
     }
     const echoed = noticeCovered();
-    setText(panelEls.hint, echoed ? state.notice.text : steps.hint);
+    setText(panelEls.hintText, steps.hint);
+    setText(panelEls.noticeText, echoed ? state.notice.text : "");
     panelEls.hint.classList.toggle("notice", echoed);
-    const minH = echoed ? `${echo.height}px` : "";
-    if (panelEls.hint.style.minHeight !== minH) panelEls.hint.style.minHeight = minH;
   }
   engineBtn.addEventListener("pointerdown", e => {
     e.preventDefault();

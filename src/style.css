@@ -317,7 +317,11 @@
   #enginePanel .steps button[data-hold="stop"].on, #enginePanel .steps button[data-hold="start"].on { background: var(--button-down); }
   #enginePanel .steps button.next { border-color: var(--accent); }
   #enginePanel .hint { margin: 6px 2px 0; font-size: 12px; line-height: 1.35; color: var(--fg); }
-  #enginePanel .hint.notice { font-weight: 600; }
+  #enginePanel .hint { display: grid; }
+  #enginePanel .hint > * { grid-area: 1 / 1; }
+  #enginePanel .hint b { font-weight: 600; visibility: hidden; }
+  #enginePanel .hint.notice span { visibility: hidden; }
+  #enginePanel .hint.notice b { visibility: visible; }
   /* A phone on its side has little height to spare: the controls move to the
      right-hand edge instead, four across as in portrait: the load meter,
      then the reverser and the three levers, each an up, its setting and a
