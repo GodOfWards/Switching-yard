@@ -7384,8 +7384,8 @@
   // coupled on must not move from where it stands (#273): the road crew
   // cuts it off at `now`, with every car beyond it from the loco, and the
   // train leaves short, light if it was the first. The cars left stand on
-  // their track, the red car's hand brake on (#287; retunable: the train
-  // could wait for the fix instead).
+  // their track, the red car's hand brake on (#287; Tom, 2026-12-31,
+  // over waiting for the fix, in decisions.md).
   function leaveRed(r, now) {
     const loco = state.vehicles[`${r.id}/loco`];
     if (!loco) return;
@@ -7439,9 +7439,9 @@
   // on its way out is the yard's, added to the line the register took as
   // it pulled out: its lateness, the yard's part of it and the time it
   // left, as if it had left that much later. Its cause becomes the stop's
-  // when that is longer than the delay it had (retunable: when a
-  // departure counts as left). The job and the cars' histories keep the
-  // time it pulled out.
+  // when that is longer than the delay it had (when a departure counts
+  // as left: Tom, 2026-12-31, in decisions.md). The job and the cars'
+  // histories keep the time it pulled out.
   function addStood(r) {
     noteWait(r, state.clock, null, true);
     const stood = Object.values(r.wait).reduce((t, w) => t + w, 0);

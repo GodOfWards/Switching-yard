@@ -200,23 +200,23 @@ station side ([traffic.md](traffic.md)).
   after the loco coupled on stays where it stands: the road crew cuts it
   off with the cars beyond it, and the train leaves short (light, if it
   was the first car). The cars left say why in their history (#287;
-  retunable: the train could wait for the fix instead).
+  Tom, 2026-12-31, over waiting for the fix: [decisions](../decisions.md)).
 - **Lateness goes in the register** with the yard's cause: "Refused:
   Track 3 not clear", "Route not clear", "Yard loco on the route" (the
   player's train or a cut they left standing in the way, #130; a cut
   counts since #349, as for a stop, and the notice and chip say "your
   train is on its route"), "Build not ready", "Main held". A red-labelled
-  car in the way stays "Route not clear". A road train past its time and not yet run is listed under
-  **Waiting now** at the top of the register, with how late it is so far
+  car in the way stays "Route not clear". A road train past its time
+  and not yet run is listed under **Waiting now** at the top of the register, with how late it is so far
   and the yard's part, counted as it will be once it runs (#130).
   A road train stopped on sight keeps what stopped it as it stops: the
   player's train or cuts count as "Yard loco on the route", anything
   else (a red-labelled car included) as "Route not clear" (#326). A
   departure standing on its way out after it pulled out has that time
   added to its register line once it is off the map: its lateness, the
-  yard's part and the time it left (#329; retunable: when a departure
-  counts as left). The road train's chip names what stopped it too:
-  "stopped: your train in the way", "stopped: red car in the way", or
+  yard's part and the time it left (#329; when a departure counts
+  as left, Tom, 2026-12-31: [decisions](../decisions.md)). The road
+  train's chip names what stopped it too: "stopped: your train in the way", "stopped: red car in the way", or
   "stopped: route not clear" (#326).
   Waiting on a booked through train, or on another road train, is not
   the yard's delay, **unless the departure, leaving at its booked time,
