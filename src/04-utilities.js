@@ -135,7 +135,7 @@
       from += segmentLength(seg);
       node = fromA ? SEGMENTS[seg].b : SEGMENTS[seg].a;
     }
-    TRACK_GEOM[id] = { segs, length: from, end: node, fouling: 0 };
+    TRACK_GEOM[id] = { segs, length: from, end: node, fouling: 0, endFouling: 0 };
   }
   // How far along yard track `trackId` from its switch the point `s` on
   // `seg` is, or null when `seg` isn't part of it.
@@ -160,7 +160,9 @@
   }
   // The fouling points: the last metre near the switch where another track
   // comes within FOULING_CLEARANCE, measured against points every metre
-  // along every other segment.
+  // along every other segment. A track whose far end is a switch too (a
+  // through track) has one there, `endFouling` metres short of that end,
+  // which a cut set or an arrival stopping there stands clear of (#336).
   {
     const samples = [];
     for (const seg in SEGMENTS) for (let s = 0, len = segmentLength(seg); s <= len; s += 1) samples.push({ seg, p: pointOn(seg, s) });
@@ -170,6 +172,12 @@
       for (let d = 0; d < Math.min(200, g.length); d += 0.5) {
         const p = trackPoint(id, d);
         if (near.some(o => Math.hypot(o.p.x - p.x, o.p.y - p.y) < FOULING_CLEARANCE)) g.fouling = d + 0.5;
+      }
+      if (!SWITCHES[g.end]) continue;
+      const end = NODES[g.end], far = samples.filter(o => !g.segs[o.seg] && Math.hypot(o.p.x - end.x, o.p.y - end.y) < 250);
+      for (let d = 0; d < Math.min(200, g.length); d += 0.5) {
+        const p = trackPoint(id, g.length - d);
+        if (far.some(o => Math.hypot(o.p.x - p.x, o.p.y - p.y) < FOULING_CLEARANCE)) g.endFouling = d + 0.5;
       }
     }
   }
