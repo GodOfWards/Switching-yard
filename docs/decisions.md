@@ -3,6 +3,19 @@
 Design calls Tom has made, newest first, with where they were made. The
 values these produced live in CONFIG and WORLD DATA in `index.html`.
 
+## 2026-12-31: Track discs may jump while panning (#334)
+
+Made on the layout thread's decision card, the option Claude recommended.
+
+- **A track's number disc may jump along its track while the view is
+  panned** (#334), as the clear spot it would take crosses the notice,
+  the clock or another disc. Accepted as is: the disc still names the
+  right track, and the jumps happen only mid-pan. Remembering each
+  disc's spot was tried and barely helped (24 jumps to 18 over the same
+  sweeps, the largest still 320 px). Hiding a disc rather than jumping,
+  or drawing the notice over discs, were turned down, as each brings
+  back a problem #210 or #328 fixed.
+
 ## 2026-12-31: A stopped engine leaks its brake air; shift changes start it (#338, #311)
 
 Made in the project chat ("Agreed", on the coordinator's suggestion).
@@ -15,6 +28,16 @@ Built in [design/traction.md](design/traction.md).
 - **The battery doesn't drain** with the engine stopped.
 - **A shift change still brings a stopped engine back up idling**
   (#311), as well as a new game.
+
+## 2026-12-30: 320 px is the narrowest phone width supported (#301)
+
+Made in the project chat ("Go ahead", to the coordinator's proposal).
+
+- **The game supports phones down to 320 px wide** (#301), held upright,
+  and so down to 320 px tall on their side. Narrower isn't supported.
+  It already worked in portrait; a layout that doesn't fit that width or
+  height is a bug, as #332 (the landscape controls, fixed in 0.39.6),
+  #339 and #345 are.
 
 ## 2026-12-30: Name what stopped a road train (#326, #330)
 
