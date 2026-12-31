@@ -226,8 +226,8 @@
   }
   // Notes why run `r` is waiting at `now` (null: it isn't), adding the time
   // since it was last checked to its last cause, and tells the player
-  // when the cause changes.
-  function noteWait(r, now, why) {
+  // when the cause changes, unless `quiet` (a stop on sight, stopCause()).
+  function noteWait(r, now, why, quiet = false) {
     // A skip can look at a run again at an earlier event's time; the clock
     // it was last checked at never goes back, so no wait is counted twice
     // (#130).
@@ -237,7 +237,7 @@
       const tt = throughDueTrain(now, ROAD_OUT_TIME[runWay(r)], ROUTE_AUTHORITIES[routeOf(r, "out")]);
       r.behind = tt ? tt.number : null;
     }
-    if (why && why !== r.why) setNotice(AUTHORITIES[why] ? `Clear the ${AUTHORITIES[why].name} for ${roadName(r)}`
+    if (why && why !== r.why && !quiet) setNotice(AUTHORITIES[why] ? `Clear the ${AUTHORITIES[why].name} for ${roadName(r)}`
       : `${roadName(r)}${r.kind === "arrival" ? " refused" : ""}: ${WAIT_TEXT[why]}`);
     r.why = why;
     r.checkedAt = now;
@@ -255,8 +255,11 @@
   // and then waited behind through train `behind` lost it to the yard
   // (#47): the whole wait but on other road trains is the yard's, "Lost
   // its path behind 565, build not ready".
+  // Time stopped on sight (stopCause()) counts here as the cause it is
+  // put down as (SIGHT_CAUSES).
   function roadDelay(r, late) {
-    const wait = { ...r.wait }, waited = Object.values(wait).reduce((t, w) => t + w, 0);
+    const wait = {}, waited = Object.values(r.wait).reduce((t, w) => t + w, 0);
+    for (const c in r.wait) { const k = SIGHT_CAUSES[c] || c; wait[k] = (wait[k] || 0) + r.wait[c]; }
     if (late > waited) wait.route = (wait.route || 0) + late - waited;
     const worst = Object.keys(ROAD_CAUSES).filter(c => wait[c] > 0).sort((a, b) => wait[b] - wait[a])[0];
     if (r.kind === "departure" && r.path && r.behind && wait.through > 0 && worst)
@@ -308,11 +311,14 @@
     }
     return hits.sort((a, b) => a.along - b.along);
   }
-  // Whether car `id` is for departure `r`'s train: in its build, for its
-  // block (so sound), and on the map.
+  // Whether car `id` is for departure `r`'s train: for its build's block
+  // (so sound, and not red-labelled) and on the map, whether or not its
+  // build listed it when it opened: a car billed on to that block since,
+  // or set at the cut's end by a crew, goes too, so the departure is never
+  // held by a car it would take (#288).
   function forTrain(r, id) {
     const j = jobById(r.job), c = state.cars[id];
-    return !!j && !!c && j.cars.includes(id) && c.away === null && dispositionOf(id) === j.block;
+    return !!j && !!c && c.away === null && dispositionOf(id) === j.block;
   }
   // Whether a train is a cut departure `r`'s loco takes from: a car for
   // its train at the end the loco meets, no loco in it, and not driven.
@@ -437,6 +443,27 @@
     const onWay = other.vehicles.filter(id => ahead.has(id));
     return onWay.length ? onWay : other.vehicles.slice();
   }
+  // What road run `r` stands stopped on sight by, as a cause of its wait
+  // (#326), kept apart from the waits that refused it (arrivalRoot()
+  // reads those): "sightLoco" when any of those vehicles is in the
+  // player's train, else "sightRed" when any has a red label, else
+  // "sightLoco" when any is the player's to move (a cut standing, in no
+  // road or through train), else "sightRoute" (another train); null when
+  // it isn't stopped so (or stands off its route, which stoppedRoadIds()
+  // doesn't name). Recorded as it stops, in play and over a skip
+  // (stepRoad()). The register puts them down as SIGHT_CAUSES says.
+  const SIGHT_CAUSES = { sightLoco: "loco", sightRed: "route", sightRoute: "route" };
+  function stopCause(r) {
+    const ids = stoppedRoadIds(r);
+    if (!ids) return null;
+    if (ids.some(id => inPlayerTrain(state.vehicles[id]))) return "sightLoco";
+    if (ids.some(redLabel)) return "sightRed";
+    return ids.some(id => !state.vehicles[id].run) ? "sightLoco" : "sightRoute";
+  }
+  // When each road run standing was last looked at by stopCause(), so one
+  // it can't name is looked at every ROAD_CHECK_SECONDS, not every step.
+  // Not saved.
+  const stopLooked = new WeakMap();
   // When the player can clear what road run `r` is stopped on sight by,
   // if they can't now, or null (wayClearAt()): a road train stopped by
   // their loco or cuts while the loco is out of fuel, or by a red-labelled
@@ -559,11 +586,17 @@
     unlockRoute(r);
     Object.assign(r, { status: "check", until: now + DEPARTURE_CHECK });
   }
+  // It takes no more than DEPARTURE_MAX_CARS: the rest, from its build or
+  // not, wait for the next train (#288).
   function coupleCut(r, lt, cut, which, gap) {
     const order = which === "head" ? cut.vehicles.slice() : cut.vehicles.slice().reverse();
     let n = 1;
-    while (n < order.length && forTrain(r, order[n])) n++;
+    while (n < order.length && n < DEPARTURE_MAX_CARS && forTrain(r, order[n])) n++;
     if (n < order.length) splitBehind(order[n - 1], order[n]);
+    // A car taken that its build didn't list joins the list, so the job's
+    // record and the cars' histories have it (#288).
+    const job = jobById(r.job);
+    for (const id of order.slice(0, n)) if (!job.cars.includes(id)) job.cars.push(id);
     const taken = trainOf(state.vehicles[order[0]]);
     const end = taken.vehicles.length === 1 ? which : taken.vehicles[0] === order[0] ? "head" : "tail";
     for (const id of taken.vehicles) moveVehicle(state.vehicles[id], (end === "head" ? 1 : -1) * gap);
@@ -592,9 +625,11 @@
   }
   // A departure pulls out at `now`, its route set and locked: its cars
   // leave on it (depart()). In a skip, or with no loco on, they go off the
-  // map at once.
+  // map at once. A car red-labelled since its loco coupled on stays where
+  // it stands (leaveRed()).
   function pullOut(r, now, instant) {
     const job = jobById(r.job), late = Math.max(0, now - r.at), delay = roadDelay(r, late);
+    leaveRed(r, now);
     const cars = r.vehicles.filter(id => state.cars[id]);
     if (instant || !r.vehicles.length) {
       if (r.vehicles.length) {
@@ -607,8 +642,28 @@
     }
     lockRoute(r, routeOf(r, "out"));
     depart(job, now, cars, delay);
-    Object.assign(r, { status: "running", speed: 0 });
+    // Its waits so far are in the register; from now on it keeps only the
+    // time it stands stopped on its way out (addStood(), #329).
+    Object.assign(r, { status: "running", speed: 0, wait: {} });
     setNotice(`${roadName(r)} leaves`);
+  }
+
+  // A car in departure `r`'s train that got a red label after its loco
+  // coupled on must not move from where it stands (#273): the road crew
+  // cuts it off at `now`, with every car beyond it from the loco, and the
+  // train leaves short, light if it was the first. The cars left stand on
+  // their track, the red car's hand brake on (#287; retunable: the train
+  // could wait for the fix instead).
+  function leaveRed(r, now) {
+    const loco = state.vehicles[`${r.id}/loco`];
+    if (!loco) return;
+    const t = trainOf(loco), order = t.vehicles[0] === loco.id ? t.vehicles.slice() : t.vehicles.slice().reverse();
+    const i = order.findIndex(redLabel);
+    if (i < 1) return;
+    splitBehind(order[i - 1], order[i]);
+    for (const id of order.slice(i)) delete state.vehicles[id].run;
+    r.vehicles = order.slice(0, i);
+    logCar(order[i], `Cut off ${timetableEntry(r.tt).number}: red label`, now);
   }
 
   // Each step: the station keeps each locked switch lying for its run (a
@@ -622,6 +677,15 @@
         if (want && state.switches[id].set !== want && !nodeOccupied(id)) state.switches[id].set = want;
       }
       if (r.status !== "running" && r.status !== "shed") continue;
+      // What stopped it on sight, looked at as it stops and then every
+      // ROAD_CHECK_SECONDS while it stands (stopCause()); none once it
+      // moves.
+      if (r.speed !== 0) { if (r.why) noteWait(r, state.clock, null, true); stopLooked.delete(r); }
+      else if (!(state.clock - stopLooked.get(r) < ROAD_CHECK_SECONDS)) {
+        stopLooked.set(r, state.clock);
+        const why = stopCause(r);
+        if (why || r.why) noteWait(r, state.clock, why, true);
+      }
       if (r.route === routeOf(r, "out")) {
         for (;;) {
           const t = r.vehicles.length && trainOf(state.vehicles[r.vehicles[0]]), v = t && state.vehicles[t.vehicles[0]];
@@ -632,12 +696,31 @@
           delete state.vehicles[v.id];
           r.vehicles = r.vehicles.filter(id => id !== v.id);
         }
-        if (!r.vehicles.length) { unlockRoute(r); r.status = "gone"; continue; }
+        if (!r.vehicles.length) { unlockRoute(r); addStood(r); r.status = "gone"; continue; }
       }
       if (!r.legSet && !(r.legSet = setLeg(r))) { r.speed = 0; continue; }
       driveRoad(r, dt);
     }
     state.road = state.road.filter(r => r.status !== "gone");
+  }
+  // A departure gone off the map (#329): the time it stood stopped on sight
+  // on its way out is the yard's, added to the line the register took as
+  // it pulled out: its lateness, the yard's part of it and the time it
+  // left, as if it had left that much later. Its cause becomes the stop's
+  // when that is longer than the delay it had (retunable: when a
+  // departure counts as left). The job and the cars' histories keep the
+  // time it pulled out.
+  function addStood(r) {
+    noteWait(r, state.clock, null, true);
+    const stood = Object.values(r.wait).reduce((t, w) => t + w, 0);
+    if (!(stood > 0)) return;
+    const number = timetableEntry(r.tt).number;
+    const line = state.register.find(l => l.kind === "departure" && l.number === number && l.booked === r.at);
+    if (!line) return;
+    const had = line.yardLate === undefined ? line.late : line.yardLate, yardLate = had + stood;
+    const worst = roadDelay({ ...r, kind: "arrival" }, 0).cause;
+    Object.assign(line, { late: line.late + stood, actual: line.actual + stood, yardLate,
+                          cause: yardLate < ON_TIME_SECONDS ? null : line.cause && had >= stood ? line.cause : worst });
   }
   // Drives run `r` one step on its leg: on sight, braking to stop
   // ROAD_SIGHT_MARGIN short of anything in its way, or right up to the
