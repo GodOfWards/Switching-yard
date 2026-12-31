@@ -48,7 +48,8 @@ exists independently of the player's jobs.
   the far end where another track comes within the fouling clearance, as
   at the switch end. So a switch in the track near either end counts too:
   at Rufino, R4 (La Cesira's spur) near Track 7's far end keeps a crew's
-  cuts about 185 m short of R3. A car past either point isn't clear on
+  cuts about 185 m short of R3, with room for about 10 cars (Tom,
+  2026-12-31: [decisions](../decisions.md)). A car past either point isn't clear on
   its track.
 - **Retiro's road trains run in and out over the crossover** (#78), as
   real trains the game drives: see

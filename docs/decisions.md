@@ -3,6 +3,25 @@
 Design calls Tom has made, newest first, with where they were made. The
 values these produced live in CONFIG and WORLD DATA in `index.html`.
 
+## 2026-12-31: Palmira's Buenos Aires trains on Tracks 6 and 7; Rufino's Track 7 kept clear of R4 (#336)
+
+Made in the project chat ("Ok", on the coordinator's picks). Built in
+PR #374 (0.43.0), in [design/yards.md](design/yards.md) and
+[design/traffic.md](design/traffic.md).
+
+- **Palmira's departures to Retiro and La Paternal are made up on Tracks 6
+  and 7**, not on 3 and 4 as #336's table had them. Neither 3 nor 4 holds
+  a 30-car train (room for about 23 box cars and 26 tanks), and the
+  30-car limit (2026-12-30, below) outranks the table, which was marked
+  retunable. Mendoza's train moves to Track 3 and storage to Track 4.
+  Chosen over keeping the table and capping those trains at what 3 and 4
+  hold.
+- **At Rufino, crews' cuts on Track 7 stand clear of R4**, the switch to
+  La Cesira's spur, which leaves about 10 cars of storage room instead of
+  22. A cut over R4 would block the spur, so every call there would need
+  extra shunting. If storage proves short in play, room is to be found on
+  another track.
+
 ## 2026-12-31: Track discs may jump while panning (#334)
 
 Made on the layout thread's decision card, the option Claude recommended.
