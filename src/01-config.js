@@ -1,7 +1,7 @@
   // ==================================================
   // CONFIG
   // ==================================================
-  const GAME_CONFIG = { VERSION: "0.40.1" };
+  const GAME_CONFIG = { VERSION: "0.41.0" };
   const STEP_SECONDS = 1 / 60;          // fixed simulation step
   const MAX_STEPS_PER_FRAME = 5;        // drop time rather than spiral after a stall
   const VIEW_MARGIN = 8;                // metres of ground kept around the yard
@@ -225,6 +225,20 @@
   // back to the loco. A coupling's air, once connected, charges over
   // AIR_CHARGE_SECONDS; a real brake pipe takes minutes.
   const AIR_CHARGE_SECONDS = 15;        // retunable
+  // The loco's main reservoir (#338; Tom, 2026-12-31), a share of full:
+  // the engine's compressor pumps it up at idle, empty to full in
+  // AIR_PUMP_SECONDS, and with the engine stopped it leaks, down to
+  // AIR_LOW_SHARE in AIR_LOW_AFTER ("about an hour": Tom) and on toward
+  // empty. Below AIR_LOW_SHARE the brakes hold on whatever the levers
+  // say and the engine gives no power, until a short idle pumps it back
+  // up. AIR_LOW_SHARE is a 5 kg/cm² brake supply in FA's RSD-16's 8–9
+  // kg/cm² main reservoirs (docs/reference/locomotive-start-up.md);
+  // analogue for the RSD-35. The pump and leak times are invented. All
+  // retunable.
+  const AIR_PUMP_SECONDS = 40;
+  const AIR_LOW_SHARE = 5 / 8.5;
+  const AIR_LOW_AFTER = 3600;           // s
+  const AIR_LEAK_RATE = (1 - AIR_LOW_SHARE) / AIR_LOW_AFTER;  // share/s
   // A hand brake: about a tenth of a loaded car's weight pressed on the
   // shoes, at a shoe friction near 0.3. The same force on every car, so an
   // empty stops sooner than a load. Unconfirmed; retunable.
