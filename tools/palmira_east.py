@@ -6,10 +6,11 @@ Reads the saved OpenStreetMap export of Palmira (railway ways, with their
 nodes) and prints JavaScript to paste into Palmira's entry in WORLD DATA's
 YARDS, replacing everything from `const NODES` to the end of
 `const MAP_EDGES`. The method is in docs/reference/palmira-yard.md
-("How the game's track was made"). It lays track the way
+("How the east end became game track"). It lays track the way
 tools/junin_east.py does, with that tool's functions and settings; the
-frame, the slice, the names, the two abandoned branches and the invented
-South Yard are Palmira's.
+frame, the slice, the names, the two branches put back from OSM's
+lifecycle tags, the invented east crossover and the invented South Yard
+are Palmira's.
 
 Needs only the standard library.
 
@@ -33,9 +34,12 @@ ROOT_AT = (1298, -19)                 # where the yard's lead joins track 1, whe
 # are OSM's. North Yard tracks are numbered from the main-line side.
 LEFT_OUT_WAYS = {"1597653191"}        # a 21 m stub of spur into the depot area, at the west cut
 SOUTH_MAIN = {"1178513911", "1178513917", "1597904261", "1597904264", "451264408"}  # the main beside the platform
-BRANCHES = {"SM-26": "sm26", "SM-27": "sm27"}   # abandoned in OSM, laid as open (Tom, 2026-12-30, #336)
-SM26_CONTINUES = {"1597722200"}       # the yard track SM-26's remnant runs on from, to the south lead
-SM26_ON_TO_Y = 175                    # m; SM-26 runs on along its last bearing to here, past the fan, to its map edge
+# Abandoned or razed in OSM, laid as open (Tom, 2026-12-30, #336): SM-26's
+# abandoned 182 m and its razed route on south (ways 1597722197, 279426476,
+# 176128684), and SM-27's abandoned way.
+BRANCHES = {"SM-26": "sm26", "SM-27": "sm27"}
+SM26_CONTINUES = {"1597722200"}       # the yard track SM-26 runs on from, to the south lead
+SOUTH_CUT = 175                       # m; where SM-26's razed route leaves the map, south of the fan
 # Each rule: OSM way, the x range the edge's middle lies in, the track's name.
 INF = float("inf")
 RULES = [
@@ -80,6 +84,15 @@ SPURS_AT = 1250
 NORTH_MAIN_EAST = {"1178513913", "1597904263"}   # the north main's ways east of the crossover
 EVEN_FROM = 1600                      # m; east of here the north main is laid MAINS_APART north of the south main
 MAINS_APART = 4.5                     # m between the mains' centres, as Junín's yard tracks (analogue)
+# The east crossover: invented (#336 review; Tom can overrule it there). A
+# train from the east runs on the south main (left-hand running, RITO art.
+# 248: #335's findings), and the South Yard joins only the north main, so
+# this crossover, facing a westbound train, takes it over to the north main
+# short of SM-27 and P68, as today's crossover west of the South Yard does
+# for the North Yard. Drawn to FA practice like that one, about 75 m long
+# for the mains' 4.5 m; clear of SM-27's switch and of the shunting-limit
+# boards at the east cut. Retunable.
+EAST_CROSSOVER = dict(north_x=2295, south_x=2370)
 SOUTH_YARD = dict(
     lead_x=1440,          # m; its switch on the lead, where the lead starts to curve into the main
     approach_x=1500,      # m; the approach reaches S1's line here
@@ -105,7 +118,8 @@ def read(path):
     for w in root.iter("way"):
         tags = {t.get("k"): t.get("v") for t in w.iter("tag")}
         if w.get("id") in LEFT_OUT_WAYS: continue
-        if tags.get("railway") != "rail" and not (tags.get("railway") == "abandoned" and tags.get("ref") in BRANCHES): continue
+        gone = tags.get("railway") in ("abandoned", "razed") or "razed:railway" in tags or "abandoned:railway" in tags
+        if tags.get("railway") != "rail" and not (gone and tags.get("ref") in BRANCHES): continue
         nds = [nd.get("ref") for nd in w.iter("nd")]
         for a, b in zip(nds, nds[1:]):
             adj[a].add(b); adj[b].add(a)
@@ -125,10 +139,11 @@ def slice_graph(P, adj, way):
             x, y = P[m]
             if y < NORTH_CUT[0] and x < NORTH_CUT[1]:
                 dropped.add(n); continue
-            if not X_WEST <= x <= X_EAST:
-                X = X_WEST if x < X_WEST else X_EAST
-                a, b = P[n], P[m]; f = (X - a[0]) / (b[0] - a[0])
-                cut = "cut%s_%s" % (n, m); P[cut] = (X, a[1] + (b[1] - a[1]) * f)
+            if not X_WEST <= x <= X_EAST or y > SOUTH_CUT:
+                a, b = P[n], P[m]
+                if y > SOUTH_CUT: f = (SOUTH_CUT - a[1]) / (b[1] - a[1])
+                else: f = ((X_WEST if x < X_WEST else X_EAST) - a[0]) / (b[0] - a[0])
+                cut = "cut%s_%s" % (n, m); P[cut] = (a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f)
                 G[n].add(cut); G[cut].add(n); way[frozenset((n, cut))] = way[frozenset((n, m))]
                 continue
             G[n].add(m); G[m].add(n)
@@ -201,20 +216,18 @@ def south_yard(P, G, way):
     link(G, way, P, east[::-1] + ["syMain"], "syEast")
 
 
-def sm26_on(P, G, way):
-    """SM-26 runs on along its last bearing from OSM's last node to SM26_ON_TO_Y."""
-    end = next(n for n in G if len(G[n]) == 1 and way[frozenset((n, next(iter(G[n]))))][1] == "SM-26")
-    prev = next(iter(G[end]))
-    d = J.unit(J.sub(P[end], P[prev]))
-    P["sm26On"] = J.add(P[end], d, (SM26_ON_TO_Y - P[end][1]) / d[1])
-    G[end].add("sm26On"); G["sm26On"].add(end); way[frozenset((end, "sm26On"))] = way[frozenset((end, prev))]
+def east_crossover(P, G, way):
+    """The invented crossover east of SM-27 (EAST_CROSSOVER above)."""
+    split_at(P, G, way, NORTH_MAIN_EAST, EAST_CROSSOVER["north_x"], "xoNorth")
+    split_at(P, G, way, SOUTH_MAIN, EAST_CROSSOVER["south_x"], "xoSouth")
+    link(G, way, P, ["xoNorth", "xoSouth"], "eastCrossover")
 
 
 def name_edge(e, way, P):
     ws = [way[frozenset((a, b))] for a, b in zip(e, e[1:])]
     ids, refs = {w[0] for w in ws}, {w[1] for w in ws} - {""}
     if "synthetic" in ids:
-        tracks = [r for r in refs if r[0] == "s" and r[1:].isdigit()] or [r for r in refs if r == "syApproach"]
+        tracks = [r for r in refs if r[0] == "s" and r[1:].isdigit()] or [r for r in refs if r in ("syApproach", "eastCrossover")]
         return tracks[0] if tracks else None
     if ids & SOUTH_MAIN: return "southMain"
     if "SM-D" in refs: return "main"
@@ -240,7 +253,7 @@ def main():
     G, root = slice_graph(P, adj, way)
     even_mains(P, G, way)
     south_yard(P, G, way)
-    sm26_on(P, G, way)
+    east_crossover(P, G, way)
     key, edges = J.chains(G)
     sw = J.switches(G, P, key, edges)
     assert all(len(G[k]) <= 3 for k in key), "a node joins more than three tracks"

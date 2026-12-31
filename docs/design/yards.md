@@ -91,12 +91,15 @@ siding), these hold; all are implementation choices, retunable:
   billed to storage, and every yard track is the storage block, so a car
   standing clear on any track is where it belongs: a sort job opens at a
   shift change only for cars left on a lead or short of a fouling point.
-- **One authority covers both mains**, their crossover and SM-27, as
+- **One authority covers both mains**, their two crossovers and SM-27, as
   Rufino's main covered its branches before #143. The double main's own
   rules are step 3, after #335. SM-26 leaves the south lead, not the main,
   so for now it is worked as yard track.
-- **The South Yard is reached off the lead**, at P55, and joins the main
-  at its east end; the yard engine can run through it onto the main.
+- **The South Yard is reached off the lead**, at P55, and joins the north
+  main at its east end, P68; the yard engine can run through it onto the
+  main. An invented crossover east of SM-27 (P70, P71) brings a train
+  from the east off the south main to P68, since trains run on the left
+  (RITO art. 248, #335); Tom can overrule it on #336.
 - **Fuel is brought out to the yard engine wherever it stands**, as at
   Rufino; the depot is off the map to the west.
 - **The yard engine starts on the lead** between the ladder and the spurs.
