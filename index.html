@@ -20,7 +20,9 @@
   body { display: flex; flex-direction: column; height: 100dvh;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
     box-sizing: border-box; -webkit-user-select: none; user-select: none; }
-  #view { flex: 1; min-height: 0; position: relative; background: var(--ground); }
+  /* The yard clips what it holds, so the job sheet waiting below its foot
+     never makes the page scroll (#332). */
+  #view { flex: 1; min-height: 0; position: relative; background: var(--ground); overflow: hidden; overflow: clip; }
   canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
   #bar { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line);
     padding: 8px 16px calc(10px + env(safe-area-inset-bottom)); }
@@ -270,26 +272,80 @@
     touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   #carCard button:active { background: var(--button-down); }
   #carCard button.on { color: var(--accent); border-color: var(--accent); }
+  /* The Engine button (#311) at the yard's foot, beside the zoom column
+     (clear of it on a short yard) and across from Jobs, its dot sage running, ochre starting, warming or at Idle, grey
+     stopped; and the cab panel it opens, sliding up from the bottom of the
+     yard as the sheet does: the gauges in a row, the five controls in
+     their order, three switches over the two held buttons, each thumb-sized
+     with its number, its name, FA's name small, and its setting; the next
+     step's control edged in sage, and a line naming it. Retunable. */
+  #engineBtn { position: absolute; left: 52px; bottom: 8px; display: flex; align-items: center; gap: 8px; min-height: 44px;
+    padding: 0 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--overlay);
+    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); color: var(--fg); font: 600 15px system-ui, sans-serif;
+    touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  #engineBtn::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--line); }
+  #engineBtn.on::before { background: var(--accent); }
+  #engineBtn.warn::before { background: var(--warn); }
+  #enginePanel { position: absolute; left: 0; right: 0; bottom: 0; max-width: 560px; margin: 0 auto; max-height: calc(100% - 52px);
+    overflow-y: auto; box-sizing: border-box; padding: 0 16px 10px; border: 1px solid var(--line); border-bottom: 0;
+    border-radius: 18px 18px 0 0; background: var(--sheet); transform: translateY(100%); visibility: hidden;
+    transition: transform 0.2s ease, visibility 0.2s; font-variant-numeric: tabular-nums; }
+  #enginePanel.open { transform: none; visibility: visible; }
+  #enginePanel .grab { width: 40px; height: 4px; margin: 6px auto 2px; border-radius: 2px; background: var(--line); }
+  #enginePanel header { display: flex; align-items: center; gap: 8px; margin: 0 0 2px; }
+  #enginePanel h2 { margin: 0; font-size: 18px; font-weight: 600; }
+  #enginePanel .state { flex: 1; color: var(--muted); font-size: 13px; }
+  #enginePanel header button { min-width: 40px; min-height: 40px; border: 0; background: none; color: var(--muted);
+    font: 15px system-ui, sans-serif; touch-action: manipulation; }
+  #enginePanel .gauges { display: grid; grid-template-columns: 1.2fr 0.8fr 1.2fr 0.8fr; gap: 8px; align-items: center;
+    margin-bottom: 8px; font-size: 11px; color: var(--muted); }
+  #enginePanel .gauges b { color: var(--fg); font-weight: 600; }
+  #enginePanel [data-g="rpm"] b { display: block; font-size: 13px; white-space: nowrap; }
+  #enginePanel .dial { position: relative; height: 8px; margin-top: 3px; border-radius: 3px; background: var(--line); }
+  #enginePanel .dial i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 3px; background: var(--accent); }
+  #enginePanel .dial u { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--warn); }
+  #enginePanel .light { height: 32px; box-sizing: border-box; border-radius: 9px; border: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: center; font-weight: 600; color: var(--line); }
+  #enginePanel .light.on { background: #2f7a45; border-color: #2f7a45; color: #fff; }
+  #enginePanel .steps { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  #enginePanel .steps button { grid-column: span 2; position: relative; display: flex; flex-direction: column; align-items: flex-start;
+    min-height: 56px; padding: 5px 8px 5px 26px; border-radius: 12px; border: 1px solid var(--line); background: var(--button);
+    color: var(--fg); font: 600 13px/1.2 system-ui, sans-serif; text-align: left; touch-action: none;
+    -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
+  #enginePanel .steps button[data-hold] { grid-column: span 3; min-height: 48px; }
+  #enginePanel .steps button:active { background: var(--button-down); }
+  #enginePanel .steps i { position: absolute; left: 8px; top: 6px; font-style: normal; color: var(--muted); font-size: 12px; }
+  #enginePanel .steps small { color: var(--muted); font-size: 10px; font-weight: 500; font-style: italic; }
+  #enginePanel .steps em { margin-top: auto; padding-top: 2px; font-style: normal; font-size: 12px; color: var(--muted); }
+  #enginePanel .steps button.on em { color: var(--accent); }
+  #enginePanel .steps button[data-hold="stop"].on, #enginePanel .steps button[data-hold="start"].on { background: var(--button-down); }
+  #enginePanel .steps button.next { border-color: var(--accent); }
+  #enginePanel .hint { margin: 6px 2px 0; font-size: 12px; line-height: 1.35; color: var(--fg); }
   /* A phone on its side has little height to spare: the controls move to the
-     right-hand edge instead, in two columns to keep that edge narrow: the
-     load meter, reverser and throttle, then the two brakes, then
-     Emergency, Release, the wheel slip light and Sand. From 600 px wide
-     the edge is wide enough for the light's words on one line, with a
-     little room either side (#262); narrower, it stays 232 px so the yard
-     is still wider than tall and isn't turned. Retunable. */
+     right-hand edge instead, four across as in portrait: the load meter,
+     then the reverser and the three levers, each an up, its setting and a
+     down, then Emergency, Release, the wheel slip light and Sand. Five
+     rows fit a screen 320 px tall with the home bar's inset (#332). From
+     600 px wide the edge is wide enough for the light's words on one line,
+     with a little room either side (#262); narrower, it stays 232 px so the
+     yard is still wider than tall and isn't turned. Retunable. */
   @media (orientation: landscape) and (max-height: 520px) {
     body { flex-direction: row; padding-bottom: env(safe-area-inset-bottom); }
     /* The body's padding already keeps the strip clear of a notch or the
        home bar on either side, so its own padding takes no safe area and
        the controls are as wide whatever the inset (#320). */
     #bar { border-top: 0; border-left: 1px solid var(--line); justify-content: center;
-      padding: 8px 12px; width: 260px; box-sizing: border-box; }
-    #controls { grid-template-columns: repeat(4, 1fr); gap: 3px 6px;
-      grid-template-areas: "load load load load" "revUp revUp thrUp thrUp" "revL revL thrL thrL" "revDown revDown thrDown thrDown"
-        "lbUp lbUp tbUp tbUp" "lbL lbL tbL tbL" "lbDown lbDown tbDown tbDown" "emerg release slip sand"; }
+      padding: 8px; width: 260px; box-sizing: border-box; }
+    #controls { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px 4px;
+      grid-template-areas: "load load load load" "revUp thrUp lbUp tbUp" "revL thrL lbL tbL" "revDown thrDown lbDown tbDown"
+        "emerg release slip sand"; }
+    .lever { font-size: 10px; }
     #controls .spacer { display: none; }
     #bar { gap: 6px; }
     #readout { flex-wrap: wrap; gap: 0 8px; font-size: 13px; }
+    /* The version's target reaches only as far as the strip's padding, so
+       it never runs off the screen's edge and widens the page (#332). */
+    #version { padding: 12px 8px; margin: -12px -8px; }
     #loadMeter { grid-area: load; display: flex; align-items: center; gap: 8px; margin-bottom: 2px; }
     #loadMeter .label { flex: none; display: block; }
     #loadMeter .label b { margin-left: 4px; }
@@ -299,7 +355,7 @@
     #slipLight { white-space: nowrap; padding: 0 4px; }
     #emergBtn, #releaseBtn, #sandBtn { padding: 0 4px; }
     #sandBtn small { display: block; }
-    #lbUp, #tbUp, #emergBtn, #releaseBtn { margin-top: 6px; }
+    #emergBtn, #releaseBtn { margin-top: 6px; }
     #revUp { grid-area: revUp; } #thrUp { grid-area: thrUp; } #lbUp { grid-area: lbUp; } #tbUp { grid-area: tbUp; }
     #revLever { grid-area: revL; } #thrLever { grid-area: thrL; } #lbLever { grid-area: lbL; } #tbLever { grid-area: tbL; }
     #revDown { grid-area: revDown; } #thrDown { grid-area: thrDown; } #lbDown { grid-area: lbDown; } #tbDown { grid-area: tbDown; }
@@ -312,6 +368,12 @@
   @media (orientation: landscape) and (max-height: 520px) and (max-width: 599px) {
     #bar { width: 232px; }
     #slipLight { white-space: normal; }
+    /* Columns about 51 px wide: the lever names, their settings (EMERG
+       the widest) and Release close up a little to stay inside their
+       cells (#332). Retunable. */
+    .lever { letter-spacing: -0.02em; }
+    .lever b { font-size: 14px; }
+    #controls #emergBtn, #controls #releaseBtn { padding: 0 2px; font-size: 11px; letter-spacing: 0; }
   }
 </style>
 </head>
@@ -335,6 +397,7 @@
   <button id="jobChip"></button>
   <button id="mainChip"></button>
   <button id="jobsBtn">Jobs</button>
+  <button id="engineBtn">Engine</button>
   <div id="skipMenu"></div>
   <div id="couplingMenu">
     <button id="hookBtn">Hook up</button>
@@ -345,6 +408,7 @@
   <div id="switchMenu"></div>
   <div id="carCard"><div id="carText"></div><button id="handBrakeBtn"></button></div>
   <div id="sheet"></div>
+  <div id="enginePanel"></div>
 </div>
 <div id="bar">
   <div id="readout"><span id="readoutText"></span><span id="fuelGauge" class="fuel"></span><small id="version"></small></div>
@@ -406,8 +470,9 @@
   //   STATE        what changes while playing: the time of day, switch
   //                positions, vehicles, the trains they are coupled into,
   //                the shunter's work under way at couplings,
-  //                the loco's controls and its traction (load, slip, sand,
-  //                motor heat, fuel), the cars' traffic (away off the
+  //                the loco's controls, its cab panel (battery, fuel pump,
+  //                engine control, its gauges) and its traction (load,
+  //                slip, sand, motor heat, fuel), the cars' traffic (away off the
   //                map included) and the pool of cars elsewhere on the
   //                line, the industries' work, the jobs, the arrivals held
   //                outside, the road trains at the east end under way,
@@ -417,7 +482,8 @@
   //                Built from WORLD DATA by makeState(); never edits WORLD DATA.
   //   UTILITIES    small geometry, track-walking and lookup helpers.
   //   SIMULATION   advances STATE by one fixed step, step(dt): the clock, and
-  //                all movement rules: traction (the load, wheel slip,
+  //                all movement rules: traction (the engine started and
+  //                stopped from the cab panel, the load, wheel slip,
   //                motor heat and fuel, and over a skip the locos at
   //                rest), forces, brakes, slack, contact
   //                buffer to buffer, the player's train passing a limit
@@ -448,7 +514,8 @@
   //                their locked routes and driven on sight. Last, the
   //                start-up: WORLD DATA checked, then STATE made.
   //   ACTIONS      what the player can do (reverser, levers, Emergency,
-  //                Release, sand, throw a switch, connect or part the air,
+  //                Release, sand, the cab panel's switches, Start and
+  //                Stop, throw a switch, connect or part the air,
   //                hook up or uncouple, set a hand brake, turn a loco on the
   //                turntable, skip ahead, take, hand back
   //                or report a job, ask for the main or report it clear),
@@ -502,7 +569,7 @@
   // ==================================================
   // CONFIG
   // ==================================================
-  const GAME_CONFIG = { VERSION: "0.39.5" };
+  const GAME_CONFIG = { VERSION: "0.41.1" };
   const STEP_SECONDS = 1 / 60;          // fixed simulation step
   const MAX_STEPS_PER_FRAME = 5;        // drop time rather than spiral after a stall
   const VIEW_MARGIN = 8;                // metres of ground kept around the yard
@@ -588,12 +655,10 @@
   const ENGINE_RAMP_UP = 60;            // rpm/s
   const ENGINE_RAMP_DOWN = 45;          // rpm/s
   const ENGINE_RAMP_EASE = 25;          // rpm/s²
-  // The engine's start (#310; Tom, 2026-12-29). A fuelled engine under
-  // idle that isn't running starts itself, on a new game (the player's
-  // loco starts cold) and once a dry one has fuel again. The main
-  // generator cranks it, spinning up at ENGINE_CRANK_SPINUP to
-  // ENGINE_CRANK_RPM and then turning on to ENGINE_CATCH_RPM in
-  // ENGINE_CRANK_SECONDS. There it catches, and runs rough, misfiring,
+  // The engine's start (#310; Tom, 2026-12-29), while Start is held on
+  // the cab panel below (#311). The main generator cranks it, spinning
+  // up at ENGINE_CRANK_SPINUP to ENGINE_CRANK_RPM and then turning on to
+  // ENGINE_CATCH_RPM in ENGINE_CRANK_SECONDS. There it catches, and runs rough, misfiring,
   // up to ENGINE_ROUGH_RPM in ENGINE_ROUGH_SECONDS, then the governor
   // takes it on to idle at the ramp above: about 13 s in all, against
   // 45–60 s in two RSD-35 recordings (docs/reference/diesel-sound.md),
@@ -607,6 +672,34 @@
   const ENGINE_ROUGH_RPM = 250;
   const ENGINE_ROUGH_SECONDS = 4;
   const ENGINE_CATCH_FIRING = 0.5;      // the share of firings that burn at the catch, rising to all at idle
+  // The cab panel that starts and stops it (#311; Tom, 2026-12-30;
+  // docs/reference/locomotive-start-up.md). Five controls, worked in
+  // order: the battery, the fuel pump, the engine control (Idle or Run),
+  // Start, held, and Stop, held. The fuel pump's pressure fills from
+  // none to full in FUEL_PUMP_SECONDS ("a couple of seconds": Tom), and
+  // the engine fires only on FUEL_PRESSURE_FIRES of it. Oil pressure
+  // follows the rpm, a share of its running pressure at idle and above,
+  // OIL_SECONDS behind; the low oil light is lit below OIL_LIGHT_SHARE
+  // of it, 35 psi of the 55–60 an ALCo 251 runs at (RS-11 manual,
+  // 1959). Start is held until that light goes out, and the engine then
+  // holds by itself; let go sooner and it stops. Stop is held until the
+  // light comes on again. The cooling water warms at idle by
+  // WATER_WARM_RATE, from WATER_COLD_C to WATER_WARM_C in
+  // WARM_UP_SECONDS, up to WATER_RUN_C, and the throttle stays at idle
+  // until it reaches WATER_WARM_C (120 °F, RS-11 1959, "before notching
+  // up"). A stopped engine's water cools toward WATER_COLD_C with time
+  // constant WATER_COOL_SECONDS. The 49 °C and 35 psi are sourced for
+  // the RS-11; the minute is Tom's; the rest is invented. All retunable.
+  const FUEL_PUMP_SECONDS = 2;
+  const FUEL_PRESSURE_FIRES = 0.5;      // share of full fuel pressure the engine fires on; invented
+  const OIL_SECONDS = 1;                // invented
+  const OIL_LIGHT_SHARE = 35 / 58;      // 35 psi of about 58 running (RS-11 1959: 55–60)
+  const WATER_COLD_C = 15;              // °C, a cold engine's water: the pampa's yearly mean, about; Assumed
+  const WATER_WARM_C = 49;              // °C, 120 °F (RS-11 1959)
+  const WATER_RUN_C = 75;               // °C, warm at work; Assumed
+  const WARM_UP_SECONDS = 60;           // cold to WATER_WARM_C at idle; Tom, "about a minute"
+  const WATER_WARM_RATE = (WATER_WARM_C - WATER_COLD_C) / WARM_UP_SECONDS;  // °C/s
+  const WATER_COOL_SECONDS = 3 * 3600;  // a stopped engine's: invented, so it stays warm through a short wait
   const engineNotchRpm = n => ENGINE_RPM[0] + (n - 1) / (THROTTLE_NOTCHES - 1) * (ENGINE_RPM[1] - ENGINE_RPM[0]);
   // Where `rpm` lies among the notches: 0 at idle and notch 1, up to
   // THROTTLE_NOTCHES − 1 at full; below idle, negative.
@@ -700,6 +793,20 @@
   // back to the loco. A coupling's air, once connected, charges over
   // AIR_CHARGE_SECONDS; a real brake pipe takes minutes.
   const AIR_CHARGE_SECONDS = 15;        // retunable
+  // The loco's main reservoir (#338; Tom, 2026-12-31), a share of full:
+  // the engine's compressor pumps it up at idle, empty to full in
+  // AIR_PUMP_SECONDS, and with the engine stopped it leaks, down to
+  // AIR_LOW_SHARE in AIR_LOW_AFTER ("about an hour": Tom) and on toward
+  // empty. Below AIR_LOW_SHARE the brakes hold on whatever the levers
+  // say and the engine gives no power, until a short idle pumps it back
+  // up. AIR_LOW_SHARE is a 5 kg/cm² brake supply in FA's RSD-16's 8–9
+  // kg/cm² main reservoirs (docs/reference/locomotive-start-up.md);
+  // analogue for the RSD-35. The pump and leak times are invented. All
+  // retunable.
+  const AIR_PUMP_SECONDS = 40;
+  const AIR_LOW_SHARE = 5 / 8.5;
+  const AIR_LOW_AFTER = 3600;           // s
+  const AIR_LEAK_RATE = (1 - AIR_LOW_SHARE) / AIR_LOW_AFTER;  // share/s
   // A hand brake: about a tenth of a loaded car's weight pressed on the
   // shoes, at a shoe friction near 0.3. The same force on every car, so an
   // empty stops sooner than a load. Unconfirmed; retunable.
@@ -2626,9 +2733,6 @@
       if (track && cars.length === t.vehicles.length)
         cars.reduce((a, b) => trackOffset(track, b.seg, b.s) > trackOffset(track, a.seg, a.s) ? b : a).handBrake = true;
     }
-    // The player's loco starts cold, its engine stopped, and starts itself
-    // (#310).
-    if (st.vehicles[PLAYER_LOCO] && st.vehicles[PLAYER_LOCO].controls) st.vehicles[PLAYER_LOCO].controls.rpm = 0;
     for (const id in CARS) {
       const t = START_TRAFFIC[id] || {}, car = CARS[id];
       st.cars[id] = { type: car.type, number: car.number, line: car.line || null, loaded: car.loaded,
@@ -2657,13 +2761,22 @@
     // the box (`sand`, a share), its motors' `heat` (1 trips them) and
     // whether they are `tripped`, its `fuel` in litres, when it ran dry
     // (`emptyAt`, or null), and its engine's speed (`rpm`) and how fast
-    // that is changing (`rpmRate`, rpm/s; #239). A loco starts idling,
-    // with a full tank and box.
+    // that is changing (`rpmRate`, rpm/s; #239). Then its cab panel
+    // (#311): the `battery` and `fuelPump` switched on, the engine control
+    // at Run (`engineRun`, false at Idle), Start held (`cranking`) or Stop
+    // (`stopping`), whether the engine is `running`, holding by itself,
+    // and its fuel pressure, oil pressure (each a share of full) and
+    // cooling `water` (°C), and its main `reservoir` of brake air, a share
+    // of full (#338). A loco starts idling and warm, with a full
+    // tank and box: a new shift finds the engine running (Tom,
+    // 2026-12-30).
     const tr = VEHICLE_TYPES[type].traction;
     if (VEHICLE_TYPES[type].loco) state.vehicles[id].controls = { reverser: 0, throttle: 0, locoBrake: 0, trainBrake: 0,
       locoApplied: 0, trainApplied: 0, emergency: false,
       load: 0, pull: 0, slip: false, sanding: false, sand: 1, heat: 0, tripped: false, fuel: tr ? tr.tank : 0, emptyAt: null,
-      rpm: tr ? ENGINE_RPM[0] : 0, rpmRate: 0 };
+      rpm: tr ? ENGINE_RPM[0] : 0, rpmRate: 0,
+      battery: !!tr, fuelPump: !!tr, engineRun: !!tr, cranking: false, stopping: false, running: !!tr,
+      fuelPressure: tr ? 1 : 0, oil: tr ? 1 : 0, water: tr ? WATER_RUN_C : WATER_COLD_C, reservoir: 1 };
   }
   // Lays vehicles `ids` out as one train, coupled and bunched, back from
   // its head end, which stands `s` metres along `segment` facing `dir` (+1
@@ -2988,14 +3101,19 @@
   // vibrates briefly where it can (INPUT / LOOP does it, once).
   function setNotice(text, buzz = false) { state.notice = { text, time: NOTICE_SECONDS, buzz }; }
 
-  // Moves each lever's brake force toward its setting.
+  // Moves each lever's brake force toward its setting; with the brake air
+  // low, toward full, whatever the levers say (#338).
   function stepBrakes(c, dt) {
     const approach = (cur, target, upRate, downRate) => target > cur
       ? Math.min(target, cur + upRate * dt) : Math.max(target, cur - downRate * dt);
-    c.locoApplied = approach(c.locoApplied, c.locoBrake / LOCO_BRAKE_NOTCHES, LOCO_BRAKE_RATE, LOCO_BRAKE_RATE);
-    c.trainApplied = approach(c.trainApplied, c.trainBrake / TRAIN_BRAKE_NOTCHES,
+    const held = airLow(c);
+    c.locoApplied = approach(c.locoApplied, held ? 1 : c.locoBrake / LOCO_BRAKE_NOTCHES, LOCO_BRAKE_RATE, LOCO_BRAKE_RATE);
+    c.trainApplied = approach(c.trainApplied, held ? 1 : c.trainBrake / TRAIN_BRAKE_NOTCHES,
       c.emergency ? EMERGENCY_RATE : TRAIN_BRAKE_APPLY_RATE, TRAIN_BRAKE_RELEASE_RATE);
   }
+  // Whether loco controls `c`'s brake air is too low to work the brakes
+  // (#338).
+  const airLow = c => c.reservoir < AIR_LOW_SHARE;
 
   // Charges the air at each coupling linked to a loco by connected air all
   // the way; any other coupling's air is bled off.
@@ -3061,9 +3179,9 @@
   // Litres an hour loco controls `c` burn now (CONFIG, #247): the idle
   // rate scaled by rpm with no load, up to the full-load burn at that rpm
   // (NOTCH_FUEL read at the rpm, as the power is) by the load as a share
-  // of the power there. Cranking, it burns none.
+  // of the power there. Cranking or stopped, it burns none.
   function burnRate(c, tr) {
-    if (c.fuel <= 0 || engineCranking(c)) return 0;
+    if (!engineBurns(c)) return 0;
     const full = tr.topBurn * notchesAt(NOTCH_FUEL, c.rpm);
     const none = tr.idleBurn * c.rpm / ENGINE_RPM[0], power = rpmPower(c.rpm);
     const share = power > 0 ? Math.min(1, c.load / power) : 0;
@@ -3076,16 +3194,19 @@
     c.fuel = Math.max(0, c.fuel - litres);
     if (before >= FUEL_LOW * tr.tank && c.fuel < FUEL_LOW * tr.tank && c.fuel > 0) setNotice(FUEL_POINT ? `Fuel low: fuel the loco ${FUEL_POINT.where}` : "Fuel low: fuel is brought out when the tank runs dry");
     if (before > 0 && c.fuel === 0) {
-      Object.assign(c, { emptyAt: at, load: 0, pull: 0, slip: false });
+      Object.assign(c, { emptyAt: at, load: 0, pull: 0, slip: false, running: false });
       setNotice(`Out of fuel: the engine stopped. Fuel comes out at ${clockText(at + FUEL_RESCUE_SECONDS)}`);
     }
   }
   // The depot brings fuel out to a loco run dry, FUEL_RESCUE_SECONDS after.
+  // The player starts theirs again on the cab panel (#311); the game's
+  // own locos run again at once.
   function rescueDue(v, tr, at) {
     const c = v.controls;
     if (c.emptyAt === null || at < c.emptyAt + FUEL_RESCUE_SECONDS) return;
     Object.assign(c, { fuel: tr.tank, emptyAt: null });
-    setNotice("Fuel brought out: the engine runs again");
+    if (v.id === PLAYER_LOCO) setNotice("Fuel brought out: start the engine on the Engine panel");
+    else Object.assign(c, { running: true, rpm: ENGINE_RPM[0], rpmRate: 0, fuelPressure: 1, oil: 1, reservoir: 1 });
   }
   // Fills loco `v`'s tank, and its sand box, at the fuel point for `dt`.
   function fillAt(v, tr, dt) {
@@ -3108,13 +3229,14 @@
     }
   }
   // Loco controls `c`'s engine run `dt` seconds toward `target` rpm, on
-  // the governor's eased ramp (CONFIG, #239).
+  // the governor's eased ramp (CONFIG, #239). Starting, it is cranked up
+  // to the catch, and runs rough past it only once it burns.
   function stepEngine(c, target, dt) {
     if (target > 0 && c.rpm < ENGINE_ROUGH_RPM) {     // starting: cranking, then catching (#310)
       c.rpmRate = c.rpm < ENGINE_CRANK_RPM ? ENGINE_CRANK_SPINUP
         : c.rpm < ENGINE_CATCH_RPM ? (ENGINE_CATCH_RPM - ENGINE_CRANK_RPM) / ENGINE_CRANK_SECONDS
         : (ENGINE_ROUGH_RPM - ENGINE_CATCH_RPM) / ENGINE_ROUGH_SECONDS;
-      c.rpm = Math.min(ENGINE_ROUGH_RPM, c.rpm + c.rpmRate * dt);
+      c.rpm = Math.min(engineBurns(c) ? ENGINE_ROUGH_RPM : ENGINE_CATCH_RPM, c.rpm + c.rpmRate * dt);
       return;
     }
     const gap = target - c.rpm;
@@ -3135,32 +3257,83 @@
   // The share of full power the engine can give at `rpm`: none while it's
   // only being cranked.
   function rpmPower(rpm) { return rpm < ENGINE_CATCH_RPM ? 0 : notchesAt(NOTCH_POWER, rpm); }
-  // Whether loco controls `c`'s engine is being cranked: fuelled, but not
-  // yet caught (#310).
-  const engineCranking = c => c.fuel > 0 && c.rpm < ENGINE_CATCH_RPM;
-  // The share of firings that burn (#310): none out of fuel or cranking,
+  // Whether loco controls `c`'s engine burns fuel (#311): its fuel
+  // pressure up and Stop not held, running or held on Start, and turning
+  // at the catch or faster.
+  const engineBurns = c => c.fuel > 0 && c.fuelPressure >= FUEL_PRESSURE_FIRES && !c.stopping && (c.running || c.cranking)
+    && c.rpm >= ENGINE_CATCH_RPM;
+  // Whether it is being cranked: Start held, not yet caught (#310, #311).
+  const engineCranking = c => c.cranking && !c.running && c.battery && c.rpm < ENGINE_CATCH_RPM;
+  // Whether it answers the throttle (#311): running, its engine control
+  // at Run, and warm.
+  const engineAnswers = c => c.running && !c.stopping && c.engineRun && c.water >= WATER_WARM_C;
+  // Whether it pulls when the throttle is open: answering it, and the
+  // brake air up (#338).
+  const enginePulls = c => engineAnswers(c) && !airLow(c);
+  // The share of firings that burn (#310): none while it doesn't burn,
   // ENGINE_CATCH_FIRING at the catch, rising to all at idle.
-  const engineFiring = c => c.fuel <= 0 || c.rpm < ENGINE_CATCH_RPM ? 0
+  const engineFiring = c => !engineBurns(c) ? 0
     : Math.min(1, ENGINE_CATCH_FIRING + (1 - ENGINE_CATCH_FIRING) * (c.rpm - ENGINE_CATCH_RPM) / (ENGINE_RPM[0] - ENGINE_CATCH_RPM));
-  const ENGINE_STARTING_TEXT = "Engine starting: no power until it catches";
+  // A stopped engine's cooling water after `dt` seconds more (#311).
+  const cooledWater = (water, dt) => WATER_COLD_C + (water - WATER_COLD_C) * Math.exp(-dt / WATER_COOL_SECONDS);
+  const ENGINE_STARTING_TEXT = "Cranking: hold Start until the oil light goes out";
+  // The cab panel's gauges for `dt` (#311): the fuel pump fills its
+  // pressure, run from the battery or, running, the engine's own
+  // generator; the oil pressure follows the rpm; the water warms while
+  // it runs and cools while it stands. Held on Start, the engine holds by
+  // itself once it burns and the oil light goes out; held on Stop, it
+  // stops once the light comes on again; starved of fuel, it stops.
+  function stepPanel(v, c, dt) {
+    const feed = c.fuelPump && (c.battery || c.running) && c.fuel > 0, player = v.id === PLAYER_LOCO;
+    c.fuelPressure = Math.max(0, Math.min(1, c.fuelPressure + (feed ? dt : -dt) / FUEL_PUMP_SECONDS));
+    c.oil += (Math.min(1, c.rpm / ENGINE_RPM[0]) - c.oil) * Math.min(1, dt / OIL_SECONDS);
+    c.water = c.running ? Math.min(WATER_RUN_C, c.water + WATER_WARM_RATE * dt) : cooledWater(c.water, dt);
+    // The brake air (#338): pumped up while the engine burns, leaking while
+    // it stands; the player is told as it falls low and comes back.
+    const low = airLow(c);
+    c.reservoir = engineBurns(c) ? Math.min(1, c.reservoir + dt / AIR_PUMP_SECONDS) : Math.max(0, c.reservoir - AIR_LEAK_RATE * dt);
+    if (player && low !== airLow(c)) setNotice(low ? "Brake air up: the brakes answer the levers again"
+      : "Brake air low: the brakes hold on until the engine pumps it up");
+    if (!c.running && c.cranking && engineBurns(c) && c.oil >= OIL_LIGHT_SHARE) {
+      c.running = true;
+      if (player) setNotice("Oil light out: the engine holds. Let go of Start, then engine control to Run");
+    } else if (c.running && c.stopping && c.oil < OIL_LIGHT_SHARE) {
+      c.running = false;
+      if (player) setNotice("Engine stopped: let go of Stop, then fuel pump off and battery off");
+    } else if (c.running && c.fuelPressure < FUEL_PRESSURE_FIRES) c.running = false;
+  }
+  // A new shift finds the player's engine idling, warm (#311; Tom,
+  // 2026-12-30): one left stopped is running when the shift changes, at
+  // Run unless the throttle was left open. One run dry stays dry until
+  // fuel comes. A skip over the change counts the engine stopped to the
+  // skip's end (restLocos() runs first). Retunable.
+  function engineForNewShift() {
+    const c = playerLoco().controls;
+    if (!c || c.running || c.fuel <= 0) return;
+    Object.assign(c, { battery: true, fuelPump: true, engineRun: !c.throttle, running: true, cranking: false, stopping: false,
+                       rpm: ENGINE_RPM[0], rpmRate: 0, fuelPressure: 1, oil: 1, water: Math.max(c.water, WATER_RUN_C), reservoir: 1 });
+    setNotice("Shift change: the new shift has the engine idling");
+  }
   function stepTraction(v, dt) {
     const c = v.controls, tr = tractionOf(v);
     if (!tr) return;
-    const running = c.fuel > 0, notch = running && !c.tripped && c.reverser ? c.throttle : 0, was = c.rpm;
-    stepEngine(c, running ? engineNotchRpm(Math.max(1, c.throttle)) : 0, dt);
-    // The player hears the start, and is told of it (#310; Tom, 2026-12-29):
-    // kept up while it cranks, then the catch, neither pushing aside
-    // another notice (such as the rescue's).
-    if (v.id === PLAYER_LOCO && running) {
+    stepPanel(v, c, dt);
+    const answers = engineAnswers(c), notch = enginePulls(c) && !c.tripped && c.reverser ? c.throttle : 0;
+    stepEngine(c, c.running && !c.stopping ? (answers ? engineNotchRpm(Math.max(1, c.throttle)) : ENGINE_RPM[0])
+      : engineCranking(c) || (c.cranking && engineBurns(c)) ? ENGINE_RPM[0] : 0, dt);
+    // The player is told of the start while it cranks (#310, #311),
+    // without pushing aside another notice (such as the rescue's).
+    if (v.id === PLAYER_LOCO) {
       const mine = !state.notice || state.notice.text === ENGINE_STARTING_TEXT;
-      if (engineCranking(c) && c.rpm > 0) { if (mine) setNotice(ENGINE_STARTING_TEXT); }
-      else if (was < ENGINE_CATCH_RPM && c.rpm >= ENGINE_CATCH_RPM && mine) setNotice("Engine running: power builds as it revs up");
+      if (c.cranking && !c.running && c.rpm > 0 && mine) setNotice(ENGINE_STARTING_TEXT);
+      // The throttle opened before the brake air is back (#338).
+      if (answers && airLow(c) && c.throttle && !state.notice) setNotice("Brake air low: no power until the engine pumps it up");
     }
     const target = notch ? Math.min(NOTCH_POWER[notch - 1], rpmPower(c.rpm)) : 0;
     // The load builds or falls toward the notch's, as far as the engine
-    // has run up to it; slipping, it holds. Tripped or out of fuel, power
-    // is cut at once.
-    if (!running || c.tripped) c.load = 0;
+    // has run up to it; slipping, it holds. Tripped, the engine not
+    // answering the throttle, or the brake air low, power is cut at once.
+    if (!enginePulls(c) || c.tripped) c.load = 0;
     else if (!c.slip || target < c.load) {
       const tau = (target > c.load ? LOAD_UP_SECONDS : LOAD_DOWN_SECONDS) / 3;    // within 5 % in three time constants
       c.load += (target - c.load) * Math.min(1, dt / tau);
@@ -3188,7 +3361,8 @@
   }
   // A skip of `dt` seconds from the clock, everything standing and the
   // throttle shut: no physics runs, so each loco's motors cool, its engine
-  // idles and it takes fuel at the fuel point, worked out at once.
+  // idles, warming, or stands stopped, cooling (#311), and it takes fuel
+  // at the fuel point, worked out at once.
   function restLocos(dt) {
     for (const id in state.vehicles) {
       const v = state.vehicles[id], c = v.controls, tr = c && tractionOf(v);
@@ -3196,21 +3370,35 @@
       Object.assign(c, { load: 0, pull: 0, slip: false });
       c.heat *= Math.exp(-BLOWER_IDLE * dt / MOTOR_HEAT_SECONDS);
       checkTrip(c);
-      const idle = () => Object.assign(c, { rpm: c.fuel > 0 ? ENGINE_RPM[0] : 0, rpmRate: 0 });
-      if (atFuelPoint(v)) { fillAt(v, tr, (1 - tr.idleBurn / HOUR / FUEL_FILL_RATE) * dt); idle(); continue; }
+      // Its water and brake air: warm and full for the time it runs, then
+      // cooling and leaking for the rest (#311, #338).
+      const rest = ran => {
+        if (ran > 0) Object.assign(c, { water: Math.min(WATER_RUN_C, c.water + WATER_WARM_RATE * ran),
+                                        reservoir: Math.min(1, c.reservoir + ran / AIR_PUMP_SECONDS) });
+        c.water = cooledWater(c.water, dt - ran);
+        c.reservoir = Math.max(0, c.reservoir - AIR_LEAK_RATE * (dt - ran));
+      };
+      const idle = () => Object.assign(c, { rpm: c.running ? ENGINE_RPM[0] : 0, rpmRate: 0, oil: c.running ? 1 : 0,
+                                            fuelPressure: c.fuelPump && (c.battery || c.running) && c.fuel > 0 ? 1 : 0 });
+      if (atFuelPoint(v)) { fillAt(v, tr, (1 - (c.running ? tr.idleBurn : 0) / HOUR / FUEL_FILL_RATE) * dt); rest(c.running ? dt : 0); idle(); continue; }
       let left = dt, at = state.clock;
-      if (c.fuel > 0) {
+      if (c.fuel > 0 && c.running) {
         const lasts = c.fuel / tr.idleBurn * HOUR, t = Math.min(left, lasts);
         burnFuel(v, tr, t >= lasts ? c.fuel : tr.idleBurn * t / HOUR, at + t);
         left -= t; at += t;
-      }
+        rest(t);
+      } else rest(0);
       if (left > 0 && c.emptyAt !== null && c.emptyAt + FUEL_RESCUE_SECONDS <= state.clock + dt) {
         const from = c.emptyAt + FUEL_RESCUE_SECONDS;
         rescueDue(v, tr, from);
-        burnFuel(v, tr, tr.idleBurn * (state.clock + dt - from) / HOUR, state.clock + dt);
+        if (c.running) burnFuel(v, tr, tr.idleBurn * (state.clock + dt - from) / HOUR, state.clock + dt);
       }
       idle();
     }
+    // Back from a skip with the brake air low, the player is told why the
+    // brakes hold (#338).
+    const pc = playerLoco().controls;
+    if (pc && airLow(pc)) setNotice("Brake air low: start the engine to pump it up");
   }
 
   // The forces on each vehicle of a train this step, by id: `pull` (+
@@ -3670,8 +3858,8 @@
   // end of this shift: jobs falling due, road trains arriving and leaving
   // (a departure with its build job), a road train at the east end offered or its
   // loco off shed (#78), through trains offered, an industry's work done,
-  // the loco full at the fuel point or fuel brought out to it, and the
-  // shift change, when the next jobs open.
+  // the loco full at the fuel point or fuel brought out to it, its engine
+  // warm (#311), and the shift change, when the next jobs open.
   function eventsAhead() {
     const end = shiftAt(state.clock).end, out = [];
     const train = (at, tt, run, kind = "train") => {
@@ -3706,6 +3894,13 @@
         ? state.clock + (tr.tank - c.fuel) / (FUEL_FILL_RATE - tr.idleBurn / HOUR) : null;
       if (full !== null && full < end) out.push({ at: full, kind: "fuelled" });
       else if (c.emptyAt !== null && c.emptyAt + FUEL_RESCUE_SECONDS < end) out.push({ at: c.emptyAt + FUEL_RESCUE_SECONDS, kind: "fuel" });
+    }
+    // The player's engine warm enough to notch up (#311), on the next
+    // whole second: the same from step to step, as skipTo() asks.
+    const pc = playerLoco().controls;
+    if (pc.running && pc.water < WATER_WARM_C) {
+      const at = Math.ceil(state.clock + (WATER_WARM_C - pc.water) / WATER_WARM_RATE + 1e-6);
+      if (at < end) out.push({ at, kind: "warm" });
     }
     if (state.turntable && state.turntable.done < end) out.push({ at: state.turntable.done, kind: "turned" });
     // A red-labelled car fixed where it stands (#273).
@@ -4035,9 +4230,11 @@
   // go to flows short of cars; cars for a station reached through the west
   // end go out (toWestEnd()); set-outs open at the industries free for
   // them; and a job opens to sort the cars still not where they belong. A
-  // car in an open job is left alone.
+  // car in an open job is left alone. The player's engine, left stopped,
+  // is found idling (#311).
   function shiftChange(at) {
     carsChanged();
+    engineForNewShift();
     for (const j of openJobs()) if (!j.taken && j.kind !== "build" && j.due <= at) doOffScreen(j, at);
     toWestEnd(at);
     for (const id of Object.keys(state.cars)) {
@@ -4458,17 +4655,20 @@
     const nextRun = runsBetween(job.due + 1, job.due + 2 * DAY).find(r => timetableEntry(r.tt).block === job.block);
     const next = nextRun ? timetableEntry(nextRun.tt).number : null;
     for (const id of going) sendAway(id, at, `Left on ${trainName(tt)}${late >= ON_TIME_SECONDS ? `, ${lateText(late)} late` : ""}`, !!taken);
-    for (const id of missed) logCar(id, `Missed ${tt.number}, ${missedWhy(id, job.block)}${next ? `; waits for ${next}` : ""}`, at);
+    for (const id of missed) logCar(id, `Missed ${tt.number}, ${missedWhy(id, job.block, going.length >= DEPARTURE_MAX_CARS)}${next ? `; waits for ${next}` : ""}`, at);
     job.departed = { at, cars: going.length, late, missed: missed.length, next };
     const d = { ...(delay || { cause: "Build not ready", yardLate: late }) };
     if (job.root && d.cause && /build not ready$/i.test(d.cause)) d.cause += `, ${job.root}`;
     registerTrain({ number: tt.number, name: trainName(tt), passenger: false, kind: "departure", booked: job.due, late,
                     ...d, missed: missed.length, next });
   }
-  // Why car `id`, for `block`, wasn't on its train.
-  function missedWhy(id, block) {
+  // Why car `id`, for `block`, wasn't on its train: `full` when the train
+  // left with DEPARTURE_MAX_CARS (#288). One coupled to a red-labelled
+  // car was cut off with it (#287).
+  function missedWhy(id, block, full = false) {
     if (inPlayerTrain(state.vehicles[id])) return "in the loco's train";
-    if (dispositionMet(id)) return "not in its cut";
+    if (dispositionMet(id)) return trainOf(state.vehicles[id]).vehicles.some(redLabel) ? "behind a red-labelled car"
+      : full ? "train full" : "not in its cut";
     return `not on Track ${blockTracks(block).map(t => YARD_TRACKS[t].number).join(" or ")}`;
   }
   // Car `id` leaves at `at` on a trip to its waybill's station: off the
@@ -5344,8 +5544,8 @@
   }
   // Notes why run `r` is waiting at `now` (null: it isn't), adding the time
   // since it was last checked to its last cause, and tells the player
-  // when the cause changes.
-  function noteWait(r, now, why) {
+  // when the cause changes, unless `quiet` (a stop on sight, stopCause()).
+  function noteWait(r, now, why, quiet = false) {
     // A skip can look at a run again at an earlier event's time; the clock
     // it was last checked at never goes back, so no wait is counted twice
     // (#130).
@@ -5355,7 +5555,7 @@
       const tt = throughDueTrain(now, ROAD_OUT_TIME[runWay(r)], ROUTE_AUTHORITIES[routeOf(r, "out")]);
       r.behind = tt ? tt.number : null;
     }
-    if (why && why !== r.why) setNotice(AUTHORITIES[why] ? `Clear the ${AUTHORITIES[why].name} for ${roadName(r)}`
+    if (why && why !== r.why && !quiet) setNotice(AUTHORITIES[why] ? `Clear the ${AUTHORITIES[why].name} for ${roadName(r)}`
       : `${roadName(r)}${r.kind === "arrival" ? " refused" : ""}: ${WAIT_TEXT[why]}`);
     r.why = why;
     r.checkedAt = now;
@@ -5373,8 +5573,11 @@
   // and then waited behind through train `behind` lost it to the yard
   // (#47): the whole wait but on other road trains is the yard's, "Lost
   // its path behind 565, build not ready".
+  // Time stopped on sight (stopCause()) counts here as the cause it is
+  // put down as (SIGHT_CAUSES).
   function roadDelay(r, late) {
-    const wait = { ...r.wait }, waited = Object.values(wait).reduce((t, w) => t + w, 0);
+    const wait = {}, waited = Object.values(r.wait).reduce((t, w) => t + w, 0);
+    for (const c in r.wait) { const k = SIGHT_CAUSES[c] || c; wait[k] = (wait[k] || 0) + r.wait[c]; }
     if (late > waited) wait.route = (wait.route || 0) + late - waited;
     const worst = Object.keys(ROAD_CAUSES).filter(c => wait[c] > 0).sort((a, b) => wait[b] - wait[a])[0];
     if (r.kind === "departure" && r.path && r.behind && wait.through > 0 && worst)
@@ -5426,11 +5629,14 @@
     }
     return hits.sort((a, b) => a.along - b.along);
   }
-  // Whether car `id` is for departure `r`'s train: in its build, for its
-  // block (so sound), and on the map.
+  // Whether car `id` is for departure `r`'s train: for its build's block
+  // (so sound, and not red-labelled) and on the map, whether or not its
+  // build listed it when it opened: a car billed on to that block since,
+  // or set at the cut's end by a crew, goes too, so the departure is never
+  // held by a car it would take (#288).
   function forTrain(r, id) {
     const j = jobById(r.job), c = state.cars[id];
-    return !!j && !!c && j.cars.includes(id) && c.away === null && dispositionOf(id) === j.block;
+    return !!j && !!c && c.away === null && dispositionOf(id) === j.block;
   }
   // Whether a train is a cut departure `r`'s loco takes from: a car for
   // its train at the end the loco meets, no loco in it, and not driven.
@@ -5555,6 +5761,32 @@
     const onWay = other.vehicles.filter(id => ahead.has(id));
     return onWay.length ? onWay : other.vehicles.slice();
   }
+  // What road run `r` stands stopped on sight by, as a cause of its wait
+  // (#326), kept apart from the waits that refused it (arrivalRoot()
+  // reads those): "sightLoco" when any of those vehicles is in the
+  // player's train, else "sightRed" when any has a red label, else
+  // "sightLoco" when any is the player's to move (a cut standing, in no
+  // road or through train), else "sightRoute" (another train); null when
+  // it isn't stopped so (or stands off its route, which stoppedRoadIds()
+  // doesn't name). Recorded as it stops, in play and over a skip
+  // (stepRoad()). The register puts them down as SIGHT_CAUSES says.
+  const SIGHT_CAUSES = { sightLoco: "loco", sightRed: "route", sightRoute: "route" };
+  // How the chip names each (#326), and a skip refused while it stands
+  // (#330): "1101 · stopped: your train in the way", "1101 from Retiro
+  // stopped by your train".
+  const SIGHT_TEXT = { sightLoco: "your train in the way", sightRed: "red car in the way", sightRoute: "route not clear" };
+  const SIGHT_REFUSAL = { sightLoco: "stopped by your train", sightRed: "stopped by a red car", sightRoute: "stopped: route not clear" };
+  function stopCause(r) {
+    const ids = stoppedRoadIds(r);
+    if (!ids) return null;
+    if (ids.some(id => inPlayerTrain(state.vehicles[id]))) return "sightLoco";
+    if (ids.some(redLabel)) return "sightRed";
+    return ids.some(id => !state.vehicles[id].run) ? "sightLoco" : "sightRoute";
+  }
+  // When each road run standing was last looked at by stopCause(), so one
+  // it can't name is looked at every ROAD_CHECK_SECONDS, not every step.
+  // Not saved.
+  const stopLooked = new WeakMap();
   // When the player can clear what road run `r` is stopped on sight by,
   // if they can't now, or null (wayClearAt()): a road train stopped by
   // their loco or cuts while the loco is out of fuel, or by a red-labelled
@@ -5677,11 +5909,17 @@
     unlockRoute(r);
     Object.assign(r, { status: "check", until: now + DEPARTURE_CHECK });
   }
+  // It takes no more than DEPARTURE_MAX_CARS: the rest, from its build or
+  // not, wait for the next train (#288).
   function coupleCut(r, lt, cut, which, gap) {
     const order = which === "head" ? cut.vehicles.slice() : cut.vehicles.slice().reverse();
     let n = 1;
-    while (n < order.length && forTrain(r, order[n])) n++;
+    while (n < order.length && n < DEPARTURE_MAX_CARS && forTrain(r, order[n])) n++;
     if (n < order.length) splitBehind(order[n - 1], order[n]);
+    // A car taken that its build didn't list joins the list, so the job's
+    // record and the cars' histories have it (#288).
+    const job = jobById(r.job);
+    for (const id of order.slice(0, n)) if (!job.cars.includes(id)) job.cars.push(id);
     const taken = trainOf(state.vehicles[order[0]]);
     const end = taken.vehicles.length === 1 ? which : taken.vehicles[0] === order[0] ? "head" : "tail";
     for (const id of taken.vehicles) moveVehicle(state.vehicles[id], (end === "head" ? 1 : -1) * gap);
@@ -5710,9 +5948,11 @@
   }
   // A departure pulls out at `now`, its route set and locked: its cars
   // leave on it (depart()). In a skip, or with no loco on, they go off the
-  // map at once.
+  // map at once. A car red-labelled since its loco coupled on stays where
+  // it stands (leaveRed()).
   function pullOut(r, now, instant) {
     const job = jobById(r.job), late = Math.max(0, now - r.at), delay = roadDelay(r, late);
+    leaveRed(r, now);
     const cars = r.vehicles.filter(id => state.cars[id]);
     if (instant || !r.vehicles.length) {
       if (r.vehicles.length) {
@@ -5725,8 +5965,28 @@
     }
     lockRoute(r, routeOf(r, "out"));
     depart(job, now, cars, delay);
-    Object.assign(r, { status: "running", speed: 0 });
+    // Its waits so far are in the register; from now on it keeps only the
+    // time it stands stopped on its way out (addStood(), #329).
+    Object.assign(r, { status: "running", speed: 0, wait: {} });
     setNotice(`${roadName(r)} leaves`);
+  }
+
+  // A car in departure `r`'s train that got a red label after its loco
+  // coupled on must not move from where it stands (#273): the road crew
+  // cuts it off at `now`, with every car beyond it from the loco, and the
+  // train leaves short, light if it was the first. The cars left stand on
+  // their track, the red car's hand brake on (#287; retunable: the train
+  // could wait for the fix instead).
+  function leaveRed(r, now) {
+    const loco = state.vehicles[`${r.id}/loco`];
+    if (!loco) return;
+    const t = trainOf(loco), order = t.vehicles[0] === loco.id ? t.vehicles.slice() : t.vehicles.slice().reverse();
+    const i = order.findIndex(redLabel);
+    if (i < 1) return;
+    splitBehind(order[i - 1], order[i]);
+    for (const id of order.slice(i)) delete state.vehicles[id].run;
+    r.vehicles = order.slice(0, i);
+    logCar(order[i], `Cut off ${timetableEntry(r.tt).number}: red label`, now);
   }
 
   // Each step: the station keeps each locked switch lying for its run (a
@@ -5740,6 +6000,15 @@
         if (want && state.switches[id].set !== want && !nodeOccupied(id)) state.switches[id].set = want;
       }
       if (r.status !== "running" && r.status !== "shed") continue;
+      // What stopped it on sight, looked at as it stops and then every
+      // ROAD_CHECK_SECONDS while it stands (stopCause()); none once it
+      // moves.
+      if (r.speed !== 0) { if (r.why) noteWait(r, state.clock, null, true); stopLooked.delete(r); }
+      else if (!(state.clock - stopLooked.get(r) < ROAD_CHECK_SECONDS)) {
+        stopLooked.set(r, state.clock);
+        const why = stopCause(r);
+        if (why || r.why) noteWait(r, state.clock, why, true);
+      }
       if (r.route === routeOf(r, "out")) {
         for (;;) {
           const t = r.vehicles.length && trainOf(state.vehicles[r.vehicles[0]]), v = t && state.vehicles[t.vehicles[0]];
@@ -5750,12 +6019,31 @@
           delete state.vehicles[v.id];
           r.vehicles = r.vehicles.filter(id => id !== v.id);
         }
-        if (!r.vehicles.length) { unlockRoute(r); r.status = "gone"; continue; }
+        if (!r.vehicles.length) { unlockRoute(r); addStood(r); r.status = "gone"; continue; }
       }
       if (!r.legSet && !(r.legSet = setLeg(r))) { r.speed = 0; continue; }
       driveRoad(r, dt);
     }
     state.road = state.road.filter(r => r.status !== "gone");
+  }
+  // A departure gone off the map (#329): the time it stood stopped on sight
+  // on its way out is the yard's, added to the line the register took as
+  // it pulled out: its lateness, the yard's part of it and the time it
+  // left, as if it had left that much later. Its cause becomes the stop's
+  // when that is longer than the delay it had (retunable: when a
+  // departure counts as left). The job and the cars' histories keep the
+  // time it pulled out.
+  function addStood(r) {
+    noteWait(r, state.clock, null, true);
+    const stood = Object.values(r.wait).reduce((t, w) => t + w, 0);
+    if (!(stood > 0)) return;
+    const number = timetableEntry(r.tt).number;
+    const line = state.register.find(l => l.kind === "departure" && l.number === number && l.booked === r.at);
+    if (!line) return;
+    const had = line.yardLate === undefined ? line.late : line.yardLate, yardLate = had + stood;
+    const worst = roadDelay({ ...r, kind: "arrival" }, 0).cause;
+    Object.assign(line, { late: line.late + stood, actual: line.actual + stood, yardLate,
+                          cause: yardLate < ON_TIME_SECONDS ? null : line.cause && had >= stood ? line.cause : worst });
   }
   // Drives run `r` one step on its leg: on sight, braking to stop
   // ROAD_SIGHT_MARGIN short of anything in its way, or right up to the
@@ -5811,10 +6099,17 @@
     c.reverser = next;
     return true;
   }
-  // The throttle opens only with the reverser in forward or reverse.
-  // Notching down ends a wheel slip (#117).
+  // The throttle opens only with the engine answering it (#311: running,
+  // its engine control at Run and warm) and the reverser in forward or
+  // reverse. Notching down ends a wheel slip (#117).
   function moveThrottle(delta) {
     const c = playerLoco().controls;
+    if (delta > 0 && !engineAnswers(c)) {
+      setNotice(!c.running || c.stopping ? "Engine stopped: start it on the Engine panel"
+        : !c.engineRun ? "Engine control is at Idle: set it to Run on the Engine panel"
+        : `Warming up: notch up at ${WATER_WARM_C} °C (now ${Math.floor(c.water)} °C)`);
+      return;
+    }
     if (delta > 0 && !c.reverser) { setNotice("Reverser is in neutral"); return; }
     const next = clampNotch(c.throttle + delta, 0, THROTTLE_NOTCHES);
     if (next < c.throttle) c.slip = false;
@@ -5826,6 +6121,71 @@
     const c = playerLoco().controls;
     c.sanding = on;
     if (on && c.sand > 0) c.slip = false;
+  }
+  // The cab panel (#311; Tom, 2026-12-30): the battery, the fuel pump and
+  // the engine control (true at Run), each switched on or off, and Start
+  // and Stop, each held. They work in order: to start, battery, fuel pump,
+  // engine control at Idle, Start held until the oil light goes out
+  // (stepPanel()), then Run; to stop, the same backwards: Idle, Stop held
+  // until the light comes on, fuel pump off, battery off. A control out
+  // of order does nothing, and the notice names the step missing: this
+  // gives it, or null when `control` may go `on` (true) or off.
+  function panelRefusal(control, on) {
+    const c = playerLoco().controls;
+    switch (control) {
+      case "battery": return !on && c.fuelPump ? "Fuel pump off first" : null;
+      case "fuelPump": return on ? (!c.battery ? "Battery on first" : null)
+        : c.running ? "Stop the engine first: engine control to Idle, then hold Stop" : null;
+      case "engineRun": return on && !c.running ? "Start the engine first: Run is the start’s last step" : null;
+      case "start": return c.running ? "The engine is running" : !c.battery ? "Battery on first" : !c.fuelPump ? "Fuel pump on first"
+        : c.fuel <= 0 ? "No fuel: the tank is dry" : c.fuelPressure < 1 ? "Wait for the fuel pressure"
+        : c.engineRun ? "Engine control to Idle first" : c.throttle ? "Throttle to idle first"
+        : c.rpm > 0 ? "Wait for the engine to stop turning" : null;
+      case "stop": return !c.running ? (c.rpm > 0 ? "The engine is stopping" : "The engine is stopped")
+        : c.engineRun ? "Engine control to Idle first" : null;
+    }
+    return null;
+  }
+  // Switches the battery, the fuel pump or the engine control (`control`)
+  // on or off, if it may go.
+  function setPanelSwitch(control, on) {
+    const c = playerLoco().controls;
+    if (c[control] === on) return false;
+    const no = panelRefusal(control, on);
+    if (no) { setNotice(no); return false; }
+    c[control] = on;
+    return true;
+  }
+  // Start, held (`on`) or let go. Let go before the oil light goes out, the
+  // engine stops, and must stop turning before another try. Let go even
+  // paused, so it never sticks on.
+  function setStart(on) {
+    const c = playerLoco().controls;
+    if (!on) {
+      if (c.cranking && !c.running && c.rpm > 0) setNotice("Start let go too soon: the engine stops. Let it stop turning, then try again");
+      c.cranking = false;
+      return false;
+    }
+    if (c.cranking) return false;
+    const no = panelRefusal("start", true);
+    if (no) { setNotice(no); return false; }
+    c.cranking = true;
+    return true;
+  }
+  // Stop, held (`on`) or let go. Let go before the oil light comes on, the
+  // engine picks up again.
+  function setStop(on) {
+    const c = playerLoco().controls;
+    if (!on) {
+      if (c.stopping && c.running) setNotice("Stop let go too soon: hold it until the oil light comes on");
+      c.stopping = false;
+      return false;
+    }
+    if (c.stopping) return false;
+    const no = panelRefusal("stop", true);
+    if (no) { setNotice(no); return false; }
+    c.stopping = true;
+    return true;
   }
   function moveLocoBrake(delta) {
     const c = playerLoco().controls;
@@ -6020,8 +6380,10 @@
   // skip stops when they can (#295; Tom, 2026-12-30). For an arrival,
   // or a departure's loco off shed, the time skipped goes into its
   // lateness, the yard's, as time lost stopped on sight (roadDelay()), as
-  // it would have in play; a departure pulling out was registered as it
-  // left, so its stand isn't counted (#329).
+  // it would have in play; for a departure pulling out it is added to its
+  // register line once it is off the map (addStood(), #329). A skip
+  // refused while a road train stands stopped on sight says what stopped
+  // it (#330), or, while it moves, to wait for it to stand.
   // Nothing else moves or changes: no physics runs during a skip; the
   // locos' heat and fuel are worked out at once (restLocos()).
   function skipTo(at) {
@@ -6034,7 +6396,12 @@
       if (clear !== null && clear > state.clock) stopped.set(r, clear);
     }
     const moving = state.road.find(r => (r.status === "running" || r.status === "shed") && !stopped.has(r));
-    if (moving) { setNotice(`Wait for ${moving.status === "shed" ? "the road loco" : roadName(moving)} to stand`); return false; }
+    if (moving) {
+      const why = stopCause(moving), number = timetableEntry(moving.tt).number;
+      setNotice(why ? `${moving.status === "shed" ? `Road loco for ${number}` : roadName(moving)} ${SIGHT_REFUSAL[why]}`
+        : `Wait for ${moving.status === "shed" ? "the road loco" : roadName(moving)} to stand`);
+      return false;
+    }
     for (const id in state.vehicles) {
       if (state.vehicles[id].speed !== 0 && !state.vehicles[id].run) { setNotice("Wait for the cars to stop"); return false; }
     }
@@ -6118,7 +6485,7 @@
   // The yard is saved as it stands, mid-move included: every vehicle with
   // its speed, the trains, couplings' slack and air, switches, hand brakes,
   // the loco's controls and its traction (load, slip, sand, motor heat and
-  // fuel; sand held on is let go), the clock, the cars' traffic, the jobs and the
+  // fuel; its cab panel, #311; sand, Start and Stop held on are let go), the clock, the cars' traffic, the jobs and the
   // road trains. That is all of STATE but the notice. A yard saved before
   // road trains isn't carried over: its cars stand where they didn't
   // expect them, and none are away. A save
@@ -6137,7 +6504,7 @@
   // The benchmark page (index.html?bench, CHECKS) saves under keys of its
   // own, never over the player's yard.
   const BENCH = new URLSearchParams(location.search).has("bench");
-  const saveKeyOf = id => `switching-game.${YARDS[id].SAVE_NAME}.25` + (BENCH ? ".bench" : "");
+  const saveKeyOf = id => `switching-game.${YARDS[id].SAVE_NAME}.27` + (BENCH ? ".bench" : "");
   const SAVE_KEY = saveKeyOf(YARD_ID);
   const CARS_KEY = SAVE_KEY + ".cars";
   let saves = 0;
@@ -6253,7 +6620,8 @@
       if (!(v.s >= 0 && v.s <= segmentLength(v.seg)) || !Number.isFinite(v.speed)) return false;
       if (Math.abs(v.dir) !== 1 || Math.abs(v.flip) !== 1 || !!type.loco !== isObj(v.controls)) return false;
       const c = v.controls;
-      if (c && (!["load", "pull", "sand", "heat", "fuel", "rpm"].every(k => Number.isFinite(c[k]) && c[k] >= 0) || !Number.isFinite(c.rpmRate)
+      if (c && (!["load", "pull", "sand", "heat", "fuel", "rpm", "fuelPressure", "oil", "water", "reservoir"].every(k => Number.isFinite(c[k]) && c[k] >= 0) || !Number.isFinite(c.rpmRate)
+          || !["battery", "fuelPump", "engineRun", "cranking", "stopping", "running"].every(k => typeof c[k] === "boolean")
           || !Number.isInteger(c.throttle) || c.throttle < 0 || c.throttle > THROTTLE_NOTCHES
           || typeof c.slip !== "boolean" || typeof c.tripped !== "boolean" || typeof c.sanding !== "boolean"
           || (c.emptyAt !== null && !Number.isFinite(c.emptyAt)))) return false;
@@ -6284,7 +6652,7 @@
       if (!saved || !cars || saved.saved !== cars.saved) return false;
       const st = { ...saved.state, cars: cars.cars, pool: cars.pool };
       if (fitsYard(st)) {
-        for (const id in st.vehicles) if (st.vehicles[id].controls) st.vehicles[id].controls.sanding = false;
+        for (const id in st.vehicles) if (st.vehicles[id].controls) Object.assign(st.vehicles[id].controls, { sanding: false, cranking: false, stopping: false });
         state = st; saves = cars.saved; carsDirty = false; return true;
       }
     } catch (e) { /* unreadable or blocked: start fresh */ }
@@ -6472,8 +6840,14 @@
   // saved, so each session starts from the automatic turn.
   const camera = { zoom: START_ZOOM, follow: true, cx: 0, cy: 0, map: 0, twist: 0 };
   // The north arrow, in the top right corner: its centre from the right
-  // and the top, and its size, in CSS px. The dev labels keep clear of it.
+  // and the top, and its size, in CSS px. The switch names, the dev labels
+  // and the track discs (#333) keep clear of northArrowBox(), the arrow
+  // and its N wherever it points (#136).
   const NORTH_ARROW = { right: 26, top: 34, size: 10 };
+  const northArrowBox = () => {
+    const A = NORTH_ARROW, r = A.size * 2 + 8;
+    return { x0: screenW - A.right - r, x1: screenW - A.right + r, y0: A.top - r, y1: A.top + r };
+  };
   // A notice (#277): centred under the clock, within the screen's width
   // less NOTICE.margin each side, which keeps it clear of the zoom buttons
   // as the clock bar is (#clockBar); one too wide wraps at a space onto
@@ -6953,20 +7327,22 @@
     fuelGauge.classList.toggle("warn", fuelShare < FUEL_LOW);
     // The load meter: motor current as a share of continuous, and past it
     // the band it's in, the minutes allowed from cold. The light shows a
-    // wheel slip, or else the power cut by hot motors or an empty tank.
+    // wheel slip, or else the power cut by hot motors, an empty tank or
+    // the brake air low (#338) or the engine stopped (#311).
     const r = c.pull / tr.continuous, band = [...LOAD_METER_BANDS].reverse().find(b => r <= b.r);
     loadNeedle.style.width = meterAt(r);
     loadMeter.classList.toggle("over", r > 1);
     loadText.textContent = c.tripped ? "power cut" : r > 1 ? (band ? `${band.minutes} min` : `< ${LOAD_METER_MINUTES[LOAD_METER_MINUTES.length - 1]} min`) : "";
-    const light = c.slip ? "Wheel slip" : c.tripped ? "Motors hot" : c.fuel <= 0 ? "No fuel" : "Wheel slip";
+    const light = c.slip ? "Wheel slip" : c.tripped ? "Motors hot" : c.fuel <= 0 ? "No fuel" : airLow(c) ? "Air low" : !c.running ? "Engine off" : "Wheel slip";
     if (slipLight.textContent !== light) slipLight.textContent = light;
     slipLight.classList.toggle("on", c.slip);
-    slipLight.classList.toggle("danger", !c.slip && (c.tripped || c.fuel <= 0));
+    slipLight.classList.toggle("danger", !c.slip && (c.tripped || c.fuel <= 0 || !c.running || airLow(c)));
     sandBtn.classList.toggle("on", c.sanding && c.sand > 0);
     const sandText = c.sand > 0 ? `Sand <small>${Math.round(c.sand * 100)}%</small>` : "No sand";
     if (sandBtn.innerHTML !== sandText) sandBtn.innerHTML = sandText;
     renderClock();
     renderJobs();
+    renderEngine();
     renderMainChip();
     renderDevPanel();
     followBtn.classList.toggle("on", camera.follow && !camera.map);
@@ -7558,12 +7934,12 @@
   // numbers on top of each other; one off the screen stays put, as moving
   // it could bring it on. A disc under the buttons at the top left, the
   // Jobs button, the arrow to the loco and its distance (#231), Paused,
-  // the clock, Skip, an open chip (#258) or the notice while it shows, or
-  // one cut off by the screen's top edge (#328), moves on the same way
-  // (#210), or else back toward its fouling point, and failing a clear
-  // spot is left out, so neither half hides the other. By track id: the
-  // world point `p` and the screen point `c`, or null where it's left
-  // out. Worked out once for each view.
+  // the clock, Skip, an open chip (#258), the notice while it shows, the
+  // north arrow (#333), or one cut off by the screen's top edge (#328),
+  // moves on the same way (#210), or else back toward its fouling point,
+  // and failing a clear spot is left out, so neither half hides the
+  // other. By track id: the world point `p` and the screen point `c`, or
+  // null where it's left out. Worked out once for each view.
   const BADGE_PAST = 12;   // m; retunable
   let badgeMemo = { view: null, at: null };
   function trackBadges() {
@@ -7580,7 +7956,7 @@
     // side, is off the screen and stays put (#328).
     const topEdge = { x0: 0, x1: screenW, y0: 0, y1: 0 };
     const buttons = nameButtonBoxes().map((b, i) => i === 0 ? { ...b, x0: 0 } : b)
-      .concat(clockBoxes(), openChipBoxes(), locoArrowBoxes(), pausedBox() || [], noticeBox() || [], topEdge);
+      .concat(clockBoxes(), openChipBoxes(), locoArrowBoxes(), pausedBox() || [], noticeBox() || [], northArrowBox(), topEdge);
     const offButtons = c => buttons.every(b => c.x + discR <= b.x0 || c.x - discR >= b.x1 || c.y + discR <= b.y0 || c.y - discR >= b.y1);
     const offTargets = c => targets.every(t => Math.hypot(t.x - c.x, t.y - c.y) >= clearance);
     const offPlaced = c => placed.every(o => Math.hypot(o.x - c.x, o.y - c.y) >= discR * 2 + 4);
@@ -7830,7 +8206,7 @@
       if (!onMap && padlocked(id)) { const l = padlockSpot(id); keep(l, l.w * 0.6); }
     }
     for (const id in YARD_TRACKS) if (trackBadges()[id]) keep(trackBadges()[id].c, discR);
-    { const A = NORTH_ARROW, ar = A.size * 2 + 8; used.push({ x0: screenW - A.right - ar, x1: screenW - A.right + ar, y0: A.top - ar, y1: A.top + ar }); }
+    used.push(northArrowBox());
     used.push(...nameButtonBoxes(), ...openChipBoxes(), ...locoArrowBoxes());
     const pb = pausedBox(), nb = noticeBox();
     if (pb) used.push(pb);
@@ -7936,10 +8312,7 @@
     const keep = (x, y, r) => { const c = view.toScreen(x, y); used.push({ x0: c.x - r, x1: c.x + r, y0: c.y - r, y1: c.y + r }); };
     const swR = camera.map ? 4 : Math.max(6, k * 1.6) * 1.2, discR = camera.map ? 9 : Math.max(8, Math.min(12, k * 2));
     for (const id in SWITCHES) keep(NODES[id].x, NODES[id].y, swR);          // the switch targets and track discs, kept clear
-    { // the north arrow and its N, wherever it points (#136)
-      const A = NORTH_ARROW, r = A.size * 2 + 8;
-      used.push({ x0: screenW - A.right - r, x1: screenW - A.right + r, y0: A.top - r, y1: A.top + r });
-    }
+    used.push(northArrowBox());   // the north arrow and its N, wherever it points (#136)
     for (const id in YARD_TRACKS) { const b = trackBadges()[id]; if (b) keep(b.p.x, b.p.y, discR); }
     if (!camera.map) {
       const cs = couplings(), ring = Math.max(2.5, k * 0.5) * 2.4 + 2;
@@ -8266,7 +8639,7 @@
   // invented, to tune by ear; all retunable.
   const ENGINE_GALLOP = [0.1, 0.3];             // alternate firings' interval and strength, ±: invented, fitted to the recording's orders
   // Starting (#310): a firing that doesn't burn (engineFiring, SIMULATION:
-  // none while cranking or out of fuel, some misfiring as it catches) is
+  // none while cranking, stopping or out of fuel, some misfiring as it catches) is
   // only the air pushed out, ENGINE_COMPRESSION as strong and without the
   // burn's roar, and while the main generator cranks it, its hum rises
   // with the rpm, ENGINE_STARTER_ORDER times a turn. Once it burns it is
@@ -8907,7 +9280,7 @@
       const unsure = reach.filter(o => o.d <= bestD + SWITCH_MENU_SLACK_PX);
       if (unsure.length > 1) { const at = view.toWorld(tx, ty); best = () => openSwitchMenu(unsure.map(o => o.id), at); }
     }
-    menuFor = null; switchMenu = null; cardFor = null; sheet = null; askFor = null;
+    menuFor = null; switchMenu = null; cardFor = null; sheet = null; askFor = null; engineOpen = false;
     if (skipOpen) closeSkipMenu();
     if (best) (bestShows ? best : unlessPaused(best))();
   }
@@ -9003,20 +9376,23 @@
   // the yard; `short`, with the train's number for its name.
   function roadChip(r, short = false) {
     const tt = timetableEntry(r.tt), track = `Track ${YARD_TRACKS[ARRIVAL_TRACK].number}`, yard = r.why && ROAD_CAUSES[r.why];
-    const stopped = r.blocked && r.speed === 0, name = short ? tt.number : trainName(tt);
+    // Stopped on sight, it names what stopped it, as the register will
+    // (stopCause(), #326).
+    const stopped = !!SIGHT_TEXT[r.why] || (r.blocked && r.speed === 0), name = short ? tt.number : trainName(tt);
+    const stop = `stopped: ${SIGHT_TEXT[r.why] || "route not clear"}`;
     if (r.kind === "arrival") return {
       refused: { text: `${name} · held at ${heldAt(tt)}: ${WAIT_TEXT[r.why] || "waiting"}`, warn: !!yard },
       accepted: { text: short ? `${name} · offered for ${track}, ${clockText(r.enters + inTime(r))}` : `${name} · offered, for ${track} at ${clockText(r.enters + inTime(r))}` },
-      running: { text: `${name} · ${stopped ? "stopped: route not clear" : `coming in to ${track}`}`, warn: stopped },
+      running: { text: `${name} · ${stopped ? stop : `coming in to ${track}`}`, warn: stopped },
       cutting: { text: `${name} · in, its loco cutting off` } }[r.status];
     const late = state.clock >= r.at;
     return {
       waiting: { text: `${tt.number} · road loco waits: ${WAIT_TEXT[r.why] || "build not ready"}`, warn: !!yard && state.clock >= readyBy(jobById(r.job) || { due: r.at }) },
-      shed: { text: `${tt.number} · road loco ${stopped ? "stopped: route not clear" : "off shed"}`, warn: stopped },
+      shed: { text: `${tt.number} · road loco ${stopped ? stop : "off shed"}`, warn: stopped },
       hooking: { text: `${tt.number} · road crew hooking up` },
       check: { text: `${name} · station check, leaves ${clockText(r.at)}` },
       ready: { text: `${name} · ${late && r.why ? `waits: ${WAIT_TEXT[r.why]}` : `ready, leaves ${clockText(r.at)}`}`, warn: late && !!yard },
-      running: { text: `${name} · ${stopped ? "stopped: route not clear" : "leaving"}`, warn: stopped } }[r.status];
+      running: { text: `${name} · ${stopped ? stop : "leaving"}`, warn: stopped } }[r.status];
   }
   // What the chip says, and whether it warns. `short` names trains by
   // their number alone, for a chip too narrow for their full names (#167).
@@ -9156,7 +9532,8 @@
     const ends = Object.values(vehicleEnds(v)).map(e => { const q = pointOn(e.seg, e.s); return view.toScreen(q.x, q.y); });
     const xs = [p.x, ...ends.map(q => q.x)], ys = [p.y, ...ends.map(q => q.y)];
     const carBox = { x0: Math.min(...xs) - CARD_GAP_PX, x1: Math.max(...xs) + CARD_GAP_PX, y0: Math.min(...ys) - CARD_GAP_PX, y1: Math.max(...ys) + CARD_GAP_PX };
-    const jobsBox = { x0: jobsBtn.offsetLeft, x1: jobsBtn.offsetLeft + jobsBtn.offsetWidth, y0: jobsBtn.offsetTop, y1: jobsBtn.offsetTop + jobsBtn.offsetHeight };
+    const boxOf = el => ({ x0: el.offsetLeft, x1: el.offsetLeft + el.offsetWidth, y0: el.offsetTop, y1: el.offsetTop + el.offsetHeight });
+    const jobsBox = boxOf(jobsBtn), engineBox = boxOf(engineBtn);
     const top = noticeFoot(), clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
     const place = (x, y) => {
       const x0 = clamp(x, 52, screenW - w - 8), y0 = Math.max(clearTop(), Math.min(screenH - h - 8, Math.max(top, y)));
@@ -9167,7 +9544,7 @@
     const right = place(carBox.x1, p.y - h / 2), left = place(carBox.x0 - w, p.y - h / 2);
     let best = null, bestCost = Infinity;
     for (const r of screenW > screenH ? [right, left, above, below] : [above, below, right, left]) {
-      const cost = covers(r, carBox) * 1e3 + covers(r, jobsBox);
+      const cost = covers(r, carBox) * 1e3 + covers(r, jobsBox) + covers(r, engineBox);
       if (cost < bestCost) { best = r; bestCost = cost; }
     }
     carCard.style.left = `${best.x0}px`;
@@ -9210,7 +9587,8 @@
           : `${trainName(tt)} leaves${j ? (j.taken ? "<small>It waits for your build</small>" : crew) : ""}`)
         : j ? `${j.title} falls due${crew}` : e.industry ? `Work done at ${INDUSTRIES[e.industry].name}<small>A pull job opens</small>`
         : e.kind === "fuelled" ? `Loco fuelled<small>A full tank, and sand</small>`
-        : e.kind === "fuel" ? `Fuel brought out<small>The engine runs again</small>`
+        : e.kind === "fuel" ? `Fuel brought out<small>Then start the engine</small>`
+        : e.kind === "warm" ? `Engine warm<small>The throttle notches up</small>`
         : e.kind === "turned" ? `Loco turned<small>On the turntable</small>`
         : e.kind === "fixed" ? `${carName(e.car)} fixed<small>Its red label turns blue</small>`
         : `Shift change<small>The next jobs open</small>`;
@@ -9233,7 +9611,7 @@
   skipBtn.addEventListener("pointerdown", e => {
     e.preventDefault();
     unlessPaused(() => {
-      skipOpen = !skipOpen; marksShown = SKIP_MARKS_SHOWN; menuFor = null; switchMenu = null; cardFor = null; sheet = null;
+      skipOpen = !skipOpen; marksShown = SKIP_MARKS_SHOWN; menuFor = null; switchMenu = null; cardFor = null; sheet = null; engineOpen = false;
       placeSkipMenu();
     })();
   });
@@ -9477,7 +9855,9 @@
     }
     for (const r of state.road) {
       const late = state.clock - r.at;
-      if (late < ON_TIME_SECONDS || (r.kind === "departure" && r.status === "running")) continue;
+      // An arrival cutting off is in the register already (arrivedRoad(),
+      // #325), as is a departure pulling out.
+      if (late < ON_TIME_SECONDS || (r.kind === "departure" && r.status === "running") || r.status === "cutting") continue;
       const wait = { ...r.wait };
       if (r.why) wait[r.why] = (wait[r.why] || 0) + Math.max(0, state.clock - r.checkedAt);
       const d = roadDelay({ ...r, wait }, late);
@@ -9604,15 +9984,117 @@
   });
   jobsBtn.addEventListener("pointerdown", e => {
     e.preventDefault();
-    sheet = sheet ? null : {}; menuFor = null; switchMenu = null; cardFor = null;
+    sheet = sheet ? null : {}; menuFor = null; switchMenu = null; cardFor = null; engineOpen = false;
     if (skipOpen) closeSkipMenu();
   });
   jobChip.addEventListener("pointerdown", e => {
     e.preventDefault();
     const j = openJobs().find(j => j.taken);
-    sheet = j ? { job: j.id } : null; menuFor = null; switchMenu = null; cardFor = null;
+    sheet = j ? { job: j.id } : null; menuFor = null; switchMenu = null; cardFor = null; engineOpen = false;
     if (skipOpen) closeSkipMenu();
   });
+
+  // The Engine button, at the yard's foot beside the zoom column, and the cab
+  // panel it opens (#311): the five controls in their order, battery, fuel
+  // pump, engine control, Start and Stop, each in English with FA's name
+  // small beneath (analogue: FA's RSD-16 crews' names, La Fraternidad
+  // 1985), over the gauges they answer to, and a line naming the next
+  // step. A switch is tapped; Start and Stop are held while the finger
+  // that pressed it stays down, let go wherever it lifts, even paused. The panel is built once
+  // and only its values change, so a held button stays the same element.
+  // The button's dot: sage running and answering the throttle, ochre
+  // running on Idle, warming or starting, grey stopped. Retunable.
+  const engineBtn = document.getElementById("engineBtn"), enginePanel = document.getElementById("enginePanel");
+  let engineOpen = false, engineHeld = null;   // engineHeld: the held button and the finger holding it
+  const PANEL_CONTROLS = [
+    { ctl: "battery", name: "Battery", fa: "llave cuchilla" },
+    { ctl: "fuelPump", name: "Fuel pump", fa: "llaves F.P.B." },
+    { ctl: "engineRun", name: "Engine control", fa: "llave control" },
+    { hold: "start", name: "Start", fa: "botón de arranque" },
+    { hold: "stop", name: "Stop", fa: "botón de parada" },
+  ];
+  enginePanel.innerHTML = `<div class="grab"></div><header><h2>Engine</h2><span class="state"></span>` +
+    `<button data-act="close" aria-label="Close">✕&#xFE0E;</button></header>` +
+    `<div class="gauges"><div data-g="fuel"><span>Fuel pressure</span><div class="dial"><i></i></div></div>` +
+    `<div data-g="oil" class="light">Low oil</div>` +
+    `<div data-g="water"><span>Water <b></b></span><div class="dial"><i></i><u style="left:${(WATER_WARM_C - WATER_COLD_C) / (WATER_RUN_C - WATER_COLD_C) * 100}%"></u></div></div>` +
+    `<div data-g="rpm"><span>Engine</span><b></b></div></div>` +
+    `<div class="steps">${PANEL_CONTROLS.map((k, i) => `<button ${k.ctl ? `data-ctl="${k.ctl}"` : `data-hold="${k.hold}"`}>` +
+      `<i>${i + 1}</i><b>${k.name}</b><small>${k.fa}</small><em></em></button>`).join("")}</div><p class="hint"></p>`;
+  const panelEls = {
+    state: enginePanel.querySelector(".state"), hint: enginePanel.querySelector(".hint"),
+    fuel: enginePanel.querySelector('[data-g="fuel"] i'), oil: enginePanel.querySelector('[data-g="oil"]'),
+    water: enginePanel.querySelector('[data-g="water"] i'), waterText: enginePanel.querySelector('[data-g="water"] b'),
+    rpm: enginePanel.querySelector('[data-g="rpm"] b'),
+    buttons: Object.fromEntries(PANEL_CONTROLS.map(k => [k.ctl || k.hold, enginePanel.querySelector(`[data-${k.ctl ? "ctl" : "hold"}="${k.ctl || k.hold}"]`)])),
+  };
+  const setText = (el, t) => { if (el.textContent !== t) el.textContent = t; };
+  // The engine's state in a word or two, the next step on the panel (the
+  // control it names is marked), and the button's dot.
+  function enginePanelSteps(c) {
+    const warm = `water ${Math.floor(c.water)} of ${WATER_WARM_C} °C`;
+    if (c.running && c.stopping) return { state: "Stopping", hint: "Hold Stop until the oil light comes on", next: "stop", dot: "warn" };
+    if (c.running && c.cranking) return { state: "Caught", hint: "Let go of Start", next: null, dot: "warn" };
+    if (c.running && !c.engineRun) return { state: "Running at Idle", hint: "Next: engine control to Run. To stop: hold Stop", next: "engineRun", dot: "warn" };
+    if (c.running && !engineAnswers(c)) return { state: "Warming up", hint: `The throttle waits for warm water: ${warm}. Skip covers it`, next: null, dot: "warn" };
+    if (c.running) return { state: "Running", hint: "To stop: Idle, then hold Stop", next: "engineRun", dot: "on" };
+    if (c.cranking) return { state: "Cranking", hint: "Hold Start until the oil light goes out", next: "start", dot: "warn" };
+    if (c.rpm > 0) return { state: "Stopping", hint: "Wait for the engine to stop turning", next: null, dot: "" };
+    const off = { state: "Stopped", dot: "" };
+    if (!c.battery) return { ...off, hint: "Next: battery on", next: "battery" };
+    if (!c.fuelPump) return { ...off, hint: "Next: fuel pump on, or battery off to finish", next: "fuelPump" };
+    if (c.fuel <= 0) return { ...off, hint: "No fuel: the tank is dry", next: null };
+    if (c.fuelPressure < 1) return { ...off, hint: "Fuel pressure building…", next: null };
+    if (c.engineRun) return { ...off, hint: "Next: engine control to Idle", next: "engineRun" };
+    if (c.throttle) return { ...off, hint: "Next: throttle to idle", next: null };
+    return { ...off, hint: "Next: hold Start. Or fuel pump off, then battery off, to finish", next: "start" };
+  }
+  function renderEngine() {
+    const c = playerLoco().controls, steps = enginePanelSteps(c);
+    engineBtn.className = steps.dot;
+    setText(engineBtn, "Engine");
+    enginePanel.classList.toggle("open", engineOpen);
+    if (!engineOpen) return;
+    setText(panelEls.state, steps.state);
+    setText(panelEls.hint, steps.hint);
+    panelEls.fuel.style.width = `${c.fuelPressure * 100}%`;
+    panelEls.oil.classList.toggle("on", (c.battery || c.running) && c.oil < OIL_LIGHT_SHARE);
+    panelEls.water.style.width = `${Math.max(0, Math.min(1, (c.water - WATER_COLD_C) / (WATER_RUN_C - WATER_COLD_C))) * 100}%`;
+    setText(panelEls.waterText, `${Math.floor(c.water)} °C`);
+    setText(panelEls.rpm, `${Math.round(c.rpm)} rpm`);
+    const states = { battery: c.battery ? "On" : "Off", fuelPump: c.fuelPump ? "On" : "Off", engineRun: c.engineRun ? "Run · MARCHA" : "Idle",
+                     start: c.cranking ? "Held" : "Hold", stop: c.stopping ? "Held" : "Hold" };
+    for (const k in panelEls.buttons) {
+      const b = panelEls.buttons[k];
+      setText(b.querySelector("em"), states[k]);
+      b.classList.toggle("on", k === "start" ? c.cranking : k === "stop" ? c.stopping : !!c[k]);
+      b.classList.toggle("next", steps.next === k);
+    }
+  }
+  engineBtn.addEventListener("pointerdown", e => {
+    e.preventDefault();
+    engineOpen = !engineOpen; sheet = null; menuFor = null; switchMenu = null; cardFor = null;
+    if (skipOpen) closeSkipMenu();
+  });
+  enginePanel.addEventListener("pointerdown", e => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    e.preventDefault();
+    if (b.dataset.act === "close") { engineOpen = false; return; }
+    if (b.dataset.ctl) unlessPaused(() => setPanelSwitch(b.dataset.ctl, !playerLoco().controls[b.dataset.ctl]))();
+    else if (b.dataset.hold && !paused && !engineHeld) {     // one held at a time; a second finger does nothing
+      engineHeld = { hold: b.dataset.hold, pointer: e.pointerId };
+      (engineHeld.hold === "start" ? setStart : setStop)(true);
+    }
+  });
+  // Only the finger that pressed it lets it go (or the page losing focus).
+  const letGoEngine = e => {
+    if (!engineHeld || (e && e.pointerId !== undefined && e.pointerId !== engineHeld.pointer)) return;
+    (engineHeld.hold === "start" ? setStart : setStop)(false);
+    engineHeld = null;
+  };
+  for (const ev of ["pointerup", "pointercancel"]) window.addEventListener(ev, letGoEngine);
+  window.addEventListener("blur", () => letGoEngine(null));
 
   // The dev overlay (#42): a long press of DEV_PRESS_SECONDS on the version
   // number turns it on or off; a tap on the panel's header folds it; Save
@@ -9928,7 +10410,7 @@
     moveLocoBrake, moveTrainBrake, emergency, release, trainEnds, toggleAir, toggleHandBrake, brakeReach, skipTo, eventsAhead,
     takeJob, handBack, reportDone, ROAD_LEGS, ROAD_IN_TIME, ROAD_OUT_TIME, LOCO_RUN_TIME, jobStatus, dispositionOf, dispositionMet, blockInOrder, damageCar, TRACK_GEOM,
     get paused() { return paused; }, togglePause, askForAuthority, reportClear, homeSignal, THROUGH_PATHS, padlocked, NODES, get view() { return view; }, saveYard, loadYard, newYard, fitsYard, SAVE_KEY, worldProblems, stateProblems,
-    setSand, atFuelPoint, restLocos, FUEL_POINT, ADHESION, turnTable, onBridge, TURNTABLE,
+    setSand, atFuelPoint, restLocos, FUEL_POINT, ADHESION, turnTable, onBridge, TURNTABLE, setPanelSwitch, setStart, setStop,
     get sound() { return { on: soundOn, running: !!audio && audio.ctx.state === "running", ready: Object.keys(soundBuffers),
                            recorded: Object.keys(soundBuffers).filter(k => soundBuffers[k].recorded), engineRpm: Math.round(playerLoco().controls.rpm), voices }; },
     toggleSound, soundCues };
