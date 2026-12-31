@@ -60,8 +60,15 @@ number is retunable.
   throttle was left open (an engine run dry stays dry). The panel is for
   shutting it down on a long wait, to save idle fuel, and starting it
   again. A stopped engine burns nothing, over a skip too.
-- **A stopped engine costs nothing else** for now: the battery doesn't
-  run down and the brakes work as before (#338 asks whether they should).
+- **A stopped engine leaks its brake air** (#338; Tom, 2026-12-31): the
+  main reservoir, pumped full in 40 s at idle, leaks with the engine
+  stopped, down to the low mark (5 of FA's 8.5 kg/cm²) in an hour and on
+  toward empty. Below the mark the loco and train brakes hold on full,
+  whatever the levers say, and the engine gives no power; the bar's light
+  reads "Air low", and a notice says so as it falls low and when a short
+  idle brings it back. A skip works it out at once. A new shift, and fuel
+  brought out to a game loco, find it full. The battery doesn't drain.
+  The pump and leak times are invented, retunable.
 - **The load builds** toward the notch's over about 4 s, and falls in
   about 1 s, after a notch change; a meter under the throttle shows it.
   **Pull follows the rpm:** the load can't pass the power of the notch the

@@ -102,7 +102,8 @@
     // at Run (`engineRun`, false at Idle), Start held (`cranking`) or Stop
     // (`stopping`), whether the engine is `running`, holding by itself,
     // and its fuel pressure, oil pressure (each a share of full) and
-    // cooling `water` (°C). A loco starts idling and warm, with a full
+    // cooling `water` (°C), and its main `reservoir` of brake air, a share
+    // of full (#338). A loco starts idling and warm, with a full
     // tank and box: a new shift finds the engine running (Tom,
     // 2026-12-30).
     const tr = VEHICLE_TYPES[type].traction;
@@ -111,7 +112,7 @@
       load: 0, pull: 0, slip: false, sanding: false, sand: 1, heat: 0, tripped: false, fuel: tr ? tr.tank : 0, emptyAt: null,
       rpm: tr ? ENGINE_RPM[0] : 0, rpmRate: 0,
       battery: !!tr, fuelPump: !!tr, engineRun: !!tr, cranking: false, stopping: false, running: !!tr,
-      fuelPressure: tr ? 1 : 0, oil: tr ? 1 : 0, water: tr ? WATER_RUN_C : WATER_COLD_C };
+      fuelPressure: tr ? 1 : 0, oil: tr ? 1 : 0, water: tr ? WATER_RUN_C : WATER_COLD_C, reservoir: 1 };
   }
   // Lays vehicles `ids` out as one train, coupled and bunched, back from
   // its head end, which stands `s` metres along `segment` facing `dir` (+1
