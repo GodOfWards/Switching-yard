@@ -1254,9 +1254,30 @@
   // north arrow (#333), or one cut off by the screen's top edge (#328),
   // moves on the same way (#210), or else back toward its fouling point,
   // and failing a clear spot is left out, so neither half hides the
-  // other. By track id: the world point `p` and the screen point `c`, or
-  // null where it's left out. Worked out once for each view.
+  // other. On the Map, where a yard's tracks can be a few px apart (#355),
+  // a disc that finds no spot clear of the discs placed so far is left out
+  // too, rather than lying on one; there each group of tracks (S1 to S4,
+  // F1 to F16, the plain numbers) places its two ends first, so a crowded
+  // group still shows where it starts and stops. In play the order is the
+  // tracks' own. By track id: the world point `p` and the screen point
+  // `c`, or null where it's left out. Worked out once for each view.
   const BADGE_PAST = 12;   // m; retunable
+  // The yard tracks with each group's ends first: a group is the tracks
+  // whose numbers share the letters before the digits. Implementation
+  // choice, retunable.
+  const DISC_ENDS_FIRST = (() => {
+    const groups = {};
+    for (const id in YARD_TRACKS) {
+      const m = /^(\D*)(\d*)/.exec(String(YARD_TRACKS[id].number));
+      (groups[m[1]] = groups[m[1]] || []).push({ id, n: Number(m[2]) });
+    }
+    const ends = [], rest = [];
+    for (const g of Object.values(groups)) {
+      const lo = Math.min(...g.map(t => t.n)), hi = Math.max(...g.map(t => t.n));
+      for (const t of g) (t.n === lo || t.n === hi ? ends : rest).push(t.id);
+    }
+    return ends.concat(rest);
+  })();
   let badgeMemo = { view: null, at: null };
   function trackBadges() {
     if (badgeMemo.view === view) return badgeMemo.at;
@@ -1279,7 +1300,7 @@
     const clear = c => offTargets(c) && offButtons(c) && offPlaced(c);
     const offScreen = c => c.x + discR < 0 || c.x - discR > screenW || c.y + discR < 0 || c.y - discR > screenH;
     const at = {}, moving = [];
-    for (const id in YARD_TRACKS) {
+    for (const id of camera.map ? DISC_ENDS_FIRST : Object.keys(YARD_TRACKS)) {
       const p = trackPoint(id, TRACK_GEOM[id].fouling + BADGE_PAST), c = view.toScreen(p.x, p.y);
       at[id] = { p, c };
       if (offTargets(c) && offButtons(c) && (offScreen(c) || offPlaced(c))) placed.push(c); else moving.push(id);
@@ -1299,7 +1320,7 @@
         const p = trackPoint(id, s), c = view.toScreen(p.x, p.y);
         if (fits(c)) { at[id] = { p, c }; found = true; }
       }
-      if (!found && under) at[id] = null;
+      if (!found && (under || (camera.map && !offPlaced(at[id].c)))) at[id] = null;
       else placed.push(at[id].c);
     }
     badgeMemo = { view, at };
@@ -1511,8 +1532,12 @@
   function drawSwitchNames() {
     if (camera.map === 3) return;
     const k = view.k, onMap = camera.map > 0, px = onMap ? SWITCH_NAME_MAP_PX : SWITCH_NAME_PX, h = px + 2, used = [];
+    // On the Map a name also keeps SWITCH_NAME_MAP_GAP from the names
+    // placed before it (#355).
+    const names = [], apart = onMap ? SWITCH_NAME_MAP_GAP : 0;
+    const hits = (b, o, g) => b.x0 - g < o.x1 && b.x1 + g > o.x0 && b.y0 - g < o.y1 && b.y1 + g > o.y0;
     const free = b => b.x0 >= 0 && b.x1 <= screenW && b.y0 >= MAP_INSET.top && b.y1 <= screenH &&
-      !used.some(o => b.x0 < o.x1 && b.x1 > o.x0 && b.y0 < o.y1 && b.y1 > o.y0);
+      !used.some(o => hits(b, o, 0)) && !names.some(o => hits(b, o, apart));
     const keep = (c, r) => used.push({ x0: c.x - r, x1: c.x + r, y0: c.y - r, y1: c.y + r });
     const r = switchTargetR(), discR = trackDiscR();
     for (const id in SWITCHES) {
@@ -1573,7 +1598,7 @@
         if (across < 0.5) break;
       }
       if (!best) continue;
-      used.push(best.b);
+      names.push(best.b);
       ctx.strokeStyle = PALETTE.bg; ctx.lineWidth = 3; ctx.strokeText(id, best.x, best.y + 0.5);
       ctx.fillStyle = PALETTE.light; ctx.fillText(id, best.x, best.y + 0.5);
     }

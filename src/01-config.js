@@ -33,9 +33,12 @@
   const DEV_LABEL_PX = 11;
   const DEV_PROBLEMS_SECONDS = 1;
   // Switch names in play and on the Map's yard steps (#139): SWITCH_NAME_PX
-  // high in play, SWITCH_NAME_MAP_PX on the Map. Retunable.
+  // high in play, SWITCH_NAME_MAP_PX on the Map, where each name also
+  // keeps SWITCH_NAME_MAP_GAP px clear of the other names, so close ones
+  // don't run together (#355). Retunable.
   const SWITCH_NAME_PX = 12;
   const SWITCH_NAME_MAP_PX = 10;
+  const SWITCH_NAME_MAP_GAP = 2;
   const GAUGE = 1.676;                  // m, Argentine broad gauge (Junín's)
   const TIE_SPACING = 0.65;             // m between tie centres; approximate
   const TIE_LENGTH = 2.75;              // m; approximate
