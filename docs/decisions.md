@@ -3,6 +3,19 @@
 Design calls Tom has made, newest first, with where they were made. The
 values these produced live in CONFIG and WORLD DATA in `index.html`.
 
+## 2026-12-31: A stopped engine leaks its brake air; shift changes start it (#338, #311)
+
+Made in the project chat ("Agreed", on the coordinator's suggestion).
+Built in [design/traction.md](design/traction.md).
+
+- **A stopped engine slowly leaks its brake air** (#338), over about an
+  hour, and needs a short idle to pump it back up. #360 builds it with
+  the brakes holding on and no power below the low mark; that is the
+  implementation's, not part of Tom's call, and retunable.
+- **The battery doesn't drain** with the engine stopped.
+- **A shift change still brings a stopped engine back up idling**
+  (#311), as well as a new game.
+
 ## 2026-12-30: Name what stopped a road train (#326, #330)
 
 Made in the project thread ("Go ahead", on the coordinator's
