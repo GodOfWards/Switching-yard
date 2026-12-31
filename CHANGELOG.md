@@ -2,6 +2,25 @@
 
 Newest first. One entry per version bump.
 
+## 0.43.3
+
+**Fixed**
+- On the Map, track numbers no longer pile up on each other: where tracks
+  lie too close, some are left out, and each group's first and last (S1
+  and S4, F1 and F16) show where there's room. Switch names stacked one
+  above another keep a little apart, leaving one out where there's no
+  room (#355).
+
+## 0.43.2
+
+**Fixed**
+- A road train refused because a cut you left standing is on its route
+  now says "Yard loco on the route" in the register and "your train is
+  on its route" on its notice and chip, as a stop by the same cut does;
+  a red-labelled car still reads "Route not clear" (#349).
+- An arrival held by your train says when it leaves for the yard, as
+  one held on the track or route does (#349).
+
 ## 0.43.1
 
 **Changed**

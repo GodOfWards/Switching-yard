@@ -578,7 +578,7 @@
   // ==================================================
   // CONFIG
   // ==================================================
-  const GAME_CONFIG = { VERSION: "0.43.1" };
+  const GAME_CONFIG = { VERSION: "0.43.3" };
   const STEP_SECONDS = 1 / 60;          // fixed simulation step
   const MAX_STEPS_PER_FRAME = 5;        // drop time rather than spiral after a stall
   const VIEW_MARGIN = 8;                // metres of ground kept around the yard
@@ -7126,17 +7126,28 @@
   const ROAD_CAUSES = { track: `Refused: Track ${YARD_TRACKS[ARRIVAL_TRACK].number} not clear`, route: "Route not clear",
                         loco: "Yard loco on the route", build: "Build not ready" };
   const WAIT_TEXT = { track: `Track ${YARD_TRACKS[ARRIVAL_TRACK].number} not clear`, route: "route not clear",
-                      loco: "your loco is on its route", build: "build not ready",
+                      loco: "your train is on its route", build: "build not ready",
                       through: "a through train is due", train: "another road train" };
   for (const a in AUTHORITIES) { ROAD_CAUSES[a] = `${authorityTitle(a)} held`; WAIT_TEXT[a] = `${AUTHORITIES[a].name} held`; }
+  // Whose vehicles `ids` in a road train's way are, for its cause, the
+  // same for a refusal and a stop on sight (#326, #349): "yours" when any
+  // is in the player's train, else "red" when any has a red label, else
+  // "yours" when any is the player's to move (a cut standing, in no road
+  // or through train), else "other" (another train).
+  function inWayOf(ids) {
+    if (ids.some(id => inPlayerTrain(state.vehicles[id]))) return "yours";
+    if (ids.some(redLabel)) return "red";
+    return ids.some(id => !state.vehicles[id].run) ? "yours" : "other";
+  }
   // Why run `r` waits on `why` (its own, if not given), and the register's
   // cause, naming its arrival's own track (#336); null when it doesn't.
   const runTrack = r => trackName(arrivalTrack(timetableEntry(r.tt)));
   const waitText = (r, why = r.why) => why === "track" ? `${runTrack(r)} not clear` : WAIT_TEXT[why] || null;
   const roadCause = (r, why) => why === "track" ? `Refused: ${runTrack(r)} not clear` : ROAD_CAUSES[why] || null;
   // The cause of a route found not clear by `hits` (legHits()): the yard
-  // loco, when it or its train is in the way (#130), else the route.
-  const routeCause = hits => hits.some(h => inPlayerTrain(state.vehicles[h.id])) ? "loco" : "route";
+  // loco when the player's train or cuts are in the way (#130, #349), else
+  // the route (a red-labelled car included).
+  const routeCause = hits => inWayOf(hits.map(h => h.id)) === "yours" ? "loco" : "route";
   // The authorities each route's running tracks are under (#143).
   const ROUTE_AUTHORITIES = {};
   for (const id in ROAD_LEGS) ROUTE_AUTHORITIES[id] = [...new Set(ROAD_LEGS[id].flatMap(l => l.pieces.map(p => AUTHORITY_OF[p.seg]).filter(Boolean)))];
@@ -7394,13 +7405,13 @@
   }
   // What road run `r` stands stopped on sight by, as a cause of its wait
   // (#326), kept apart from the waits that refused it (arrivalRoot()
-  // reads those): "sightLoco" when any of those vehicles is in the
-  // player's train, else "sightRed" when any has a red label, else
-  // "sightLoco" when any is the player's to move (a cut standing, in no
-  // road or through train), else "sightRoute" (another train); null when
-  // it isn't stopped so (or stands off its route, which stoppedRoadIds()
-  // doesn't name). Recorded as it stops, in play and over a skip
-  // (stepRoad()). The register puts them down as SIGHT_CAUSES says.
+  // reads those): "sightLoco" for the player's train or cuts, "sightRed"
+  // for a red-labelled car, "sightRoute" for another train (inWayOf());
+  // null when it isn't stopped so (or stands off its route, which
+  // stoppedRoadIds() doesn't name). Recorded as it stops, in play and
+  // over a skip (stepRoad()). The register puts them down as SIGHT_CAUSES
+  // says.
+  const SIGHT_OF = { yours: "sightLoco", red: "sightRed", other: "sightRoute" };
   const SIGHT_CAUSES = { sightLoco: "loco", sightRed: "route", sightRoute: "route" };
   // How the chip names each (#326), and a skip refused while it stands
   // (#330): "1101 · stopped: your train in the way", "1101 from Retiro
@@ -7409,10 +7420,7 @@
   const SIGHT_REFUSAL = { sightLoco: "stopped by your train", sightRed: "stopped by a red car", sightRoute: "stopped: route not clear" };
   function stopCause(r) {
     const ids = stoppedRoadIds(r);
-    if (!ids) return null;
-    if (ids.some(id => inPlayerTrain(state.vehicles[id]))) return "sightLoco";
-    if (ids.some(redLabel)) return "sightRed";
-    return ids.some(id => !state.vehicles[id].run) ? "sightLoco" : "sightRoute";
+    return ids ? SIGHT_OF[inWayOf(ids)] : null;
   }
   // When each road run standing was last looked at by stopCause(), so one
   // it can't name is looked at every ROAD_CHECK_SECONDS, not every step.
@@ -7471,7 +7479,7 @@
   function acceptArrival(r, now) {
     lockRoute(r, routeOf(r, "in"));
     Object.assign(r, { status: "accepted", enters: now + OFFER_LEAD_SECONDS });
-    if (r.wait.track || r.wait.route || r.wait.main || r.wait.through || r.wait.train)
+    if (r.wait.track || r.wait.route || r.wait.loco || r.wait.main || r.wait.through || r.wait.train)
       setNotice(`${roadName(r)} leaves ${heldAt(timetableEntry(r.tt))}, for ${runTrack(r)}`);
   }
   // An arrival reaches the map's east edge at `now`, at line speed, loco
@@ -7606,8 +7614,8 @@
   // coupled on must not move from where it stands (#273): the road crew
   // cuts it off at `now`, with every car beyond it from the loco, and the
   // train leaves short, light if it was the first. The cars left stand on
-  // their track, the red car's hand brake on (#287; retunable: the train
-  // could wait for the fix instead).
+  // their track, the red car's hand brake on (#287; Tom, 2026-12-31,
+  // over waiting for the fix, in decisions.md).
   function leaveRed(r, now) {
     const loco = state.vehicles[`${r.id}/loco`];
     if (!loco) return;
@@ -7661,9 +7669,9 @@
   // on its way out is the yard's, added to the line the register took as
   // it pulled out: its lateness, the yard's part of it and the time it
   // left, as if it had left that much later. Its cause becomes the stop's
-  // when that is longer than the delay it had (retunable: when a
-  // departure counts as left). The job and the cars' histories keep the
-  // time it pulled out.
+  // when that is longer than the delay it had (when a departure counts
+  // as left: Tom, 2026-12-31, in decisions.md). The job and the cars'
+  // histories keep the time it pulled out.
   function addStood(r) {
     noteWait(r, state.clock, null, true);
     const stood = Object.values(r.wait).reduce((t, w) => t + w, 0);
