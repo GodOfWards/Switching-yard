@@ -203,8 +203,10 @@ station side ([traffic.md](traffic.md)).
   retunable: the train could wait for the fix instead).
 - **Lateness goes in the register** with the yard's cause: "Refused:
   Track 3 not clear", "Route not clear", "Yard loco on the route" (the
-  player's loco or its train in the way, #130), "Build not ready", "Main
-  held". A road train past its time and not yet run is listed under
+  player's train or a cut they left standing in the way, #130; a cut
+  counts since #349, as for a stop, and the notice and chip say "your
+  train is on its route"), "Build not ready", "Main held". A red-labelled
+  car in the way stays "Route not clear". A road train past its time and not yet run is listed under
   **Waiting now** at the top of the register, with how late it is so far
   and the yard's part, counted as it will be once it runs (#130).
   A road train stopped on sight keeps what stopped it as it stops: the
