@@ -6,12 +6,13 @@ the main README shows. Every other screenshot (browser checks, reviews,
 sketches) lives in the project files under `screenshots/<topic>/`, not here
 (#198).
 
-Shown: **v0.40.0**.
+Shown: **v0.42.0**.
 
 | Yard | Portrait | Landscape |
 |---|---|---|
 | Junín | [junin-portrait.png](junin-portrait.png) | [junin-landscape.png](junin-landscape.png) |
 | Rufino | [rufino-portrait.png](rufino-portrait.png) | [rufino-landscape.png](rufino-landscape.png) |
+| Palmira | [palmira-portrait.png](palmira-portrait.png) | [palmira-landscape.png](palmira-landscape.png) |
 
 ## Retaking them
 
@@ -22,7 +23,7 @@ the version above in the same commit. A new version number alone isn't a
 change of look: the set isn't retaken for that (retunable). To retake it:
 
     python tools/build.py
-    for yard in junin rufino; do
+    for yard in junin rufino palmira; do
       python tools/browser_check.py --yard $yard --name $yard --out docs/screenshots --settle 2
     done
 

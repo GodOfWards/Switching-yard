@@ -2,6 +2,30 @@
 
 Newest first. One entry per version bump.
 
+## 0.42.1
+
+**Fixed**
+- The Engine panel shows the brake air on a gauge, and while the air
+  pumps back up it reads "Pumping up air" with the seconds left; the
+  Engine button's dot turns ochre meanwhile (#359).
+- After a skip that leaves the brake air low, the notice saying so is no
+  longer hidden by the skip's other notices (#359).
+- On a short phone, a notice that comes while the Engine panel is open
+  shows in the panel, where it can be read (#359).
+
+## 0.42.0
+
+**Added**
+- Palmira's east end, a third yard to play (#243), for now free
+  switching. Choose it on ↺. It has:
+  - the double main line and its two crossovers;
+  - the North Yard's fourteen tracks laddering into the lead;
+  - the spurs D1, D2 and E1 to E6;
+  - south of the mains, the loops L1 to L5 and the fan F1 to F16;
+  - the Circuito Rivadavia and Tres Porteñas lines;
+  - the South Yard, S1 to S4, drawn where Palmira's 1985 *Playa Sur*
+    most likely stood.
+
 ## 0.41.1
 
 **Fixed**
