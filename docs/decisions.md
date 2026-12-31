@@ -21,6 +21,7 @@ PR #374 (0.43.0), in [design/yards.md](design/yards.md) and
   22. A cut over R4 would block the spur, so every call there would need
   extra shunting. If storage proves short in play, room is to be found on
   another track.
+
 ## 2026-12-31: East-end departures leave short; when one counts as left; a standing cut refuses as yours (#287, #329, #349)
 
 Made in the project chat ("Agreed"), each as Claude recommended. #287
