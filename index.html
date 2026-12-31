@@ -10074,19 +10074,19 @@
     return { ...off, hint: "Next: hold Start. Or fuel pump off, then battery off, to finish", next: "start" };
   }
   // Where the open panel covers the notice line, as on a short phone, the
-  // notice is read in the hint's place while it shows (#359). Whether it
-  // covers is settled once for each notice, as the panel opens or the
-  // notice comes, from the panel's top less the hint's own height, so the
-  // hint changing can't flip it. Read after the rest of the panel is set
-  // for the frame. The hint stays set, hidden, in the same cell as the
-  // notice, so the line is as tall as the taller of the two and the panel
-  // doesn't shrink and bare half the notice above it. Retunable.
+  // notice is read in the hint's place while it shows (#359): when the
+  // panel's top is above the notice's last line (its box less the 4 px
+  // padding under it). The hint stays set, hidden, in the same cell as the
+  // notice, so the line is as tall as the taller of the two and the echo
+  // never changes the panel's height. Whether it covers is settled once
+  // for each notice, as the panel opens or the notice comes, read after
+  // the rest of the panel is set for the frame. Retunable.
   let echo = { notice: null, covers: false };
   function noticeCovered() {
     if (!engineOpen || !state.notice) { echo = { notice: null, covers: false }; return false; }
     if (echo.notice !== state.notice) {
       const nb = noticeBox();
-      echo = { notice: state.notice, covers: !!nb && enginePanel.offsetTop + panelEls.hint.offsetHeight < nb.y1 };
+      echo = { notice: state.notice, covers: !!nb && enginePanel.offsetTop < nb.y1 - 4 };
     }
     return echo.covers;
   }
