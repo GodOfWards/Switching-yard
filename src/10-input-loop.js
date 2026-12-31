@@ -285,23 +285,23 @@
   // A Retiro road train's state, for the chip, and whether it waits on
   // the yard; `short`, with the train's number for its name.
   function roadChip(r, short = false) {
-    const tt = timetableEntry(r.tt), track = `Track ${YARD_TRACKS[ARRIVAL_TRACK].number}`, yard = r.why && ROAD_CAUSES[r.why];
+    const tt = timetableEntry(r.tt), track = trackName(arrivalTrack(tt)), yard = r.why && ROAD_CAUSES[r.why];
     // Stopped on sight, it names what stopped it, as the register will
     // (stopCause(), #326).
     const stopped = !!SIGHT_TEXT[r.why] || (r.blocked && r.speed === 0), name = short ? tt.number : trainName(tt);
     const stop = `stopped: ${SIGHT_TEXT[r.why] || "route not clear"}`;
     if (r.kind === "arrival") return {
-      refused: { text: `${name} · held at ${heldAt(tt)}: ${WAIT_TEXT[r.why] || "waiting"}`, warn: !!yard },
+      refused: { text: `${name} · held at ${heldAt(tt)}: ${waitText(r) || "waiting"}`, warn: !!yard },
       accepted: { text: short ? `${name} · offered for ${track}, ${clockText(r.enters + inTime(r))}` : `${name} · offered, for ${track} at ${clockText(r.enters + inTime(r))}` },
       running: { text: `${name} · ${stopped ? stop : `coming in to ${track}`}`, warn: stopped },
       cutting: { text: `${name} · in, its loco cutting off` } }[r.status];
     const late = state.clock >= r.at;
     return {
-      waiting: { text: `${tt.number} · road loco waits: ${WAIT_TEXT[r.why] || "build not ready"}`, warn: !!yard && state.clock >= readyBy(jobById(r.job) || { due: r.at }) },
+      waiting: { text: `${tt.number} · road loco waits: ${waitText(r) || "build not ready"}`, warn: !!yard && state.clock >= readyBy(jobById(r.job) || { due: r.at }) },
       shed: { text: `${tt.number} · road loco ${stopped ? stop : "off shed"}`, warn: stopped },
       hooking: { text: `${tt.number} · road crew hooking up` },
       check: { text: `${name} · station check, leaves ${clockText(r.at)}` },
-      ready: { text: `${name} · ${late && r.why ? `waits: ${WAIT_TEXT[r.why]}` : `ready, leaves ${clockText(r.at)}`}`, warn: late && !!yard },
+      ready: { text: `${name} · ${late && r.why ? `waits: ${waitText(r)}` : `ready, leaves ${clockText(r.at)}`}`, warn: late && !!yard },
       running: { text: `${name} · ${stopped ? stop : "leaving"}`, warn: stopped } }[r.status];
   }
   // What the chip says, and whether it warns. `short` names trains by
@@ -490,7 +490,7 @@
         continue;
       }
       const j = e.job && jobById(e.job), crew = j && !j.taken ? `<small class="warn">Not taken: another crew does it</small>` : "";
-      const tt = e.tt && timetableEntry(e.tt), track = `Track ${YARD_TRACKS[ARRIVAL_TRACK].number}`;
+      const tt = e.tt && timetableEntry(e.tt), track = tt && trackName(arrivalTrack(tt));
       const text = e.kind === "offer" ? `${trainName(tt)} offered<small>For ${track} ${roadWay(tt).via}; keep its route clear</small>`
         : e.kind === "loco" ? `Road loco off shed for ${tt.number}<small>Its build must be ready</small>${crew}`
         : tt ? (tt.arrives ? `${trainName(tt)} arrives<small>${tt.east ? `${roadWay(tt).via.replace(/^./, c => c.toUpperCase())} onto ${track}` : `Onto ${track}`}</small>`
@@ -625,10 +625,10 @@
         `${held ? `<small class="warn">${held}</small>` : ""}</div></div>`;
     }
     for (const r of state.held) h += `<div class="job later"><div><b>${trainName(timetableEntry(r.tt))} held outside</b>` +
-      `<small class="warn">Due ${shortTime(r.at)}; Track ${YARD_TRACKS[ARRIVAL_TRACK].number} must be clear</small></div></div>`;
+      `<small class="warn">Due ${shortTime(r.at)}; ${trackName(arrivalTrack(timetableEntry(r.tt)))} must be clear</small></div></div>`;
     for (const r of state.road) if (r.kind === "arrival" && r.status === "refused")
       h += `<div class="job later"><div><b>${roadName(r)} held at ${heldAt(timetableEntry(r.tt))}</b>` +
-        `<small class="warn">Due ${shortTime(r.at)}; refused: ${WAIT_TEXT[r.why] || "waiting"}</small></div></div>`;
+        `<small class="warn">Due ${shortTime(r.at)}; refused: ${waitText(r) || "waiting"}</small></div></div>`;
     const done = state.jobs.filter(j => j.result).reverse();
     if (done.length) h += `<h3><span>Finished</span><span></span></h3>`;
     for (const j of done) h += `<div class="job" data-job="${j.id}"><div><b>${j.title}</b><small>${outcomeText(j)}</small></div></div>`;
@@ -644,7 +644,7 @@
       (j.ready ? `<span>Ready by</span><span>${shortTime(j.ready)}</span>` : "") +
       `<span>${j.kind === "build" ? "Leaves" : "Due"}</span><span>${shortTime(j.due)}</span></div>`;
     const remarks = [];
-    if (j.kind === "breakup") remarks.push(`Train ${tt.number} from ${tt.from}, on Track ${YARD_TRACKS[ARRIVAL_TRACK].number}` +
+    if (j.kind === "breakup") remarks.push(`Train ${tt.number} from ${tt.from}, on ${trackName(arrivalTrack(tt))}` +
       (j.arrivedLate >= ON_TIME_SECONDS ? (j.east ? `, ${lateText(j.arrivedLate)} late` : `, held outside ${lateText(j.arrivedLate)}`) : ""));
     if (j.kind === "build") remarks.push(`Train ${tt.number} to ${tt.to}, built on ${tracksText(j.block)} as one coupled cut, ` +
       `left by the loco, nothing else coupled in, the air joined through and every hand brake off` +
@@ -758,10 +758,10 @@
   // part the yard caused, counted as the register will count it once it
   // runs. None is in the register until then.
   function waitingTrains() {
-    const out = [], track = `Track ${YARD_TRACKS[ARRIVAL_TRACK].number} not clear`;
+    const out = [];
     for (const run of state.held) {
-      const late = state.clock - run.at;
-      if (late >= ON_TIME_SECONDS) out.push({ name: trainName(timetableEntry(run.tt)), booked: run.at, what: "held outside", late, yardLate: late, cause: track });
+      const late = state.clock - run.at, tt = timetableEntry(run.tt);
+      if (late >= ON_TIME_SECONDS) out.push({ name: trainName(tt), booked: run.at, what: "held outside", late, yardLate: late, cause: `${trackName(arrivalTrack(tt))} not clear` });
     }
     for (const r of state.road) {
       const late = state.clock - r.at;
