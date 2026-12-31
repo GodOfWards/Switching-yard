@@ -9,8 +9,9 @@ Made in the project chat ("Agreed", on the coordinator's suggestion).
 Built in [design/traction.md](design/traction.md).
 
 - **A stopped engine slowly leaks its brake air** (#338), over about an
-  hour, and needs a short idle to pump it back up. Built as: below the
-  low mark the brakes hold on and the engine gives no power.
+  hour, and needs a short idle to pump it back up. #360 builds it with
+  the brakes holding on and no power below the low mark; that is the
+  implementation's, not part of Tom's call, and retunable.
 - **The battery doesn't drain** with the engine stopped.
 - **A shift change still brings a stopped engine back up idling**
   (#311), as well as a new game.
