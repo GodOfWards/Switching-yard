@@ -2,13 +2,23 @@
 
 Newest first. One entry per version bump.
 
-## 0.43.2
+## 0.43.3
 
 **Added**
 - Palmira's Map, at its widest step, draws the lines out of Palmira: the
   main line west to Fray Luis Beltrán and east to José Néstor Lencinas,
   SM-28 on to Espejo, and the wine branches SM-26 (round by Rivadavia)
   and SM-27 (to Tres Porteñas) (#353).
+
+## 0.43.2
+
+**Fixed**
+- A road train refused because a cut you left standing is on its route
+  now says "Yard loco on the route" in the register and "your train is
+  on its route" on its notice and chip, as a stop by the same cut does;
+  a red-labelled car still reads "Route not clear" (#349).
+- An arrival held by your train says when it leaves for the yard, as
+  one held on the track or route does (#349).
 
 ## 0.43.1
 
