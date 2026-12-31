@@ -3327,7 +3327,7 @@
       const mine = !state.notice || state.notice.text === ENGINE_STARTING_TEXT;
       if (c.cranking && !c.running && c.rpm > 0 && mine) setNotice(ENGINE_STARTING_TEXT);
       // The throttle opened before the brake air is back (#338).
-      if (answers && airLow(c) && c.throttle && !state.notice) setNotice("Brake air low: no power until it pumps up at idle");
+      if (answers && airLow(c) && c.throttle && !state.notice) setNotice("Brake air low: no power until the engine pumps it up");
     }
     const target = notch ? Math.min(NOTCH_POWER[notch - 1], rpmPower(c.rpm)) : 0;
     // The load builds or falls toward the notch's, as far as the engine
@@ -3370,20 +3370,23 @@
       Object.assign(c, { load: 0, pull: 0, slip: false });
       c.heat *= Math.exp(-BLOWER_IDLE * dt / MOTOR_HEAT_SECONDS);
       checkTrip(c);
-      if (!c.running) c.water = cooledWater(c.water, dt);
-      c.reservoir = c.running ? 1 : Math.max(0, c.reservoir - AIR_LEAK_RATE * dt);   // brake air (#338)
-      const idle = () => {
-        Object.assign(c, { rpm: c.running ? ENGINE_RPM[0] : 0, rpmRate: 0, oil: c.running ? 1 : 0,
-                           fuelPressure: c.fuelPump && (c.battery || c.running) && c.fuel > 0 ? 1 : 0 });
-        if (c.running) c.water = Math.min(WATER_RUN_C, c.water + WATER_WARM_RATE * dt);
+      // Its water and brake air: warm and full for the time it runs, then
+      // cooling and leaking for the rest (#311, #338).
+      const rest = ran => {
+        if (ran > 0) Object.assign(c, { water: Math.min(WATER_RUN_C, c.water + WATER_WARM_RATE * ran), reservoir: 1 });
+        c.water = cooledWater(c.water, dt - ran);
+        c.reservoir = Math.max(0, c.reservoir - AIR_LEAK_RATE * (dt - ran));
       };
-      if (atFuelPoint(v)) { fillAt(v, tr, (1 - (c.running ? tr.idleBurn : 0) / HOUR / FUEL_FILL_RATE) * dt); idle(); continue; }
+      const idle = () => Object.assign(c, { rpm: c.running ? ENGINE_RPM[0] : 0, rpmRate: 0, oil: c.running ? 1 : 0,
+                                            fuelPressure: c.fuelPump && (c.battery || c.running) && c.fuel > 0 ? 1 : 0 });
+      if (atFuelPoint(v)) { fillAt(v, tr, (1 - (c.running ? tr.idleBurn : 0) / HOUR / FUEL_FILL_RATE) * dt); rest(c.running ? dt : 0); idle(); continue; }
       let left = dt, at = state.clock;
       if (c.fuel > 0 && c.running) {
         const lasts = c.fuel / tr.idleBurn * HOUR, t = Math.min(left, lasts);
         burnFuel(v, tr, t >= lasts ? c.fuel : tr.idleBurn * t / HOUR, at + t);
         left -= t; at += t;
-      }
+        rest(t);
+      } else rest(0);
       if (left > 0 && c.emptyAt !== null && c.emptyAt + FUEL_RESCUE_SECONDS <= state.clock + dt) {
         const from = c.emptyAt + FUEL_RESCUE_SECONDS;
         rescueDue(v, tr, from);
@@ -3391,6 +3394,10 @@
       }
       idle();
     }
+    // Back from a skip with the brake air low, the player is told why the
+    // brakes hold (#338).
+    const pc = playerLoco().controls;
+    if (pc && airLow(pc)) setNotice("Brake air low: start the engine to pump it up");
   }
 
   // The forces on each vehicle of a train this step, by id: `pull` (+
