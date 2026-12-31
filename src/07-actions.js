@@ -295,8 +295,10 @@
   // skip stops when they can (#295; Tom, 2026-12-30). For an arrival,
   // or a departure's loco off shed, the time skipped goes into its
   // lateness, the yard's, as time lost stopped on sight (roadDelay()), as
-  // it would have in play; a departure pulling out was registered as it
-  // left, so its stand isn't counted (#329).
+  // it would have in play; for a departure pulling out it is added to its
+  // register line once it is off the map (addStood(), #329). A skip
+  // refused while a road train stands stopped on sight says what stopped
+  // it (#330), or, while it moves, to wait for it to stand.
   // Nothing else moves or changes: no physics runs during a skip; the
   // locos' heat and fuel are worked out at once (restLocos()).
   function skipTo(at) {
@@ -309,7 +311,12 @@
       if (clear !== null && clear > state.clock) stopped.set(r, clear);
     }
     const moving = state.road.find(r => (r.status === "running" || r.status === "shed") && !stopped.has(r));
-    if (moving) { setNotice(`Wait for ${moving.status === "shed" ? "the road loco" : roadName(moving)} to stand`); return false; }
+    if (moving) {
+      const why = stopCause(moving), number = timetableEntry(moving.tt).number;
+      setNotice(why ? `${moving.status === "shed" ? `Road loco for ${number}` : roadName(moving)} ${SIGHT_REFUSAL[why]}`
+        : `Wait for ${moving.status === "shed" ? "the road loco" : roadName(moving)} to stand`);
+      return false;
+    }
     for (const id in state.vehicles) {
       if (state.vehicles[id].speed !== 0 && !state.vehicles[id].run) { setNotice("Wait for the cars to stop"); return false; }
     }

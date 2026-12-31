@@ -2,6 +2,18 @@
 
 Newest first. One entry per version bump.
 
+## 0.41.1
+
+**Fixed**
+- A road train stopped short of something on its way names what's in
+  the way on its chip: "stopped: your train in the way", "stopped: red
+  car in the way" or "stopped: route not clear" (#326).
+- A skip refused while a road train stands stopped says so, "1101 from
+  Retiro stopped by your train", instead of asking you to wait for it to
+  stand (#330).
+- The train register no longer lists an arrival twice, as waiting and as
+  arrived, while its loco cuts off (#325).
+
 ## 0.41.0
 
 **Added**

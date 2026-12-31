@@ -3,6 +3,23 @@
 Design calls Tom has made, newest first, with where they were made. The
 values these produced live in CONFIG and WORLD DATA in `index.html`.
 
+## 2026-12-30: Name what stopped a road train (#326, #330)
+
+Made in the project thread ("Go ahead", on the coordinator's
+recommendation).
+
+- **A road train stopped on sight names what stopped it** on its chip,
+  in the register and in a refused skip, from one cause EAST END records
+  as it stops, so the three agree. Your train or your cars: "stopped:
+  your train in the way", "Yard loco on the route" (counted under
+  `loco`, in play and over a skip), "1101 from Retiro stopped by your
+  train". A red-labelled car: "stopped: red car in the way", "Route not
+  clear", "… stopped by a red car". Anything else keeps "route not
+  clear". Chosen over the old "route not clear" for all of them. "Clear
+  its way" was dropped, since what's in the way isn't always the
+  player's to move. While the train moves, the refusal keeps "Wait for …
+  to stand". Rules in [design/living-railway.md](design/living-railway.md).
+
 ## 2026-12-30: Palmira: no harvest season for now; its wine branches taken as open (#336)
 
 Made in the project chat ("Agreed"), both as Claude recommended. These

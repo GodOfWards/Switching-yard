@@ -213,7 +213,9 @@ station side ([traffic.md](traffic.md)).
   departure standing on its way out after it pulled out has that time
   added to its register line once it is off the map: its lateness, the
   yard's part and the time it left (#329; retunable: when a departure
-  counts as left).
+  counts as left). The road train's chip names what stopped it too:
+  "stopped: your train in the way", "stopped: red car in the way", or
+  "stopped: route not clear" (#326).
   Waiting on a booked through train, or on another road train, is not
   the yard's delay, **unless the departure, leaving at its booked time,
   would have been accepted ahead of that through train** (#47): then the
@@ -225,7 +227,11 @@ station side ([traffic.md](traffic.md)).
   stopped on sight by what the player can't clear: their train or cuts
   while their loco is out of fuel, or a red-labelled car. Then it stays
   where it is through the skip, which stops when fuel comes or the car
-  is fixed (#295, [time.md](time.md)).
+  is fixed (#295, [time.md](time.md)). A skip refused while a road
+  train stands stopped on sight says what stopped it: "1101 from Retiro
+  stopped by your train", "… stopped by a red car" or "… stopped: route
+  not clear"; while it moves, "Wait for 1101 from Retiro to stand"
+  (#330).
 
 ## Open
 

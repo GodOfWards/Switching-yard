@@ -569,7 +569,7 @@
   // ==================================================
   // CONFIG
   // ==================================================
-  const GAME_CONFIG = { VERSION: "0.41.0" };
+  const GAME_CONFIG = { VERSION: "0.41.1" };
   const STEP_SECONDS = 1 / 60;          // fixed simulation step
   const MAX_STEPS_PER_FRAME = 5;        // drop time rather than spiral after a stall
   const VIEW_MARGIN = 8;                // metres of ground kept around the yard
@@ -5771,6 +5771,11 @@
   // doesn't name). Recorded as it stops, in play and over a skip
   // (stepRoad()). The register puts them down as SIGHT_CAUSES says.
   const SIGHT_CAUSES = { sightLoco: "loco", sightRed: "route", sightRoute: "route" };
+  // How the chip names each (#326), and a skip refused while it stands
+  // (#330): "1101 · stopped: your train in the way", "1101 from Retiro
+  // stopped by your train".
+  const SIGHT_TEXT = { sightLoco: "your train in the way", sightRed: "red car in the way", sightRoute: "route not clear" };
+  const SIGHT_REFUSAL = { sightLoco: "stopped by your train", sightRed: "stopped by a red car", sightRoute: "stopped: route not clear" };
   function stopCause(r) {
     const ids = stoppedRoadIds(r);
     if (!ids) return null;
@@ -6375,8 +6380,10 @@
   // skip stops when they can (#295; Tom, 2026-12-30). For an arrival,
   // or a departure's loco off shed, the time skipped goes into its
   // lateness, the yard's, as time lost stopped on sight (roadDelay()), as
-  // it would have in play; a departure pulling out was registered as it
-  // left, so its stand isn't counted (#329).
+  // it would have in play; for a departure pulling out it is added to its
+  // register line once it is off the map (addStood(), #329). A skip
+  // refused while a road train stands stopped on sight says what stopped
+  // it (#330), or, while it moves, to wait for it to stand.
   // Nothing else moves or changes: no physics runs during a skip; the
   // locos' heat and fuel are worked out at once (restLocos()).
   function skipTo(at) {
@@ -6389,7 +6396,12 @@
       if (clear !== null && clear > state.clock) stopped.set(r, clear);
     }
     const moving = state.road.find(r => (r.status === "running" || r.status === "shed") && !stopped.has(r));
-    if (moving) { setNotice(`Wait for ${moving.status === "shed" ? "the road loco" : roadName(moving)} to stand`); return false; }
+    if (moving) {
+      const why = stopCause(moving), number = timetableEntry(moving.tt).number;
+      setNotice(why ? `${moving.status === "shed" ? `Road loco for ${number}` : roadName(moving)} ${SIGHT_REFUSAL[why]}`
+        : `Wait for ${moving.status === "shed" ? "the road loco" : roadName(moving)} to stand`);
+      return false;
+    }
     for (const id in state.vehicles) {
       if (state.vehicles[id].speed !== 0 && !state.vehicles[id].run) { setNotice("Wait for the cars to stop"); return false; }
     }
@@ -9364,20 +9376,23 @@
   // the yard; `short`, with the train's number for its name.
   function roadChip(r, short = false) {
     const tt = timetableEntry(r.tt), track = `Track ${YARD_TRACKS[ARRIVAL_TRACK].number}`, yard = r.why && ROAD_CAUSES[r.why];
-    const stopped = r.blocked && r.speed === 0, name = short ? tt.number : trainName(tt);
+    // Stopped on sight, it names what stopped it, as the register will
+    // (stopCause(), #326).
+    const stopped = !!SIGHT_TEXT[r.why] || (r.blocked && r.speed === 0), name = short ? tt.number : trainName(tt);
+    const stop = `stopped: ${SIGHT_TEXT[r.why] || "route not clear"}`;
     if (r.kind === "arrival") return {
       refused: { text: `${name} · held at ${heldAt(tt)}: ${WAIT_TEXT[r.why] || "waiting"}`, warn: !!yard },
       accepted: { text: short ? `${name} · offered for ${track}, ${clockText(r.enters + inTime(r))}` : `${name} · offered, for ${track} at ${clockText(r.enters + inTime(r))}` },
-      running: { text: `${name} · ${stopped ? "stopped: route not clear" : `coming in to ${track}`}`, warn: stopped },
+      running: { text: `${name} · ${stopped ? stop : `coming in to ${track}`}`, warn: stopped },
       cutting: { text: `${name} · in, its loco cutting off` } }[r.status];
     const late = state.clock >= r.at;
     return {
       waiting: { text: `${tt.number} · road loco waits: ${WAIT_TEXT[r.why] || "build not ready"}`, warn: !!yard && state.clock >= readyBy(jobById(r.job) || { due: r.at }) },
-      shed: { text: `${tt.number} · road loco ${stopped ? "stopped: route not clear" : "off shed"}`, warn: stopped },
+      shed: { text: `${tt.number} · road loco ${stopped ? stop : "off shed"}`, warn: stopped },
       hooking: { text: `${tt.number} · road crew hooking up` },
       check: { text: `${name} · station check, leaves ${clockText(r.at)}` },
       ready: { text: `${name} · ${late && r.why ? `waits: ${WAIT_TEXT[r.why]}` : `ready, leaves ${clockText(r.at)}`}`, warn: late && !!yard },
-      running: { text: `${name} · ${stopped ? "stopped: route not clear" : "leaving"}`, warn: stopped } }[r.status];
+      running: { text: `${name} · ${stopped ? stop : "leaving"}`, warn: stopped } }[r.status];
   }
   // What the chip says, and whether it warns. `short` names trains by
   // their number alone, for a chip too narrow for their full names (#167).
@@ -9840,7 +9855,9 @@
     }
     for (const r of state.road) {
       const late = state.clock - r.at;
-      if (late < ON_TIME_SECONDS || (r.kind === "departure" && r.status === "running")) continue;
+      // An arrival cutting off is in the register already (arrivedRoad(),
+      // #325), as is a departure pulling out.
+      if (late < ON_TIME_SECONDS || (r.kind === "departure" && r.status === "running") || r.status === "cutting") continue;
       const wait = { ...r.wait };
       if (r.why) wait[r.why] = (wait[r.why] || 0) + Math.max(0, state.clock - r.checkedAt);
       const d = roadDelay({ ...r, wait }, late);
