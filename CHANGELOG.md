@@ -2,11 +2,42 @@
 
 Newest first. One entry per version bump.
 
-## 0.42.2
+## 0.43.1
 
 **Changed**
 - The yard draws faster, most of all at Palmira, by skipping what lies
   off the screen (#352). Nothing looks different.
+
+## 0.43.0
+
+**Added**
+- Palmira has traffic, road trains and jobs (#336). Each track has a
+  role: arrivals from the west on 1, Mendoza on 3, the ports on 5 (in
+  set-out order: San Luis, Villa Mercedes, San Nicolás, Rosario), Retiro
+  on 6, La Paternal's wine on 7, San Juan on 8, the Circuito Rivadavia on
+  9, Tres Porteñas on 10, local on 11, storage on 4, 12 to 14 and the
+  fan, and the repair siding on D1 and D2.
+- Thirteen road trains a day. Trains from Buenos Aires run in over the
+  east crossover into the South Yard, onto S1 at 05:30 and S2 at 17:30.
+  The train from Tres Porteñas comes in off SM-27 onto S3. Trains to
+  Retiro, La Paternal, Rosario and Tres Porteñas leave by the lead, and
+  their road locos come from the depot along the north main. Mendoza's
+  and San Juan's trains come and go at the west end. The Circuito
+  Rivadavia's trains arrive on L1 and leave from Track 9, for now
+  off-screen.
+- Trains to Buenos Aires and the ports take up to 30 cars. Trains are
+  numbered even eastbound and odd westbound.
+- Palmira's repair siding does shop work on the spot. A car that needs
+  shop work goes to D1 or D2, goes into the shop at the next shift
+  change, and comes out repaired a week later.
+
+**Changed**
+- A cut set by another crew on a track with a switch at each end stands
+  clear of the far switch too, at every yard, and a car past that point
+  no longer counts as clear on its track. At Rufino this keeps cuts on
+  Track 7 clear of La Cesira's spur at R4.
+- Saves from before this version start a fresh yard, because the saved
+  shape changed.
 
 ## 0.42.1
 
