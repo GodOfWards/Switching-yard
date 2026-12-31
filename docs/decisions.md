@@ -3,6 +3,23 @@
 Design calls Tom has made, newest first, with where they were made. The
 values these produced live in CONFIG and WORLD DATA in `index.html`.
 
+## 2026-12-30: Name what stopped a road train (#326, #330)
+
+Made in the project thread ("Go ahead", on the coordinator's
+recommendation).
+
+- **A road train stopped on sight names what stopped it** on its chip,
+  in the register and in a refused skip, from one cause EAST END records
+  as it stops, so the three agree. Your train or your cars: "stopped:
+  your train in the way", "Yard loco on the route" (counted under
+  `loco`, in play and over a skip), "1101 from Retiro stopped by your
+  train". A red-labelled car: "stopped: red car in the way", "Route not
+  clear", "… stopped by a red car". Anything else keeps "route not
+  clear". Chosen over the old "route not clear" for all of them. "Clear
+  its way" was dropped, since what's in the way isn't always the
+  player's to move. While the train moves, the refusal keeps "Wait for …
+  to stand". Rules in [design/living-railway.md](design/living-railway.md).
+
 ## 2026-12-30: Palmira: no harvest season for now; its wine branches taken as open (#336)
 
 Made in the project chat ("Agreed"), both as Claude recommended. These
@@ -38,6 +55,28 @@ project files, `design/palmira/east-end-plan.png`.
   Buenos Aires and ports trains; branch locals and arrivals stay shorter.
   Chosen over Junín's sizes (8 to 12 in, up to 16 out). The Performance
   check confirms the car count.
+
+## 2026-12-30: The start-up panel's controls (#311)
+
+Made in the project chat, on the steps proposed after the research
+([reference/locomotive-start-up.md](reference/locomotive-start-up.md),
+#324). Built in [design/traction.md](design/traction.md).
+
+- **Five controls, in order**, in English with FA's names small beneath:
+  Battery (*llave cuchilla*), Fuel pump (one switch for the control and
+  fuel pump breakers; its gauge fills in a couple of seconds; no prime
+  button), Engine control Idle/Run (*MARCHA*: Idle to start, Run as the
+  start's last step), Start (*botón de arranque*, held until the oil
+  light goes out; let go early and the engine stops, and must stop
+  turning before another try) and Stop (*botón de parada*, held).
+- **Shutdown** is the start backwards: Idle, hold Stop, fuel pump off,
+  battery off.
+- **No generator field switch**: one more thing before every move, for no
+  play. Retunable.
+- **Warm-up gates notching up**: the throttle stays at idle until the
+  water reaches 49 °C, about a minute, and a skip covers it. Retunable.
+- **A new shift starts with the engine idling**: the panel is for
+  shutting down on a long wait and starting again.
 
 ## 2026-12-30: Start-up panel, skip past a road train stopped by what the player can't clear, sound off by default (#311, #295, #233)
 

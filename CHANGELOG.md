@@ -2,6 +2,65 @@
 
 Newest first. One entry per version bump.
 
+## 0.41.1
+
+**Fixed**
+- A road train stopped short of something on its way names what's in
+  the way on its chip: "stopped: your train in the way", "stopped: red
+  car in the way" or "stopped: route not clear" (#326).
+- A skip refused while a road train stands stopped says so, "1101 from
+  Retiro stopped by your train", instead of asking you to wait for it to
+  stand (#330).
+- The train register no longer lists an arrival twice, as waiting and as
+  arrived, while its loco cuts off (#325).
+
+## 0.41.0
+
+**Added**
+- A stopped engine slowly leaks its brake air (#338). After about an
+  hour stopped, the brakes hold on and the loco has no power until a
+  short idle pumps the air back up; the bar's light reads "Air low"
+  until then. The battery doesn't drain.
+
+## 0.40.1
+
+**Fixed**
+- A car that gets a red label after an east-end road loco has coupled on
+  stays where it stands: the train leaves without it and the cars beyond
+  it, and they say why (#287).
+- A departure held at the east end no longer waits forever for a car for
+  its own block that its build didn't list: the road loco takes it, up to
+  the 16-car limit (#288).
+- Time a departure stands on its way out, stopped short of something in
+  its way, now counts in the register as the yard's delay (#329). A road
+  train stopped by your train or your cars is put down as "Yard loco on
+  the route", no longer "Route not clear" (#326).
+
+## 0.40.0
+
+**Added**
+- An engine start-up panel (#311). The Engine button, at the foot of the
+  yard beside the zoom buttons, opens the cab panel: battery, fuel pump,
+  engine control (Idle/Run), and Start and Stop, which are held. It
+  starts and shuts down the loco in FA's order, with FA's names in small
+  print. A step out of order does nothing, and a notice says which step
+  is missing. Shut the engine down on a long wait to save fuel. Started
+  cold, it warms for about a minute before the throttle notches up, and
+  Skip covers the wait.
+
+**Changed**
+- A new game, and each shift change, finds the engine idling (#311); it
+  no longer cranks by itself. After running dry, start it again on the
+  panel.
+
+## 0.39.6
+
+**Fixed**
+- On a small phone on its side (down to 320 px tall), the controls fit
+  the screen (#332): they're laid out four across, as when the phone is
+  upright, and the page no longer scrolls.
+- Track number discs no longer sit over the north arrow (#333).
+
 ## 0.39.5
 
 **Fixed**

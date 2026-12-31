@@ -1,7 +1,7 @@
   // ==================================================
   // CONFIG
   // ==================================================
-  const GAME_CONFIG = { VERSION: "0.39.5" };
+  const GAME_CONFIG = { VERSION: "0.41.1" };
   const STEP_SECONDS = 1 / 60;          // fixed simulation step
   const MAX_STEPS_PER_FRAME = 5;        // drop time rather than spiral after a stall
   const VIEW_MARGIN = 8;                // metres of ground kept around the yard
@@ -87,12 +87,10 @@
   const ENGINE_RAMP_UP = 60;            // rpm/s
   const ENGINE_RAMP_DOWN = 45;          // rpm/s
   const ENGINE_RAMP_EASE = 25;          // rpm/s²
-  // The engine's start (#310; Tom, 2026-12-29). A fuelled engine under
-  // idle that isn't running starts itself, on a new game (the player's
-  // loco starts cold) and once a dry one has fuel again. The main
-  // generator cranks it, spinning up at ENGINE_CRANK_SPINUP to
-  // ENGINE_CRANK_RPM and then turning on to ENGINE_CATCH_RPM in
-  // ENGINE_CRANK_SECONDS. There it catches, and runs rough, misfiring,
+  // The engine's start (#310; Tom, 2026-12-29), while Start is held on
+  // the cab panel below (#311). The main generator cranks it, spinning
+  // up at ENGINE_CRANK_SPINUP to ENGINE_CRANK_RPM and then turning on to
+  // ENGINE_CATCH_RPM in ENGINE_CRANK_SECONDS. There it catches, and runs rough, misfiring,
   // up to ENGINE_ROUGH_RPM in ENGINE_ROUGH_SECONDS, then the governor
   // takes it on to idle at the ramp above: about 13 s in all, against
   // 45–60 s in two RSD-35 recordings (docs/reference/diesel-sound.md),
@@ -106,6 +104,34 @@
   const ENGINE_ROUGH_RPM = 250;
   const ENGINE_ROUGH_SECONDS = 4;
   const ENGINE_CATCH_FIRING = 0.5;      // the share of firings that burn at the catch, rising to all at idle
+  // The cab panel that starts and stops it (#311; Tom, 2026-12-30;
+  // docs/reference/locomotive-start-up.md). Five controls, worked in
+  // order: the battery, the fuel pump, the engine control (Idle or Run),
+  // Start, held, and Stop, held. The fuel pump's pressure fills from
+  // none to full in FUEL_PUMP_SECONDS ("a couple of seconds": Tom), and
+  // the engine fires only on FUEL_PRESSURE_FIRES of it. Oil pressure
+  // follows the rpm, a share of its running pressure at idle and above,
+  // OIL_SECONDS behind; the low oil light is lit below OIL_LIGHT_SHARE
+  // of it, 35 psi of the 55–60 an ALCo 251 runs at (RS-11 manual,
+  // 1959). Start is held until that light goes out, and the engine then
+  // holds by itself; let go sooner and it stops. Stop is held until the
+  // light comes on again. The cooling water warms at idle by
+  // WATER_WARM_RATE, from WATER_COLD_C to WATER_WARM_C in
+  // WARM_UP_SECONDS, up to WATER_RUN_C, and the throttle stays at idle
+  // until it reaches WATER_WARM_C (120 °F, RS-11 1959, "before notching
+  // up"). A stopped engine's water cools toward WATER_COLD_C with time
+  // constant WATER_COOL_SECONDS. The 49 °C and 35 psi are sourced for
+  // the RS-11; the minute is Tom's; the rest is invented. All retunable.
+  const FUEL_PUMP_SECONDS = 2;
+  const FUEL_PRESSURE_FIRES = 0.5;      // share of full fuel pressure the engine fires on; invented
+  const OIL_SECONDS = 1;                // invented
+  const OIL_LIGHT_SHARE = 35 / 58;      // 35 psi of about 58 running (RS-11 1959: 55–60)
+  const WATER_COLD_C = 15;              // °C, a cold engine's water: the pampa's yearly mean, about; Assumed
+  const WATER_WARM_C = 49;              // °C, 120 °F (RS-11 1959)
+  const WATER_RUN_C = 75;               // °C, warm at work; Assumed
+  const WARM_UP_SECONDS = 60;           // cold to WATER_WARM_C at idle; Tom, "about a minute"
+  const WATER_WARM_RATE = (WATER_WARM_C - WATER_COLD_C) / WARM_UP_SECONDS;  // °C/s
+  const WATER_COOL_SECONDS = 3 * 3600;  // a stopped engine's: invented, so it stays warm through a short wait
   const engineNotchRpm = n => ENGINE_RPM[0] + (n - 1) / (THROTTLE_NOTCHES - 1) * (ENGINE_RPM[1] - ENGINE_RPM[0]);
   // Where `rpm` lies among the notches: 0 at idle and notch 1, up to
   // THROTTLE_NOTCHES − 1 at full; below idle, negative.
@@ -199,6 +225,20 @@
   // back to the loco. A coupling's air, once connected, charges over
   // AIR_CHARGE_SECONDS; a real brake pipe takes minutes.
   const AIR_CHARGE_SECONDS = 15;        // retunable
+  // The loco's main reservoir (#338; Tom, 2026-12-31), a share of full:
+  // the engine's compressor pumps it up at idle, empty to full in
+  // AIR_PUMP_SECONDS, and with the engine stopped it leaks, down to
+  // AIR_LOW_SHARE in AIR_LOW_AFTER ("about an hour": Tom) and on toward
+  // empty. Below AIR_LOW_SHARE the brakes hold on whatever the levers
+  // say and the engine gives no power, until a short idle pumps it back
+  // up. AIR_LOW_SHARE is a 5 kg/cm² brake supply in FA's RSD-16's 8–9
+  // kg/cm² main reservoirs (docs/reference/locomotive-start-up.md);
+  // analogue for the RSD-35. The pump and leak times are invented. All
+  // retunable.
+  const AIR_PUMP_SECONDS = 40;
+  const AIR_LOW_SHARE = 5 / 8.5;
+  const AIR_LOW_AFTER = 3600;           // s
+  const AIR_LEAK_RATE = (1 - AIR_LOW_SHARE) / AIR_LOW_AFTER;  // share/s
   // A hand brake: about a tenth of a loaded car's weight pressed on the
   // shoes, at a shoe friction near 0.3. The same force on every car, so an
   // empty stops sooner than a load. Unconfirmed; retunable.

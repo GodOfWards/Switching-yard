@@ -32,8 +32,9 @@
   //   STATE        what changes while playing: the time of day, switch
   //                positions, vehicles, the trains they are coupled into,
   //                the shunter's work under way at couplings,
-  //                the loco's controls and its traction (load, slip, sand,
-  //                motor heat, fuel), the cars' traffic (away off the
+  //                the loco's controls, its cab panel (battery, fuel pump,
+  //                engine control, its gauges) and its traction (load,
+  //                slip, sand, motor heat, fuel), the cars' traffic (away off the
   //                map included) and the pool of cars elsewhere on the
   //                line, the industries' work, the jobs, the arrivals held
   //                outside, the road trains at the east end under way,
@@ -43,7 +44,8 @@
   //                Built from WORLD DATA by makeState(); never edits WORLD DATA.
   //   UTILITIES    small geometry, track-walking and lookup helpers.
   //   SIMULATION   advances STATE by one fixed step, step(dt): the clock, and
-  //                all movement rules: traction (the load, wheel slip,
+  //                all movement rules: traction (the engine started and
+  //                stopped from the cab panel, the load, wheel slip,
   //                motor heat and fuel, and over a skip the locos at
   //                rest), forces, brakes, slack, contact
   //                buffer to buffer, the player's train passing a limit
@@ -74,7 +76,8 @@
   //                their locked routes and driven on sight. Last, the
   //                start-up: WORLD DATA checked, then STATE made.
   //   ACTIONS      what the player can do (reverser, levers, Emergency,
-  //                Release, sand, throw a switch, connect or part the air,
+  //                Release, sand, the cab panel's switches, Start and
+  //                Stop, throw a switch, connect or part the air,
   //                hook up or uncouple, set a hand brake, turn a loco on the
   //                turntable, skip ahead, take, hand back
   //                or report a job, ask for the main or report it clear),
