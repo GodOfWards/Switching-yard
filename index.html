@@ -10073,13 +10073,15 @@
   // covers is settled once for each notice, as the panel opens or the
   // notice comes, from the panel's top less the hint's own height, so the
   // hint changing can't flip it. Read after the rest of the panel is set
-  // for the frame. Retunable.
-  let echo = { notice: null, covers: false };
+  // for the frame. While echoed the line keeps at least the hint's height,
+  // so the panel doesn't shrink and bare half the notice above it.
+  // Retunable.
+  let echo = { notice: null, covers: false, height: 0 };
   function noticeCovered() {
-    if (!engineOpen || !state.notice) { echo = { notice: null, covers: false }; return false; }
+    if (!engineOpen || !state.notice) { echo = { notice: null, covers: false, height: 0 }; return false; }
     if (echo.notice !== state.notice) {
-      const nb = noticeBox();
-      echo = { notice: state.notice, covers: !!nb && enginePanel.offsetTop + panelEls.hint.offsetHeight < nb.y1 };
+      const nb = noticeBox(), h = echo.covers ? echo.height : panelEls.hint.offsetHeight;
+      echo = { notice: state.notice, covers: !!nb && enginePanel.offsetTop + panelEls.hint.offsetHeight < nb.y1, height: h };
     }
     return echo.covers;
   }
@@ -10108,6 +10110,8 @@
     const echoed = noticeCovered();
     setText(panelEls.hint, echoed ? state.notice.text : steps.hint);
     panelEls.hint.classList.toggle("notice", echoed);
+    const minH = echoed ? `${echo.height}px` : "";
+    if (panelEls.hint.style.minHeight !== minH) panelEls.hint.style.minHeight = minH;
   }
   engineBtn.addEventListener("pointerdown", e => {
     e.preventDefault();
