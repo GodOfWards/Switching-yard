@@ -912,8 +912,12 @@
   // step. A switch is tapped; Start and Stop are held while the finger
   // that pressed it stays down, let go wherever it lifts, even paused. The panel is built once
   // and only its values change, so a held button stays the same element.
+  // The gauges: fuel pressure, the low-oil light, the water and the brake
+  // air (#359), each dial marked where the engine waits on it; the rpm
+  // sits in the header, by the state, to keep the row to four.
   // The button's dot: sage running and answering the throttle, ochre
-  // running on Idle, warming or starting, grey stopped. Retunable.
+  // running on Idle, warming, pumping up air or starting, grey stopped.
+  // Retunable.
   const engineBtn = document.getElementById("engineBtn"), enginePanel = document.getElementById("enginePanel");
   let engineOpen = false, engineHeld = null;   // engineHeld: the held button and the finger holding it
   const PANEL_CONTROLS = [
@@ -923,19 +927,21 @@
     { hold: "start", name: "Start", fa: "botón de arranque" },
     { hold: "stop", name: "Stop", fa: "botón de parada" },
   ];
-  enginePanel.innerHTML = `<div class="grab"></div><header><h2>Engine</h2><span class="state"></span>` +
+  const markAt = share => `<u style="left:${share * 100}%"></u>`;
+  enginePanel.innerHTML = `<div class="grab"></div><header><h2>Engine</h2><span class="state"></span><b class="rpm"></b>` +
     `<button data-act="close" aria-label="Close">✕&#xFE0E;</button></header>` +
     `<div class="gauges"><div data-g="fuel"><span>Fuel pressure</span><div class="dial"><i></i></div></div>` +
     `<div data-g="oil" class="light">Low oil</div>` +
-    `<div data-g="water"><span>Water <b></b></span><div class="dial"><i></i><u style="left:${(WATER_WARM_C - WATER_COLD_C) / (WATER_RUN_C - WATER_COLD_C) * 100}%"></u></div></div>` +
-    `<div data-g="rpm"><span>Engine</span><b></b></div></div>` +
+    `<div data-g="water"><span>Water <b></b></span><div class="dial"><i></i>${markAt((WATER_WARM_C - WATER_COLD_C) / (WATER_RUN_C - WATER_COLD_C))}</div></div>` +
+    `<div data-g="air"><span>Brake air</span><div class="dial"><i></i>${markAt(AIR_LOW_SHARE)}</div></div></div>` +
     `<div class="steps">${PANEL_CONTROLS.map((k, i) => `<button ${k.ctl ? `data-ctl="${k.ctl}"` : `data-hold="${k.hold}"`}>` +
-      `<i>${i + 1}</i><b>${k.name}</b><small>${k.fa}</small><em></em></button>`).join("")}</div><p class="hint"></p>`;
+      `<i>${i + 1}</i><b>${k.name}</b><small>${k.fa}</small><em></em></button>`).join("")}</div><p class="hint"><span></span><b></b></p>`;
   const panelEls = {
     state: enginePanel.querySelector(".state"), hint: enginePanel.querySelector(".hint"),
+    hintText: enginePanel.querySelector(".hint span"), noticeText: enginePanel.querySelector(".hint b"),
     fuel: enginePanel.querySelector('[data-g="fuel"] i'), oil: enginePanel.querySelector('[data-g="oil"]'),
     water: enginePanel.querySelector('[data-g="water"] i'), waterText: enginePanel.querySelector('[data-g="water"] b'),
-    rpm: enginePanel.querySelector('[data-g="rpm"] b'),
+    air: enginePanel.querySelector('[data-g="air"] i'), rpm: enginePanel.querySelector(".rpm"),
     buttons: Object.fromEntries(PANEL_CONTROLS.map(k => [k.ctl || k.hold, enginePanel.querySelector(`[data-${k.ctl ? "ctl" : "hold"}="${k.ctl || k.hold}"]`)])),
   };
   const setText = (el, t) => { if (el.textContent !== t) el.textContent = t; };
@@ -945,6 +951,13 @@
     const warm = `water ${Math.floor(c.water)} of ${WATER_WARM_C} °C`;
     if (c.running && c.stopping) return { state: "Stopping", hint: "Hold Stop until the oil light comes on", next: "stop", dot: "warn" };
     if (c.running && c.cranking) return { state: "Caught", hint: "Let go of Start", next: null, dot: "warn" };
+    // The brake air low with the engine running (#359): the brakes hold and
+    // there is no power until the compressor pumps it past the mark.
+    if (c.running && airLow(c)) {
+      const s = Math.max(1, Math.ceil((AIR_LOW_SHARE - c.reservoir) * AIR_PUMP_SECONDS));
+      return { state: "Pumping up air", hint: `Brakes held, no power: air up in about ${s} s${c.engineRun ? "" : ". Next: engine control to Run"}`,
+               next: c.engineRun ? null : "engineRun", dot: "warn" };
+    }
     if (c.running && !c.engineRun) return { state: "Running at Idle", hint: "Next: engine control to Run. To stop: hold Stop", next: "engineRun", dot: "warn" };
     if (c.running && !engineAnswers(c)) return { state: "Warming up", hint: `The throttle waits for warm water: ${warm}. Skip covers it`, next: null, dot: "warn" };
     if (c.running) return { state: "Running", hint: "To stop: Idle, then hold Stop", next: "engineRun", dot: "on" };
@@ -959,18 +972,36 @@
     if (c.throttle) return { ...off, hint: "Next: throttle to idle", next: null };
     return { ...off, hint: "Next: hold Start. Or fuel pump off, then battery off, to finish", next: "start" };
   }
+  // Where the open panel covers the notice line, as on a short phone, the
+  // notice is read in the hint's place while it shows (#359): when the
+  // panel's top is above the notice's last line (its box less the 4 px
+  // padding under it). The hint stays set, hidden, in the same cell as the
+  // notice, so the line is as tall as the taller of the two and the echo
+  // never changes the panel's height. Whether it covers is settled once
+  // for each notice, as the panel opens or the notice comes, read after
+  // the rest of the panel is set for the frame. Retunable.
+  let echo = { notice: null, covers: false };
+  function noticeCovered() {
+    if (!engineOpen || !state.notice) { echo = { notice: null, covers: false }; return false; }
+    if (echo.notice !== state.notice) {
+      const nb = noticeBox();
+      echo = { notice: state.notice, covers: !!nb && enginePanel.offsetTop < nb.y1 - 4 };
+    }
+    return echo.covers;
+  }
   function renderEngine() {
     const c = playerLoco().controls, steps = enginePanelSteps(c);
     engineBtn.className = steps.dot;
     setText(engineBtn, "Engine");
     enginePanel.classList.toggle("open", engineOpen);
-    if (!engineOpen) return;
+    if (!engineOpen) { noticeCovered(); return; }
     setText(panelEls.state, steps.state);
-    setText(panelEls.hint, steps.hint);
     panelEls.fuel.style.width = `${c.fuelPressure * 100}%`;
     panelEls.oil.classList.toggle("on", (c.battery || c.running) && c.oil < OIL_LIGHT_SHARE);
     panelEls.water.style.width = `${Math.max(0, Math.min(1, (c.water - WATER_COLD_C) / (WATER_RUN_C - WATER_COLD_C))) * 100}%`;
     setText(panelEls.waterText, `${Math.floor(c.water)} °C`);
+    panelEls.air.style.width = `${Math.max(0, Math.min(1, c.reservoir)) * 100}%`;
+    panelEls.air.classList.toggle("low", airLow(c));
     setText(panelEls.rpm, `${Math.round(c.rpm)} rpm`);
     const states = { battery: c.battery ? "On" : "Off", fuelPump: c.fuelPump ? "On" : "Off", engineRun: c.engineRun ? "Run · MARCHA" : "Idle",
                      start: c.cranking ? "Held" : "Hold", stop: c.stopping ? "Held" : "Hold" };
@@ -980,6 +1011,10 @@
       b.classList.toggle("on", k === "start" ? c.cranking : k === "stop" ? c.stopping : !!c[k]);
       b.classList.toggle("next", steps.next === k);
     }
+    const echoed = noticeCovered();
+    setText(panelEls.hintText, steps.hint);
+    setText(panelEls.noticeText, echoed ? state.notice.text : "");
+    panelEls.hint.classList.toggle("notice", echoed);
   }
   engineBtn.addEventListener("pointerdown", e => {
     e.preventDefault();

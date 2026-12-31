@@ -66,7 +66,11 @@ number is retunable.
   toward empty. Below the mark the loco and train brakes hold on full,
   whatever the levers say, and the engine gives no power; the bar's light
   reads "Air low", and a notice says so as it falls low and when a short
-  idle brings it back. A skip works it out at once. A new shift, and fuel
+  idle brings it back. The cab panel shows it on a brake air gauge
+  marked at the low line; while it pumps back up the panel reads
+  "Pumping up air" with the seconds left, and the Engine button's dot is
+  ochre (#359). A skip works it out at once, and a skip that ends with
+  it low says so over the skip's other notices. A new shift, and fuel
   brought out to a game loco, find it full. The battery doesn't drain.
   The pump and leak times are invented, retunable.
 - **The load builds** toward the notch's over about 4 s, and falls in

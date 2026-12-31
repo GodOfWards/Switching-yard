@@ -343,6 +343,11 @@
     stepWork();
     stepTurntable();
     runEvents(true);
+    // Back with the brake air low, the player is told why the brakes hold
+    // (#338), over any notice of the skip's events: a shift change that
+    // started the engine has pumped it up already (#359).
+    const pc = playerLoco().controls;
+    if (pc && airLow(pc)) setNotice("Brake air low: start the engine to pump it up");
     if (due !== null && throughSkipRefusal()) setNotice(throughSkipRefusal());
     return true;
   }

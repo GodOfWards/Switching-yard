@@ -2,6 +2,17 @@
 
 Newest first. One entry per version bump.
 
+## 0.42.1
+
+**Fixed**
+- The Engine panel shows the brake air on a gauge, and while the air
+  pumps back up it reads "Pumping up air" with the seconds left; the
+  Engine button's dot turns ochre meanwhile (#359).
+- After a skip that leaves the brake air low, the notice saying so is no
+  longer hidden by the skip's other notices (#359).
+- On a short phone, a notice that comes while the Engine panel is open
+  shows in the panel, where it can be read (#359).
+
 ## 0.42.0
 
 **Added**

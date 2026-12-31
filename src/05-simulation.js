@@ -301,7 +301,8 @@
   // A skip of `dt` seconds from the clock, everything standing and the
   // throttle shut: no physics runs, so each loco's motors cool, its engine
   // idles, warming, or stands stopped, cooling (#311), and it takes fuel
-  // at the fuel point, worked out at once.
+  // at the fuel point, worked out at once. Its brake air low at the end
+  // is told by skipTo(), after the skip's events (#359).
   function restLocos(dt) {
     for (const id in state.vehicles) {
       const v = state.vehicles[id], c = v.controls, tr = c && tractionOf(v);
@@ -334,10 +335,6 @@
       }
       idle();
     }
-    // Back from a skip with the brake air low, the player is told why the
-    // brakes hold (#338).
-    const pc = playerLoco().controls;
-    if (pc && airLow(pc)) setNotice("Brake air low: start the engine to pump it up");
   }
 
   // The forces on each vehicle of a train this step, by id: `pull` (+
