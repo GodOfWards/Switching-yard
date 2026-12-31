@@ -2798,7 +2798,7 @@
         car24: { type: "cubierto",   number: "49027", loaded: false },
       };
       // Laid out as at Junín, each cut well clear of its track's switches.
-      // Track 3 starts with the 08:30 to Retiro's box cars, ready; Track 5
+      // Track 6 starts with the 08:30 to Retiro's box cars, ready; Track 5
       // with wine for Rosario and one tank for La Paternal among them;
       // limestone for San Nicolás on Track 9, the SM-26 block's; empty tanks
       // for Tres Porteñas against Track 11's buffer, for the 07:00; empties
@@ -2813,7 +2813,7 @@
       // choices, retunable.
       const START_TRAINS = [
         { segment: "spurLead_6", s: 70, dir: 1, vehicles: [{ id: "loco1", type: "rsd35" }] },
-        { segment: "yard3_4", s: 120, dir: -1, vehicles: [{ id: "car5" }, { id: "car6" }, { id: "car7" }, { id: "car8" }] },
+        { segment: "yard6_7", s: 200, dir: -1, vehicles: [{ id: "car5" }, { id: "car6" }, { id: "car7" }, { id: "car8" }] },
         { segment: "yard5_6", s: 80, dir: -1, vehicles: [{ id: "car1" }, { id: "car2" }, { id: "car3" }, { id: "car4" }] },
         { segment: "yard9_5", s: 120, dir: -1, vehicles: [{ id: "car9" }, { id: "car10" }, { id: "car11" }, { id: "car12" }] },
         { segment: "yard11_1", s: 2, dir: -1, vehicles: [{ id: "car13" }, { id: "car14" }, { id: "car15" }, { id: "car16" }] },
@@ -2832,16 +2832,17 @@
       // and its segments from there to its far end: the buffer at the cut,
       // at a spur's or the fan's end, or the west switch. A track with
       // switches at both ends counts from its east one (a cut is set clear of
-      // the fouling point at its far end too). Their roles are #336's (Tom,
-      // 2026-12-30; retunable), with these implementation choices: 1
+      // the fouling point at its far end too). Their roles follow #336's
+      // (Tom, 2026-12-30), with these implementation choices, retunable: 1
       // arrivals from the west; 2 kept clear for the crude empties, which
-      // come with the through trains (#336's third step); 3 Retiro (general)
-      // and 4 La Paternal (wine), the two Buenos Aires departures split by
-      // what they carry; 5 the ports, with the cars for San Luis and Villa
-      // Mercedes, which its train sets out on the way; 6, #336's
-      // intermediate track, storage, as no train of #336's timetable takes an
-      // intermediate block alone; 7 Mendoza; 8 San Juan; 9 SM-26; 10 SM-27;
-      // 11 local; 12 to 14 and the fan, F1 to F16, empties and storage; D1
+      // come with the through trains (#336's third step); 3 Mendoza and 4
+      // storage, where #336 had Retiro and La Paternal: neither holds a
+      // 30-car train (Tom's most for an eastbound departure), so the two
+      // Buenos Aires departures, split by what they carry, take the two
+      // longest of the main yard, 6 Retiro (general) and 7 La Paternal
+      // (wine), and Mendoza's train of at most 20 takes 3; 5 the ports, with
+      // the cars for San Luis and Villa Mercedes, which its train sets out on
+      // the way; 8 San Juan; 9 SM-26; 10 SM-27; 11 local; 12 to 14 and the fan, F1 to F16, empties and storage; D1
       // and D2 the repair siding; S1 to S4 arrivals from the east and SM-27;
       // L1 arrivals off SM-26. E1 to E6 and the loops L2 to L5 are free
       // tracks. L1 ends at P9, where the dock and the link to the south main
@@ -2850,17 +2851,17 @@
         yard1:  { name: "Track 1", number: 1, switch: "P51", segments: ["yard1"], block: null },
         yard2:  { name: "Track 2", number: 2, switch: "P26", segments: ["yard2_2", "yard2_1"], block: null },
         yard3:  { name: "Track 3", number: 3, switch: "P16", segments: ["yard3_7", "yard3_6", "yard3_5", "yard3_4", "yard3_3", "yard3_2",
-          "yard3_1"], block: "retiro" },
+          "yard3_1"], block: "mendoza" },
         yard4:  { name: "Track 4", number: 4, switch: "P19", segments: ["yard4_19", "yard4_18", "yard4_17", "yard4_16", "yard4_15",
           "yard4_14", "yard4_13", "yard4_12", "yard4_11", "yard4_10", "yard4_9", "yard4_8", "yard4_7", "yard4_6", "yard4_5", "yard4_4",
-          "yard4_3", "yard4_2", "yard4_1"], block: "laPaternal" },
+          "yard4_3", "yard4_2", "yard4_1"], block: "storage" },
         yard5:  { name: "Track 5", number: 5, switch: "P19", segments: ["yard5_13", "yard5_12", "yard5_11", "yard5_10", "yard5_9",
           "yard5_8", "yard5_7", "yard5_6", "yard5_5", "yard5_4", "yard5_3", "yard5_2", "yard5_1"], block: "ports" },
         yard6:  { name: "Track 6", number: 6, switch: "P21", segments: ["yard6_16", "yard6_15", "yard6_14", "yard6_13", "yard6_12",
           "yard6_11", "yard6_10", "yard6_9", "yard6_8", "yard6_7", "yard6_6", "yard6_5", "yard6_4", "yard6_3", "yard6_2",
-          "yard6_1"], block: "storage" },
+          "yard6_1"], block: "retiro" },
         yard7:  { name: "Track 7", number: 7, switch: "P21", segments: ["yard7_13", "yard7_12", "yard7_11", "yard7_10", "yard7_9",
-          "yard7_8", "yard7_7", "yard7_6", "yard7_5", "yard7_4", "yard7_3", "yard7_2", "yard7_1"], block: "mendoza" },
+          "yard7_8", "yard7_7", "yard7_6", "yard7_5", "yard7_4", "yard7_3", "yard7_2", "yard7_1"], block: "laPaternal" },
         yard8:  { name: "Track 8", number: 8, switch: "P23", segments: ["yard8_18", "yard8_17", "yard8_16", "yard8_15", "yard8_14",
           "yard8_13", "yard8_12", "yard8_11", "yard8_10", "yard8_9", "yard8_8", "yard8_7", "yard8_6", "yard8_5", "yard8_4", "yard8_3",
           "yard8_2", "yard8_1"], block: "sanJuan" },
@@ -3039,7 +3040,9 @@
       };
       // Road trains (#336; Tom, 2026-12-30; retunable): #336's timetable,
       // its numbers the game's in the San Martín's 55xx (FA's freight series
-      // round Palmira in 1985, docs/reference/palmira-traffic.md). Mendoza's
+      // round Palmira in 1985, docs/reference/palmira-traffic.md), even
+      // eastbound and odd westbound, as the trains from Buenos Aires (odd)
+      // and to Retiro (even) run (analogue: FA's usual parity). Mendoza's
       // and San Juan's appear at, and vanish from, the west end, as Mendoza's
       // do at Junín and Rufino, arriving on Track 1 at its buffer. The
       // trains from Buenos Aires and Tres Porteñas run in at the east end
@@ -3055,15 +3058,15 @@
       // 2026-12-30); arrivals and the branch and west trains run shorter,
       // their fewest and most cars the game's.
       const TIMETABLE = [
-        { id: "a5561", number: "5561", arrives: true,  from: "Mendoza",      side: "mendoza", at: 2 * HOUR,    minCars: 4, maxCars: 16 },
-        { id: "d5562", number: "5562", arrives: false, to: "Mendoza",        block: "mendoza", at: 3.5 * HOUR, maxCars: 20 },
+        { id: "a5562", number: "5562", arrives: true,  from: "Mendoza",      side: "mendoza", at: 2 * HOUR,    minCars: 4, maxCars: 16 },
+        { id: "d5561", number: "5561", arrives: false, to: "Mendoza",        block: "mendoza", at: 3.5 * HOUR, maxCars: 20 },
         { id: "a5501", number: "5501", arrives: true,  from: "Buenos Aires", side: "retiro",  at: 5.5 * HOUR,  east: "inS1", maxCars: 20 },
         { id: "d5522", number: "5522", arrives: false, to: "Tres Porteñas",  block: "sm27",   at: 7 * HOUR,    east: "sm27" },
         { id: "d5502", number: "5502", arrives: false, to: "Retiro",         block: "retiro", at: 8.5 * HOUR,  east: "retiro", maxCars: 30 },
         { id: "a5521", number: "5521", arrives: true,  from: "Tres Porteñas", side: "sm27",   at: 10 * HOUR,   east: "inSm27", minCars: 3 },
         { id: "d5532", number: "5532", arrives: false, to: "Rivadavia",      block: "sm26",   at: 12 * HOUR },
-        { id: "a5541", number: "5541", arrives: true,  from: "San Juan",     side: "sanJuan", at: 13 * HOUR,   minCars: 4, maxCars: 16 },
-        { id: "d5542", number: "5542", arrives: false, to: "San Juan",       block: "sanJuan", at: 15.5 * HOUR, maxCars: 20 },
+        { id: "a5542", number: "5542", arrives: true,  from: "San Juan",     side: "sanJuan", at: 13 * HOUR,   minCars: 4, maxCars: 16 },
+        { id: "d5541", number: "5541", arrives: false, to: "San Juan",       block: "sanJuan", at: 15.5 * HOUR, maxCars: 20 },
         { id: "a5503", number: "5503", arrives: true,  from: "Buenos Aires", side: "retiro",  at: 17.5 * HOUR, east: "inS2", maxCars: 20 },
         { id: "d5504", number: "5504", arrives: false, to: "Rosario",        block: "ports",  at: 19 * HOUR,   east: "ports", maxCars: 30 },
         { id: "a5531", number: "5531", arrives: true,  from: "Rivadavia",    side: "sm26",    at: 21 * HOUR,   track: "l1", minCars: 2 },
@@ -3084,9 +3087,9 @@
       const EAST_OUT = { P51: "lead_7", P55: "lead_12", P57: "lead_15", P58: "main_5", P68: "main_6" };
       const SHED_OUT = { from: "mainWestEnd", stop: { clearOf: "P58" }, set: { P57: "main_2", P58: "main_5" } };
       const TO_TRACK = {
-        yard3:  { P16: "yard3_7", P19: "yard4_19", P26: "P19P26_5", P27: "lead_2" },
-        yard4:  { P6: "yard4_6", P16: "yard4_14", P19: "yard4_19", P26: "P19P26_5", P27: "lead_2" },
         yard5:  { P19: "yard5_13", P26: "P19P26_5", P27: "lead_2" },
+        yard6:  { P5: "yard6_3", P21: "yard6_16", P23: "P21P23_2", P24: "P23P24_2", P25: "P25P27_1", P27: "P25P27_7" },
+        yard7:  { P21: "yard7_13", P23: "P21P23_2", P24: "P23P24_2", P25: "P25P27_1", P27: "P25P27_7" },
         yard10: { P4: "yard10_2", P8: "yard10_5", P20: "yard10_15", P22: "P20P22_2", P24: "P22P24_4", P25: "P25P27_1", P27: "P25P27_7" },
       };
       const shed = (track, last) => [SHED_OUT, { from: "mainEastEnd", track, stop: "cut", set: { ...TO_TRACK[track], ...EAST_OUT, ...last } }];
@@ -3099,8 +3102,8 @@
         inS2:    [{ from: "southMainEastEnd", track: "s2", stop: "buffer", set: { ...FROM_EAST, P67: "P66P67_2", P66: "s2_7" } }],
         inSm27:  [{ from: "sm27End", track: "s3", stop: "buffer",
                     set: { P69: "sm27_1", P68: "P67P68_5", P67: "P66P67_2", P66: "P65P66_2", P65: "s3_7" } }],
-        outRetiro: out("yard3", MAIN_OUT),          shedRetiro: shed("yard3", MAIN_OUT),
-        outPaternal: out("yard4", MAIN_OUT),        shedPaternal: shed("yard4", MAIN_OUT),
+        outRetiro: out("yard6", MAIN_OUT),          shedRetiro: shed("yard6", MAIN_OUT),
+        outPaternal: out("yard7", MAIN_OUT),        shedPaternal: shed("yard7", MAIN_OUT),
         outPorts: out("yard5", MAIN_OUT),           shedPorts: shed("yard5", MAIN_OUT),
         outSm27: out("yard10", { P69: "sm27_1" }),  shedSm27: shed("yard10", MAIN_OUT),
       };

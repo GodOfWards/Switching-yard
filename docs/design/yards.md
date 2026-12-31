@@ -90,13 +90,16 @@ and its own rules, is next. Its track and how it was laid are in
 These hold; beyond Tom's calls on #336, all are implementation choices,
 retunable:
 
-- **Each track has a role** (#336's table): 1 arrivals from the west; 2
-  kept clear for the crude empties of step 3; 3 Retiro (general) and 4 La
-  Paternal (wine), the two Buenos Aires trains split by what they carry;
-  5 the ports, in set-out order (San Luis, Villa Mercedes, San Nicolás,
-  Rosario), the intermediate stations riding with them; 6, and 12 to 14
-  and the fan, empties and storage; 7 Mendoza; 8 San Juan; 9 SM-26; 10
-  SM-27; 11 local; D1 and D2 the repair siding; S1 to S4 the South Yard,
+- **Each track has a role** (after #336's table): 1 arrivals from the
+  west; 2 kept clear for the crude empties of step 3; 3 Mendoza; 4, and 12
+  to 14 and the fan, empties and storage; 5 the ports, in set-out order
+  (San Luis, Villa Mercedes, San Nicolás, Rosario), the intermediate
+  stations riding with them; 6 Retiro (general) and 7 La Paternal (wine),
+  the two Buenos Aires trains split by what they carry; 8 San Juan; 9
+  SM-26; 10 SM-27; 11 local. #336 had the Buenos Aires trains on 3 and 4,
+  but neither holds 30 cars (Track 3 has room for about 23 box cars, 4 for
+  26 tanks), so they take the two longest tracks of the main yard, and
+  Mendoza's train of at most 20 takes 3; D1 and D2 the repair siding; S1 to S4 the South Yard,
   arrivals from the east and SM-27; L1 arrivals off SM-26. E1 to E6 and the
   loops L2 to L5 are free.
 - **Thirteen road trains a day**, #336's timetable: from Buenos Aires at
@@ -106,7 +109,8 @@ retunable:
   Rosario (19:00) and La Paternal (23:30), each run out by the lead and
   the north main, its road loco from the depot along the north main past
   P58 and back over P57 onto its train. Mendoza's and San Juan's come and
-  go at the west end, as Mendoza's do at Junín. **SM-26's come and go
+  go at the west end, as Mendoza's do at Junín. Trains are numbered even
+  eastbound and odd westbound. **SM-26's come and go
   off-screen**: its junction faces east off the south lead, which no
   yard track but L1 reaches without reversing across both mains, so its
   local arrives on L1 and leaves from Track 9 as a west-end train does.
@@ -115,7 +119,8 @@ retunable:
   and the ports take up to 30 cars (Tom, 2026-12-30); branch and west
   trains up to 16 or 20; arrivals up to 12 to 20, with fewer from the
   branches. A road train's `minCars` and `maxCars` in WORLD DATA set them;
-  Junín's and Rufino's keep CONFIG's.
+  Junín's and Rufino's keep CONFIG's. CHECKS make sure each train at its
+  most fits where it stands.
 - **The traffic plan** is about 160 cars a week (1.2 times Junín's flows,
   about twice its cars with Palmira's longer trips): wine from SM-27,
   SM-26, San Juan and Mendoza to La Paternal and Rosario, general to Retiro

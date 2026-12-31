@@ -436,11 +436,14 @@
   // cut, listed from the buffer, SET_BACK off it (or off a through track's
   // far fouling point), secured by the crew that left it: the car at the
   // buffer end has its hand brake set (#109), the rest keep theirs as they
-  // were.
+  // were. The cut's far end is found along the track's own segments, not
+  // by walking the switches as they lie: a switch inside the track (P5 on
+  // Palmira's Track 6) would turn a walk off it (#336).
   function layOnTrack(trackId, ids) {
-    const g = TRACK_GEOM[trackId], segs = YARD_TRACKS[trackId].segments, last = segs[segs.length - 1], dir = SEGMENTS[last].b === g.end ? 1 : -1;
-    const p = walk(last, dir > 0 ? segmentLength(last) - SET_BACK : SET_BACK, -dir, g.endFouling);
-    layTrain(p.seg, p.s, -p.travel, ids);
+    const g = TRACK_GEOM[trackId], d = g.length - SET_BACK - g.endFouling;
+    const seg = YARD_TRACKS[trackId].segments.find(id => d <= g.segs[id].from + segmentLength(id));
+    const { from, fromA } = g.segs[seg], len = segmentLength(seg);
+    layTrain(seg, fromA ? d - from : len - (d - from), fromA ? 1 : -1, ids);
     if (ids.length) state.vehicles[ids[0]].handBrake = true;
   }
 

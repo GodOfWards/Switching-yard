@@ -67,6 +67,40 @@
     for (const w in ROAD_WAYS) need(!ROAD_WAYS[w].track || has(YARD_TRACKS, ROAD_WAYS[w].track), `road way ${w}: track ${ROAD_WAYS[w].track} doesn't exist`);
     for (const tt of TIMETABLE) need((!tt.minCars || Number.isInteger(tt.minCars)) && (!tt.maxCars || Number.isInteger(tt.maxCars))
       && (!tt.arrives || minCars(tt) <= maxCars(tt)), `train ${tt.number}: its fewest and most cars aren't whole numbers, fewest first`);
+    // A cut set on a block's track or an arrival track is laid from its far
+    // end toward its switch (layOnTrack()), so no switch inside the track
+    // may face that way where a cut can reach it: the cut would follow the
+    // switch as it lies (#336).
+    for (const id in YARD_TRACKS) {
+      if (!YARD_TRACKS[id].block && !ARRIVAL_TRACKS.includes(id)) continue;
+      const segs = YARD_TRACKS[id].segments, g = TRACK_GEOM[id];
+      for (let i = 0; i + 1 < segs.length; i++) {
+        const near = segs[i], far = segs[i + 1], node = g.segs[near].fromA ? SEGMENTS[near].b : SEGMENTS[near].a, sw = SWITCHES[node];
+        if (!sw || sw.trunk !== far) continue;
+        need(g.segs[far].from >= g.length - g.endFouling - SET_BACK,
+          `${YARD_TRACKS[id].name}: switch ${node} faces its switch end where a cut set on it reaches`);
+      }
+    }
+    // Each road train at its most fits where it stands (#336): an arrival
+    // and its loco, if it brings one in, on its track clear of the fouling
+    // points; a departure on the longest of its block's tracks, each car as
+    // long as the longest kind its block's flows carry, or else the yard's.
+    const room = t => TRACK_GEOM[t].length - TRACK_GEOM[t].fouling - TRACK_GEOM[t].endFouling - SET_BACK;
+    const kindLength = types => Math.max(...types.filter(k => has(VEHICLE_TYPES, k)).map(k => VEHICLE_TYPES[k].length));
+    const yardKinds = [...Object.values(FLOWS).map(f => f.type), ...Object.values(CARS).map(c => c.type)];
+    for (const tt of TIMETABLE) {
+      if (tt.arrives) {
+        const t = arrivalTrack(tt), length = maxCars(tt) * kindLength(yardKinds) + (tt.east ? ROAD_LOCO_LENGTH : 0);
+        need(!has(YARD_TRACKS, t) || length <= room(t),
+          `train ${tt.number}: ${maxCars(tt)} cars (${length.toFixed(0)} m) don't fit on ${YARD_TRACKS[t] ? YARD_TRACKS[t].name : t} (${has(YARD_TRACKS, t) ? room(t).toFixed(0) : 0} m)`);
+        continue;
+      }
+      const ends = new Set(Object.keys(DESTINATIONS).filter(d => DESTINATIONS[d].block === tt.block));
+      const kinds = Object.values(FLOWS).filter(f => ends.has(f.to) || ends.has(f.from)).map(f => f.type);
+      const tracks = Object.keys(YARD_TRACKS).filter(t => YARD_TRACKS[t].block === tt.block);
+      const length = maxCars(tt) * kindLength(kinds.length ? kinds : yardKinds), most = Math.max(0, ...tracks.map(room));
+      need(!tracks.length || length <= most, `train ${tt.number}: ${maxCars(tt)} cars (${length.toFixed(0)} m) don't fit on any track of block ${tt.block} (${most.toFixed(0)} m)`);
+    }
     for (const p of PLACES) for (const name of p.tracks) need(trackHas(name), `${p.name}: track ${name} has no segments`);
     for (const a in AUTHORITIES) for (const name of AUTHORITIES[a].tracks) need(trackHas(name), `running track ${name} (${a}) has no segments`);
     for (const id in BLOCKS) for (const g of BLOCKS[id].groups || []) need(has(DESTINATIONS, g), `block ${id}: group ${g} isn't a destination`);

@@ -59,12 +59,12 @@
   // The yard track a vehicle's middle is on, or null.
   const trackAt = v => TRACK_OF[v.seg] || null;
   // Whether a vehicle stands wholly on yard track `trackId`, clear of its
-  // fouling point.
+  // fouling points, at the switch and at a far end that is one (#336).
   function clearOn(v, trackId) {
-    const e = vehicleEnds(v);
+    const e = vehicleEnds(v), g = TRACK_GEOM[trackId];
     return [e.head, e.tail].every(end => {
       const d = trackOffset(trackId, end.seg, end.s);
-      return d !== null && d >= TRACK_GEOM[trackId].fouling;
+      return d !== null && d >= g.fouling && d <= g.length - g.endFouling;
     });
   }
   // A car's disposition is met when it is left (not in the loco's train)
