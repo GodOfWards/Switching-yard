@@ -21,6 +21,35 @@ PR #374 (0.43.0), in [design/yards.md](design/yards.md) and
   22. A cut over R4 would block the spur, so every call there would need
   extra shunting. If storage proves short in play, room is to be found on
   another track.
+## 2026-12-31: East-end departures leave short; when one counts as left; a standing cut refuses as yours (#287, #329, #349)
+
+Made in the project chat ("Agreed"), each as Claude recommended. #287
+and #329 were built that way in #343, pending this call.
+
+- **A car red-labelled after the road loco has coupled on stays, and the
+  train leaves short** (#287): the road crew cuts it off with the cars
+  beyond it, which wait for the next train; light, if it was the first
+  car (invented). Chosen over waiting for the fix (RED_FIX_TIME), which
+  holds every east-end departure behind it. Basis: a red label means the
+  car must not move (MR 4-001 art. 4); trains were cut down when needed
+  (RITO art. 224); connections wait for passenger trains only (art. 226);
+  and "missed connections are recorded, trains not held" (#47).
+- **A departure counts as left when it clears the map, less its running
+  time** (#329): the register line written at pull-out gets the time it
+  stood stopped on sight on its way out added, to its lateness, the
+  yard's part and the time it left; the job card and the cars' histories
+  keep the pull-out time. Chosen over registering it only when its last
+  vehicle leaves the map, which would add running time to "left". Basis:
+  the departure is signalled ahead as the train leaves into the section
+  (RITO art. 67 b), so time standing in the yard is lateness; the map's
+  edge standing for the station's limit is an analogue, not sourced.
+- **A road train refused by a cut the player left standing counts it as
+  the yard loco** (#349), as a stop on sight does (#326): "Yard loco on
+  the route" in the register, "your train is on its route" in the notice
+  and chip (also for the player's loco, in place of "your loco is on its
+  route"). A red-labelled car in the way stays "Route not clear". Chosen
+  over counting only the player's train. The wording is the game's, with
+  no FA source.
 
 ## 2026-12-31: Track discs may jump while panning (#334)
 

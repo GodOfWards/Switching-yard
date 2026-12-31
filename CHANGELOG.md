@@ -2,6 +2,22 @@
 
 Newest first. One entry per version bump.
 
+## 0.43.2
+
+**Fixed**
+- A road train refused because a cut you left standing is on its route
+  now says "Yard loco on the route" in the register and "your train is
+  on its route" on its notice and chip, as a stop by the same cut does;
+  a red-labelled car still reads "Route not clear" (#349).
+- An arrival held by your train says when it leaves for the yard, as
+  one held on the track or route does (#349).
+
+## 0.43.1
+
+**Changed**
+- The yard draws faster, most of all at Palmira, by skipping what lies
+  off the screen (#352). Nothing looks different.
+
 ## 0.43.0
 
 **Added**
