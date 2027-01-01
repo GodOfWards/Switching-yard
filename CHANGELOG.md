@@ -2,6 +2,12 @@
 
 Newest first. One entry per version bump.
 
+## 0.44.8
+
+**Fixed**
+- The benchmark page (`index.html?bench=<id>`) lists a problem when the id
+  names no yard, instead of quietly timing the first yard (#400).
+
 ## 0.44.7
 
 **Changed**
