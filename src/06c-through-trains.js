@@ -37,21 +37,42 @@
     const w = walk(seg, atA ? 0 : segmentLength(seg), atA ? 1 : -1, d);
     return { seg: w.seg, s: w.s, dir: w.travel };
   }
-  const homeSignal = () => inFromEdge("east", HOME_SIGNAL_IN);
+  // The east home signal, HOME_SIGNAL_IN in from the east edge along the
+  // track there, or null where a switch stands closer to the edge than
+  // that (Palmira's P71, #381): no room on the map to stand outside it.
+  const HAS_HOME_SIGNAL = (() => {
+    const edge = THROUGH_EDGES.east && THROUGH_EDGES.east.node;
+    if (!edge || !SEGMENTS_AT[edge]) return false;
+    let node = edge, seg = SEGMENTS_AT[edge][0];
+    for (let d = 0; d < HOME_SIGNAL_IN;) {
+      d += segmentLength(seg);
+      node = SEGMENTS[seg].a === node ? SEGMENTS[seg].b : SEGMENTS[seg].a;
+      if (d < HOME_SIGNAL_IN && (SWITCHES[node] || SEGMENTS_AT[node].length !== 2)) return false;
+      seg = SEGMENTS_AT[node].find(id => id !== seg);
+    }
+    return true;
+  })();
+  const homeSignal = () => HAS_HOME_SIGNAL ? inFromEdge("east", HOME_SIGNAL_IN) : null;
   // A through train's vehicle kinds, head first, and its vehicles' ids: the
   // run's id and the place in the make-up.
   const throughKinds = tt => { const c = THROUGH_CONSISTS[tt.consist]; return [c.loco, ...c.cars]; };
   const throughIds = r => throughKinds(throughEntry(r.tt)).map((_, i) => `${r.id}/${i}`);
   const throughType = id => { const [run, i] = id.split("/"); return throughKinds(throughEntry(run.split(".")[0]))[Number(i)]; };
   const throughLength = tt => throughKinds(tt).reduce((sum, type) => sum + VEHICLE_TYPES[type].length, 0);
-  const standSeconds = tt => tt.stand === "crew" ? CREW_CHANGE_STAND : tt.stand === "passengers" ? PASSENGER_STAND : 0;
+  // How long a through train stands, by why it stops (`stand`): for its
+  // passengers, a new crew, inspection (Palmira, #381), or both of those.
+  const STAND_SECONDS = { passengers: PASSENGER_STAND, crew: CREW_CHANGE_STAND, inspection: INSPECTION_STAND,
+                          crewAndInspection: CREW_AND_INSPECTION_STAND };
+  const standSeconds = tt => STAND_SECONDS[tt.stand] || 0;
 
   // Each through train's path, by timetable entry, built once from WORLD
   // DATA: its leg (buildLeg()) from its edge, facing switches set as its
   // route says and every other lying as padlocked; how each switch on it
   // lies for it (`lie`); where it stands, if it does: how far along its
   // head stops (`stand`), its middle abreast the station on its route's
-  // stand track (the main if none), kept on that track; the authorities
+  // stand track (the main if none), kept on that track, and on a yard
+  // track clear of its fouling points at both ends (Palmira's crude on S4,
+  // #381), so it blocks no other track while it stands; the authorities
   // its whole path needs (`all`), its way in to the stand (`before`) and
   // its path on from there (`after`); and its run over the map, from reaching the edge until gone,
   // with nothing in its way (`time`).
@@ -69,11 +90,16 @@
     if (tt.stand) {
       const track = route.stand || "main", on = leg.pieces.filter(p => ofTrack(p.seg, track));
       if (on.length) {
-        const a = on[0].from, b = on[on.length - 1].from + segmentLength(on[on.length - 1].seg);
+        const a = on[0].from, b = on[on.length - 1].from + segmentLength(on[on.length - 1].seg), g = TRACK_GEOM[track];
+        // On a yard track, its fouling points: the one it leaves by, past
+        // its head, and the one it came in by, behind its tail.
+        const outAtEnd = g && leg.nodes[g.end] >= b - EPS;
+        const clearOut = g ? Math.max(ROAD_STAND_CLEAR, outAtEnd ? g.endFouling : g.fouling) : ROAD_STAND_CLEAR;
+        const clearIn = g ? (outAtEnd ? g.fouling : g.endFouling) : 0;
         let mid = a, best = Infinity;
         for (let d = a; d <= b; d += 1) { const q = pointAt(leg, d), x = pointOn(q.seg, q.s).x; if (Math.abs(x - STATION.x) < best) { best = Math.abs(x - STATION.x); mid = d; } }
-        stand = { head: Math.max(a + len, Math.min(b - ROAD_STAND_CLEAR, mid + len / 2)), seconds: standSeconds(tt), track,
-                  fits: len <= b - a - ROAD_STAND_CLEAR };
+        stand = { head: Math.max(a + clearIn + len, Math.min(b - clearOut, mid + len / 2)), seconds: standSeconds(tt), track,
+                  fits: len <= b - a - clearOut - clearIn };
       }
     }
     const authsOf = pieces => [...new Set(pieces.map(p => AUTHORITY_OF[p.seg]).filter(Boolean))];
@@ -364,14 +390,14 @@
     else runThrough(r, THROUGH_SPEED);
   }
   // A through train reaches the map with its way not clear: from the east
-  // it stands at the home signal, if nothing is in the way there; otherwise
-  // it waits off the map.
+  // it stands at the home signal, if the map has one and nothing is in the
+  // way there; otherwise it waits off the map.
   function holdThrough(r, b) {
     r.status = "held";
     r.checkedAt = state.clock;
     noteHeld(r, b);
     const tt = throughEntry(r.tt), sig = homeSignal();
-    if (tt.enters === "east" && !legHits(pathOf(r).leg, 0, HOME_SIGNAL_IN + ROAD_SIGHT_MARGIN, r).length) layThrough(r, sig);
+    if (tt.enters === "east" && sig && !legHits(pathOf(r).leg, 0, HOME_SIGNAL_IN + ROAD_SIGHT_MARGIN, r).length) layThrough(r, sig);
   }
   // A through train comes in at its edge of the map at `speed`, or slower
   // if it is to stand soon after.
@@ -379,6 +405,9 @@
     const tt = throughEntry(r.tt), p = pathOf(r), len = throughLength(tt);
     r.status = "running";
     r.speed = p.stand && !r.stood ? Math.min(speed, Math.sqrt(2 * ROAD_DECEL * Math.max(0, p.stand.head - len))) : speed;
+    // Its switches are set before it is laid, so it comes in over any
+    // that stand within its length of the edge (Palmira's P71, #381).
+    lockThrough(r);
     layThrough(r, inFromEdge(tt.enters, len));
     lockThrough(r);
   }

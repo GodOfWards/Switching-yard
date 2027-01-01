@@ -1593,7 +1593,8 @@
       // into one lead, which joins Track 1 at P51 and the main at P57.
       // Tracks 1, 2 and 10 to 14 really run on west toward the depot; here
       // they end at a buffer where the map is cut, as do the depot lead and
-      // spur. Tracks 3 to 9 keep their west switches, on the west ladder. North of the lead, the spurs' lead
+      // spur, all but Track 2, which runs on off the map, as the main does,
+      // for the crude trains that come and go by it (#381). Tracks 3 to 9 keep their west switches, on the west ladder. North of the lead, the spurs' lead
       // carries the east-end spurs, D1 and D2 (the repair siding, desvío 583,
       // its place invented) and E1 to E6. South of the mains, Track L1 runs
       // beside the south main from P10 to P13; the south lead runs on from it
@@ -2765,7 +2766,7 @@
         P71: { trunk: "southMain_7", legs: ["southMain_6", "eastCrossover_3"], normal: "southMain_6" },
       };
       // Ends of track where the line runs on beyond the map: no buffer stop.
-      const MAP_EDGES = ["mainWestEnd", "mainEastEnd", "southMainWestEnd", "southMainEastEnd", "sm26End", "sm27End"];
+      const MAP_EDGES = ["mainWestEnd", "mainEastEnd", "southMainWestEnd", "southMainEastEnd", "sm26End", "sm27End", "yard2End"];
 
       // The cars standing at the start, with their traffic in START_TRAFFIC.
       // Which cars, and where, is the game's; retunable. FA numbers, as at
@@ -2942,13 +2943,20 @@
         { name: "the crossover", tracks: ["crossover"] },
         { name: "the east crossover", tracks: ["eastCrossover"] },
       ];
-      // The running tracks, as at Junín: both mains, their crossovers, and
-      // SM-27, which leaves the main at P69. Until the double main gets its
-      // own rules (#336's third step, after #335), holding the main covers
-      // them all. SM-26 leaves the south lead, not the main, so for now it is
-      // worked as yard track. Implementation choice, retunable.
+      // The running tracks: both mains, their crossovers, and SM-27, which
+      // leaves the north main at P69. Each main is its own authority (Tom,
+      // 2027-01-01, #381), asked for and reported clear on its own, as
+      // Rufino's main and branch are (#143): trains run on the left (RITO
+      // art. 248; #335), so a through train needs only the main it runs on,
+      // and crossing a main waits only for a train accepted on that one
+      // (art. 63 c, d). SM-27 goes with the north main, as does the crossover
+      // from P58; the east crossover, which trains from the east take off
+      // the south main at P71, goes with the south main. A move over either
+      // passes onto both mains, so it needs both. SM-26 leaves the south lead, not the main,
+      // so it is worked as yard track. Implementation choices, retunable.
       const AUTHORITIES = {
-        main: { name: "main", tracks: ["main", "southMain", "crossover", "eastCrossover", "sm27"] },
+        north: { name: "north main", tracks: ["main", "crossover", "sm27"] },
+        south: { name: "south main", tracks: ["southMain", "eastCrossover"] },
       };
       // Blocks, in the order the job sheet lists them, as at Junín. The ports
       // block stands in the order its train sets out (the game's reading of
@@ -3120,11 +3128,67 @@
         ports:      { out: "outPorts",    shed: "shedPorts",    via: "by the lead and the north main" },
         sm27:       { out: "outSm27",     shed: "shedSm27",     via: "by the lead and SM-27" },
       };
-      // Through trains on the double main come with #336's third step.
-      const THROUGH_TIMETABLE = [];
-      const THROUGH_CONSISTS = {};
-      const THROUGH_EDGES = {};
-      const THROUGH_ROUTES = {};
+      // Through trains on the double main (#336; #381), on the left (RITO
+      // art. 248; #335): eastbound on the north main, westbound on the south.
+      // The fuel oil, Luján de Cuyo to San Lorenzo, is Rufino's trains run
+      // back to their refinery, the same numbers, two a day each way, each
+      // standing 20 minutes at the station for inspection (#336, Assumed).
+      // The crude, Malargüe to Luján de Cuyo (#336, the 1985 captions; the
+      // count invented), one a day each way, stands an hour for a crew change
+      // and inspection: the loaded train in from the east over the east
+      // crossover into the South Yard, on S4, then on west by the South
+      // Yard's lead, the lead and Track 2; the empties in from the west by
+      // Track 2, standing beside the station, then on east by the lead and
+      // the north main. El Aconcagua stands at the platform. Times are the
+      // game's: Rufino's runs of the same trains brought here at about 40
+      // km/h (70 for the Aconcagua), kept clear of the road trains at the
+      // east end. Numbers the game's too: 72xx for the crude. Retunable.
+      const THROUGH_TIMETABLE = [
+        { id: "f7103", number: "7103", from: "Luján de Cuyo", to: "San Lorenzo", enters: "west", at: 1 * HOUR,     consist: "fuelOil",
+          stand: "inspection" },
+        { id: "p565",  number: "565",  name: "Aconcagua", from: "Retiro", to: "Mendoza", enters: "east", at: 2.25 * HOUR,
+          consist: "aconcagua", passenger: true, route: "south", stand: "passengers" },
+        { id: "f7104", number: "7104", from: "San Lorenzo", to: "Luján de Cuyo", enters: "east", at: 8.75 * HOUR,  consist: "fuelOil",
+          route: "south", stand: "inspection" },
+        { id: "c7201", number: "7201", from: "Malargüe",    to: "Luján de Cuyo", enters: "east", at: 11 * HOUR,    consist: "crude",
+          route: "crudeLoaded", stand: "crewAndInspection" },
+        { id: "p566",  number: "566",  name: "Aconcagua", from: "Mendoza", to: "Retiro", enters: "west", at: 13 * HOUR,
+          consist: "aconcagua", passenger: true, stand: "passengers" },
+        { id: "f7101", number: "7101", from: "Luján de Cuyo", to: "San Lorenzo", enters: "west", at: 14 * HOUR,    consist: "fuelOil",
+          stand: "inspection" },
+        { id: "c7202", number: "7202", from: "Luján de Cuyo", to: "Malargüe",   enters: "track2", at: 15.5 * HOUR, consist: "crude",
+          route: "crudeEmpty", stand: "crewAndInspection" },
+        { id: "f7102", number: "7102", from: "San Lorenzo", to: "Luján de Cuyo", enters: "east", at: 20 * HOUR,    consist: "fuelOil",
+          route: "south", stand: "inspection" },
+      ];
+      // Each make-up: the fuel oil as at Rufino, an RSD-16 and 22 tanks; the
+      // crude an RSD-16 and 20 tanks, to stand on S4 clear of its fouling
+      // points; the Aconcagua as at Junín and Rufino. Retunable.
+      const THROUGH_CONSISTS = {
+        aconcagua: { loco: "rsd16", cars: ["coachF", "coachCT", "coachCT", "coachP", "coachP", "coachR", "coachPA"] },
+        fuelOil: { loco: "rsd16", cars: Array(22).fill("tanque") },
+        crude: { loco: "rsd16", cars: Array(20).fill("tanque") },
+      };
+      // Each edge a through train comes in at, and the station behind it
+      // where one refused line clear waits: Alto Verde on the south main
+      // east, as for the road trains; Barcala on the north main west and on
+      // Track 2, the next block station that way in 2004 (FA's own not
+      // found; docs/reference/fa-double-track.md).
+      const THROUGH_EDGES = {
+        east: { node: "southMainEastEnd", station: "Alto Verde" }, west: { node: "mainWestEnd", station: "Barcala" },
+        track2: { node: "yard2End", station: "Barcala" },
+      };
+      // The routes of the trains off the north main: along the south main,
+      // every switch lying for it; the loaded crude over the east crossover,
+      // through the South Yard's east ladder onto S4, then out by its west
+      // ladder, the lead and Track 2 (the lead's own line west); the empties
+      // by Track 2 and the lead, every switch it faces lying for it.
+      const THROUGH_ROUTES = {
+        south:       { set: {}, stand: "southMain" },
+        crudeLoaded: { set: { P71: "eastCrossover_3", P68: "P67P68_5", P67: "P66P67_2", P66: "P65P66_2", P65: "s4_5",
+                              P51: "lead_7", P27: "lead_2", P26: "yard2_2" }, stand: "s4" },
+        crudeEmpty:  { set: {}, stand: "yard2" },
+      };
       const YARD_NAME = "Palmira, east end";
       const STATION = { name: "Palmira", x: 2, y: 12 };
       const HOME = "palmira";

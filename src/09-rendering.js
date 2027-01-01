@@ -851,9 +851,10 @@
     // The east home signal, beside the main on the side away from the yard:
     // clear while a through train or a Retiro road train from the east runs
     // in past it, at danger otherwise. A yard with no east edge for
-    // through trains has none.
-    if (THROUGH_EDGES.east) {
-      const sig = homeSignal(), p = pointOn(sig.seg, sig.s), side = 3.5;
+    // through trains has none, nor one with no room for it (Palmira, #381).
+    const sig = homeSignal();
+    if (sig) {
+      const p = pointOn(sig.seg, sig.s), side = 3.5;
       const past = r => r.vehicles.some(id => pointOn(state.vehicles[id].seg, state.vehicles[id].s).x > p.x);
       const clear = state.through.some(r => r.status === "running" && throughEntry(r.tt).enters === "east" && past(r))
         || state.road.some(r => r.kind === "arrival" && r.status === "running" && past(r));

@@ -941,7 +941,8 @@
   // OFFER_LEAD_SECONDS before it reaches the map's edge and runs through at
   // THROUGH_SPEED; held, it stands at the east home signal, HOME_SIGNAL_IN
   // metres in from the map's east edge, or waits off the map at the station
-  // side. The player asks for the main, or a yard's other authority (the
+  // behind (always, where a switch stands closer to the edge than that, as
+  // at Palmira: there's no room on the map to stand outside it). The player asks for the main, or a yard's other authority (the
   // branch at Rufino, #143), for one of AUTHORITY_MINUTES.
   // A passenger train gets a conditional line clear only by day (#104;
   // RITO art. 64 d 3): offered outside DAYLIGHT_FROM to DAYLIGHT_TO with the
@@ -963,8 +964,16 @@
   // Assumed, derived: the relief's walk to the loco, the drivers' handover
   // and the new crew's check of the loco, the guard changing at the rear
   // meanwhile (Tom, 2026-12-28, #249; docs/reference/rufino-crew-changes.md).
+  // At Palmira, an inspection station (estación revisora 523 in 1988,
+  // docs/reference/palmira-yard.md), the fuel-oil trains stand
+  // INSPECTION_STAND for the carmen's walk along them (Assumed, #336: that
+  // they stopped there is not found), and the crude
+  // CREW_AND_INSPECTION_STAND for a new crew and the inspection (#336, an
+  // hour; the count of trains is invented). Retunable.
   const PASSENGER_STAND = 5 * 60;       // s
   const CREW_CHANGE_STAND = 10 * 60;    // s
+  const INSPECTION_STAND = 20 * 60;     // s
+  const CREW_AND_INSPECTION_STAND = 60 * 60;  // s
   // Retiro road trains over the crossover (#78; docs/design/living-railway.md).
   // The game drives them, at THROUGH_SPEED while the whole train is on the
   // main and YARD_SPEED off it, on sight: braking at ROAD_DECEL, each stops
@@ -2635,7 +2644,8 @@
       // into one lead, which joins Track 1 at P51 and the main at P57.
       // Tracks 1, 2 and 10 to 14 really run on west toward the depot; here
       // they end at a buffer where the map is cut, as do the depot lead and
-      // spur. Tracks 3 to 9 keep their west switches, on the west ladder. North of the lead, the spurs' lead
+      // spur, all but Track 2, which runs on off the map, as the main does,
+      // for the crude trains that come and go by it (#381). Tracks 3 to 9 keep their west switches, on the west ladder. North of the lead, the spurs' lead
       // carries the east-end spurs, D1 and D2 (the repair siding, desvío 583,
       // its place invented) and E1 to E6. South of the mains, Track L1 runs
       // beside the south main from P10 to P13; the south lead runs on from it
@@ -3807,7 +3817,7 @@
         P71: { trunk: "southMain_7", legs: ["southMain_6", "eastCrossover_3"], normal: "southMain_6" },
       };
       // Ends of track where the line runs on beyond the map: no buffer stop.
-      const MAP_EDGES = ["mainWestEnd", "mainEastEnd", "southMainWestEnd", "southMainEastEnd", "sm26End", "sm27End"];
+      const MAP_EDGES = ["mainWestEnd", "mainEastEnd", "southMainWestEnd", "southMainEastEnd", "sm26End", "sm27End", "yard2End"];
 
       // The cars standing at the start, with their traffic in START_TRAFFIC.
       // Which cars, and where, is the game's; retunable. FA numbers, as at
@@ -3984,13 +3994,20 @@
         { name: "the crossover", tracks: ["crossover"] },
         { name: "the east crossover", tracks: ["eastCrossover"] },
       ];
-      // The running tracks, as at Junín: both mains, their crossovers, and
-      // SM-27, which leaves the main at P69. Until the double main gets its
-      // own rules (#336's third step, after #335), holding the main covers
-      // them all. SM-26 leaves the south lead, not the main, so for now it is
-      // worked as yard track. Implementation choice, retunable.
+      // The running tracks: both mains, their crossovers, and SM-27, which
+      // leaves the north main at P69. Each main is its own authority (Tom,
+      // 2027-01-01, #381), asked for and reported clear on its own, as
+      // Rufino's main and branch are (#143): trains run on the left (RITO
+      // art. 248; #335), so a through train needs only the main it runs on,
+      // and crossing a main waits only for a train accepted on that one
+      // (art. 63 c, d). SM-27 goes with the north main, as does the crossover
+      // from P58; the east crossover, which trains from the east take off
+      // the south main at P71, goes with the south main. A move over either
+      // passes onto both mains, so it needs both. SM-26 leaves the south lead, not the main,
+      // so it is worked as yard track. Implementation choices, retunable.
       const AUTHORITIES = {
-        main: { name: "main", tracks: ["main", "southMain", "crossover", "eastCrossover", "sm27"] },
+        north: { name: "north main", tracks: ["main", "crossover", "sm27"] },
+        south: { name: "south main", tracks: ["southMain", "eastCrossover"] },
       };
       // Blocks, in the order the job sheet lists them, as at Junín. The ports
       // block stands in the order its train sets out (the game's reading of
@@ -4162,11 +4179,67 @@
         ports:      { out: "outPorts",    shed: "shedPorts",    via: "by the lead and the north main" },
         sm27:       { out: "outSm27",     shed: "shedSm27",     via: "by the lead and SM-27" },
       };
-      // Through trains on the double main come with #336's third step.
-      const THROUGH_TIMETABLE = [];
-      const THROUGH_CONSISTS = {};
-      const THROUGH_EDGES = {};
-      const THROUGH_ROUTES = {};
+      // Through trains on the double main (#336; #381), on the left (RITO
+      // art. 248; #335): eastbound on the north main, westbound on the south.
+      // The fuel oil, Luján de Cuyo to San Lorenzo, is Rufino's trains run
+      // back to their refinery, the same numbers, two a day each way, each
+      // standing 20 minutes at the station for inspection (#336, Assumed).
+      // The crude, Malargüe to Luján de Cuyo (#336, the 1985 captions; the
+      // count invented), one a day each way, stands an hour for a crew change
+      // and inspection: the loaded train in from the east over the east
+      // crossover into the South Yard, on S4, then on west by the South
+      // Yard's lead, the lead and Track 2; the empties in from the west by
+      // Track 2, standing beside the station, then on east by the lead and
+      // the north main. El Aconcagua stands at the platform. Times are the
+      // game's: Rufino's runs of the same trains brought here at about 40
+      // km/h (70 for the Aconcagua), kept clear of the road trains at the
+      // east end. Numbers the game's too: 72xx for the crude. Retunable.
+      const THROUGH_TIMETABLE = [
+        { id: "f7103", number: "7103", from: "Luján de Cuyo", to: "San Lorenzo", enters: "west", at: 1 * HOUR,     consist: "fuelOil",
+          stand: "inspection" },
+        { id: "p565",  number: "565",  name: "Aconcagua", from: "Retiro", to: "Mendoza", enters: "east", at: 2.25 * HOUR,
+          consist: "aconcagua", passenger: true, route: "south", stand: "passengers" },
+        { id: "f7104", number: "7104", from: "San Lorenzo", to: "Luján de Cuyo", enters: "east", at: 8.75 * HOUR,  consist: "fuelOil",
+          route: "south", stand: "inspection" },
+        { id: "c7201", number: "7201", from: "Malargüe",    to: "Luján de Cuyo", enters: "east", at: 11 * HOUR,    consist: "crude",
+          route: "crudeLoaded", stand: "crewAndInspection" },
+        { id: "p566",  number: "566",  name: "Aconcagua", from: "Mendoza", to: "Retiro", enters: "west", at: 13 * HOUR,
+          consist: "aconcagua", passenger: true, stand: "passengers" },
+        { id: "f7101", number: "7101", from: "Luján de Cuyo", to: "San Lorenzo", enters: "west", at: 14 * HOUR,    consist: "fuelOil",
+          stand: "inspection" },
+        { id: "c7202", number: "7202", from: "Luján de Cuyo", to: "Malargüe",   enters: "track2", at: 15.5 * HOUR, consist: "crude",
+          route: "crudeEmpty", stand: "crewAndInspection" },
+        { id: "f7102", number: "7102", from: "San Lorenzo", to: "Luján de Cuyo", enters: "east", at: 20 * HOUR,    consist: "fuelOil",
+          route: "south", stand: "inspection" },
+      ];
+      // Each make-up: the fuel oil as at Rufino, an RSD-16 and 22 tanks; the
+      // crude an RSD-16 and 20 tanks, to stand on S4 clear of its fouling
+      // points; the Aconcagua as at Junín and Rufino. Retunable.
+      const THROUGH_CONSISTS = {
+        aconcagua: { loco: "rsd16", cars: ["coachF", "coachCT", "coachCT", "coachP", "coachP", "coachR", "coachPA"] },
+        fuelOil: { loco: "rsd16", cars: Array(22).fill("tanque") },
+        crude: { loco: "rsd16", cars: Array(20).fill("tanque") },
+      };
+      // Each edge a through train comes in at, and the station behind it
+      // where one refused line clear waits: Alto Verde on the south main
+      // east, as for the road trains; Barcala on the north main west and on
+      // Track 2, the next block station that way in 2004 (FA's own not
+      // found; docs/reference/fa-double-track.md).
+      const THROUGH_EDGES = {
+        east: { node: "southMainEastEnd", station: "Alto Verde" }, west: { node: "mainWestEnd", station: "Barcala" },
+        track2: { node: "yard2End", station: "Barcala" },
+      };
+      // The routes of the trains off the north main: along the south main,
+      // every switch lying for it; the loaded crude over the east crossover,
+      // through the South Yard's east ladder onto S4, then out by its west
+      // ladder, the lead and Track 2 (the lead's own line west); the empties
+      // by Track 2 and the lead, every switch it faces lying for it.
+      const THROUGH_ROUTES = {
+        south:       { set: {}, stand: "southMain" },
+        crudeLoaded: { set: { P71: "eastCrossover_3", P68: "P67P68_5", P67: "P66P67_2", P66: "P65P66_2", P65: "s4_5",
+                              P51: "lead_7", P27: "lead_2", P26: "yard2_2" }, stand: "s4" },
+        crudeEmpty:  { set: {}, stand: "yard2" },
+      };
       const YARD_NAME = "Palmira, east end";
       const STATION = { name: "Palmira", x: 2, y: 12 };
       const HOME = "palmira";
@@ -6473,21 +6546,42 @@
     const w = walk(seg, atA ? 0 : segmentLength(seg), atA ? 1 : -1, d);
     return { seg: w.seg, s: w.s, dir: w.travel };
   }
-  const homeSignal = () => inFromEdge("east", HOME_SIGNAL_IN);
+  // The east home signal, HOME_SIGNAL_IN in from the east edge along the
+  // track there, or null where a switch stands closer to the edge than
+  // that (Palmira's P71, #381): no room on the map to stand outside it.
+  const HAS_HOME_SIGNAL = (() => {
+    const edge = THROUGH_EDGES.east && THROUGH_EDGES.east.node;
+    if (!edge || !SEGMENTS_AT[edge]) return false;
+    let node = edge, seg = SEGMENTS_AT[edge][0];
+    for (let d = 0; d < HOME_SIGNAL_IN;) {
+      d += segmentLength(seg);
+      node = SEGMENTS[seg].a === node ? SEGMENTS[seg].b : SEGMENTS[seg].a;
+      if (d < HOME_SIGNAL_IN && (SWITCHES[node] || SEGMENTS_AT[node].length !== 2)) return false;
+      seg = SEGMENTS_AT[node].find(id => id !== seg);
+    }
+    return true;
+  })();
+  const homeSignal = () => HAS_HOME_SIGNAL ? inFromEdge("east", HOME_SIGNAL_IN) : null;
   // A through train's vehicle kinds, head first, and its vehicles' ids: the
   // run's id and the place in the make-up.
   const throughKinds = tt => { const c = THROUGH_CONSISTS[tt.consist]; return [c.loco, ...c.cars]; };
   const throughIds = r => throughKinds(throughEntry(r.tt)).map((_, i) => `${r.id}/${i}`);
   const throughType = id => { const [run, i] = id.split("/"); return throughKinds(throughEntry(run.split(".")[0]))[Number(i)]; };
   const throughLength = tt => throughKinds(tt).reduce((sum, type) => sum + VEHICLE_TYPES[type].length, 0);
-  const standSeconds = tt => tt.stand === "crew" ? CREW_CHANGE_STAND : tt.stand === "passengers" ? PASSENGER_STAND : 0;
+  // How long a through train stands, by why it stops (`stand`): for its
+  // passengers, a new crew, inspection (Palmira, #381), or both of those.
+  const STAND_SECONDS = { passengers: PASSENGER_STAND, crew: CREW_CHANGE_STAND, inspection: INSPECTION_STAND,
+                          crewAndInspection: CREW_AND_INSPECTION_STAND };
+  const standSeconds = tt => STAND_SECONDS[tt.stand] || 0;
 
   // Each through train's path, by timetable entry, built once from WORLD
   // DATA: its leg (buildLeg()) from its edge, facing switches set as its
   // route says and every other lying as padlocked; how each switch on it
   // lies for it (`lie`); where it stands, if it does: how far along its
   // head stops (`stand`), its middle abreast the station on its route's
-  // stand track (the main if none), kept on that track; the authorities
+  // stand track (the main if none), kept on that track, and on a yard
+  // track clear of its fouling points at both ends (Palmira's crude on S4,
+  // #381), so it blocks no other track while it stands; the authorities
   // its whole path needs (`all`), its way in to the stand (`before`) and
   // its path on from there (`after`); and its run over the map, from reaching the edge until gone,
   // with nothing in its way (`time`).
@@ -6505,11 +6599,16 @@
     if (tt.stand) {
       const track = route.stand || "main", on = leg.pieces.filter(p => ofTrack(p.seg, track));
       if (on.length) {
-        const a = on[0].from, b = on[on.length - 1].from + segmentLength(on[on.length - 1].seg);
+        const a = on[0].from, b = on[on.length - 1].from + segmentLength(on[on.length - 1].seg), g = TRACK_GEOM[track];
+        // On a yard track, its fouling points: the one it leaves by, past
+        // its head, and the one it came in by, behind its tail.
+        const outAtEnd = g && leg.nodes[g.end] >= b - EPS;
+        const clearOut = g ? Math.max(ROAD_STAND_CLEAR, outAtEnd ? g.endFouling : g.fouling) : ROAD_STAND_CLEAR;
+        const clearIn = g ? (outAtEnd ? g.fouling : g.endFouling) : 0;
         let mid = a, best = Infinity;
         for (let d = a; d <= b; d += 1) { const q = pointAt(leg, d), x = pointOn(q.seg, q.s).x; if (Math.abs(x - STATION.x) < best) { best = Math.abs(x - STATION.x); mid = d; } }
-        stand = { head: Math.max(a + len, Math.min(b - ROAD_STAND_CLEAR, mid + len / 2)), seconds: standSeconds(tt), track,
-                  fits: len <= b - a - ROAD_STAND_CLEAR };
+        stand = { head: Math.max(a + clearIn + len, Math.min(b - clearOut, mid + len / 2)), seconds: standSeconds(tt), track,
+                  fits: len <= b - a - clearOut - clearIn };
       }
     }
     const authsOf = pieces => [...new Set(pieces.map(p => AUTHORITY_OF[p.seg]).filter(Boolean))];
@@ -6800,14 +6899,14 @@
     else runThrough(r, THROUGH_SPEED);
   }
   // A through train reaches the map with its way not clear: from the east
-  // it stands at the home signal, if nothing is in the way there; otherwise
-  // it waits off the map.
+  // it stands at the home signal, if the map has one and nothing is in the
+  // way there; otherwise it waits off the map.
   function holdThrough(r, b) {
     r.status = "held";
     r.checkedAt = state.clock;
     noteHeld(r, b);
     const tt = throughEntry(r.tt), sig = homeSignal();
-    if (tt.enters === "east" && !legHits(pathOf(r).leg, 0, HOME_SIGNAL_IN + ROAD_SIGHT_MARGIN, r).length) layThrough(r, sig);
+    if (tt.enters === "east" && sig && !legHits(pathOf(r).leg, 0, HOME_SIGNAL_IN + ROAD_SIGHT_MARGIN, r).length) layThrough(r, sig);
   }
   // A through train comes in at its edge of the map at `speed`, or slower
   // if it is to stand soon after.
@@ -6815,6 +6914,9 @@
     const tt = throughEntry(r.tt), p = pathOf(r), len = throughLength(tt);
     r.status = "running";
     r.speed = p.stand && !r.stood ? Math.min(speed, Math.sqrt(2 * ROAD_DECEL * Math.max(0, p.stand.head - len))) : speed;
+    // Its switches are set before it is laid, so it comes in over any
+    // that stand within its length of the edge (Palmira's P71, #381).
+    lockThrough(r);
     layThrough(r, inFromEdge(tt.enters, len));
     lockThrough(r);
   }
@@ -9197,9 +9299,10 @@
     // The east home signal, beside the main on the side away from the yard:
     // clear while a through train or a Retiro road train from the east runs
     // in past it, at danger otherwise. A yard with no east edge for
-    // through trains has none.
-    if (THROUGH_EDGES.east) {
-      const sig = homeSignal(), p = pointOn(sig.seg, sig.s), side = 3.5;
+    // through trains has none, nor one with no room for it (Palmira, #381).
+    const sig = homeSignal();
+    if (sig) {
+      const p = pointOn(sig.seg, sig.s), side = 3.5;
       const past = r => r.vehicles.some(id => pointOn(state.vehicles[id].seg, state.vehicles[id].s).x > p.x);
       const clear = state.through.some(r => r.status === "running" && throughEntry(r.tt).enters === "east" && past(r))
         || state.road.some(r => r.kind === "arrival" && r.status === "running" && past(r));
@@ -11162,6 +11265,14 @@
       ready: { text: `${name} · ${late && r.why ? `waits: ${waitText(r)}` : `ready, leaves ${clockText(r.at)}`}`, warn: late && !!yard },
       running: { text: `${name} · ${stopped ? stop : "leaving"}`, warn: stopped } }[r.status];
   }
+  // How the chip says a through train stands, by why it stops, and its
+  // run in to its stand (#143; Palmira's inspections, #381).
+  const STAND_TEXT = {
+    passengers: { at: "at the platform", in: "in to the platform" },
+    crew: { at: "changing crews", in: "in to change crews" },
+    inspection: { at: "at inspection", in: "in for inspection" },
+    crewAndInspection: { at: "crew change and inspection", in: "in for a crew change" },
+  };
   // What the chip says, and whether it warns. `short` names trains by
   // their number alone, for a chip too narrow for their full names (#167).
   function mainChipText(short) {
@@ -11187,12 +11298,12 @@
       const c = roadChip(road, short) || { text: short ? timetableEntry(road.tt).number : roadName(road) };
       html = c.text; warn = !!c.warn;
     } else if (r) {
-      const at = tt.stand === "crew" ? "changing crews" : "at the platform";
+      const at = STAND_TEXT[tt.stand].at;
       const toStand = r.status === "running" && THROUGH_PATHS[r.tt].stand && !r.stood;
       html = `${r.status === "standing" || toStand || short ? tt.number : throughName(tt)} · ${r.status === "offered" ? `due ${clockText(r.enters)}` : r.status === "refused" ? `held at ${waitsAt(tt)}`
         : r.status === "held" ? (r.cause || "held").replace(/^H/, "h") : r.status === "standing"
         ? (state.clock < r.until ? `${at} until ${clockText(r.until)}` : (r.cause || "waiting").replace(/^H/, "h"))
-        : toStand ? (tt.stand === "crew" ? "in to change crews" : "in to the platform") : "passing"}`;
+        : toStand ? STAND_TEXT[tt.stand].in : "passing"}`;
     }
     return { html, warn };
   }
@@ -12091,7 +12202,7 @@
     for (const tt of THROUGH_TIMETABLE) {
       const name = `through train ${tt.number}`, route = tt.route && THROUGH_ROUTES[tt.route], p = THROUGH_PATHS[tt.id];
       need(!tt.route || route, `${name}: route ${tt.route} doesn't exist`);
-      need(!tt.stand || tt.stand === "passengers" || tt.stand === "crew", `${name}: stand ${tt.stand} isn't passengers or crew`);
+      need(!tt.stand || has(STAND_SECONDS, tt.stand), `${name}: stand ${tt.stand} isn't one of ${Object.keys(STAND_SECONDS).join(", ")}`);
       need(!tt.onDays || tt.onDays.every(d => Number.isInteger(d) && d >= 0 && d < 7), `${name}: onDays aren't days of the week`);
       if (!p) continue;
       need(MAP_EDGES.includes(p.leg.end) && p.leg.end !== THROUGH_EDGES[tt.enters].node, `${name}: its path doesn't reach another edge of the map`);

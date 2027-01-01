@@ -83,21 +83,22 @@ retunable.
 ## Palmira
 
 Palmira's east end is built in #336's order of work: step 1, its track as
-free switching, and step 2, its track roles, traffic, road trains, jobs
-and repair siding, are in; step 3, the through trains on the double main
-and its own rules, is next. Its track and how it was laid are in
+free switching; step 2, its track roles, traffic, road trains, jobs and
+repair siding; and step 3, the through trains on the double main and its
+own rules (#381). Its track and how it was laid are in
 `docs/reference/palmira-yard.md` ("How the east end became game track").
 These hold; beyond Tom's calls on #336, all are implementation choices,
 retunable:
 
 - **Each track has a role** (after #336's table): 1 arrivals from the
-  west; 2 kept clear for the crude empties of step 3; 3 Mendoza; 4, and 12
+  west; 2 kept clear for the crude, which comes and goes by it; 3 Mendoza; 4, and 12
   to 14 and the fan, empties and storage; 5 the ports, in set-out order
   (San Luis, Villa Mercedes, San Nicolás, Rosario), the intermediate
   stations riding with them; 6 Retiro (general) and 7 La Paternal (wine),
   the two Buenos Aires trains split by what they carry; 8 San Juan; 9
   SM-26; 10 SM-27; 11 local; D1 and D2 the repair siding; S1 to S4 the
-  South Yard, arrivals from the east and SM-27; L1 arrivals off SM-26. E1
+  South Yard, arrivals from the east and SM-27, S4 kept for the loaded
+  crude; L1 arrivals off SM-26. E1
   to E6 and the loops L2 to L5 are free. #336 had the Buenos Aires trains
   on 3 and 4, but neither holds 30 cars (Track 3 has room for about 23
   box cars, 4 for 26 tanks), so they take the two longest tracks of the
@@ -136,9 +137,41 @@ retunable:
   is done there at the next shift change, as on any yard's repair track.
   Arrivals bringing cars in for repair from elsewhere (#336's 3 a week)
   are filed for later.
-- **One authority covers both mains**, their two crossovers and SM-27, as
-  Rufino's main covered its branches before #143. The double main's own
-  rules are step 3, after #335.
+- **Each main is its own authority** (Tom, 2027-01-01, #381;
+  [decisions](../decisions.md)): the north main, with SM-27 and the
+  crossover from P58, and the south main, with the east crossover from
+  P71. Each is asked for and reported clear on its own, as Rufino's main
+  and branch are ([living-railway.md](living-railway.md)). Trains run on
+  the left (RITO art. 248; `docs/reference/fa-double-track.md`), so a
+  through train needs only the main it runs on, and the player can work
+  the north main while a westbound train passes on the south. A move over
+  a crossover passes onto both mains, so it needs both. Pulling out past
+  the east end's starting signal with no train ahead, which the RITO gives
+  no procedure for, is asking the station for the north main (the
+  research's assumed reading; Tom's to overrule on #381).
+- **Through trains** (#336; times, numbers and make-ups the game's): the
+  fuel oil, Luján de Cuyo to San Lorenzo, Rufino's trains 7101 to 7104,
+  two a day each way, each standing 20 minutes at the station for
+  inspection (Palmira was an inspection station; that they stopped is
+  Assumed); the crude, Malargüe to Luján de Cuyo, 7201 loaded from the
+  east and 7202 empty from the west, each standing an hour for a crew
+  change and inspection; and *El Aconcagua*, 565 and 566, at the platform.
+  The loaded crude runs in on the south main, over the east crossover and
+  the South Yard's east ladder onto S4, stands clear of its fouling points,
+  then goes on west by the South Yard's lead, the lead and Track 2. The
+  empties come in from the west on Track 2, stand beside the station, and
+  go on east by the lead and the north main. Both run over yard track, as
+  the road trains at the east end do: a cut left on their way holds them,
+  the yard's delay. Their times are Rufino's runs brought here, kept clear
+  of the road trains at the east end.
+- **Track 2 runs on west off the map**, as it really does toward the
+  depot, with a shunting-limit board instead of a buffer (#381): the crude
+  comes and goes by it. The other tracks cut at the west end keep their
+  buffers.
+- **No home signal at the east end**: the first switch in from the east,
+  P71, is 160 m from the edge, too close for a train to stand outside it,
+  so a train held from the east waits off the map at Alto Verde. From the
+  west, held trains wait at Barcala, the next block station in 2004.
 - **The South Yard is reached off the lead**, at P55, and joins the north
   main at its east end, P68; the yard engine can run through it onto the
   main. An invented crossover east of SM-27 (P70, P71) brings a train

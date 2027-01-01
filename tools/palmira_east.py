@@ -318,7 +318,9 @@ def main():
                 return sid
     sws = {swn[s]: dict(trunk=seg_toward(s, v["trunk"]), legs=[seg_toward(s, x) for x in v["legs"]],
                         normal=seg_toward(s, v["straight"])) for s, v in sw.items()}
-    edge_nodes = ["mainWestEnd", "mainEastEnd", "southMainWestEnd", "southMainEastEnd", "sm26End", "sm27End"]
+    # Track 2 runs on west toward the depot and the main, as it really does:
+    # the crude comes and goes by it (#381).
+    edge_nodes = ["mainWestEnd", "mainEastEnd", "southMainWestEnd", "southMainEastEnd", "sm26End", "sm27End", "yard2End"]
     assert all(n in nodes for n in edge_nodes), [n for n in edge_nodes if n not in nodes]
 
     out = ["const NODES = {"]
