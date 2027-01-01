@@ -182,6 +182,7 @@
     const label = speed > RED_LABEL_SPEED ? "red" : "blue", had = labelOf(id);
     if (had === "red" || (had === "blue" && label === "blue")) return null;
     c.badOrder = { label, why: `Damaged in a hit at ${(speed * 3.6).toFixed(0)} km/h`, fixAt: label === "red" ? state.clock + RED_FIX_TIME : null, shop: null };
+    if (label === "red") redFixFrom = Math.min(redFixFrom, c.badOrder.fixAt);
     if (label === "red" && state.vehicles[id]) state.vehicles[id].handBrake = true;
     logCar(id, `${label === "red" ? "Red" : "Blue"} label: ${c.badOrder.why}`);
     for (const j of openJobs()) if (j.taken) {
@@ -190,13 +191,25 @@
     }
     return label;
   }
-  // The red-labelled car fixed soonest by the clock, or null.
+  // The red-labelled car fixed soonest by the clock, or null. It is asked
+  // every step, so the cars are walked only once the clock has reached
+  // `redFixFrom` (#392): no red label in the state `redFixOf` is fixed
+  // before then. Each walk sets it again, to the soonest red label's time
+  // (none: never), and damageCar() brings it forward for a new one, the
+  // only place a red label is put on. One taken off elsewhere only leaves
+  // it early, and the walk then finds nothing due. A yard loaded or begun
+  // again is another state, and is walked. Never saved.
+  let redFixFrom = Infinity, redFixOf = null;
   function redFixDue() {
-    let due = null;
+    if (redFixOf === state && state.clock < redFixFrom) return null;
+    let due = null, soonest = Infinity;
     for (const id in state.cars) {
       const b = state.cars[id].badOrder;
-      if (b && b.label === "red" && b.fixAt <= state.clock && (!due || b.fixAt < due.at)) due = { id, at: b.fixAt };
+      if (!b || b.label !== "red") continue;
+      if (b.fixAt < soonest) soonest = b.fixAt;
+      if (b.fixAt <= state.clock && (!due || b.fixAt < due.at)) due = { id, at: b.fixAt };
     }
+    redFixFrom = soonest; redFixOf = state;
     return due;
   }
   // Red-labelled car `id` is fixed where it stands at `at`: its label is
@@ -243,7 +256,7 @@
   // are done at once, each at its time, and it is checked again after
   // every event in the skip.
   function runEvents(instant = false) {
-    const woke = new Set();
+    const woke = instant ? new Set() : null;
     for (;;) {
       const now = state.clock, next = [];
       const ind = industryDue(), run = runsBetween(state.timetableAt, now)[0], road = nextRoadRun();
@@ -281,16 +294,38 @@
   // `from` to `to`, soonest first: each a timetable entry's id, the time it
   // runs, and an id for that day's run. One that runs `everyDays` days, or
   // `onDays` of the week, is left out on the others.
+  // It is asked several times a step, nearly always for a stretch with no
+  // train in it (#392), so each table is kept by time of day (byTime())
+  // and a day's trains are read from the first one not before `from` up
+  // to `to`: none looked at, nothing sorted, when none runs. A table with
+  // a time outside the day is read whole and sorted, as any was before.
   function runsBetween(from, to, table = TIMETABLE) {
-    const out = [];
-    for (let day = Math.floor(from / DAY); day * DAY <= to; day++)
-      for (const tt of table) {
+    const out = [], sorted = byTime(table);
+    for (let day = Math.floor(from / DAY); day * DAY <= to; day++) {
+      let first = 0;
+      for (let past = sorted ? sorted.length : 0; first < past;) {
+        const mid = (first + past) >> 1;
+        if (day * DAY + sorted[mid].at < from) first = mid + 1; else past = mid;
+      }
+      for (let i = first; i < table.length; i++) {
+        const tt = sorted ? sorted[i] : table[i], at = day * DAY + tt.at;
+        if (sorted && at > to) break;
         if (tt.everyDays && day % tt.everyDays) continue;
         if (tt.onDays && !tt.onDays.includes(day % 7)) continue;
-        const at = day * DAY + tt.at;
         if (at >= from && at <= to) out.push({ id: `${tt.id}.${day}`, tt: tt.id, at });
       }
-    return out.sort((a, b) => a.at - b.at);
+    }
+    return sorted ? out : out.sort((a, b) => a.at - b.at);
+  }
+  // A timetable's entries by time of day, soonest first, those at the
+  // same time in the table's order, worked out once for each table: a
+  // day's trains in the order they run, and all before the next day's.
+  // null for a table with a time that isn't within the day, which that
+  // doesn't hold for.
+  const TABLES_BY_TIME = new Map();
+  function byTime(table) {
+    if (!TABLES_BY_TIME.has(table)) TABLES_BY_TIME.set(table, table.every(tt => tt.at >= 0 && tt.at < DAY) ? table.slice().sort((a, b) => a.at - b.at) : null);
+    return TABLES_BY_TIME.get(table);
   }
   const timetableEntry = id => TIMETABLE.find(t => t.id === id);
   // The way an `east` road train runs (ROAD_WAYS), and the station a
