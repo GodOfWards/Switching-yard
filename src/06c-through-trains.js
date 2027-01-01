@@ -123,18 +123,21 @@
     const path = { leg, lie, len, stand, running, all: authsOf(leg.pieces), before: authsOf(before), after: authsOf(after) };
     // Its run: in as fast as it may (throughCap()) with its head `len` in
     // from the edge, to its stand, then on until its head is `len` past the
-    // far edge.
-    const dt = 0.25;
-    let t = 0, pos = len, v = throughCap(path, len, stand ? stand.head : Infinity), stood = !stand;
+    // far edge. Where its head is and how fast it goes each whole second
+    // into its run (`timeline`, [along, speed]), and when it stops at its stand
+    // (`standFrom`), so a skip can lay it where it would be by then (#383).
+    const dt = 0.25, timeline = [];
+    let t = 0, pos = len, v = throughCap(path, len, stand ? stand.head : Infinity), stood = !stand, standFrom = null;
     for (let n = 0; n < 1e5 && pos < leg.length + len; n++) {
+      while (timeline.length <= t) timeline.push([pos, v]);
       const stop = stood ? Infinity : stand.head;
-      if (!stood && stop - pos <= 0.02) { stood = true; t += stand.seconds; v = 0; continue; }
+      if (!stood && stop - pos <= 0.02) { stood = true; standFrom = t; t += stand.seconds; v = 0; continue; }
       const cap = throughCap(path, pos, stop);
       v = v < cap ? Math.min(cap, v + THROUGH_ACCEL * dt) : cap;
       pos += v * dt;
       t += dt;
     }
-    THROUGH_PATHS[tt.id] = { ...path, time: t };
+    THROUGH_PATHS[tt.id] = { ...path, time: t, timeline, standFrom };
   }
   // The fastest a through train may go with its head `pos` along its path
   // `p`, to stop by `stopAt`: THROUGH_SPEED with all of it on running
@@ -286,7 +289,8 @@
   // next), or while one running would be held before it is through; this
   // gives the notice that says so, naming the train and why ("7103
   // waiting: way not clear", "7103 coming in: …" for one still running
-  // in, "… leaving: …" for one gone on from its stand), or null. A train
+  // in held on its way in, "… leaving: …" for one gone on from its stand
+  // or held only on its way on from there, #384), or null. A train
   // waiting on what the player can't clear doesn't refuse it (#292): it
   // stays held through the skip, its whole wait the yard's, and the skip
   // stops when the player can clear it (throughHeldDue()). So does one
@@ -315,7 +319,8 @@
       if (unclearable.has(r)) continue;
       const b = yardBlockAhead(r);
       if (!b) continue;
-      const how = !running ? "waiting" : r.stood ? "leaving" : "coming in";
+      // Running in with its way in clear, what holds it is its way on (#384).
+      const how = !running ? "waiting" : r.stood || !yardBlocks(throughBlock(r)) ? "leaving" : "coming in";
       return `${throughEntry(r.tt).number} ${how}: ${heldCause(b).replace(/^./, c => c.toLowerCase())}`;
     }
     return null;
@@ -364,8 +369,7 @@
         r.status = "refused";
         r.cause = `Held at ${waitsAt(tt)} by night`;
         setNotice(`${tt.number} held at ${waitsAt(tt)}: night`);
-      } else setNotice(b.authority ? `Clear the ${AUTHORITIES[b.authority].name} for ${throughName(tt)}` : b.way ? `Clear the way for ${throughName(tt)}`
-        : `${throughName(tt)} held for ${roadName(b.road)}`);
+      } else setNotice(clearNotice(tt, b));
     }
     for (const r of state.through) {
       const tt = throughEntry(r.tt), p = pathOf(r);
@@ -381,6 +385,7 @@
       if (r.status === "offered" && r.enters <= state.clock) {
         const b = throughBlock(r);
         if (b) holdThrough(r, b);
+        else if (state.clock - r.enters >= 1 && state.clock - r.enters < p.time) runThroughFrom(r, state.clock - r.enters);
         else if (state.clock - r.enters < p.time) runThrough(r, THROUGH_SPEED);
         else { r.status = "gone"; registerThrough(r); }  // passed while the clock skipped
       }
@@ -391,7 +396,9 @@
         if (r.heldBy === "through") r.waitOther += wait; else r.waitYard += wait;
         r.checkedAt = state.clock;
         const b = throughBlock(r);
-        if (b) noteHeld(r, b); else goOn(r, tt);
+        if (!b) goOn(r, tt);
+        else if (r.status === "standing") holdAtStand(r, b);
+        else noteHeld(r, b);
       }
     }
     state.through = state.through.filter(r => r.status !== "gone");
@@ -404,6 +411,19 @@
     r.heldBy = b.through ? "through" : b.road ? "road" : b.way ? "way" : "authority";
     if (b.through && r.cause) return;
     r.cause = heldCause(b);
+  }
+  // The notice that the yard holds a through train, from its block `b`:
+  // what to clear for it, or the road train it waits for.
+  function clearNotice(tt, b) {
+    return b.authority ? `Clear the ${AUTHORITIES[b.authority].name} for ${throughName(tt)}` : b.way ? `Clear the way for ${throughName(tt)}`
+      : `${throughName(tt)} held for ${roadName(b.road)}`;
+  }
+  // Notes what holds a through train at its stand on its way on, telling
+  // the player when the yard starts holding it, as at its offer (#384).
+  function holdAtStand(r, b) {
+    const was = r.heldBy;
+    noteHeld(r, b);
+    if (yardBlocks(b) && (!was || was === "through")) setNotice(clearNotice(throughEntry(r.tt), b));
   }
   // A through train's way is clear: one held goes on, from the home
   // signal or in at its edge, and one at the station sets off; its wait on
@@ -442,8 +462,43 @@
     layThrough(r, inFromEdge(tt.enters, len));
     lockThrough(r);
   }
-  function layThrough(r, at) {
-    const ids = throughIds(r);
+  // A through train that reached its edge `into` seconds ago, over a skip,
+  // with nothing in its way, is laid where its run would have it by now
+  // (#383): running at its speed there, or standing its time at its stand,
+  // so the skip makes it no later than it would have been in play. One past
+  // its stand whose way on isn't clear now stands there, held; the time
+  // skipped since the end of its stand isn't put down to the yard.
+  function runThroughFrom(r, into) {
+    const p = pathOf(r), standTo = p.stand ? p.standFrom + p.stand.seconds : null;
+    let [head, speed] = p.timeline[Math.min(p.timeline.length - 1, Math.floor(into))];
+    const stands = !!p.stand && into >= p.standFrom && (into < standTo || !!throughBlock({ ...r, status: "standing" }));
+    if (stands) { head = p.stand.head; speed = 0; }
+    Object.assign(r, { status: "running", speed, stood: !!p.stand && !stands && into >= p.standFrom });
+    // Its switches are set before it is laid, as at its edge; then it
+    // keeps those ahead of its tail, up to its stand until it has stood.
+    lockThrough(r);
+    // Its head past the far edge, the vehicles wholly beyond it are gone.
+    let ids = throughIds(r);
+    while (ids.length > 1 && head - throughVehicleLength(ids[0]) >= p.leg.length) { head -= throughVehicleLength(ids[0]); ids = ids.slice(1); }
+    const q = pointAt(p.leg, Math.min(head, p.leg.length));
+    layThrough(r, { seg: q.seg, s: q.s, dir: q.travel }, ids);
+    lockThrough(r);
+    if (!stands) return;
+    Object.assign(r, { status: "standing", until: r.enters + standTo, checkedAt: r.enters + standTo });
+    if (r.until > state.clock) return;
+    // Held at its stand since its time, over the skip: what holds it now
+    // (a road train or another through train; the skip stops at its edge
+    // time for one of the player's) may have come after that, so the time
+    // skipped since is noted as a wait that isn't the yard's, and only its
+    // wait from now goes to what holds it.
+    const skipped = state.clock - r.until;
+    r.waited += skipped;
+    r.waitOther += skipped;
+    r.checkedAt = state.clock;
+    holdAtStand(r, throughBlock(r));
+  }
+  const throughVehicleLength = id => VEHICLE_TYPES[throughType(id)].length;
+  function layThrough(r, at, ids = throughIds(r)) {
     for (const id of ids) { addVehicle(id, throughType(id)); state.vehicles[id].run = r.id; }
     layTrain(at.seg, at.s, at.dir, ids);
     r.vehicles = ids;

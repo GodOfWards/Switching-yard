@@ -9,6 +9,18 @@ Newest first. One entry per version bump.
   of work before its first frame where it took nearly four, on a desktop;
   a phone is several times slower. Nothing in play changes (#391).
 
+## 0.44.3
+
+**Fixed**
+- A skip no longer makes a through train late: one due on the map during
+  the skip is where its run would have it when the skip ends, running or
+  standing at the station with the rest of its time to stand (#383).
+- A through train held at its stand by the yard now says so with a notice
+  ("Clear the way for 7201 from Malargüe"), as one held at its offer
+  does; and a skip refused by a train whose way on from its stand is
+  blocked says "7201 leaving: way not clear" instead of "coming in"
+  (#384).
+
 ## 0.44.2
 
 **Fixed**
