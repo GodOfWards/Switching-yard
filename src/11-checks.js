@@ -220,18 +220,25 @@
 
   // The benchmark (index.html?bench, or ?bench=<yard id> for a yard other
   // than the first: #155): fixed scenarios, timed, on a yard of its own.
-  // It plays a fresh yard standing and with the loco under power,
-  // then ages a fresh yard BENCH_DAYS by skipping from event to event,
-  // checking after each skip that the saved cars match STATE (a change
-  // that forgot carsChanged() shows here) and every BENCH_CHECK_EVERY
-  // skips that STATE has no problems, and times the aged yard. Its
+  // It plays a fresh yard standing, drawn at each of BENCH_VIEWS, and with
+  // the loco under power, then ages a fresh yard BENCH_DAYS by skipping
+  // from event to event, checking after each skip that the saved cars
+  // match STATE (a change that forgot carsChanged() shows here) and every
+  // BENCH_CHECK_EVERY skips that STATE has no problems, and times the aged
+  // yard; last, a fresh yard with a through train running (#395). Its
   // result is left on window.switchingBenchResults for
   // .github/scripts/perf_check.py, which holds the budgets and tolerances.
-  // Each timing is a list of runs in ms; a step's is per step. The result
+  // Each timing is a list of runs in ms, each run the mean of the calls
+  // it makes: the page's clock ticks in 0.1 ms, so nothing is timed a call
+  // at a time (#395). `start` is the page's start-up, once. The result
   // names the yard played and every yard in YARDS, so the check can load
-  // the page again for each of the others.
+  // the page again for each of the others, and the views
+  // window.switchingBenchView() can show, so the check can time the real
+  // frame loop on them.
   const BENCH_DAYS = 30;                // about when the cars' histories are full
   const BENCH_CHECK_EVERY = 20;
+  const BENCH_RENDERS = 20;             // render() calls in one timed run
+  const BENCH_THROUGH_DAYS = 2;         // how long the benchmark waits for a through train to run
   // Where the aging yard's loco is parked, by yard: on a short track, clear
   // of the trains that run as the yard ages. At Junín, clear of Retiro's
   // road trains' routes (#78); at Rufino, off the SM-9 lead every train
@@ -243,34 +250,54 @@
     rufino: { segment: "yard8_1", s: 20, dir: 1 },
     palmira: { segment: "e4_4", s: 40, dir: 1 },
   };
-  function runBench() {
-    const out = { version: GAME_CONFIG.VERSION, yard: YARD_ID, yards: Object.keys(YARDS),
-                  problems: worldProblems(), timings: {}, scenario: {} };
+  // The views timed, by name, each following the loco: every zoom, and the
+  // Map's first step, the yard (#395). The start view is `zoom${START_ZOOM}`.
+  const BENCH_VIEWS = { ...Object.fromEntries(ZOOM_LEVELS.map((k, zoom) => [`zoom${zoom}`, { zoom, map: 0 }])), map1: { zoom: START_ZOOM, map: 1 } };
+  const benchView = name => Object.assign(camera, BENCH_VIEWS[name], { follow: true });
+  // A yard with a fixed seed, so every load plays the same traffic.
+  const freshYard = () => { const r = Math.random; Math.random = () => 0.5; try { newYard(); } finally { Math.random = r; } };
+  // `started` is the page's start-up in ms (below).
+  function runBench(started) {
+    const out = { version: GAME_CONFIG.VERSION, yard: YARD_ID, yards: Object.keys(YARDS), views: Object.keys(BENCH_VIEWS),
+                  problems: worldProblems(), timings: { start: [started] }, scenario: {} };
     const gc = () => { if (window.gc) window.gc(); };
+    // `runs` runs of `f`, each the mean of the `per` calls `f` makes.
     const timed = (f, runs, per = 1) => {
       const out = [];
       gc();
       for (let i = 0; i < runs; i++) { const t = performance.now(); f(); out.push((performance.now() - t) / per); }
       return out;
     };
-    const steps = n => () => { for (let i = 0; i < n; i++) step(STEP_SECONDS); };
-    // A yard with a fixed seed, so every load plays the same traffic.
-    const freshYard = () => { const r = Math.random; Math.random = () => 0.5; try { newYard(); } finally { Math.random = r; } };
+    const each = (f, n) => () => { for (let i = 0; i < n; i++) f(); };
+    const steps = n => each(() => step(STEP_SECONDS), n);
+    const renders = () => (render(), timed(each(render, BENCH_RENDERS), 10, BENCH_RENDERS));
+    // A fresh yard with its loco parked clear of the trains that run.
+    const parkedYard = () => {
+      freshYard();
+      const park = BENCH_PARKING[YARD_ID];
+      if (park && !Object.prototype.hasOwnProperty.call(SEGMENTS, park.segment)) out.problems.push(`parking segment ${park.segment} doesn't exist`);
+      else if (park) layTrain(park.segment, park.s, park.dir, (detach(PLAYER_LOCO), [PLAYER_LOCO]));
+    };
     try {
       paused = true;
       freshYard();
       out.problems.push(...stateProblems().map(p => `fresh yard: ${p}`));
       out.timings.step = timed(steps(60), 20, 60);
-      out.timings.render = timed(render, 30);
+      out.timings.render = renders();
+      // Every other view: zoomed out costs more than the start view, and
+      // the Map draws the yard its own way.
+      for (const name in BENCH_VIEWS) {
+        if (name === `zoom${START_ZOOM}`) continue;
+        benchView(name);
+        out.timings["render" + name[0].toUpperCase() + name.slice(1)] = renders();
+      }
+      benchView(`zoom${START_ZOOM}`);
       release(); moveReverser(1); moveThrottle(THROTTLE_NOTCHES);
       out.timings.stepMoving = timed(steps(60), 10, 60);
       out.scenario.locoSpeed = +playerLoco().speed.toFixed(2);
       if (!playerLoco().speed) out.problems.push("the loco didn't move under power");
 
-      freshYard();
-      const park = BENCH_PARKING[YARD_ID];
-      if (park && !Object.prototype.hasOwnProperty.call(SEGMENTS, park.segment)) out.problems.push(`aging: parking segment ${park.segment} doesn't exist`);
-      else if (park) layTrain(park.segment, park.s, park.dir, (detach(PLAYER_LOCO), [PLAYER_LOCO]));
+      parkedYard();
       const start = state.clock;
       let skips = 0, skipMs = 0;
       while (state.clock < start + BENCH_DAYS * DAY) {
@@ -285,12 +312,39 @@
       }
       out.problems.push(...stateProblems().map(p => `aged yard: ${p}`));
       out.timings.skip = [skipMs / skips];
-      out.timings.save = timed(saveYard, 30);
-      out.timings.saveAll = timed(() => saveYard(true), 10);
-      out.timings.renderAged = timed(render, 30);
+      out.timings.save = timed(each(saveYard, 20), 10, 20);
+      out.timings.saveAll = timed(each(() => saveYard(true), 5), 6, 5);
+      out.timings.renderAged = renders();
       out.scenario.skips = skips;
       out.scenario.cars = Object.keys(state.cars).length + Object.keys(state.pool).length;
       out.scenario.savedKB = Math.round(((localStorage.getItem(SAVE_KEY) || "").length + (localStorage.getItem(CARS_KEY) || "").length) / 1024);
+
+      // A through train running, in a yard that has them: a fresh yard
+      // skipped from event to event to the first one offered with its way
+      // clear, on to the last ten-minute mark before it reaches the map,
+      // then stepped until it is laid and runs. A skip to that mark refused
+      // costs only the steps in its place.
+      if (THROUGH_TIMETABLE.length) {
+        parkedYard();
+        const until = state.clock + BENCH_THROUGH_DAYS * DAY;
+        let r, refused = false;
+        while (!(r = state.through.find(r => r.status === "offered" && !throughBlock(r))) && state.clock < until) {
+          const e = eventsAhead()[0];
+          if (!e || !skipTo(e.at)) { refused = true; out.problems.push(`through train: the skip at day ${(state.clock / DAY).toFixed(2)} was refused`); break; }
+        }
+        if (r) {
+          const mark = Math.floor(r.enters / SKIP_MARK_SECONDS) * SKIP_MARK_SECONDS;
+          if (mark > state.clock) skipTo(mark);
+          for (let n = Math.ceil((r.enters - state.clock) / STEP_SECONDS) + 1; n > 0 && r.status === "offered"; n--) step(STEP_SECONDS);
+        }
+        if (refused) { /* said above */ }
+        else if (!r || r.status !== "running") out.problems.push(`through train: none ran within ${BENCH_THROUGH_DAYS} days`);
+        else {
+          out.scenario.throughVehicles = r.vehicles.length;
+          out.timings.stepThrough = timed(steps(60), 20, 60);
+          if (r.status !== "running") out.problems.push(`through train: ${throughEntry(r.tt).number} didn't keep running while timed`);
+        }
+      }
     } catch (e) {
       out.error = String(e && e.stack || e);
     } finally {
@@ -299,13 +353,35 @@
     window.switchingBenchResults = out;
     const med = a => [...a].sort((x, y) => x - y)[a.length >> 1];
     const pre = document.createElement("pre");
-    pre.style.cssText = "position:fixed;inset:0;margin:0;padding:16px;overflow:auto;white-space:pre-wrap;background:#000d;color:#ecebe7;font:12px/1.4 monospace;z-index:9";
+    pre.style.cssText = "position:fixed;inset:0;margin:0;padding:16px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:#000d;color:#ecebe7;font:12px/1.4 monospace;z-index:9";
     pre.textContent = [`Benchmark, v${out.version}, ${YARD_NAME}`, out.error ? `Failed: ${out.error}` : "",
       ...Object.entries(out.timings).map(([k, v]) => `${k.padEnd(12)} ${med(v).toFixed(3)} ms (median of ${v.length})`),
       `scenario     ${JSON.stringify(out.scenario)}`, `problems     ${out.problems.length}`, ...out.problems].join("\n");
     document.body.appendChild(pre);
+    // For the check's frame timings (#395): the game as it plays, a fresh
+    // yard running on the real loop at one of BENCH_VIEWS, with the result
+    // taken off the screen. The check times the frames from outside, where
+    // the browser's style, layout and drawing count as well as the script.
+    window.switchingBenchView = name => {
+      if (!Object.prototype.hasOwnProperty.call(BENCH_VIEWS, name)) return false;
+      pre.remove();
+      freshYard();
+      benchView(name);
+      paused = false;
+      return true;
+    };
   }
-  if (BENCH) setTimeout(runBench, 0);
+  // The benchmark starts after the first frame drawn at the screen's size
+  // (the canvas has none until the first layout), so on a page that is
+  // showing. The page's start-up is timed to there (#395): from the page
+  // read, through the script, to the end of that frame's script; this
+  // callback runs after the loop's own.
+  function benchAtFirstFrame() {
+    if (screenW <= 1) { requestAnimationFrame(benchAtFirstFrame); return; }
+    const nav = performance.getEntriesByType("navigation")[0], started = performance.now() - (nav ? nav.responseEnd : 0);
+    setTimeout(() => runBench(started), 0);
+  }
+  if (BENCH) requestAnimationFrame(benchAtFirstFrame);
 
   // Exposed for testing in a browser console or headless check.
   // The traffic plan as it stands, for checking by hand (#50): each

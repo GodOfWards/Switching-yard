@@ -147,7 +147,9 @@ trains that turn off the main or stop
   while one stands on the loop or SM-10.
 - **A standing train goes on once its way on is clear**: no other
   train's route or train on it. A wait on another through train is not
-  the yard's delay.
+  the yard's delay. When the yard first holds it there, a notice says so,
+  as at its offer: "Clear the way for 7201 from Malargüe", or "Clear the
+  north main for …" (#384).
 - **The station locks a through train's switches** ahead of it as it
   runs, and lets each go once its tail has passed. Each stops on sight
   for anything left on its way, as a road train does; such a stop is the

@@ -26,6 +26,9 @@ import xml.etree.ElementTree as ET  # noqa: E402
 STATION = (-68.5621417, -33.0473632)  # lon, lat of OSM's station node
 ALPHA = math.radians(32.4)            # the main line's bearing, south of east (122.4°): levels it to 0.02°
 X_WEST, X_EAST = -100, 2450           # m along, where the map is cut (Tom, 2026-12-30, #336)
+MAIN_WEST = -350                      # m; where the two mains are cut instead, 250 m further west, so a
+                                      # through train stopped at the station stands on the map (Tom,
+                                      # 2027-01-01, #385); no switch lies on them there
 NORTH_CUT = (-225, 760)               # north of y = -225, west of x = 760: the balloon loop and the four
                                       # tracks beyond it, left out (#336); a track cut off there is dropped
 ROOT_AT = (1298, -19)                 # where the yard's lead joins track 1, where the slice starts
@@ -140,10 +143,12 @@ def slice_graph(P, adj, way):
             x, y = P[m]
             if y < NORTH_CUT[0] and x < NORTH_CUT[1]:
                 dropped.add(n); continue
-            if not X_WEST <= x <= X_EAST or y > SOUTH_CUT:
+            w = way[frozenset((n, m))]
+            west = MAIN_WEST if w[1] == "SM-D" else X_WEST     # the mains run on further west (#385)
+            if not west <= x <= X_EAST or y > SOUTH_CUT:
                 a, b = P[n], P[m]
                 if y > SOUTH_CUT: f = (SOUTH_CUT - a[1]) / (b[1] - a[1])
-                else: f = ((X_WEST if x < X_WEST else X_EAST) - a[0]) / (b[0] - a[0])
+                else: f = ((west if x < west else X_EAST) - a[0]) / (b[0] - a[0])
                 cut = "cut%s_%s" % (n, m); P[cut] = (a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f)
                 G[n].add(cut); G[cut].add(n); way[frozenset((n, cut))] = way[frozenset((n, m))]
                 continue
