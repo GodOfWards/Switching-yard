@@ -9,6 +9,13 @@ Newest first. One entry per version bump.
   play, not a few seconds late: its road loco comes off shed 21 minutes
   ahead, not 20, since the depot is far (#402).
 
+## 0.44.7
+
+**Changed**
+- The simulation's step is four to eight times cheaper, so a phone
+  catching up after a stalled frame has far less to do. Nothing plays
+  differently (#392).
+
 ## 0.44.6
 
 **Changed**
