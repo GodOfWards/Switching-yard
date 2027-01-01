@@ -22,7 +22,7 @@
   // loco runs faster than CAMERA_LEAD_MOVING the view eases ahead of it, in
   // the direction it moves, to CAMERA_LEAD_SHARE of the way from the middle
   // of the screen to its edge that way, with a time constant of
-  // CAMERA_LEAD_EASE seconds of screen time. Standing, the lead holds.
+  // CAMERA_LEAD_EASE seconds of the game's clock. Standing, the lead holds.
   // A move of more than CAMERA_LEAD_JUMP times what the loco can run in
   // the time is a jump (a skip, a new yard), not a run. All retunable.
   const CAMERA_LEAD_SHARE = 0.4;

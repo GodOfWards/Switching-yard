@@ -181,7 +181,7 @@
   // saved, so each session starts from the automatic turn.
   // `lead` is how far the view runs ahead of the loco it follows (#407): a
   // world vector, at most 1 long, in the direction the loco last ran, eased
-  // in screen time; `at` is the loco's point and the time it was taken.
+  // on the game's clock; `at` is the loco's point and the clock it was taken at.
   const camera = { zoom: START_ZOOM, follow: true, cx: 0, cy: 0, map: 0, twist: 0, lead: { x: 0, y: 0, at: null } };
   // The north arrow, in the top right corner: its centre from the right
   // and the top, and its size, in CSS px. The switch names, the dev labels
@@ -219,20 +219,22 @@
     const angle = (turned ? -Math.PI / 2 : 0) + camera.twist;
     // Rounded, so the automatic turns map exactly as before.
     const cos = Math.round(Math.cos(angle) * 1e12) / 1e12, sin = Math.round(Math.sin(angle) * 1e12) / 1e12;
-    const loco = playerLoco(), p = pointOn(loco.seg, loco.s), lead = camera.lead, now = performance.now();
+    const loco = playerLoco(), p = pointOn(loco.seg, loco.s), lead = camera.lead, now = state.clock;
     // The lead eases toward the way the loco moved since the last view,
     // while it runs; a jump leaves it be. Worked out in play, followed or
-    // not, so ◎ finds it current. It eases by no more screen time than the
-    // frame loop runs the clock, so a stall or a hidden tab doesn't snap it.
+    // not, so ◎ finds it current. Timed on the game's clock, which moves
+    // only by the fixed steps, so the ease and the move always cover the
+    // same steps whatever the screen's refresh rate, and a pause, a stall
+    // or a hidden tab doesn't move it (#408 review).
     if (lead.at && now > lead.at.t) {
-      const dt = Math.min((now - lead.at.t) / 1000, STEP_SECONDS * MAX_STEPS_PER_FRAME), mx = p.x - lead.at.x, my = p.y - lead.at.y, moved = Math.hypot(mx, my);
+      const dt = now - lead.at.t, mx = p.x - lead.at.x, my = p.y - lead.at.y, moved = Math.hypot(mx, my);
       if (moved > 0 && Math.abs(loco.speed) > CAMERA_LEAD_MOVING && moved <= LOCO_MAX_SPEED * dt * CAMERA_LEAD_JUMP) {
         const a = 1 - Math.exp(-dt / CAMERA_LEAD_EASE);
         lead.x += (mx / moved - lead.x) * a;
         lead.y += (my / moved - lead.y) * a;
       }
     }
-    if (!lead.at || now > lead.at.t) lead.at = { x: p.x, y: p.y, t: now };
+    if (!lead.at || now !== lead.at.t) lead.at = { x: p.x, y: p.y, t: now };
     let cx = camera.cx, cy = camera.cy;
     if (camera.follow) {
       // On screen the lead runs (ux, uy); it reaches CAMERA_LEAD_SHARE of

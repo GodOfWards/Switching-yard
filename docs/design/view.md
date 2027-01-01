@@ -14,8 +14,10 @@ and the Big-map lab are linked there.
   holds where the run left it, so a switch or car stays where the player
   is about to tap it; before the first run the loco is in the middle. A
   creep above about 1 km/h counts as a run, so coupling up leads too
-  (all retunable). A drag pans away from it; ◎ follows it again. While the loco is off the screen, an arrow at
-  the screen's edge points to it, with how far it is.
+  (all retunable). It eases on the game's clock, so the same on any
+  screen's refresh rate. A drag pans away from it; ◎ follows it again.
+  While the loco is off the screen, an arrow at the screen's edge points
+  to it, with how far it is.
 - **Play zoom is set in pixels per metre**, not as a share of the map, so
   play looks the same however big the map grows.
 - **A two-finger twist turns the play view** (Tom, 2026-12-26, #96),
