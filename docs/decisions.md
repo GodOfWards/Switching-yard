@@ -25,7 +25,7 @@ picks). Built as shipped in 0.44.6 (PR #408), in
   finger.
 - **The lead is the same at any speed above a creep**, rather than growing
   with speed: yard speeds are low, and a fixed lead is easier to read. How
-  far it leads and how fast it eases stay retunable.
+  far it leads, how fast it eases and the creep speed stay retunable.
 
 ## 2027-01-01: The camera leads the loco (#407)
 
@@ -35,8 +35,9 @@ the direction of movement"). Built in the pull request for #407, in
 
 - **Following, the view runs ahead of the loco in the direction it
   moves**, in place of keeping it in the middle of the screen (#136). How
-  far and how fast it eases are Claude's choices, retunable; holding
-  standing and a fixed lead were Tom's calls, in the entry above.
+  far, how fast it eases and the creep speed are Claude's choices,
+  retunable; holding standing and a fixed lead were Tom's calls, in the
+  entry above.
 
 ## 2027-01-01: Palmira's mains run on further west; pulling past the starting signal is asking for the main (#385, #381)
 
