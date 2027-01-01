@@ -9,6 +9,14 @@ Newest first. One entry per version bump.
   of work before its first frame where it took nearly four, on a desktop;
   a phone is several times slower. Nothing in play changes (#391).
 
+## 0.44.4
+
+**Changed**
+- The benchmark page (`index.html?bench`) also times the start-up, drawing
+  at every zoom and on the Map, and a step with a through train running;
+  and the Performance check times the real frame loop, with the browser's
+  style, layout and drawing in it (#395).
+
 ## 0.44.3
 
 **Fixed**
