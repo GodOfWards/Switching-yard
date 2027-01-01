@@ -12,9 +12,10 @@ and the Big-map lab are linked there.
   so the same at any zoom, turn or orientation. It eases over about
   1.5 s and swings through the loco when it reverses. Standing, the view
   holds where the run left it, so a switch or car stays where the player
-  is about to tap it; before the first run the loco is in the middle. A
+  is about to tap it; before the first run the loco is in the middle. The
+  lead is the same at any speed above a creep (both Tom, 2027-01-01). A
   creep above about 1 km/h counts as a run, so coupling up leads too
-  (all retunable). It eases on the game's clock, so the same on any
+  (the distances and times retunable). It eases on the game's clock, so the same on any
   screen's refresh rate. A drag pans away from it; ◎ follows it again.
   While the loco is off the screen, an arrow at the screen's edge points
   to it, with how far it is.
