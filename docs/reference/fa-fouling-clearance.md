@@ -89,7 +89,7 @@ Tracks 4 and 5 come as close as about 3.2–3.4 m. The CONFIG comment says
 
 **Rufino:** measured 2027-01-01 from `research/rufino/rufino-2026-12-19.osm`.
 Samples were taken every 10 m along each rail way, where another way runs
-parallel within 8 m. Most pairs are **4.0–5.5 m** apart (337 samples at
+parallel within 8 m. Most pairs are **4.0–6.0 m** apart (337 samples at
 4.0–4.5 m, 170 at 4.5–5.0 m, 167 at 5.0–5.5 m, 173 at 5.5–6.0 m). A few
 fall at 3.5–4.0 m. In the game, Tracks 6 and 7 come to about 3.2 m,
 Track 5 to about 3.4 m at its far end, and Tracks 2 and 3 to about
@@ -118,8 +118,8 @@ long track it means its first 200 m, not the whole track.
 | Figure | Junín | Rufino | Palmira |
 |---|---|---|---|
 | 3.0 m (now) | — | — | — |
-| 3.4 m | Track 4 fouling 50 → 100 m, Track 5 46 → 61 m | Track 6 fouled end to end | Tracks 3 and 4 fouled end to end; world check fails (5561, 5503) |
-| 3.9 m | Track 4 → 200 m, Track 5 → 175 m | Tracks 5 and 6 fouled end to end, Track 2 → 98 m, Track 7 → 163 m; world check fails (3401) | Tracks 1 to 4 → 200 m (3 and 4 end to end); world check fails |
+| 3.4 m | Track 4 fouling 50 → 100 m, Track 5 46 → 61 m | Track 6 fouled end to end | Track 3 fouled end to end, Track 4 keeps about 319 m of 689; world check fails (5561, 5503) |
+| 3.9 m | Track 4 → 200 m, Track 5 → 175 m | Track 6 fouled end to end, Track 5 keeps about 65 m of 465, Track 2 → 98 m, Track 7 → 163 m; world check fails (3401) | Tracks 1 to 4 → 200 m (Track 3 end to end, Track 4 keeps about 289 m); world check fails (5561, 5503) |
 | 4.0 m | Track 4 → 200 m, Track 5 → 197 m | as 3.9 m, and Tracks 2 and 3 → 200 m (of 654 and 546 m) | as 3.9 m, D1 → 88 m |
 
 On every other track, each 0.1 m adds about 1 m to the fouling point, or
@@ -128,6 +128,14 @@ pairs moved to FA spacing first**, in WORLD DATA for each yard. The
 other way is to limit the fouling search to where the two tracks are
 still diverging. Which to do is an implementation choice. The world
 check fails at Palmira from 3.2 m and at Rufino from 3.5 m.
+
+**Palmira's Track S2 fails on length alone.** It isn't a close pair:
+it's in the invented South Yard, laid 5 m apart. At 3 m it holds train
+5503 (407 m) with only about 2 m to spare, and its fouling points creep
+out like every other track's. It is short for 5503 from 3.2 m, and about
+18–20 m short at 3.9–4.0 m. So at Palmira, S2 also needs lengthening, or
+5503 shortening. The 5561 failure (block mendoza) does come from the
+close pairs.
 
 ## Recommendation (for Tom; not applied)
 
@@ -140,7 +148,7 @@ check fails at Palmira from 3.2 m and at Rufino from 3.5 m.
 - **4.2 m** would put the mark exactly at FA's usual track spacing, so
   tracks laid 4.20 m apart would sit right on the limit. Not
   recommended.
-- **Any of these needs the layout work above first.**
+- **Any of these needs the layout work above first**, and Palmira's Track S2 lengthened (or train 5503 shortened).
 - **What would confirm FA's own figure:** an FA Vía y Obras rule on
   placing *estacas de libranza*, or an FA station track plan that
   dimensions a stake.
