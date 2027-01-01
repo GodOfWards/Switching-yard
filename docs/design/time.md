@@ -19,8 +19,10 @@ The clock underneath is #70.
   Tom, 2026-12-28). While one waits held for an authority, a road train or
   its way not clear, at its stand or off the map's edge, or one running in
   would be held before it is through, the skip is refused with a notice
-  naming the train and why ("7103 waiting: way not clear", or "7103
-  coming in: way not clear" while it still runs in). A skip toward
+  naming the train and why ("7103 waiting: way not clear", "7103
+  coming in: way not clear" while it still runs in and its way in is
+  held, or "7103 leaving: way not clear" when what holds it is its way
+  on from its stand, #384). A skip toward
   a time later than when such a train comes due (to reach the map, or to
   set off from its stand) stops at that time. Its whole wait counts as the
   yard's delay. A train held only for another through train doesn't stop
@@ -28,6 +30,13 @@ The clock underneath is #70.
   clear, or standing to their time with their way on clear, pass on
   during a skip as before. Refusing rather than skipping up to the hold,
   and the wording, are retunable.
+- **A through train due on the map during a skip isn't made late by it**
+  (#383). One that reaches its edge during the skip, with nothing in its
+  way, is laid where its run would have it at the skip's end: running at
+  its speed there, or standing at its stand with the rest of its time to
+  stand, so it leaves the map at its booked time. One whose whole run
+  falls within the skip has passed, on time. Laying it in place, rather
+  than stopping the skip at its time, is retunable.
 - **Unless the player can't clear the way** (#292; Tom, 2026-12-28): when
   a held train waits on something the player can't move now (their loco
   out of fuel, or a red-labelled car, in the train's way or on the track

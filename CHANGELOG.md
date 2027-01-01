@@ -2,6 +2,67 @@
 
 Newest first. One entry per version bump.
 
+## 0.44.10
+
+**Changed**
+- The buttons, chips, menus and sheets over the yard are written to the
+  page only when they change, and the words on the job chip, the Jobs
+  button, an open sheet, the main-line chip and a car's card are worked
+  out five times a second, and at once after a touch, instead of every
+  frame. Nothing looks or answers differently; a phone has less to do
+  each frame, most with a car's card, a coupling's menu or a job's sheet
+  open (#393).
+
+## 0.44.6
+
+**Changed**
+- The view leads the loco: while it moves, the camera eases ahead of it
+  toward where it is going, and holds when it stops (#407).
+
+## 0.44.5
+
+**Changed**
+- A yard starts faster, Palmira most of all: about a quarter of a second
+  of work before its first frame where it took nearly four, on a desktop;
+  a phone is several times slower. Nothing in play changes (#391).
+
+## 0.44.4
+
+**Changed**
+- The benchmark page (`index.html?bench`) also times the start-up, drawing
+  at every zoom and on the Map, and a step with a through train running;
+  and the Performance check times the real frame loop, with the browser's
+  style, layout and drawing in it (#395).
+
+## 0.44.3
+
+**Fixed**
+- A skip no longer makes a through train late: one due on the map during
+  the skip is where its run would have it when the skip ends, running or
+  standing at the station with the rest of its time to stand (#383).
+- A through train held at its stand by the yard now says so with a notice
+  ("Clear the way for 7201 from Malargüe"), as one held at its offer
+  does; and a skip refused by a train whose way on from its stand is
+  blocked says "7201 leaving: way not clear" instead of "coming in"
+  (#384).
+
+## 0.44.2
+
+**Fixed**
+- The Map's title reads whole: it sits just above the Engine button,
+  lined up with it, instead of under it (#364).
+- On the Map's yard step, a track number no longer covers a switch's
+  dot: where there's no clear spot for it, it's left out (#366).
+
+## 0.44.1
+
+**Fixed**
+- At Palmira, through trains stopped at the station stand all on the
+  map: the two mains run on 250 m further west, and a train from the west
+  runs in to its stand instead of appearing there. The crude empties on
+  Track 2 stand clear of the shunting-limit board (#385). A Palmira save
+  from before this version starts a fresh yard.
+
 ## 0.44.0
 
 **Added**

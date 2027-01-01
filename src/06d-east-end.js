@@ -55,21 +55,21 @@
       seg = sw ? (seg === sw.trunk ? spec.set[node] || null : sw.trunk) : SEGMENTS_AT[node].find(id => id !== seg) || null;
     }
     leg.end = node;
-    const CELL = 8, grid = {};
+    // What fouls it: the samples off it near each metre of it
+    // (sampleNear(), #391), each with the least `along` it was found
+    // from, by segment in SEGMENTS' order.
+    const found = {};
+    let along = 0;
+    const note = o => {
+      if (leg.index[o.seg]) return;
+      const z = found[o.seg] = found[o.seg] || {};
+      if (!(z[o.s] <= along)) z[o.s] = along;
+    };
     for (const p of leg.pieces) for (let d = 0, len = segmentLength(p.seg); d <= len; d += 1) {
-      const q = pointOn(p.seg, p.sense > 0 ? d : len - d), k = `${Math.floor(q.x / CELL)},${Math.floor(q.y / CELL)}`;
-      (grid[k] = grid[k] || []).push({ x: q.x, y: q.y, along: p.from + d });
+      along = p.from + d;
+      sampleNear(pointOn(p.seg, p.sense > 0 ? d : len - d), note);
     }
-    for (const seg in SEGMENTS) {
-      if (leg.index[seg]) continue;
-      for (let s = 0, len = segmentLength(seg); s <= len; s += 1) {
-        const q = pointOn(seg, s), cx = Math.floor(q.x / CELL), cy = Math.floor(q.y / CELL);
-        let best = null;
-        for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const o of grid[`${cx + i},${cy + j}`] || [])
-          if (Math.hypot(o.x - q.x, o.y - q.y) < FOULING_CLEARANCE && (best === null || o.along < best)) best = o.along;
-        if (best !== null) (leg.zone[seg] = leg.zone[seg] || {})[Math.round(s)] = best;
-      }
-    }
+    for (const seg in SEGMENTS) if (found[seg]) leg.zone[seg] = found[seg];
     return leg;
   }
   // How far along `leg` the point `s` on `seg` is (the segment on it), and

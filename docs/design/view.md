@@ -5,10 +5,19 @@ and the Big-map lab are linked there.
 
 ## Rules
 
-- **Play happens zoomed in, following the loco**, which stays in the
-  middle of the screen wherever it stands (#136). A drag pans away from
-  it; ◎ follows it again. While the loco is off the screen, an arrow at
-  the screen's edge points to it, with how far it is.
+- **Play happens zoomed in, following the loco** (#136), **with the
+  view led toward where it runs** (Tom, 2027-01-01, #407). While the
+  loco moves, the view eases ahead of it, to 0.4 of the way from the
+  middle of the screen to its edge in the direction it runs on screen,
+  so the same at any zoom, turn or orientation. It eases over about
+  1.5 s and swings through the loco when it reverses. Standing, the view
+  holds where the run left it, so a switch or car stays where the player
+  is about to tap it; before the first run the loco is in the middle. A
+  creep above about 1 km/h counts as a run, so coupling up leads too
+  (all retunable). It eases on the game's clock, so the same on any
+  screen's refresh rate. A drag pans away from it; ◎ follows it again.
+  While the loco is off the screen, an arrow at the screen's edge points
+  to it, with how far it is.
 - **Play zoom is set in pixels per metre**, not as a share of the map, so
   play looks the same however big the map grows.
 - **A two-finger twist turns the play view** (Tom, 2026-12-26, #96),
@@ -38,13 +47,13 @@ and the Big-map lab are linked there.
   way, or else back toward its clearance mark, and failing that is left
   out, so a button never half hides a number; a disc wholly off the
   screen stays off (#210; retunable). On the Map, where a big yard's
-  tracks lie a few px apart, a disc that finds no spot clear of the
-  discs already placed is left out rather than lying on one; where that
-  leaves out an end of a group of tracks (S1 to S4, F1 to F16, the plain
-  numbers), the discs are placed again with each group's ends first, so
-  the ends show where there's room. Switch names there keep a little
-  apart from the names above and below them, and one with no room for
-  that is left out (#355; retunable).
+  tracks lie a few px apart, a disc that finds no clear spot is left out
+  rather than lying on another disc or on a switch's dot (#366); where
+  that leaves out an end of a group of tracks (S1 to S4, F1 to F16, the
+  plain numbers), the discs are placed again with each group's ends
+  first, so the ends show where there's room. Switch names there keep a
+  little apart from the names above and below them, and one with no room
+  for that is left out (#355; retunable).
 - **Close switches ask which** (#23; Tom, 2026-12-24). A tap squarely on
   one switch throws it. A tap with a second switch in reach, not much
   farther than the nearest, opens a small menu over the spot instead, a
@@ -116,6 +125,10 @@ and the Big-map lab are linked there.
      left out, as this yard's own runs there. The step is fitted to them
      too, so Junín's Map shows where SM-C's traffic goes on from Rufino,
      and Rufino's where it goes on from Junín (#159).
+- **The Map's title names the step** ("Map · the yard · 1 of 3") on its
+  own line just above the Engine button, lined up with it; the Map leaves
+  room for that line, and the track numbers and switch names keep clear
+  of it, so nothing hides it (#364; retunable).
 - **A tap on the Map goes there.** On steps 1 and 2 play opens looking at
   the spot tapped, not following the loco. On step 3 a tap steps in to the
   yard.
