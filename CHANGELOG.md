@@ -2,6 +2,13 @@
 
 Newest first. One entry per version bump.
 
+## 0.44.5
+
+**Changed**
+- A yard starts faster, Palmira most of all: about a quarter of a second
+  of work before its first frame where it took nearly four, on a desktop;
+  a phone is several times slower. Nothing in play changes (#391).
+
 ## 0.44.0
 
 **Added**
