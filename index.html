@@ -2637,7 +2637,10 @@
       // The east end of Palmira yard (Mendoza), on the San Martín's main line
       // SM-D, from OpenStreetMap as re-mapped in December 2026 (#243, #336):
       // no FA-era track plan or aerial photo was found. The slice runs from
-      // 100 m west of the station to 2,450 m east (Tom, 2026-12-30, #336).
+      // 100 m west of the station to 2,450 m east (Tom, 2026-12-30, #336);
+      // the two mains run on to 350 m west, so a through train stopped at
+      // the station stands all on the map (Tom, 2027-01-01, #385). No switch
+      // lies on them there: the loop and the west crossover are further west.
       // The main is two tracks: the north `main`, on the yard's side, and the
       // `southMain`, beside the platform, joined by two crossovers (P58 to
       // P62, and P70 to P71). North of them the North Yard, today's yard (the
@@ -2699,6 +2702,8 @@
       // stands 12 m south of it.
       const NORTH = { x: -0.536, y: -0.844 };  // unit vector: (−sin 32.4°, −cos 32.4°)
       const NODES = {
+        mainWestEnd:        { x: -350.0, y: -3.81 },
+        southMainWestEnd:   { x: -350.0, y: 0.71 },
         yard14End:          { x: -100.0, y: -205.82 },
         yard13End:          { x: -100.0, y: -200.51 },
         yard12End:          { x: -100.0, y: -195.29 },
@@ -2709,8 +2714,6 @@
         westLadderEnd:      { x: -100.0, y: -29.79 },
         yard2End:           { x: -100.0, y: -13.58 },
         yard1End:           { x: -100.0, y: -9.05 },
-        mainWestEnd:        { x: -100.0, y: -3.88 },
-        southMainWestEnd:   { x: -100.0, y: 0.2 },
         westLadderBend1:    { x: -91.64, y: -31.86 },
         P1:                 { x: -87.82, y: -32.77 },
         yard4Bend1:         { x: -79.64, y: -34.43 },
@@ -2780,6 +2783,7 @@
         l1Bend4:            { x: 126.46, y: 3.98 },
         yard8Bend6:         { x: 128.22, y: -100.6 },
         yard8Bend7:         { x: 140.3, y: -100.78 },
+        southMainBend1:     { x: 143.98, y: 0.11 },
         P10:                { x: 144.36, y: 0.11 },
         yard9Bend4:         { x: 149.15, y: -112.65 },
         yard14Bend2:        { x: 153.33, y: -204.24 },
@@ -3145,7 +3149,7 @@
         l3Bend7:            { x: 1480.17, y: 9.37 },
         syApproachBend2:    { x: 1484.25, y: -12.54 },
         leadBend14:         { x: 1486.83, y: -5.64 },
-        mainBend1:          { x: 1497.69, y: -4.66 },
+        mainBend1:          { x: 1497.7, y: -4.66 },
         P57:                { x: 1498.98, y: -4.65 },
         mainBend3:          { x: 1511.48, y: -4.46 },
         syApproachBend3:    { x: 1515.84, y: -14.21 },
@@ -3170,7 +3174,7 @@
         P62:                { x: 1598.89, y: 0.41 },
         P63:                { x: 1600, y: -21.62 },
         s2Bend2:            { x: 1606.45, y: -18.72 },
-        southMainBend4:     { x: 1614.15, y: 0.42 },
+        southMainBend5:     { x: 1614.15, y: 0.42 },
         l2Bend7:            { x: 1615.49, y: 0.92 },
         s4Bend1:            { x: 1621.02, y: -25.13 },
         s3Bend1:            { x: 1621.78, y: -23.68 },
@@ -3215,11 +3219,28 @@
         southMainEastEnd:   { x: 2450.0, y: 1.79 },
       };
       const SEGMENTS = {
+        southMain_1:     { a: "southMainWestEnd", b: "southMainBend1" },
+        main_1:          { a: "mainWestEnd", b: "mainBend1" },
+        southMain_2:     { a: "southMainBend1", b: "P10", r: 190 },
+        main_2:          { a: "mainBend1", b: "P57", r: 190 },
+        southMain_3:     { a: "P10", b: "P13" },
+        main_3:          { a: "P57", b: "mainBend3", r: 679.5 },
+        southMain_4:     { a: "P13", b: "P62" },
+        main_4:          { a: "mainBend3", b: "P58", r: -811.0 },
+        southMain_5:     { a: "P62", b: "southMainBend5", r: -12237.8 },
+        main_5:          { a: "P58", b: "mainBend5", r: -190 },
+        southMain_6:     { a: "southMainBend5", b: "P64", r: 11384.7 },
+        main_6:          { a: "mainBend5", b: "P68" },
+        southMain_7:     { a: "P64", b: "P71" },
+        main_7:          { a: "P68", b: "mainBend7" },
+        southMain_8:     { a: "P71", b: "southMainEastEnd" },
+        main_8:          { a: "mainBend7", b: "P69" },
+        main_9:          { a: "P69", b: "mainBend9" },
+        main_10:         { a: "mainBend9", b: "P70" },
+        main_11:         { a: "P70", b: "mainEastEnd" },
         yard1:           { a: "yard1End", b: "P51" },
         yard12:          { a: "yard12End", b: "P12" },
-        southMain_1:     { a: "southMainWestEnd", b: "P10" },
         westLadder_1:    { a: "westLadderEnd", b: "westLadderBend1" },
-        main_1:          { a: "mainWestEnd", b: "mainBend1" },
         yard10_1:        { a: "yard10End", b: "yard10Bend1" },
         depotSpur_1:     { a: "depotSpurEnd", b: "depotSpurBend1" },
         depotLead_1:     { a: "depotLeadEnd", b: "depotLeadBend1" },
@@ -3227,9 +3248,7 @@
         yard2_1:         { a: "yard2End", b: "yard2Bend1" },
         yard13_1:        { a: "yard13End", b: "P11" },
         yard14_1:        { a: "yard14End", b: "yard14Bend1" },
-        southMain_2:     { a: "P10", b: "P13" },
         westLadder_2:    { a: "westLadderBend1", b: "P1", r: 190 },
-        main_2:          { a: "mainBend1", b: "P57", r: 190 },
         yard10_2:        { a: "yard10Bend1", b: "P4", r: -190 },
         depotSpur_2:     { a: "depotSpurBend1", b: "depotSpurBend2", r: 300.0 },
         depotLead_2:     { a: "depotLeadBend1", b: "depotLeadBend2", r: 300.0 },
@@ -3237,57 +3256,43 @@
         yard2_2:         { a: "yard2Bend1", b: "P26", r: 190 },
         yard13_2:        { a: "P11", b: "yard13Bend2" },
         yard14_2:        { a: "yard14Bend1", b: "yard14Bend2", r: 300.0 },
-        southMain_3:     { a: "P13", b: "P62" },
         westLadder_3:    { a: "P1", b: "westLadderBend3", r: -115.2 },
-        main_3:          { a: "P57", b: "mainBend3", r: 679.5 },
         yard10_3:        { a: "P4", b: "yard10Bend3", r: 190 },
         depotSpur_3:     { a: "depotSpurBend2", b: "depotSpurBend3" },
         depotLead_3:     { a: "depotLeadBend2", b: "depotLeadBend3" },
         yard11_3:        { a: "yard11Bend2", b: "yard11Bend3" },
         yard13_3:        { a: "yard13Bend2", b: "yard13Bend3", r: 300.0 },
         yard14_3:        { a: "yard14Bend2", b: "yard14Bend3" },
-        southMain_4:     { a: "P62", b: "southMainBend4", r: -12237.8 },
         westLadder_4:    { a: "westLadderBend3", b: "P2", r: 1390.3 },
-        main_4:          { a: "mainBend3", b: "P58", r: -811.0 },
         yard10_4:        { a: "yard10Bend3", b: "yard10Bend4" },
         depotSpur_4:     { a: "depotSpurBend3", b: "P4", r: 190 },
         depotLead_4:     { a: "depotLeadBend3", b: "depotLeadBend4", r: 300.0 },
         yard11_4:        { a: "yard11Bend3", b: "yard11Bend4", r: 241.6 },
         yard13_4:        { a: "yard13Bend3", b: "yard13Bend4" },
         yard14_4:        { a: "yard14Bend3", b: "P11", r: -190 },
-        southMain_5:     { a: "southMainBend4", b: "P64", r: 11384.7 },
         westLadder_5:    { a: "P2", b: "westLadderBend5", r: -292.4 },
-        main_5:          { a: "P58", b: "mainBend5", r: -190 },
         yard10_5:        { a: "yard10Bend4", b: "P8", r: 190 },
         depotLead_5:     { a: "depotLeadBend4", b: "depotLeadBend5" },
         yard11_5:        { a: "yard11Bend4", b: "yard11Bend5" },
         yard13_5:        { a: "yard13Bend4", b: "yard13Bend5", r: 300.0 },
-        southMain_6:     { a: "P64", b: "P71" },
         westLadder_6:    { a: "westLadderBend5", b: "P3", r: -885.9 },
-        main_6:          { a: "mainBend5", b: "P68" },
         yard10_6:        { a: "P8", b: "yard10Bend6", r: 190 },
         depotLead_6:     { a: "depotLeadBend5", b: "P8", r: 73.6 },
         yard11_6:        { a: "yard11Bend5", b: "yard11Bend6", r: 261.7 },
         yard13_6:        { a: "yard13Bend5", b: "yard13Bend6" },
-        southMain_7:     { a: "P71", b: "southMainEastEnd" },
         westLadder_7:    { a: "P3", b: "westLadderBend7", r: -190 },
-        main_7:          { a: "P68", b: "mainBend7" },
         yard10_7:        { a: "yard10Bend6", b: "yard10Bend7" },
         yard11_7:        { a: "yard11Bend6", b: "yard11Bend7" },
         yard13_7:        { a: "yard13Bend6", b: "P12", r: -190 },
         westLadder_8:    { a: "westLadderBend7", b: "westLadderBend8" },
-        main_8:          { a: "mainBend7", b: "P69" },
         yard10_8:        { a: "yard10Bend7", b: "yard10Bend8", r: 300.0 },
         yard11_8:        { a: "yard11Bend7", b: "yard11Bend8", r: 289.9 },
         westLadder_9:    { a: "westLadderBend8", b: "westLadderBend9", r: 300.0 },
-        main_9:          { a: "P69", b: "mainBend9" },
         yard10_9:        { a: "yard10Bend8", b: "yard10Bend9" },
         yard11_9:        { a: "yard11Bend8", b: "P18", r: 53.7 },
         westLadder_10:   { a: "westLadderBend9", b: "westLadderBend10" },
-        main_10:         { a: "mainBend9", b: "P70" },
         yard10_10:       { a: "yard10Bend9", b: "yard10Bend10", r: 250.4 },
         westLadder_11:   { a: "westLadderBend10", b: "P7", r: 190 },
-        main_11:         { a: "P70", b: "mainEastEnd" },
         yard10_11:       { a: "yard10Bend10", b: "yard10Bend11", r: 203.6 },
         yard10_12:       { a: "yard10Bend11", b: "yard10Bend12" },
         yard10_13:       { a: "yard10Bend12", b: "yard10Bend13", r: 300.0 },
@@ -3755,10 +3760,10 @@
         P7:  { trunk: "westLadder_11", legs: ["yard8_1", "yard9_1"], normal: "yard9_1" },
         P8:  { trunk: "yard10_6", legs: ["depotLead_6", "yard10_5"], normal: "yard10_5" },
         P9:  { trunk: "dock", legs: ["l1_1", "l1_2"], normal: "l1_2" },
-        P10: { trunk: "southMain_2", legs: ["southMain_1", "l1_5"], normal: "southMain_1" },
+        P10: { trunk: "southMain_3", legs: ["southMain_2", "l1_5"], normal: "southMain_2" },
         P11: { trunk: "yard13_2", legs: ["yard14_4", "yard13_1"], normal: "yard13_1" },
         P12: { trunk: "P12P18_1", legs: ["yard13_7", "yard12"], normal: "yard12" },
-        P13: { trunk: "southMain_2", legs: ["southMain_3", "P13P14_1"], normal: "southMain_3" },
+        P13: { trunk: "southMain_3", legs: ["southMain_4", "P13P14_1"], normal: "southMain_4" },
         P14: { trunk: "southLead_1", legs: ["P13P14_4", "l1_9"], normal: "P13P14_4" },
         P15: { trunk: "southLead_2", legs: ["sm26_1", "southLead_3"], normal: "southLead_3" },
         P16: { trunk: "yard4_15", legs: ["yard4_14", "yard3_7"], normal: "yard4_14" },
@@ -3807,16 +3812,16 @@
         P59: { trunk: "l2_4", legs: ["l2_3", "l3_10"], normal: "l2_3" },
         P60: { trunk: "syApproach_4", legs: ["P60P61_1", "s1_1"], normal: "s1_1" },
         P61: { trunk: "P60P61_2", legs: ["P61P63_1", "s2_1"], normal: "s2_1" },
-        P62: { trunk: "southMain_4", legs: ["southMain_3", "crossover_5"], normal: "southMain_3" },
+        P62: { trunk: "southMain_5", legs: ["southMain_4", "crossover_5"], normal: "southMain_4" },
         P63: { trunk: "P61P63_2", legs: ["s3_1", "s4_1"], normal: "s4_1" },
-        P64: { trunk: "southMain_6", legs: ["l2_8", "southMain_5"], normal: "southMain_5" },
+        P64: { trunk: "southMain_7", legs: ["l2_8", "southMain_6"], normal: "southMain_6" },
         P65: { trunk: "P65P66_1", legs: ["s3_7", "s4_5"], normal: "s4_5" },
         P66: { trunk: "P66P67_1", legs: ["s2_7", "P65P66_2"], normal: "P65P66_2" },
         P67: { trunk: "P67P68_1", legs: ["s1_4", "P66P67_2"], normal: "P66P67_2" },
         P68: { trunk: "main_7", legs: ["main_6", "P67P68_5"], normal: "main_6" },
         P69: { trunk: "main_8", legs: ["sm27_1", "main_9"], normal: "main_9" },
         P70: { trunk: "main_10", legs: ["eastCrossover_1", "main_11"], normal: "main_11" },
-        P71: { trunk: "southMain_7", legs: ["southMain_6", "eastCrossover_3"], normal: "southMain_6" },
+        P71: { trunk: "southMain_8", legs: ["southMain_7", "eastCrossover_3"], normal: "southMain_7" },
       };
       // Ends of track where the line runs on beyond the map: no buffer stop.
       const MAP_EDGES = ["mainWestEnd", "mainEastEnd", "southMainWestEnd", "southMainEastEnd", "sm26End", "sm27End", "yard2End"];
@@ -6588,7 +6593,9 @@
   // head stops (`stand`), its middle abreast the station on its route's
   // stand track (the main if none), kept on that track, and on a yard
   // track clear of its fouling points at both ends (Palmira's crude on S4,
-  // #381), so it blocks no other track while it stands; the authorities
+  // #381), so it blocks no other track while it stands, and inside the
+  // shunting-limit boards where its path starts or ends at the map's edge
+  // (#385), so all of it stands on the map; the authorities
   // its whole path needs (`all`), its way in to the stand (`before`) and
   // its path on from there (`after`); its stretches of running track
   // (`running`), where it may run at line speed; and its run over the map,
@@ -6613,10 +6620,11 @@
         const outAtEnd = g && leg.nodes[g.end] >= b - EPS;
         const clearOut = g ? Math.max(ROAD_STAND_CLEAR, outAtEnd ? g.endFouling : g.fouling) : ROAD_STAND_CLEAR;
         const clearIn = g ? (outAtEnd ? g.fouling : g.endFouling) : 0;
+        const lo = Math.max(a + clearIn, MAP_EDGES.includes(leg.from) ? EDGE_BOARD_DISTANCE : -Infinity);
+        const hi = Math.min(b - clearOut, MAP_EDGES.includes(leg.end) ? leg.length - EDGE_BOARD_DISTANCE : Infinity);
         let mid = a, best = Infinity;
         for (let d = a; d <= b; d += 1) { const q = pointAt(leg, d), x = pointOn(q.seg, q.s).x; if (Math.abs(x - STATION.x) < best) { best = Math.abs(x - STATION.x); mid = d; } }
-        stand = { head: Math.max(a + clearIn + len, Math.min(b - clearOut, mid + len / 2)), seconds: standSeconds(tt), track,
-                  fits: len <= b - a - clearOut - clearIn };
+        stand = { head: Math.max(lo + len, Math.min(hi, mid + len / 2)), seconds: standSeconds(tt), track, fits: len <= hi - lo };
       }
     }
     const running = [];

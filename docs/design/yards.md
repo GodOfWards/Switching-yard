@@ -148,7 +148,8 @@ retunable:
   a crossover passes onto both mains, so it needs both. Pulling out past
   the east end's starting signal with no train ahead, which the RITO gives
   no procedure for, is asking the station for the north main (the
-  research's assumed reading; Tom's to overrule on #381).
+  research's assumed reading, kept by Tom, 2027-01-01; invented,
+  retunable).
 - **Through trains** (#336; times, numbers and make-ups the game's): the
   fuel oil, Luján de Cuyo to San Lorenzo, Rufino's trains 7101 to 7104,
   two a day each way, each standing 20 minutes at the station for
@@ -168,6 +169,13 @@ retunable:
   depot, with a shunting-limit board instead of a buffer (#381): the crude
   comes and goes by it. The other tracks cut at the west end keep their
   buffers.
+- **The two mains run on 250 m further west than the yard's tracks**, to
+  350 m west of the station (Tom, 2027-01-01, #385; [decisions](../decisions.md)),
+  so a through train stopped at the station stands all on the map, inside
+  the shunting-limit boards, and one from the west runs in to its stand.
+  No switch lies on them there. Any through train standing where its path
+  starts or ends at the map's edge stands inside the boards: the crude
+  empties on Track 2 stand about 115 m east of the station for it.
 - **No home signal at the east end**: the first switch in from the east,
   P71, is 160 m from the edge, too close for a train to stand outside it,
   so a train held from the east waits off the map at Alto Verde. From the
