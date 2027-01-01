@@ -9,6 +9,12 @@ Newest first. One entry per version bump.
   play, not a few seconds late: its road loco comes off shed 21 minutes
   ahead, not 20, since the depot is far (#402).
 
+## 0.44.8
+
+**Fixed**
+- The benchmark page (`index.html?bench=<id>`) lists a problem when the id
+  names no yard, instead of quietly timing the first yard (#400).
+
 ## 0.44.7
 
 **Changed**
