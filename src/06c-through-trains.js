@@ -37,24 +37,51 @@
     const w = walk(seg, atA ? 0 : segmentLength(seg), atA ? 1 : -1, d);
     return { seg: w.seg, s: w.s, dir: w.travel };
   }
-  const homeSignal = () => inFromEdge("east", HOME_SIGNAL_IN);
+  // The east home signal, HOME_SIGNAL_IN in from the east edge along the
+  // track there, or null where a switch stands closer to the edge than
+  // that (Palmira's P71, #381): no room on the map to stand outside it.
+  const HAS_HOME_SIGNAL = (() => {
+    const edge = THROUGH_EDGES.east && THROUGH_EDGES.east.node;
+    if (!edge || !SEGMENTS_AT[edge]) return false;
+    let node = edge, seg = SEGMENTS_AT[edge][0];
+    for (let d = 0; d < HOME_SIGNAL_IN;) {
+      d += segmentLength(seg);
+      node = SEGMENTS[seg].a === node ? SEGMENTS[seg].b : SEGMENTS[seg].a;
+      if (d < HOME_SIGNAL_IN && (SWITCHES[node] || SEGMENTS_AT[node].length !== 2)) return false;
+      seg = SEGMENTS_AT[node].find(id => id !== seg);
+    }
+    return true;
+  })();
+  const homeSignal = () => HAS_HOME_SIGNAL ? inFromEdge("east", HOME_SIGNAL_IN) : null;
   // A through train's vehicle kinds, head first, and its vehicles' ids: the
   // run's id and the place in the make-up.
   const throughKinds = tt => { const c = THROUGH_CONSISTS[tt.consist]; return [c.loco, ...c.cars]; };
   const throughIds = r => throughKinds(throughEntry(r.tt)).map((_, i) => `${r.id}/${i}`);
   const throughType = id => { const [run, i] = id.split("/"); return throughKinds(throughEntry(run.split(".")[0]))[Number(i)]; };
   const throughLength = tt => throughKinds(tt).reduce((sum, type) => sum + VEHICLE_TYPES[type].length, 0);
-  const standSeconds = tt => tt.stand === "crew" ? CREW_CHANGE_STAND : tt.stand === "passengers" ? PASSENGER_STAND : 0;
+  // Why a through train stops (`stand`): for its passengers, a new crew,
+  // inspection (Palmira, #381), or both of those. How long it stands, and
+  // how the main chip says it stands (`at`) and runs in to its stand (`in`).
+  const STANDS = {
+    passengers: { seconds: PASSENGER_STAND, at: "at the platform", in: "in to the platform" },
+    crew: { seconds: CREW_CHANGE_STAND, at: "changing crews", in: "in to change crews" },
+    inspection: { seconds: INSPECTION_STAND, at: "at inspection", in: "in for inspection" },
+    crewAndInspection: { seconds: CREW_AND_INSPECTION_STAND, at: "crew change and inspection", in: "in for a crew change" },
+  };
+  const standSeconds = tt => STANDS[tt.stand] ? STANDS[tt.stand].seconds : 0;
 
   // Each through train's path, by timetable entry, built once from WORLD
   // DATA: its leg (buildLeg()) from its edge, facing switches set as its
   // route says and every other lying as padlocked; how each switch on it
   // lies for it (`lie`); where it stands, if it does: how far along its
   // head stops (`stand`), its middle abreast the station on its route's
-  // stand track (the main if none), kept on that track; the authorities
+  // stand track (the main if none), kept on that track, and on a yard
+  // track clear of its fouling points at both ends (Palmira's crude on S4,
+  // #381), so it blocks no other track while it stands; the authorities
   // its whole path needs (`all`), its way in to the stand (`before`) and
-  // its path on from there (`after`); and its run over the map, from reaching the edge until gone,
-  // with nothing in its way (`time`).
+  // its path on from there (`after`); its stretches of running track
+  // (`running`), where it may run at line speed; and its run over the map,
+  // from reaching the edge until gone, with nothing in its way (`time`).
   const THROUGH_PATHS = {};
   for (const tt of THROUGH_TIMETABLE) {
     const route = (tt.route && THROUGH_ROUTES[tt.route]) || {}, len = throughLength(tt);
@@ -69,30 +96,57 @@
     if (tt.stand) {
       const track = route.stand || "main", on = leg.pieces.filter(p => ofTrack(p.seg, track));
       if (on.length) {
-        const a = on[0].from, b = on[on.length - 1].from + segmentLength(on[on.length - 1].seg);
+        const a = on[0].from, b = on[on.length - 1].from + segmentLength(on[on.length - 1].seg), g = TRACK_GEOM[track];
+        // On a yard track, its fouling points: the one it leaves by, past
+        // its head, and the one it came in by, behind its tail.
+        const outAtEnd = g && leg.nodes[g.end] >= b - EPS;
+        const clearOut = g ? Math.max(ROAD_STAND_CLEAR, outAtEnd ? g.endFouling : g.fouling) : ROAD_STAND_CLEAR;
+        const clearIn = g ? (outAtEnd ? g.fouling : g.endFouling) : 0;
         let mid = a, best = Infinity;
         for (let d = a; d <= b; d += 1) { const q = pointAt(leg, d), x = pointOn(q.seg, q.s).x; if (Math.abs(x - STATION.x) < best) { best = Math.abs(x - STATION.x); mid = d; } }
-        stand = { head: Math.max(a + len, Math.min(b - ROAD_STAND_CLEAR, mid + len / 2)), seconds: standSeconds(tt), track,
-                  fits: len <= b - a - ROAD_STAND_CLEAR };
+        stand = { head: Math.max(a + clearIn + len, Math.min(b - clearOut, mid + len / 2)), seconds: standSeconds(tt), track,
+                  fits: len <= b - a - clearOut - clearIn };
       }
+    }
+    const running = [];
+    for (const p of leg.pieces) {
+      if (!RUNNING.has(p.seg)) continue;
+      const last = running[running.length - 1], to = p.from + segmentLength(p.seg);
+      if (last && Math.abs(last[1] - p.from) < EPS) last[1] = to; else running.push([p.from, to]);
     }
     const authsOf = pieces => [...new Set(pieces.map(p => AUTHORITY_OF[p.seg]).filter(Boolean))];
     const after = stand ? leg.pieces.filter(p => p.from + segmentLength(p.seg) > stand.head - len) : leg.pieces;
     const before = stand ? leg.pieces.filter(p => p.from < stand.head) : leg.pieces;
-    // Its run: in at line speed (or as fast as it can stop by its stand)
-    // with its head `len` in from the edge, to its stand, then on until its
-    // head is `len` past the far edge.
+    const path = { leg, lie, len, stand, running, all: authsOf(leg.pieces), before: authsOf(before), after: authsOf(after) };
+    // Its run: in as fast as it may (throughCap()) with its head `len` in
+    // from the edge, to its stand, then on until its head is `len` past the
+    // far edge.
     const dt = 0.25;
-    let t = 0, pos = len, v = stand ? Math.min(THROUGH_SPEED, Math.sqrt(2 * ROAD_DECEL * Math.max(0, stand.head - len))) : THROUGH_SPEED, stood = !stand;
+    let t = 0, pos = len, v = throughCap(path, len, stand ? stand.head : Infinity), stood = !stand;
     for (let n = 0; n < 1e5 && pos < leg.length + len; n++) {
       const stop = stood ? Infinity : stand.head;
       if (!stood && stop - pos <= 0.02) { stood = true; t += stand.seconds; v = 0; continue; }
-      const cap = Math.min(THROUGH_SPEED, Math.sqrt(2 * ROAD_DECEL * Math.max(0, stop - pos)));
+      const cap = throughCap(path, pos, stop);
       v = v < cap ? Math.min(cap, v + THROUGH_ACCEL * dt) : cap;
       pos += v * dt;
       t += dt;
     }
-    THROUGH_PATHS[tt.id] = { leg, lie, len, stand, all: authsOf(leg.pieces), before: authsOf(before), after: authsOf(after), time: t };
+    THROUGH_PATHS[tt.id] = { ...path, time: t };
+  }
+  // The fastest a through train may go with its head `pos` along its path
+  // `p`, to stop by `stopAt`: THROUGH_SPEED with all of it on running
+  // track, YARD_SPEED on yard track (Palmira's crude on the lead and
+  // through the South Yard, #381), as a road train does, braking at
+  // ROAD_DECEL to YARD_SPEED where the running track ends ahead. Running
+  // track at either end of its path runs on past the map's edge.
+  function throughCap(p, pos, stopAt) {
+    let cap = YARD_SPEED;
+    for (const [a0, b0] of p.running) {
+      const a = a0 <= EPS ? -Infinity : a0, b = b0 >= p.leg.length - EPS ? Infinity : b0;
+      if (pos - p.len >= a - EPS && pos <= b + EPS) cap = THROUGH_SPEED;
+      if (pos >= a && pos < b) cap = Math.min(cap, Math.sqrt(YARD_SPEED ** 2 + 2 * ROAD_DECEL * (b - pos)));
+    }
+    return Math.min(cap, Math.sqrt(2 * ROAD_DECEL * Math.max(0, stopAt - pos)));
   }
   const pathOf = r => THROUGH_PATHS[r.tt];
   // How far along its path the head, and the tail, of a through train on
@@ -364,21 +418,24 @@
     else runThrough(r, THROUGH_SPEED);
   }
   // A through train reaches the map with its way not clear: from the east
-  // it stands at the home signal, if nothing is in the way there; otherwise
-  // it waits off the map.
+  // it stands at the home signal, if the map has one and nothing is in the
+  // way there; otherwise it waits off the map.
   function holdThrough(r, b) {
     r.status = "held";
     r.checkedAt = state.clock;
     noteHeld(r, b);
     const tt = throughEntry(r.tt), sig = homeSignal();
-    if (tt.enters === "east" && !legHits(pathOf(r).leg, 0, HOME_SIGNAL_IN + ROAD_SIGHT_MARGIN, r).length) layThrough(r, sig);
+    if (tt.enters === "east" && sig && !legHits(pathOf(r).leg, 0, HOME_SIGNAL_IN + ROAD_SIGHT_MARGIN, r).length) layThrough(r, sig);
   }
   // A through train comes in at its edge of the map at `speed`, or slower
   // if it is to stand soon after.
   function runThrough(r, speed) {
     const tt = throughEntry(r.tt), p = pathOf(r), len = throughLength(tt);
     r.status = "running";
-    r.speed = p.stand && !r.stood ? Math.min(speed, Math.sqrt(2 * ROAD_DECEL * Math.max(0, p.stand.head - len))) : speed;
+    r.speed = Math.min(speed, throughCap(p, len, p.stand && !r.stood ? p.stand.head : Infinity));
+    // Its switches are set before it is laid, so it comes in over any
+    // that stand within its length of the edge (Palmira's P71, #381).
+    lockThrough(r);
     layThrough(r, inFromEdge(tt.enters, len));
     lockThrough(r);
   }
@@ -457,9 +514,10 @@
     state.through = state.through.filter(r => r.status !== "gone");
     padlockSwitches();
   }
-  // Drives a through train one step on its path: at line speed, braking
-  // at ROAD_DECEL to stop ROAD_SIGHT_MARGIN short of anything in its way,
-  // and at its stand, where it stands its time. A stop on sight is the
+  // Drives a through train one step on its path: at line speed on running
+  // track and yard speed off it (throughCap()), braking at ROAD_DECEL to
+  // stop ROAD_SIGHT_MARGIN short of anything in its way, and at its stand,
+  // where it stands its time. A stop on sight is the
   // yard's delay, unless it is already held for something else.
   function driveThrough(r, dt) {
     const p = pathOf(r), t = trainOf(state.vehicles[r.vehicles[0]]), end = vehicleEnds(state.vehicles[t.vehicles[0]]).head;
@@ -474,7 +532,7 @@
       Object.assign(r, { status: "standing", speed: 0, until: state.clock + p.stand.seconds, checkedAt: state.clock + p.stand.seconds });
       return;
     }
-    const cap = Math.min(THROUGH_SPEED, Math.sqrt(2 * ROAD_DECEL * Math.max(0, stopAt - pos)));
+    const cap = throughCap(p, pos, stopAt);
     r.speed = r.speed < cap ? Math.min(cap, r.speed + THROUGH_ACCEL * dt) : cap;
   }
   // Junín's train register (#62; RITO art. 41, 219): a line for each train

@@ -153,6 +153,18 @@ trains that turn off the main or stop
   for anything left on its way, as a road train does; such a stop is the
   yard's delay.
 
+## Palmira's double main
+
+Palmira's main is two tracks (#381, after #335's findings in
+[fa-double-track.md](../reference/fa-double-track.md)). Trains run on the
+left: eastbound on the north main beside the yard, westbound on the south.
+**Each main is its own authority** (Tom, 2027-01-01), asked for and
+reported clear on its own under the rules above, so a through train needs
+only the main it runs on; crossing from one to the other needs both.
+Palmira's trains and where they stand are in `yards.md`. A through train
+that stands for inspection, or for a crew change with it, does so by the
+rules for one that changes crews.
+
 ## Retiro road trains
 
 Junín's, as below. Rufino's run by the same rules on two ways at its

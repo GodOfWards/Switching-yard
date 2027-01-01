@@ -329,12 +329,15 @@
       const c = roadChip(road, short) || { text: short ? timetableEntry(road.tt).number : roadName(road) };
       html = c.text; warn = !!c.warn;
     } else if (r) {
-      const at = tt.stand === "crew" ? "changing crews" : "at the platform";
+      // How it stands (STANDS): only a train that stops gets as far as
+      // standing or running in to its stand; a freight running through
+      // has no stand.
+      const stand = STANDS[tt.stand] || {};
       const toStand = r.status === "running" && THROUGH_PATHS[r.tt].stand && !r.stood;
       html = `${r.status === "standing" || toStand || short ? tt.number : throughName(tt)} · ${r.status === "offered" ? `due ${clockText(r.enters)}` : r.status === "refused" ? `held at ${waitsAt(tt)}`
         : r.status === "held" ? (r.cause || "held").replace(/^H/, "h") : r.status === "standing"
-        ? (state.clock < r.until ? `${at} until ${clockText(r.until)}` : (r.cause || "waiting").replace(/^H/, "h"))
-        : toStand ? (tt.stand === "crew" ? "in to change crews" : "in to the platform") : "passing"}`;
+        ? (state.clock < r.until ? `${stand.at} until ${clockText(r.until)}` : (r.cause || "waiting").replace(/^H/, "h"))
+        : toStand ? stand.in : "passing"}`;
     }
     return { html, warn };
   }

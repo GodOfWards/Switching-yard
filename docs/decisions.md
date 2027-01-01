@@ -3,6 +3,21 @@
 Design calls Tom has made, newest first, with where they were made. The
 values these produced live in CONFIG and WORLD DATA in `index.html`.
 
+## 2027-01-01: Palmira's two mains are an authority each (#381)
+
+Made on a decision card in the project thread, as Claude recommended.
+Built in the pull request for #381, in [design/yards.md](design/yards.md)
+and [design/living-railway.md](design/living-railway.md).
+
+- **Each of Palmira's mains is its own authority**, the north main (with
+  SM-27) and the south main, asked for and reported clear on its own, as
+  Rufino's main and branch are (#143). With trains on the left (RITO art.
+  248), a through train needs only the main it runs on, and crossing a
+  main waits only for a train accepted on that main (art. 63 c, d;
+  [reference/fa-double-track.md](reference/fa-double-track.md)). A move
+  over a crossover needs both. Chosen over keeping one authority for both
+  mains, under which any through train on either calls the player off.
+
 ## 2026-12-31: Palmira's Buenos Aires trains on Tracks 6 and 7; Rufino's Track 7 kept clear of R4 (#336)
 
 Made in the project chat ("Ok", on the coordinator's picks). Built in

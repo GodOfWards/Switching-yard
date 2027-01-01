@@ -1,7 +1,7 @@
   // ==================================================
   // CONFIG
   // ==================================================
-  const GAME_CONFIG = { VERSION: "0.43.4" };
+  const GAME_CONFIG = { VERSION: "0.44.0" };
   const STEP_SECONDS = 1 / 60;          // fixed simulation step
   const MAX_STEPS_PER_FRAME = 5;        // drop time rather than spiral after a stall
   const VIEW_MARGIN = 8;                // metres of ground kept around the yard
@@ -364,8 +364,10 @@
   // OFFER_LEAD_SECONDS before it reaches the map's edge and runs through at
   // THROUGH_SPEED; held, it stands at the east home signal, HOME_SIGNAL_IN
   // metres in from the map's east edge, or waits off the map at the station
-  // side. The player asks for the main, or a yard's other authority (the
-  // branch at Rufino, #143), for one of AUTHORITY_MINUTES.
+  // behind (always, where a switch stands closer to the edge than that, as
+  // at Palmira: there's no room on the map to stand outside it). The
+  // player asks for the main, or a yard's other authority (the branch at
+  // Rufino, #143; each main at Palmira, #381), for one of AUTHORITY_MINUTES.
   // A passenger train gets a conditional line clear only by day (#104;
   // RITO art. 64 d 3): offered outside DAYLIGHT_FROM to DAYLIGHT_TO with the
   // main not clear, it is refused line clear (art. 65) and waits at the
@@ -386,8 +388,16 @@
   // Assumed, derived: the relief's walk to the loco, the drivers' handover
   // and the new crew's check of the loco, the guard changing at the rear
   // meanwhile (Tom, 2026-12-28, #249; docs/reference/rufino-crew-changes.md).
+  // At Palmira, an inspection station (estación revisora 523 in 1988,
+  // docs/reference/palmira-yard.md), the fuel-oil trains stand
+  // INSPECTION_STAND for the carmen's walk along them (Assumed, #336: that
+  // they stopped there is not found), and the crude
+  // CREW_AND_INSPECTION_STAND for a new crew and the inspection (#336, an
+  // hour; the count of trains is invented). Retunable.
   const PASSENGER_STAND = 5 * 60;       // s
   const CREW_CHANGE_STAND = 10 * 60;    // s
+  const INSPECTION_STAND = 20 * 60;     // s
+  const CREW_AND_INSPECTION_STAND = 60 * 60;  // s
   // Retiro road trains over the crossover (#78; docs/design/living-railway.md).
   // The game drives them, at THROUGH_SPEED while the whole train is on the
   // main and YARD_SPEED off it, on sight: braking at ROAD_DECEL, each stops

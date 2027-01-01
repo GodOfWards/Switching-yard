@@ -2,6 +2,26 @@
 
 Newest first. One entry per version bump.
 
+## 0.44.0
+
+**Added**
+- Palmira's through trains: the fuel oil between Luján de Cuyo and San
+  Lorenzo, two a day each way, standing 20 minutes at the station for
+  inspection; the crude from Malargüe, in from the east into the South
+  Yard and out west by Track 2, and its empties back the other way, each
+  standing an hour for a crew change and inspection; and *El Aconcagua*
+  at the platform. Trains run on the left: eastbound on the north main,
+  westbound on the south (#381).
+- Palmira's two mains are an authority each: ask for the north main or
+  the south main on its own, and work one while a train passes on the
+  other. A move over a crossover needs both (#381).
+
+**Changed**
+- Palmira's Track 2 runs on off the map at the west end, with a
+  shunting-limit board, for the crude trains (#381).
+- Through trains keep to yard speed off the running track, as road
+  trains do (#381).
+
 ## 0.43.4
 
 **Fixed**
