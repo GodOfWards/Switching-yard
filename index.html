@@ -578,7 +578,7 @@
   // ==================================================
   // CONFIG
   // ==================================================
-  const GAME_CONFIG = { VERSION: "0.44.9" };
+  const GAME_CONFIG = { VERSION: "0.44.10" };
   const STEP_SECONDS = 1 / 60;          // fixed simulation step
   const MAX_STEPS_PER_FRAME = 5;        // drop time rather than spiral after a stall
   const VIEW_MARGIN = 8;                // metres of ground kept around the yard
@@ -621,6 +621,15 @@
   const DEV_PRESS_SECONDS = 1;
   const DEV_LABEL_PX = 11;
   const DEV_PROBLEMS_SECONDS = 1;
+  // The HUD's words (#393): the job chip, the Jobs button, the open sheet,
+  // the main-line chip and the car card's text are worked out again every
+  // HUD_REFRESH_SECONDS of screen time, and on the frame after any press,
+  // tap or key, so the player's own action is answered at once and what
+  // changes by itself (a car rolling to its place) shows on the first
+  // frame at or after this, so up to a frame later than it. What moves (a
+  // menu over its coupling, the engine panel's gauges) is still placed
+  // every frame. Kept at 0.2 s (Tom, 2027-01-01); retunable.
+  const HUD_REFRESH_SECONDS = 0.2;
   // Switch names in play and on the Map's yard steps (#139): SWITCH_NAME_PX
   // high in play, SWITCH_NAME_MAP_PX on the Map, where each name also
   // keeps SWITCH_NAME_MAP_GAP px clear of the names above and below it,
@@ -11336,6 +11345,34 @@
   document.addEventListener("visibilitychange", () => { if (document.hidden) { paused = true; saveYard(true); } });
   window.addEventListener("pagehide", () => saveYard(true));
 
+  // The HUD's writes (#393). An element is written only when what it is
+  // given changes, the last value written kept beside it here, so a frame
+  // in which the HUD shows the same writes nothing to the page and leaves
+  // the browser no style to work out again and nothing to lay out. What
+  // is written through these is written through these alone: the value
+  // kept, not the page, says what the element holds.
+  const hudWritten = new WeakMap();
+  function hudChanged(el, what, value) {
+    let w = hudWritten.get(el);
+    if (!w) hudWritten.set(el, w = {});
+    if (w[what] === value) return false;
+    w[what] = value;
+    return true;
+  }
+  const setText = (el, t) => { if (hudChanged(el, "text", t)) el.textContent = t; };
+  const setHtml = (el, html) => { if (hudChanged(el, "html", html)) el.innerHTML = html; };
+  const setClass = (el, name, on) => { if (hudChanged(el, `.${name}`, !!on)) el.classList.toggle(name, !!on); };
+  const setStyle = (el, prop, value) => { if (hudChanged(el, prop, value)) el.style[prop] = value; };
+  // The HUD's words are worked out only on a frame where they are due
+  // (HUD_REFRESH_SECONDS): `hudDue`, set by the loop for each frame, from
+  // the time since they last were, a press, tap or key since (`hudStale`),
+  // or the screen's size changing. Outside the loop's frames it stays set,
+  // so anything drawn from elsewhere (the benchmark, a card placed to be
+  // measured) works everything out, as every frame once did.
+  let hudDue = true, hudStale = true, hudAt = -Infinity, hudSize = "";
+  for (const type of ["pointerdown", "pointerup", "pointercancel", "click", "keydown", "keyup"])
+    window.addEventListener(type, () => { hudStale = true; }, true);
+
   // Keyboard: +/− zoom, M the Map, P pause, Q/A reverser, W/S or ↑/↓ throttle, R/F loco brake,
   // E/D train brake, Space emergency, X release, Z (held) sand.
   const KEYS = {
@@ -11554,7 +11591,7 @@
   }
   const switchMenuShown = ids => `${view.angle}|${ids.map(id => `${state.switches[id].set}:${padlocked(id)}`).join("|")}`;
   function placeSwitchMenu() {
-    switchMenuEl.classList.toggle("open", !!switchMenu);
+    setClass(switchMenuEl, "open", !!switchMenu);
     if (!switchMenu) return;
     if (switchMenuShown(switchMenu.ids) !== switchMenu.shown) openSwitchMenu(switchMenu.ids, switchMenu.at);
     if (!switchMenu.column && switchMenuEl.offsetWidth > screenW - 60) openSwitchMenu(switchMenu.ids, switchMenu.at, true);
@@ -11567,8 +11604,8 @@
     let x, y;
     if (switchMenu.column) { x = p.x + 40 + w <= screenW - 8 ? p.x + 40 : p.x - 40 - w; y = p.y - h / 2; }
     else { x = p.x - w / 2; y = p.y - 40 - h >= top ? p.y - 40 - h : p.y + 40; }
-    switchMenuEl.style.left = `${clamp(x, 52, screenW - w - 8)}px`;
-    switchMenuEl.style.top = `${clamp(y, top, screenH - h - 8)}px`;
+    setStyle(switchMenuEl, "left", `${clamp(x, 52, screenW - w - 8)}px`);
+    setStyle(switchMenuEl, "top", `${clamp(y, top, screenH - h - 8)}px`);
   }
   switchMenuEl.addEventListener("pointerdown", e => {
     e.preventDefault(); e.stopPropagation();
@@ -11585,14 +11622,13 @@
   let askFor = null;
   function placeMainMenu() {
     if (askFor && state.authority[SWITCH_AUTHORITY[askFor]].held) askFor = null;
-    mainMenu.classList.toggle("open", !!askFor);
+    setClass(mainMenu, "open", !!askFor);
     if (!askFor) return;
-    const label = `Ask for the ${AUTHORITIES[SWITCH_AUTHORITY[askFor]].name}`;
-    if (mainMenuLabel.textContent !== label) mainMenuLabel.textContent = label;
+    setText(mainMenuLabel, `Ask for the ${AUTHORITIES[SWITCH_AUTHORITY[askFor]].name}`);
     const p = view.toScreen(NODES[askFor].x, NODES[askFor].y);
-    mainMenu.style.left = `${Math.max(170, Math.min(screenW - 170, p.x))}px`;
-    mainMenu.style.top = `${p.y}px`;
-    mainMenu.style.transform = `translate(-50%, ${p.y < 120 ? "40%" : "-140%"})`;
+    setStyle(mainMenu, "left", `${Math.max(170, Math.min(screenW - 170, p.x))}px`);
+    setStyle(mainMenu, "top", `${p.y}px`);
+    setStyle(mainMenu, "transform", `translate(-50%, ${p.y < 120 ? "40%" : "-140%"})`);
   }
   mainMenu.addEventListener("pointerdown", e => {
     e.preventDefault(); e.stopPropagation();
@@ -11667,13 +11703,14 @@
   // The chip in full where it fits, else with the trains' numbers for
   // their names, and failing that in a smaller type, down to CHIP_MIN_PX
   // (the job chip's floor too: #271), so where a train goes is not cut
-  // off. Measured only when the text or the screen's width changes.
-  // Retunable.
+  // off. Measured only when the text or the screen's width changes;
+  // worked out only when the HUD's words are due (#393). Retunable.
   const CHIP_MIN_PX = 11;
   let mainChipKey = "";
   function renderMainChip() {
+    if (!hudDue) return;
     const { html, warn } = mainChipText(false), key = `${screenW} ${html}`;
-    mainChip.classList.toggle("open", !!html);
+    setClass(mainChip, "open", !!html);
     if (key !== mainChipKey) {
       mainChipKey = key;
       mainChip.innerHTML = html;
@@ -11682,8 +11719,8 @@
       if (over()) mainChip.innerHTML = mainChipText(true).html;
       for (let px = parseFloat(getComputedStyle(mainChip).fontSize) - 1; over() && px >= CHIP_MIN_PX; px--) mainChip.style.fontSize = `${px}px`;
     }
-    mainChip.classList.toggle("warn", warn);
-    mainChip.style.top = jobChip.classList.contains("open") ? "92px" : "54px";
+    setClass(mainChip, "warn", warn);
+    setStyle(mainChip, "top", jobChip.classList.contains("open") ? "92px" : "54px");
   }
   // Tapped while holding the main or the branch, it reports each clear.
   mainChip.addEventListener("pointerdown", e => {
@@ -11701,21 +11738,22 @@
   function placeCouplingMenu() {
     const c = menuCoupling();
     if (!c) menuFor = null;
-    couplingMenu.classList.toggle("open", !!c);
+    setClass(couplingMenu, "open", !!c);
     if (!c) return;
     const p = view.toScreen(c.at.x, c.at.y);
     // Above the coupling, or below it near the top; clear of the zoom buttons.
-    couplingMenu.style.left = `${Math.max(150, Math.min(screenW - 96, p.x))}px`;
-    couplingMenu.style.top = `${p.y}px`;
-    couplingMenu.style.transform = `translate(-50%, ${p.y < 80 ? "40%" : "-140%"})`;
+    setStyle(couplingMenu, "left", `${Math.max(150, Math.min(screenW - 96, p.x))}px`);
+    setStyle(couplingMenu, "top", `${p.y}px`);
+    setStyle(couplingMenu, "transform", `translate(-50%, ${p.y < 80 ? "40%" : "-140%"})`);
     // Buffers meeting: Hook up. A coupling: its air, and Uncouple. Work
     // under way shows on its button, which then does nothing.
     const w = state.work[c.key];
-    hookBtn.style.display = c.hooked ? "none" : "";
-    airBtn.style.display = uncoupleBtn.style.display = c.hooked ? "" : "none";
-    hookBtn.textContent = !w ? "Hook up" : c.gap > HOOK_REACH ? "Easing up…" : "Hooking up…";
-    uncoupleBtn.textContent = w ? "Uncoupling…" : "Uncouple";
-    airBtn.textContent = menuFor in state.air ? "Part air" : "Connect air";
+    setStyle(hookBtn, "display", c.hooked ? "none" : "");
+    setStyle(airBtn, "display", c.hooked ? "" : "none");
+    setStyle(uncoupleBtn, "display", c.hooked ? "" : "none");
+    setText(hookBtn, !w ? "Hook up" : c.gap > HOOK_REACH ? "Easing up…" : "Hooking up…");
+    setText(uncoupleBtn, w ? "Uncoupling…" : "Uncouple");
+    setText(airBtn, menuFor in state.air ? "Part air" : "Connect air");
   }
   const onMenuPress = (id, fn) => document.getElementById(id).addEventListener("pointerdown", e => {
     e.preventDefault(); e.stopPropagation();
@@ -11730,32 +11768,38 @@
   // The car card, open over the car `cardFor` (its id) until another tap
   // closes it: FA (or the line's initials, on a car not yet repainted) and
   // the number, its kind and load, the type code, and its tare and load
-  // limit as stencilled, with its hand brake.
+  // limit as stencilled, with its hand brake. Its words are worked out
+  // when the HUD's are due, or the card is for another car (`cardShown`);
+  // it is placed by its car every frame (#393).
   const carCard = document.getElementById("carCard");
   const carText = document.getElementById("carText");
   const handBrakeBtn = document.getElementById("handBrakeBtn");
-  let cardFor = null;
+  let cardFor = null, cardShown = null;
   function placeCarCard() {
     const v = cardFor && state.vehicles[cardFor], car = v && state.cars[cardFor];
-    if (!car) cardFor = null;
-    carCard.classList.toggle("open", !!car);
+    if (!car) cardFor = cardShown = null;
+    setClass(carCard, "open", !!car);
     if (!car) return;
-    const type = vehicleType(v), at = pointOn(v.seg, v.s), p = view.toScreen(at.x, at.y);
-    // FA's stencils (NEFA 771): T the tare and C the load limit, in kg.
-    const kg = (t, digits) => String(t * 1000).padStart(digits, "0");
-    // Then its traffic: the waybill, where it goes next, its bad-order
-    // label and why (#273), and the last of its history.
-    const c = state.cars[cardFor], block = dispositionOf(cardFor);
-    const next = !block ? "stays where it is" : dispositionMet(cardFor) ? `${BLOCKS[block].name}, in place` : `to ${tracksText(block)}`;
-    carText.innerHTML = `<b>${car.line || "FA"} ${car.number}</b>${type.name} · ${loadedNow(cardFor) ? `loaded${c.flow ? `, ${FLOWS[c.flow].load}` : ""}` : "empty"}` +
-      `<small>${car.line ? "" : `${type.code} ${FA_OPERATING_CODE} · `}T ${kg(type.tare, 5)} K · C ${kg(type.carga, 6)} K</small>` +
-      `<small class="traffic">${c.waybill ? `Waybill: ${DESTINATIONS[c.waybill].name}` : "No waybill"} · ${next}</small>` +
-      (c.badOrder ? `<small class="warn">${labelText(c.badOrder, c.loaded)}</small>` : "") +
-      `<div class="history">${c.history.slice(-3).reverse().map(e => `${dayClock(e.at)} · ${e.text}`).join("<br>")}</div>`;
-    // A red-labelled car's hand brake is locked on until it's fixed (#273).
-    handBrakeBtn.textContent = redLabel(cardFor) ? `Hand brake locked until ${clockText(c.badOrder.fixAt)}`
-      : v.handBrake ? "Release hand brake" : "Set hand brake";
-    handBrakeBtn.classList.toggle("on", v.handBrake);
+    const at = pointOn(v.seg, v.s), p = view.toScreen(at.x, at.y);
+    if (hudDue || cardShown !== cardFor) {
+      cardShown = cardFor;
+      const type = vehicleType(v);
+      // FA's stencils (NEFA 771): T the tare and C the load limit, in kg.
+      const kg = (t, digits) => String(t * 1000).padStart(digits, "0");
+      // Then its traffic: the waybill, where it goes next, its bad-order
+      // label and why (#273), and the last of its history.
+      const c = state.cars[cardFor], block = dispositionOf(cardFor);
+      const next = !block ? "stays where it is" : dispositionMet(cardFor) ? `${BLOCKS[block].name}, in place` : `to ${tracksText(block)}`;
+      setHtml(carText, `<b>${car.line || "FA"} ${car.number}</b>${type.name} · ${loadedNow(cardFor) ? `loaded${c.flow ? `, ${FLOWS[c.flow].load}` : ""}` : "empty"}` +
+        `<small>${car.line ? "" : `${type.code} ${FA_OPERATING_CODE} · `}T ${kg(type.tare, 5)} K · C ${kg(type.carga, 6)} K</small>` +
+        `<small class="traffic">${c.waybill ? `Waybill: ${DESTINATIONS[c.waybill].name}` : "No waybill"} · ${next}</small>` +
+        (c.badOrder ? `<small class="warn">${labelText(c.badOrder, c.loaded)}</small>` : "") +
+        `<div class="history">${c.history.slice(-3).reverse().map(e => `${dayClock(e.at)} · ${e.text}`).join("<br>")}</div>`);
+      // A red-labelled car's hand brake is locked on until it's fixed (#273).
+      setText(handBrakeBtn, redLabel(cardFor) ? `Hand brake locked until ${clockText(c.badOrder.fixAt)}`
+        : v.handBrake ? "Release hand brake" : "Set hand brake");
+      setClass(handBrakeBtn, "on", v.handBrake);
+    }
     // Next to the car and clear of it (#285): on a screen wider than tall,
     // too short for a card above or below a car mid-screen, beside it
     // first, else above or below it first; the first place clear of the
@@ -11783,8 +11827,8 @@
       const cost = covers(r, carBox) * 1e3 + covers(r, jobsBox) + covers(r, engineBox);
       if (cost < bestCost) { best = r; bestCost = cost; }
     }
-    carCard.style.left = `${best.x0}px`;
-    carCard.style.top = `${best.y0}px`;
+    setStyle(carCard, "left", `${best.x0}px`);
+    setStyle(carCard, "top", `${best.y0}px`);
   }
   // The car card's room from its car's ends, in CSS px. Retunable.
   const CARD_GAP_PX = 12;
@@ -11865,6 +11909,8 @@
   // shows the board or one job's sheet. A tap on a car's line shows that
   // car. The sheet is rewritten only when what it shows changes, and opens
   // only to look: taking, handing back and reporting done are actions.
+  // What the chip, the button and the sheet say is worked out only when
+  // the HUD's words are due (#393).
   const jobChip = document.getElementById("jobChip"), jobsBtn = document.getElementById("jobsBtn");
   const sheetEl = document.getElementById("sheet");
   let sheet = null, sheetHtml = "", chipKey = "";   // sheet: null, {} for the board, { job: id }, or { job: id, consist: true }
@@ -11877,13 +11923,14 @@
   // Where a car stood, for the player, from its line on a job's sheet.
   const placeName = l => l.track ? YARD_TRACKS[l.track].name + (l.fouling ? ", fouling the ladder" : "") : PLACE_OF[l.seg] || "the ladder";
   function renderJobs() {
+    if (!hudDue) return;
     const open = openJobs(), taken = open.filter(j => j.taken), fresh = open.filter(j => !j.taken), worked = taken[0];
     let chip = "";
     if (worked) {
       const st = jobStatus(worked);
       chip = `<span>${worked.short}</span><span> · <em>${st.met} of ${st.lines.length}</em> done${readyBy(worked) <= state.clock ? " · late" : ""}</span>`;
     }
-    jobChip.classList.toggle("open", !!worked);
+    setClass(jobChip, "open", !!worked);
     // In full where it fits, else in a smaller type down to CHIP_MIN_PX,
     // as the main-line chip (#167); failing that only the job's name is
     // cut short, never its progress (#271). Measured only when the text
@@ -11896,14 +11943,14 @@
       for (let px = parseFloat(getComputedStyle(jobChip).fontSize) - 1; over() && px >= CHIP_MIN_PX; px--) jobChip.style.fontSize = `${px}px`;
     }
     const label = taken.length ? `Jobs · ${taken.length} taken` : fresh.length ? `Jobs · ${fresh.length} new` : "Jobs";
-    if (jobsBtn.textContent !== label) jobsBtn.textContent = label;
-    jobsBtn.classList.toggle("on", !!open.length || !!fuelTask());
+    setText(jobsBtn, label);
+    setClass(jobsBtn, "on", !!open.length || !!fuelTask());
     if (sheet && sheet.job && !jobById(sheet.job)) sheet = {};
     if (sheet) {
       const html = sheet.yards ? yardsHtml() : sheet.register ? registerHtml() : sheet.consist ? consistHtml(jobById(sheet.job)) : sheet.job ? jobSheetHtml(jobById(sheet.job)) : boardHtml();
       if (html !== sheetHtml) sheetEl.innerHTML = sheetHtml = html;
     }
-    sheetEl.classList.toggle("open", !!sheet);
+    setClass(sheetEl, "open", !!sheet);
   }
   // A finished job in a line; a build's train, gone or still to go.
   const trainText = j => j.kind !== "build" ? "" : j.departed
@@ -12237,7 +12284,9 @@
   // 1985), over the gauges they answer to, and a line naming the next
   // step. A switch is tapped; Start and Stop are held while the finger
   // that pressed it stays down, let go wherever it lifts, even paused. The panel is built once
-  // and only its values change, so a held button stays the same element.
+  // and only its values change, so a held button stays the same element;
+  // each is written only when it changes, a dial's bar to a tenth of a
+  // percent of the dial, a fraction of a pixel (#393).
   // The gauges: fuel pressure, the low-oil light, the water and the brake
   // air (#359), each dial marked where the engine waits on it; the rpm
   // sits in the header, by the state, to keep the row to four.
@@ -12270,7 +12319,8 @@
     air: enginePanel.querySelector('[data-g="air"] i'), rpm: enginePanel.querySelector(".rpm"),
     buttons: Object.fromEntries(PANEL_CONTROLS.map(k => [k.ctl || k.hold, enginePanel.querySelector(`[data-${k.ctl ? "ctl" : "hold"}="${k.ctl || k.hold}"]`)])),
   };
-  const setText = (el, t) => { if (el.textContent !== t) el.textContent = t; };
+  panelEls.buttonStates = Object.fromEntries(Object.entries(panelEls.buttons).map(([k, b]) => [k, b.querySelector("em")]));
+  const dialWidth = share => `${(share * 100).toFixed(1)}%`;
   // The engine's state in a word or two, the next step on the panel (the
   // control it names is marked), and the button's dot.
   function enginePanelSteps(c) {
@@ -12317,30 +12367,29 @@
   }
   function renderEngine() {
     const c = playerLoco().controls, steps = enginePanelSteps(c);
-    engineBtn.className = steps.dot;
-    setText(engineBtn, "Engine");
-    enginePanel.classList.toggle("open", engineOpen);
+    if (hudChanged(engineBtn, "class", steps.dot)) engineBtn.className = steps.dot;
+    setClass(enginePanel, "open", engineOpen);
     if (!engineOpen) { noticeCovered(); return; }
     setText(panelEls.state, steps.state);
-    panelEls.fuel.style.width = `${c.fuelPressure * 100}%`;
-    panelEls.oil.classList.toggle("on", (c.battery || c.running) && c.oil < OIL_LIGHT_SHARE);
-    panelEls.water.style.width = `${Math.max(0, Math.min(1, (c.water - WATER_COLD_C) / (WATER_RUN_C - WATER_COLD_C))) * 100}%`;
+    setStyle(panelEls.fuel, "width", dialWidth(c.fuelPressure));
+    setClass(panelEls.oil, "on", (c.battery || c.running) && c.oil < OIL_LIGHT_SHARE);
+    setStyle(panelEls.water, "width", dialWidth(Math.max(0, Math.min(1, (c.water - WATER_COLD_C) / (WATER_RUN_C - WATER_COLD_C)))));
     setText(panelEls.waterText, `${Math.floor(c.water)} °C`);
-    panelEls.air.style.width = `${Math.max(0, Math.min(1, c.reservoir)) * 100}%`;
-    panelEls.air.classList.toggle("low", airLow(c));
+    setStyle(panelEls.air, "width", dialWidth(Math.max(0, Math.min(1, c.reservoir))));
+    setClass(panelEls.air, "low", airLow(c));
     setText(panelEls.rpm, `${Math.round(c.rpm)} rpm`);
     const states = { battery: c.battery ? "On" : "Off", fuelPump: c.fuelPump ? "On" : "Off", engineRun: c.engineRun ? "Run · MARCHA" : "Idle",
                      start: c.cranking ? "Held" : "Hold", stop: c.stopping ? "Held" : "Hold" };
     for (const k in panelEls.buttons) {
       const b = panelEls.buttons[k];
-      setText(b.querySelector("em"), states[k]);
-      b.classList.toggle("on", k === "start" ? c.cranking : k === "stop" ? c.stopping : !!c[k]);
-      b.classList.toggle("next", steps.next === k);
+      setText(panelEls.buttonStates[k], states[k]);
+      setClass(b, "on", k === "start" ? c.cranking : k === "stop" ? c.stopping : !!c[k]);
+      setClass(b, "next", steps.next === k);
     }
     const echoed = noticeCovered();
     setText(panelEls.hintText, steps.hint);
     setText(panelEls.noticeText, echoed ? state.notice.text : "");
-    panelEls.hint.classList.toggle("notice", echoed);
+    setClass(panelEls.hint, "notice", echoed);
   }
   engineBtn.addEventListener("pointerdown", e => {
     e.preventDefault();
@@ -12398,7 +12447,12 @@
     // A notice that buzzes (#37) vibrates the phone once, where the browser
     // can: Safari on iOS has no web vibration, so there it's the notice alone.
     if (state.notice && state.notice.buzz) { state.notice.buzz = false; if (navigator.vibrate) navigator.vibrate(SLACK_BUZZ_MS); }
+    // Whether the HUD's words are due this frame (#393).
+    const size = `${screenW}x${screenH}`;
+    hudDue = hudStale || size !== hudSize || now - hudAt >= HUD_REFRESH_SECONDS * 1000;
+    if (hudDue) { hudStale = false; hudSize = size; hudAt = now; }
     render();
+    hudDue = true;
     sound();
     requestAnimationFrame(frame);
   }
