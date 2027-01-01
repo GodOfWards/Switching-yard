@@ -24,7 +24,8 @@
   // of the screen to its edge that way, with a time constant of
   // CAMERA_LEAD_EASE seconds of the game's clock. Standing, the lead holds.
   // A move of more than CAMERA_LEAD_JUMP times what the loco can run in
-  // the time is a jump (a skip, a new yard), not a run. All retunable.
+  // the time, or over more clock than a frame runs (MAX_STEPS_PER_FRAME),
+  // is a jump (a skip, a new yard), not a run. All retunable.
   const CAMERA_LEAD_SHARE = 0.4;
   const CAMERA_LEAD_EASE = 1.5;             // s
   const CAMERA_LEAD_MOVING = 0.3;           // m/s, about 1 km/h: a coupling creep still leads

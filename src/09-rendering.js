@@ -228,7 +228,9 @@
     // or a hidden tab doesn't move it (#408 review).
     if (lead.at && now > lead.at.t) {
       const dt = now - lead.at.t, mx = p.x - lead.at.x, my = p.y - lead.at.y, moved = Math.hypot(mx, my);
-      if (moved > 0 && Math.abs(loco.speed) > CAMERA_LEAD_MOVING && moved <= LOCO_MAX_SPEED * dt * CAMERA_LEAD_JUMP) {
+      // More clock than a frame runs (a skip, a load) is a jump too.
+      const run = dt <= STEP_SECONDS * (MAX_STEPS_PER_FRAME + 0.5) && moved <= LOCO_MAX_SPEED * dt * CAMERA_LEAD_JUMP;
+      if (moved > 0 && Math.abs(loco.speed) > CAMERA_LEAD_MOVING && run) {
         const a = 1 - Math.exp(-dt / CAMERA_LEAD_EASE);
         lead.x += (mx / moved - lead.x) * a;
         lead.y += (my / moved - lead.y) * a;
