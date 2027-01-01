@@ -96,12 +96,13 @@ retunable:
   (San Luis, Villa Mercedes, San Nicolás, Rosario), the intermediate
   stations riding with them; 6 Retiro (general) and 7 La Paternal (wine),
   the two Buenos Aires trains split by what they carry; 8 San Juan; 9
-  SM-26; 10 SM-27; 11 local. #336 had the Buenos Aires trains on 3 and 4,
-  but neither holds 30 cars (Track 3 has room for about 23 box cars, 4 for
-  26 tanks), so they take the two longest tracks of the main yard, and
-  Mendoza's train of at most 20 takes 3; D1 and D2 the repair siding; S1 to S4 the South Yard,
-  arrivals from the east and SM-27; L1 arrivals off SM-26. E1 to E6 and the
-  loops L2 to L5 are free.
+  SM-26; 10 SM-27; 11 local; D1 and D2 the repair siding; S1 to S4 the
+  South Yard, arrivals from the east and SM-27; L1 arrivals off SM-26. E1
+  to E6 and the loops L2 to L5 are free. #336 had the Buenos Aires trains
+  on 3 and 4, but neither holds 30 cars (Track 3 has room for about 23
+  box cars, 4 for 26 tanks), so they take the two longest tracks of the
+  main yard, and Mendoza's train of at most 20 takes 3 (Tom, 2026-12-31:
+  [decisions](../decisions.md)).
 - **Thirteen road trains a day**, #336's timetable: from Buenos Aires at
   05:30 onto S1 and 17:30 onto S2, and from Tres Porteñas at 10:00 onto
   S3, each run in at the east end over its locked route, stopping clear of
