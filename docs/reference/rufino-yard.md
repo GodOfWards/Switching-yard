@@ -224,7 +224,8 @@ ODbL), and prints WORLD DATA's track. It lays track with
     −30.9) to (22.0, −32.9). Track C keeps its 81.8 m first curve, and its
     300 m curve onto its next straight is re-solved.
   - **Track 2** moves 0.3 m toward Track 1, and only 0.1 m at its buffer,
-    where Track 1 comes close.
+    where Track 1 comes close. Its curve into R11 tightens from 190 m to
+    130 m, so it still leaves the switch along R11's trunk.
 
   The 4.25 m is **invented**, drawn to FA's usual 4.20 m (GVO 3064,
   **sourced**) with 0.05 m of margin. Every joint stays tangent. Rerunning
