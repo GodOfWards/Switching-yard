@@ -160,8 +160,9 @@ retunable:
   The loaded crude runs in on the south main, over the east crossover and
   the South Yard's east ladder onto S4, stands clear of its fouling points,
   then goes on west by the South Yard's lead, the lead and Track 2. The
-  empties come in from the west on Track 2, stand beside the station, and
-  go on east by the lead and the north main. Both run over yard track, as
+  empties come in from the west on Track 2, stand just east of the station
+  (their tail at Track 2's shunting-limit board; see below), and go on
+  east by the lead and the north main. Both run over yard track, as
   the road trains at the east end do: a cut left on their way holds them,
   the yard's delay. Their times are Rufino's runs brought here, kept clear
   of the road trains at the east end.
