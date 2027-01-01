@@ -9616,6 +9616,8 @@
       const j = S(station[0], station[1]);
       // The station's name, and the knot of lines leaving it, are kept clear.
       const placed = [{ x0: j.x - 36, x1: j.x + 36, y0: j.y - 24, y1: j.y + 24, weight: 1 }];
+      // The Map's title is kept clear as an end's dot is (#364).
+      placed.push({ ...mapTitle(), weight: 20 });
       const ends = NETWORK_LINES.map(l => { const [ex, ey] = l.points[l.points.length - 1]; return S(ex, ey); });
       const otherLines = NEIGHBOURS.flatMap(n => n.lines);
       const otherEnds = otherLines.map(l => { const [ex, ey] = l.points[l.points.length - 1]; return S(ex, ey); });
