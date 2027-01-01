@@ -111,13 +111,12 @@ invented, because the real ones weren't found.
     0.65 m (`TIE_SPACING`), which at 34,000 km would be about 52 million
     ties a frame. It also walks every node for buffer stops (`:513`) and
     every switch and segment for labels (`:1117`–`:1147`).
-  - UTILITIES finds fouling points at start-up by keeping a sample object
-    for every metre of track and comparing them (`04-utilities.js:146`–
-    `:156`). At 34,000 km that is about 34 million objects, a memory
-    problem as well as a time one.
-  - EAST END's `buildLeg` (`06d-east-end.js:36`) samples every metre of
-    every segment off a road train's path each time a leg is built, during
-    play.
+  - UTILITIES keeps a sample object for every metre of track
+    (`TRACK_SAMPLES` in `04-utilities.js`), which the fouling points and
+    EAST END's `buildLeg` look through at start-up. They are filed in a
+    grid, so the time grows with the track, not its square (#391); at
+    34,000 km they would still be about 34 million objects, a memory
+    problem.
   - Input checks every switch on a tap (`10-input-loop.js:136`).
 
 ## How big it really is
