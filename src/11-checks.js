@@ -370,9 +370,10 @@
     };
   }
   // The benchmark starts after the first frame drawn at the screen's size
-  // (the canvas has none until the first layout). The page's start-up is
-  // timed to there (#395): from the page read, through the script, to the
-  // end of that frame's script; this callback runs after the loop's own.
+  // (the canvas has none until the first layout), so on a page that is
+  // showing. The page's start-up is timed to there (#395): from the page
+  // read, through the script, to the end of that frame's script; this
+  // callback runs after the loop's own.
   function benchAtFirstFrame() {
     if (screenW <= 1) { requestAnimationFrame(benchAtFirstFrame); return; }
     const nav = performance.getEntriesByType("navigation")[0], started = performance.now() - (nav ? nav.responseEnd : 0);
