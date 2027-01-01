@@ -14,6 +14,14 @@ Newest first. One entry per version bump.
   blocked says "7201 leaving: way not clear" instead of "coming in"
   (#384).
 
+## 0.44.2
+
+**Fixed**
+- The Map's title reads whole: it sits just above the Engine button,
+  lined up with it, instead of under it (#364).
+- On the Map's yard step, a track number no longer covers a switch's
+  dot: where there's no clear spot for it, it's left out (#366).
+
 ## 0.44.1
 
 **Fixed**
