@@ -400,13 +400,13 @@
   // The forces on each vehicle of step train `r` this step, by its place
   // in the train: `pull` (+ toward the head), `hold` from brakes, and the
   // resistance to rolling (`roll`) or to getting a standing vehicle moving
-  // (`start`). Curves add to both. The train brake reaches only cars with their air connected and
-  // charged; a hand brake holds its car whatever train it is in. In the
-  // player's train, while the loco pulls, a red-labelled car's locked
-  // brake (#273) skids if it moves, bringing the train to a stand
-  // (RED_SKID_SHARE), and holds it fast once it stands: the loco can't
-  // move it off (#294; Tom, 2026-12-29). A hit still shoves it, on a cut
-  // or on the player's train with the power off, as before.
+  // (`start`). Curves add to both. The train brake reaches only cars with
+  // their air connected and charged; a hand brake holds its car whatever
+  // train it is in. In the player's train, while the loco pulls, a
+  // red-labelled car's locked brake (#273) skids if it moves, bringing the
+  // train to a stand (RED_SKID_SHARE), and holds it fast once it stands:
+  // the loco can't move it off (#294; Tom, 2026-12-29). A hit still shoves
+  // it, on a cut or on the player's train with the power off, as before.
   function vehicleForces(r) {
     const vs = r.vs, n = vs.length, reach = r.reach, loco = playerLoco(), own = r.mine;
     reachInto(vs, r.keys, reach);
