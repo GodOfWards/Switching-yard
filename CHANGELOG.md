@@ -2,6 +2,13 @@
 
 Newest first. One entry per version bump.
 
+## 0.44.11
+
+**Changed**
+- A yard starts faster again: seeding its cars takes a few milliseconds
+  where Palmira's took about sixty on a desktop. Nothing in play
+  changes (#397).
+
 ## 0.44.6
 
 **Changed**
