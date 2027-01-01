@@ -77,7 +77,9 @@
   // head stops (`stand`), its middle abreast the station on its route's
   // stand track (the main if none), kept on that track, and on a yard
   // track clear of its fouling points at both ends (Palmira's crude on S4,
-  // #381), so it blocks no other track while it stands; the authorities
+  // #381), so it blocks no other track while it stands, and inside the
+  // shunting-limit boards where its path starts or ends at the map's edge
+  // (#385), so all of it stands on the map; the authorities
   // its whole path needs (`all`), its way in to the stand (`before`) and
   // its path on from there (`after`); its stretches of running track
   // (`running`), where it may run at line speed; and its run over the map,
@@ -102,10 +104,11 @@
         const outAtEnd = g && leg.nodes[g.end] >= b - EPS;
         const clearOut = g ? Math.max(ROAD_STAND_CLEAR, outAtEnd ? g.endFouling : g.fouling) : ROAD_STAND_CLEAR;
         const clearIn = g ? (outAtEnd ? g.fouling : g.endFouling) : 0;
+        const lo = Math.max(a + clearIn, MAP_EDGES.includes(leg.from) ? EDGE_BOARD_DISTANCE : -Infinity);
+        const hi = Math.min(b - clearOut, MAP_EDGES.includes(leg.end) ? leg.length - EDGE_BOARD_DISTANCE : Infinity);
         let mid = a, best = Infinity;
         for (let d = a; d <= b; d += 1) { const q = pointAt(leg, d), x = pointOn(q.seg, q.s).x; if (Math.abs(x - STATION.x) < best) { best = Math.abs(x - STATION.x); mid = d; } }
-        stand = { head: Math.max(a + clearIn + len, Math.min(b - clearOut, mid + len / 2)), seconds: standSeconds(tt), track,
-                  fits: len <= b - a - clearOut - clearIn };
+        stand = { head: Math.max(lo + len, Math.min(hi, mid + len / 2)), seconds: standSeconds(tt), track, fits: len <= hi - lo };
       }
     }
     const running = [];

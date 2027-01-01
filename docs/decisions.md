@@ -14,6 +14,22 @@ as logs for now". Confirms the 2026-12-30 call below.
   of design calls to bring back; the damage and derailment rule in
   [design/results.md](design/results.md) stays written down, unbuilt.
 
+## 2027-01-01: Palmira's mains run on further west; pulling past the starting signal is asking for the main (#385, #381)
+
+Made in the project chat ("Yes", to the coordinator's picks). Built in
+the pull request for #385, in [design/yards.md](design/yards.md).
+
+- **Palmira's two mains run on to 350 m west of the station** (#385), 250 m
+  past the rest of the slice's west cut, so a through train stopped at the
+  station stands all on the map. Chosen over leaving the trains standing
+  at the map's edge and over standing them east of the station, which
+  would put them in the wrong place.
+- **Pulling out past the east end's starting signal with no train ahead
+  is asking the station for the north main** (#381), as built: the RITO
+  gives no procedure for it (`reference/fa-double-track.md`), so this is
+  the research's assumed reading, a safe default, marked invented and
+  retunable if a source turns up.
+
 ## 2027-01-01: Palmira's two mains are an authority each (#381)
 
 Made on a decision card in the project thread, as Claude recommended.
