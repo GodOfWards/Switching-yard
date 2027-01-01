@@ -38,8 +38,9 @@ and the Big-map lab are linked there.
   way, or else back toward its clearance mark, and failing that is left
   out, so a button never half hides a number; a disc wholly off the
   screen stays off (#210; retunable). On the Map, where a big yard's
-  tracks lie a few px apart, a disc that finds no spot clear of the
-  discs already placed is left out rather than lying on one; where that
+  tracks lie a few px apart, a disc that finds no clear spot is left
+  out rather than lying on another disc or on a switch's dot (#366);
+  where that
   leaves out an end of a group of tracks (S1 to S4, F1 to F16, the plain
   numbers), the discs are placed again with each group's ends first, so
   the ends show where there's room. Switch names there keep a little
@@ -116,6 +117,10 @@ and the Big-map lab are linked there.
      left out, as this yard's own runs there. The step is fitted to them
      too, so Junín's Map shows where SM-C's traffic goes on from Rufino,
      and Rufino's where it goes on from Junín (#159).
+- **The Map's title names the step** ("Map · the yard · 1 of 3") on its
+  own line just above the Engine button, lined up with it; the Map leaves
+  room for that line, and the track numbers and switch names keep clear
+  of it, so nothing hides it (#364; retunable).
 - **A tap on the Map goes there.** On steps 1 and 2 play opens looking at
   the spot tapped, not following the loco. On step 3 a tap steps in to the
   yard.

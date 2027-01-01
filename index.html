@@ -9730,6 +9730,8 @@
     ctx.beginPath(); ctx.arc(lc.x, lc.y, 10, 0, Math.PI * 2); ctx.stroke();
     // The title, at the left just above the Engine button, clear of it
     // (#364), with a halo in the background's colour over any line.
+    // Lined up with the button's left edge, it stays clear of the column
+    // of buttons down the left at any height.
     const title = mapTitle();
     ctx.font = MAP_TITLE_FONT; ctx.textAlign = "start"; ctx.textBaseline = "alphabetic";
     ctx.strokeStyle = PALETTE.bg; ctx.lineWidth = 3; ctx.lineJoin = "round";
@@ -9739,26 +9741,29 @@
   const MAP_TITLE_FONT = "600 12px system-ui, sans-serif";
   // The Map's title: its text, baseline, and box 2 px round, which the
   // track discs and switch names keep clear of. Worked out once for each
-  // view.
+  // view. Leaves the font as it was.
   let titleMemo = { view: null, at: null };
   function mapTitle() {
     if (titleMemo.view === view) return titleMemo.at;
     const step = camera.map, text = `${MAP_TITLES[step]} · ${step} of ${MAP_STEPS}`;
-    const base = Math.min(screenH - 14, engineButtonTop() - 7);
+    const eb = engineButtonBox(), base = Math.min(screenH - 14, eb.y0 - 7), font = ctx.font;
     ctx.font = MAP_TITLE_FONT;
-    titleMemo = { view, at: { text, base, x0: 10, x1: 14 + ctx.measureText(text).width, y0: base - 14, y1: base + 5 } };
+    const w = ctx.measureText(text).width;
+    ctx.font = font;
+    titleMemo = { view, at: { text, base, x0: eb.x0 - 2, x1: eb.x0 + 2 + w, y0: base - 14, y1: base + 5 } };
     return titleMemo.at;
   }
-  // The Engine button's top on the canvas, read again only when the
-  // screen's size changes, so a frame doesn't force a layout.
-  let engineTopMemo = { key: null, y: 0 };
-  function engineButtonTop() {
+  // The Engine button's left edge and top on the canvas, read again only
+  // when the screen's size changes, so a frame doesn't force a layout.
+  // Hidden, it is taken as standing below the screen at the left inset.
+  let engineBoxMemo = { key: null, box: null };
+  function engineButtonBox() {
     const key = `${screenW}x${screenH}`;
-    if (engineTopMemo.key !== key) {
-      const q = document.getElementById("engineBtn").getBoundingClientRect();
-      engineTopMemo = { key, y: q.height ? q.top - canvas.getBoundingClientRect().top : screenH };   // hidden: none
+    if (engineBoxMemo.key !== key) {
+      const q = document.getElementById("engineBtn").getBoundingClientRect(), cr = canvas.getBoundingClientRect();
+      engineBoxMemo = { key, box: q.height ? { x0: q.left - cr.left, y0: q.top - cr.top } : { x0: MAP_INSET.left, y0: screenH } };
     }
-    return engineTopMemo.y;
+    return engineBoxMemo.box;
   }
 
   // Where a segment leaves switch `id`, as a screen unit vector: 6 m along
@@ -10113,10 +10118,9 @@
   // a coupling, the north arrow, the arrow to the loco or another name,
   // or sit under the clock, the buttons at the top left, the Jobs
   // button, an open chip (#173), Paused, the notice showing (#259) or the
-  // Map's title (#364), is
-  // left out, so a crowded view thins itself; so is one whose switch's
-  // target is wholly off the screen (#232), as it names nothing the player
-  // can see.
+  // Map's title (#364), is left out, so a crowded view thins itself; so
+  // is one whose switch's target is wholly off the screen (#232), as it
+  // names nothing the player can see.
   // A taken job's run-round switch is placed first, so it shows if it can.
   function drawSwitchNames() {
     if (camera.map === 3) return;
