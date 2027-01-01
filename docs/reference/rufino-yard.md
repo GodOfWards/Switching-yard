@@ -206,6 +206,29 @@ ODbL), and prints WORLD DATA's track. It lays track with
   switches, a piece is named for its two switches, as R5R7.
 - **Against the 2026-12-14 reading** the design was drawn on: all 19
   switches stand where it had them, to 0.1 m.
+- **Tracks 2, 6 and 7 are laid by hand** (2027-01-01, #426). OSM has
+  Tracks 5, 6 and 7 about 4.1 m apart, but it draws Track 6 as one
+  straight from R3 to R5, and the tool's curves off the ladders' switches
+  brought the three tracks to 3.1–3.5 m apart. Track 2 ran 3.93–3.98 m
+  from Track 3 along its whole length, as OSM has it. All of these are
+  under FA's 3.90 m vehicle, or at it
+  ([fa-fouling-clearance.md](fa-fouling-clearance.md)), so likely tracing
+  error (Unconfirmed). Now:
+  - **Track 6** leaves R3 and R5 along the same directions, on 150 m
+    curves, onto one straight 4.25 m from Track 5 at its west end, widening
+    to 5.7 m at R5. It can't run closer there: leaving R5 along the
+    ladder, a track reaches its line at least 1.4 m south of the switch.
+  - **Track 7** leaves R3 and R5 on 190 m curves onto one straight 4.25 m
+    south of Track 6's.
+  - **R4**, La Cesira's switch, moves onto Track 7's line, from (20.0,
+    −30.9) to (22.0, −32.9). Track C keeps its 81.8 m first curve, and its
+    300 m curve onto its next straight is re-solved.
+  - **Track 2** moves 0.3 m toward Track 1, and only 0.1 m at its buffer,
+    where Track 1 comes close.
+
+  The 4.25 m is **invented**, drawn to FA's usual 4.20 m (GVO 3064,
+  **sourced**) with 0.05 m of margin. Every joint stays tangent. Rerunning
+  `tools/rufino_east.py` would undo this.
 
 The lines out of Rufino, for the Map's outermost step, are in
 [rail-network-rufino.md](rail-network-rufino.md).
