@@ -3,6 +3,17 @@
 Design calls Tom has made, newest first, with where they were made. The
 values these produced live in CONFIG and WORLD DATA in `index.html`.
 
+## 2027-01-01: Derailment isn't coming back; it stays logged only (#14)
+
+Made in the project chat on 2027-01-01, when the design calls left were
+listed: "we are not bringing back derailments, we should be using them
+as logs for now". Confirms the 2026-12-30 call below.
+
+- **A trail-through stays flagged and logged only** (#14, v0.30.0):
+  nothing is damaged and nothing derails. Derailment isn't on the list
+  of design calls to bring back; the damage and derailment rule in
+  [design/results.md](design/results.md) stays written down, unbuilt.
+
 ## 2027-01-01: Palmira's mains run on further west; pulling past the starting signal is asking for the main (#385, #381)
 
 Made in the project chat ("Yes", to the coordinator's picks). Built in
