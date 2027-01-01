@@ -146,8 +146,9 @@
       // the pieces of that track, numbered from the end nearer the lead.
       // Tracks 4, 5 and 6 are laid by hand over the tool's output (#425): each
       // keeps its switch and the direction it leaves on, and curves onto a
-      // line parallel to the main, 4.25 m from the next (FA's spacing, against
-      // the tool's 3.2 m between Tracks 4 and 5; docs/reference/fa-fouling-clearance.md).
+      // line parallel to the main, 4.25 m from the next, just over FA's usual
+      // 4.20 m (GVO 3064). The tool had Tracks 4 and 5 closing to 3.2 m, under
+      // FA's 3.90 m vehicle (RITO art. 411; docs/reference/fa-fouling-clearance.md).
       //
       // The yard is turned 20.6° from east so the main line lies along x; NORTH
       // is true north on these axes. Coordinates are metres from where yard
@@ -555,9 +556,9 @@
         { segment: "lead_10", s: 50, dir: -1, vehicles: [{ id: "loco1", type: "rsd35" }] },
         { segment: "yard1_2", s: 430, dir: 1, vehicles: [{ id: "car1" }, { id: "car2" }] },
         { segment: "yard2_2", s: 370, dir: 1, vehicles: [{ id: "car9" }, { id: "car12" }, { id: "car6" }] },
-        { segment: "yard4_2", s: 290, dir: 1, vehicles: [{ id: "car3" }, { id: "car7" }, { id: "car8" }, { id: "car15" }, { id: "car13" }] },
-        { segment: "yard5_2", s: 260, dir: 1, vehicles: [{ id: "car14" }, { id: "car16" }, { id: "car11" }] },
-        { segment: "yard6_2", s: 220, dir: 1, vehicles: [{ id: "car4" }, { id: "car5" }, { id: "car10" }] },
+        { segment: "yard4_2", s: 295.75, dir: 1, vehicles: [{ id: "car3" }, { id: "car7" }, { id: "car8" }, { id: "car15" }, { id: "car13" }] },
+        { segment: "yard5_2", s: 246.5, dir: 1, vehicles: [{ id: "car14" }, { id: "car16" }, { id: "car11" }] },
+        { segment: "yard6_2", s: 198.45, dir: 1, vehicles: [{ id: "car4" }, { id: "car5" }, { id: "car10" }] },
       ];
       const PLAYER_LOCO = "loco1";
       // Where locos take fuel (#117): beside the turntable, where Junín's
