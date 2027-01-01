@@ -12397,21 +12397,23 @@
       // A through train running, in a yard that has them: a fresh yard
       // skipped from event to event to the first one offered with its way
       // clear, on to the last ten-minute mark before it reaches the map,
-      // then stepped until it is laid and runs.
+      // then stepped until it is laid and runs. A skip to that mark refused
+      // costs only the steps in its place.
       if (THROUGH_TIMETABLE.length) {
         parkedYard();
         const until = state.clock + BENCH_THROUGH_DAYS * DAY;
-        let r;
+        let r, refused = false;
         while (!(r = state.through.find(r => r.status === "offered" && !throughBlock(r))) && state.clock < until) {
           const e = eventsAhead()[0];
-          if (!e || !skipTo(e.at)) break;
+          if (!e || !skipTo(e.at)) { refused = true; out.problems.push(`through train: the skip at day ${(state.clock / DAY).toFixed(2)} was refused`); break; }
         }
         if (r) {
           const mark = Math.floor(r.enters / SKIP_MARK_SECONDS) * SKIP_MARK_SECONDS;
           if (mark > state.clock) skipTo(mark);
           for (let n = Math.ceil((r.enters - state.clock) / STEP_SECONDS) + 1; n > 0 && r.status === "offered"; n--) step(STEP_SECONDS);
         }
-        if (!r || r.status !== "running") out.problems.push(`through train: none ran within ${BENCH_THROUGH_DAYS} days`);
+        if (refused) { /* said above */ }
+        else if (!r || r.status !== "running") out.problems.push(`through train: none ran within ${BENCH_THROUGH_DAYS} days`);
         else {
           out.scenario.throughVehicles = r.vehicles.length;
           out.timings.stepThrough = timed(steps(60), 20, 60);

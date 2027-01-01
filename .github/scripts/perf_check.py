@@ -76,14 +76,15 @@ GAME = "index.html"
 BENCH_MARKER = "switchingBenchResults"
 
 # Every figure below is a judgment call, retunable, and this is its one home.
-# The budgets are on the reference runner (ubuntu-latest), in milliseconds:
-# what a timing should cost there, leaving room for a phone several times
-# slower inside a 16.7 ms frame. Over one warns.
-# A timing with a number at its end (renderZoom3) takes its family's
-# (renderZoom). The four set for #395 (start, stepThrough, renderZoom,
-# renderMap) stand a little above what the dearest yard costs on v0.44.0,
-# so they pass as the game stands and warn when it gets dearer; they come
-# down as #390 to #394 land.
+# The budgets are on the reference runner (ubuntu-latest), in milliseconds.
+# Over one warns. The first five (step, stepMoving, render, renderAged,
+# save) are what a timing should cost there, leaving room for a phone
+# several times slower inside a 16.7 ms frame. The four set for #395
+# (start, stepThrough, renderZoom, renderMap) follow another rule, as
+# FRAME_BUDGET does: they stand a little above what the dearest yard costs
+# on v0.44.0, so they pass as the game stands and warn when it gets
+# dearer, and come down as #390 to #394 land. A timing with a number at
+# its end (renderZoom3) takes its family's (renderZoom).
 BUDGET_MS = {"start": 6000, "step": 1, "stepMoving": 1, "stepThrough": 1, "render": 4, "renderZoom": 4,
              "renderMap": 4, "renderAged": 4, "save": 4}
 # A regression is a head median above the base's by both of these: the
@@ -177,7 +178,8 @@ def label(key):
     """What a timing times, for the report."""
     name, n = family(key)
     if is_frame(key):
-        return f"a frame's {FRAME_COUNTERS[name][2]}, {view_name(key.split('.', 1)[1])}"
+        what = f"a frame's {FRAME_COUNTERS[name][2]}" if name in FRAME_COUNTERS else "frames a second"
+        return f"{what}, {view_name(key.split('.', 1)[1])}"
     return TIMINGS[name].format(n) if name in TIMINGS else key
 
 
