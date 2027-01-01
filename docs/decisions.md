@@ -14,6 +14,17 @@ as logs for now". Confirms the 2026-12-30 call below.
   of design calls to bring back; the damage and derailment rule in
   [design/results.md](design/results.md) stays written down, unbuilt.
 
+## 2027-01-01: The camera leads the loco (#407)
+
+Made in the project chat ("a new camera, that offsets the view towards
+the direction of movement"). Built in the pull request for #407, in
+[design/view.md](design/view.md).
+
+- **Following, the view runs ahead of the loco in the direction it
+  moves**, in place of keeping it in the middle of the screen (#136). How
+  far, how fast it eases, and that it holds standing rather than drifting
+  back to the middle are Claude's choices, retunable, asked on #407.
+
 ## 2027-01-01: Palmira's mains run on further west; pulling past the starting signal is asking for the main (#385, #381)
 
 Made in the project chat ("Yes", to the coordinator's picks). Built in
