@@ -9,6 +9,17 @@ Newest first. One entry per version bump.
   track is kept as a picture and drawn again only where a switch is
   thrown or when the view changes, not on every frame (#390).
 
+## 0.44.10
+
+**Changed**
+- The buttons, chips, menus and sheets over the yard are written to the
+  page only when they change, and the words on the job chip, the Jobs
+  button, an open sheet, the main-line chip and a car's card are worked
+  out five times a second, and at once after a touch, instead of every
+  frame. Nothing looks or answers differently; a phone has less to do
+  each frame, most with a car's card, a coupling's menu or a job's sheet
+  open (#393).
+
 ## 0.44.9
 
 **Fixed**
