@@ -158,28 +158,48 @@
     const g = TRACK_GEOM[INDUSTRIES[ind].track], lo = n ? n - 1 : 0, hi = n || INDUSTRY_SPOTS;
     return { near: g.length - SET_BACK - hi * SPOT_LENGTH, far: g.length - SET_BACK - lo * SPOT_LENGTH };
   }
-  // The fouling points: the last metre near the switch where another track
-  // comes within FOULING_CLEARANCE, measured against points every metre
-  // along every other segment. A track whose far end is a switch too (a
-  // through track) has one there, `endFouling` metres short of that end,
-  // which a cut set or an arrival stopping there stands clear of (#336).
-  {
-    const samples = [];
-    for (const seg in SEGMENTS) for (let s = 0, len = segmentLength(seg); s <= len; s += 1) samples.push({ seg, p: pointOn(seg, s) });
-    for (const id in TRACK_GEOM) {
-      const g = TRACK_GEOM[id], sw = NODES[YARD_TRACKS[id].switch];
-      const near = samples.filter(o => !g.segs[o.seg] && Math.hypot(o.p.x - sw.x, o.p.y - sw.y) < 250);
-      for (let d = 0; d < Math.min(200, g.length); d += 0.5) {
-        const p = trackPoint(id, d);
-        if (near.some(o => Math.hypot(o.p.x - p.x, o.p.y - p.y) < FOULING_CLEARANCE)) g.fouling = d + 0.5;
-      }
-      if (!SWITCHES[g.end]) continue;
-      const end = NODES[g.end], far = samples.filter(o => !g.segs[o.seg] && Math.hypot(o.p.x - end.x, o.p.y - end.y) < 250);
-      for (let d = 0; d < Math.min(200, g.length); d += 0.5) {
-        const p = trackPoint(id, g.length - d);
-        if (far.some(o => Math.hypot(o.p.x - p.x, o.p.y - p.y) < FOULING_CLEARANCE)) g.endFouling = d + 0.5;
+  // A point every metre along every segment, built once from WORLD DATA
+  // and filed by the square SAMPLE_CELL wide it lies in: the track near a
+  // point is then looked for in the point's square and the eight round
+  // it, not along the whole yard (#391). A square is wider than
+  // FOULING_CLEARANCE, so those nine hold every sample within it.
+  const SAMPLE_CELL = 2 * FOULING_CLEARANCE, TRACK_SAMPLES = new Map();
+  for (const seg in SEGMENTS) for (let s = 0, len = segmentLength(seg); s <= len; s += 1) {
+    const { x, y } = pointOn(seg, s), cx = Math.floor(x / SAMPLE_CELL), cy = Math.floor(y / SAMPLE_CELL);
+    if (!TRACK_SAMPLES.has(cx)) TRACK_SAMPLES.set(cx, new Map());
+    const column = TRACK_SAMPLES.get(cx);
+    if (!column.has(cy)) column.set(cy, []);
+    column.get(cy).push({ seg, s, x, y });
+  }
+  // Whether `hit` holds for one of the samples within FOULING_CLEARANCE of
+  // the point `p`: it is called with each in turn until it does.
+  function sampleNear(p, hit) {
+    const cx = Math.floor(p.x / SAMPLE_CELL), cy = Math.floor(p.y / SAMPLE_CELL);
+    for (let i = cx - 1; i <= cx + 1; i++) {
+      const column = TRACK_SAMPLES.get(i);
+      if (!column) continue;
+      for (let j = cy - 1; j <= cy + 1; j++) {
+        const cell = column.get(j);
+        if (!cell) continue;
+        for (const o of cell) {
+          const dx = o.x - p.x, dy = o.y - p.y;
+          if (Math.abs(dx) < FOULING_CLEARANCE && Math.abs(dy) < FOULING_CLEARANCE && Math.hypot(dx, dy) < FOULING_CLEARANCE && hit(o)) return true;
+        }
       }
     }
+    return false;
+  }
+  // The fouling points: the last metre near the switch where another track
+  // comes within FOULING_CLEARANCE, looked for over the track's first
+  // 200 m and measured against the samples of every other segment. A
+  // track whose far end is a switch too (a through track) has one there,
+  // `endFouling` metres short of that end, which a cut set or an arrival
+  // stopping there stands clear of (#336).
+  for (const id in TRACK_GEOM) {
+    const g = TRACK_GEOM[id], reach = Math.min(200, g.length), offTrack = o => !g.segs[o.seg];
+    for (let d = 0; d < reach; d += 0.5) if (sampleNear(trackPoint(id, d), offTrack)) g.fouling = d + 0.5;
+    if (!SWITCHES[g.end]) continue;
+    for (let d = 0; d < reach; d += 0.5) if (sampleNear(trackPoint(id, g.length - d), offTrack)) g.endFouling = d + 0.5;
   }
   // The yard track a segment belongs to, or what PLACES calls it, by id.
   const TRACK_OF = {}, PLACE_OF = {};
