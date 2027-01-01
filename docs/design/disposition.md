@@ -41,7 +41,13 @@ formation are related but distinct processes.
     the shunter won't hook up to a train holding it; uncoupling it is
     allowed. A red car in the player's own train holds that train: the
     loco can't pull or shove it off, and a notice says to shut off and
-    uncouple it (#294; Tom, 2026-12-29, a design call). If the car is
+    uncouple it (#294; Tom, 2026-12-29, a design call). Asked to uncouple
+    straight after shutting off, while the draft gear is still letting go,
+    the shunter waits for the train to stand and then does his work; any
+    uncoupling does, and opening the throttle calls him off (#410; Tom,
+    2027-01-01, a design call; RITO art. 174 a 6: with the train stopped,
+    the couplings are eased before uncoupling). How slow counts as settling
+    is `SETTLING_SPEED`, retunable. If the car is
     moving when it's labelled and the loco is under power, its locked
     brake skids and brings the train to a stand within metres
     (`RED_SKID_SHARE`, retunable). A hit still shoves a red car, in a cut

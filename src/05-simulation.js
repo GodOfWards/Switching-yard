@@ -608,6 +608,17 @@
     return out;
   }
 
+  // Whether the two vehicles `a` and `b` of a piece of the shunter's work
+  // of `kind` are settling (#410): false when both stand; true while either
+  // creeps no faster than SETTLING_SPEED, for an uncoupling only; null when
+  // either moves.
+  function workSettling(a, b, kind) {
+    const top = Math.max(Math.abs(state.vehicles[a].speed), Math.abs(state.vehicles[b].speed));
+    return top === 0 ? false : kind === "unhook" && top <= SETTLING_SPEED ? true : null;
+  }
+  // Whether the player's throttle is open with vehicle `id` in its train.
+  const throttleOpen = id => trainOf(state.vehicles[id]).id === playerLoco().train && playerLoco().controls.throttle > 0;
+
   // The shunter's work at couplings (#33): each piece done once its time
   // comes, or dropped, with a notice, if a vehicle moved or the coupling or
   // meeting is gone. Hooking up closes the gap and joins the two trains;
@@ -617,12 +628,18 @@
   // at EASE_SPEED (#133), the shunter calling it up: moved as it stands,
   // its speed still 0, so it is no move and opening the throttle stops the
   // work (implementation choice). `dt` is the step's time, 0 in a skip.
+  // Uncoupling waits out the train settling (#410): while either vehicle
+  // creeps no faster than SETTLING_SPEED, the shunter's time starts again,
+  // so it runs from when both stand; opening the throttle calls him off.
   function stepWork(dt = 0) {
     for (const k in state.work) {
       const w = state.work[k], a = state.vehicles[w.a], b = state.vehicles[w.b];
       const what = w.kind === "hook" ? "Hook-up" : "Uncoupling";
       if (!a || !b) { delete state.work[k]; continue; }
-      if (a.speed !== 0 || b.speed !== 0) { delete state.work[k]; setNotice(`${what} stopped: the cars moved`); continue; }
+      if (w.kind === "unhook" && throttleOpen(w.a)) { delete state.work[k]; setNotice(`${what} stopped: the throttle was opened`); continue; }
+      const settle = workSettling(w.a, w.b, w.kind);
+      if (settle === null) { delete state.work[k]; setNotice(`${what} stopped: the cars moved`); continue; }
+      if (settle) { w.done = state.clock + HOOK_UP_SECONDS; continue; }
       const due = state.clock >= w.done;
       if (w.kind === "unhook") { if (due) { delete state.work[k]; splitBehind(w.a, w.b); cue("uncouple", pointOn(a.seg, a.s), 1, k); } continue; }
       const m = meetings().find(m => m.key === k);
