@@ -179,7 +179,10 @@
   // clockwise on screen, on top of the automatic quarter turn; a two-finger
   // twist sets it and a tap on the north arrow puts it back to 0. It isn't
   // saved, so each session starts from the automatic turn.
-  const camera = { zoom: START_ZOOM, follow: true, cx: 0, cy: 0, map: 0, twist: 0 };
+  // `lead` is how far the view runs ahead of the loco it follows (#407): a
+  // world vector, at most 1 long, in the direction the loco last ran, eased
+  // in screen time; `at` is the loco's point and the time it was taken.
+  const camera = { zoom: START_ZOOM, follow: true, cx: 0, cy: 0, map: 0, twist: 0, lead: { x: 0, y: 0, at: null } };
   // The north arrow, in the top right corner: its centre from the right
   // and the top, and its size, in CSS px. The switch names, the dev labels
   // and the track discs (#333) keep clear of northArrowBox(), the arrow
@@ -207,18 +210,40 @@
   const makeView = (w, h) => camera.map ? makeMapView(w, h) : makePlayView(w, h);
   // Play: the view centres on the camera's point, which stays inside
   // BOUNDS, so the track never leaves the screen. Following, that point is
-  // the loco, in the middle of the screen wherever it stands (#136). The
-  // view turns by `angle`, clockwise on screen: the automatic quarter turn
-  // (−90°, so +x runs up the screen) and the player's twist (#96).
+  // the loco, led toward where it runs (#407): standing, the view holds
+  // where the last run left it. The view turns by `angle`, clockwise on
+  // screen: the automatic quarter turn (−90°, so +x runs up the screen) and
+  // the player's twist (#96).
   function makePlayView(w, h) {
     const turned = yardTurned(w, h), k = ZOOM_LEVELS[camera.zoom];
-    let cx = camera.cx, cy = camera.cy;
-    if (camera.follow) { const p = pointOn(playerLoco().seg, playerLoco().s); cx = p.x; cy = p.y; }
-    cx = Math.max(BOUNDS.minX, Math.min(BOUNDS.maxX, cx));
-    cy = Math.max(BOUNDS.minY, Math.min(BOUNDS.maxY, cy));
     const angle = (turned ? -Math.PI / 2 : 0) + camera.twist;
     // Rounded, so the automatic turns map exactly as before.
     const cos = Math.round(Math.cos(angle) * 1e12) / 1e12, sin = Math.round(Math.sin(angle) * 1e12) / 1e12;
+    const loco = playerLoco(), p = pointOn(loco.seg, loco.s), lead = camera.lead, now = performance.now();
+    // The lead eases toward the way the loco moved since the last view,
+    // while it runs; a jump leaves it be. Worked out in play, followed or
+    // not, so ◎ finds it current.
+    if (lead.at && now > lead.at.t) {
+      const dt = (now - lead.at.t) / 1000, mx = p.x - lead.at.x, my = p.y - lead.at.y, moved = Math.hypot(mx, my);
+      if (moved > 0 && Math.abs(loco.speed) > CAMERA_LEAD_MOVING && moved <= LOCO_MAX_SPEED * dt * CAMERA_LEAD_JUMP) {
+        const a = 1 - Math.exp(-dt / CAMERA_LEAD_EASE);
+        lead.x += (mx / moved - lead.x) * a;
+        lead.y += (my / moved - lead.y) * a;
+      }
+    }
+    if (!lead.at || now > lead.at.t) lead.at = { x: p.x, y: p.y, t: now };
+    let cx = camera.cx, cy = camera.cy;
+    if (camera.follow) {
+      // On screen the lead runs (ux, uy); it reaches CAMERA_LEAD_SHARE of
+      // the way to the screen's edge that way, at any zoom or turn.
+      const ux = lead.x * cos - lead.y * sin, uy = lead.x * sin + lead.y * cos, len = Math.hypot(ux, uy);
+      const edge = len ? Math.min(Math.abs(ux) > 1e-9 ? w / 2 / Math.abs(ux / len) : Infinity,
+                                  Math.abs(uy) > 1e-9 ? h / 2 / Math.abs(uy / len) : Infinity) : 0;
+      const far = CAMERA_LEAD_SHARE * edge / k;
+      cx = p.x + lead.x * far; cy = p.y + lead.y * far;
+    }
+    cx = Math.max(BOUNDS.minX, Math.min(BOUNDS.maxX, cx));
+    cy = Math.max(BOUNDS.minY, Math.min(BOUNDS.maxY, cy));
     return {
       k, turned, angle, cx, cy,
       toScreen: (x, y) => ({ x: w / 2 + ((x - cx) * cos - (y - cy) * sin) * k, y: h / 2 + ((x - cx) * sin + (y - cy) * cos) * k }),

@@ -18,6 +18,17 @@
   const TWIST_START = 8 * Math.PI / 180;    // rad
   const TWIST_SNAP = 6 * Math.PI / 180;     // rad
   const NORTH_TAP_PX = 24;                  // CSS px: a thumb-sized target round a small arrow
+  // The camera leads the loco (#407; Tom, 2027-01-01): following, while the
+  // loco runs faster than CAMERA_LEAD_MOVING the view eases ahead of it, in
+  // the direction it moves, to CAMERA_LEAD_SHARE of the way from the middle
+  // of the screen to its edge that way, with a time constant of
+  // CAMERA_LEAD_EASE seconds of screen time. Standing, the lead holds.
+  // A move of more than CAMERA_LEAD_JUMP times what the loco can run in
+  // the time is a jump (a skip, a new yard), not a run. All retunable.
+  const CAMERA_LEAD_SHARE = 0.4;
+  const CAMERA_LEAD_EASE = 1.5;             // s
+  const CAMERA_LEAD_MOVING = 0.3;           // m/s, about 1 km/h: a coupling creep still leads
+  const CAMERA_LEAD_JUMP = 2;
   // Close switches (#23): a tap with a second switch in reach, at most
   // SWITCH_MENU_SLACK_PX farther than the nearest, opens a menu of them
   // rather than throwing the nearest. After any throw the switch's name and
