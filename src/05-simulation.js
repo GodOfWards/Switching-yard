@@ -734,10 +734,12 @@
   // dragged (#134): a notice names it, or counts them past DRAG_NAMES_MAX
   // (#277), kept up while it lasts, unless another notice is showing. A
   // standing red-labelled car holding the train while the loco pulls says
-  // so instead (#294): it has to be uncoupled.
+  // so instead (#294): it has to be uncoupled. Only with the throttle open:
+  // shut off, the pull takes a few seconds to die away, and the notice
+  // would tell the player to do what they've done (#410).
   function noteDraggedBrakes(own) {
     const loco = playerLoco(), c = loco.controls;
-    const held = c.pull && c.reverser && own.ids.find((id, i) => redLabel(id) && own.vs[i].speed === 0);
+    const held = c.throttle && c.pull && c.reverser && own.ids.find((id, i) => redLabel(id) && own.vs[i].speed === 0);
     if (held) {
       const text = `Held by ${carName(held)}, red label until ${clockText(state.cars[held].badOrder.fixAt)}: shut off and uncouple`;
       if (!state.notice || state.notice.text === text) setNotice(text);
