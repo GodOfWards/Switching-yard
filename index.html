@@ -1208,6 +1208,10 @@
       // side, fan tracks from the turntable side; the numbers and names are the
       // game's, not the railway's. A segment named name_1, name_2... is one of
       // the pieces of that track, numbered from the end nearer the lead.
+      // Tracks 4, 5 and 6 are laid by hand over the tool's output (#425): each
+      // keeps its switch and the direction it leaves on, and curves onto a
+      // line parallel to the main, 4.25 m from the next (FA's spacing, against
+      // the tool's 3.2 m between Tracks 4 and 5; docs/reference/fa-fouling-clearance.md).
       //
       // The yard is turned 20.6° from east so the main line lies along x; NORTH
       // is true north on these axes. Coordinates are metres from where yard
@@ -1268,9 +1272,9 @@
         mainEastEnd:        { x: 1800, y: 15.36 },
         mainWestEnd:        { x: -10, y: 6.33 },
         leadEnd:            { x: 800, y: 6.74 },
-        yard5End:           { x: 0, y: -20.18 },
-        yard6End:           { x: 0, y: -24.73 },
-        yard4End:           { x: 0, y: -15.53 },
+        yard5End:           { x: 0, y: -20.25 },
+        yard6End:           { x: 0, y: -24.5 },
+        yard4End:           { x: 0, y: -16.0 },
         yard2End:           { x: 0, y: -7.32 },
         stub2Bend1:         { x: 257.23, y: -29.21 },
         stub2Bend2:         { x: 273.3, y: -30.84 },
@@ -1369,9 +1373,9 @@
         crossoverBend1:     { x: 741.46, y: 8.64 },
         J8J9Bend1:          { x: 319.57, y: -20.86 },
         J6J9Bend1:          { x: 364.19, y: -16.53 },
-        yard5Bend1:         { x: 324.28, y: -19.51 },
-        yard6Bend1:         { x: 279.1, y: -23.65 },
-        yard4Bend1:         { x: 356.08, y: -16.37 },
+        yard5Bend1:         { x: 310.77, y: -20.25 },
+        yard6Bend1:         { x: 257.55, y: -24.5 },
+        yard4Bend1:         { x: 361.83, y: -16.0 },
         yard2Bend1:         { x: 432.11, y: -6.14 },
         turntableFar:       { x: 340.57, y: -191.73 },
       };
@@ -1515,11 +1519,11 @@
         J8J9_2:          { a: "J8J9Bend1", b: "J9", r: 957.7 },
         J6J9_1:          { a: "J6", b: "J6J9Bend1", r: -285.1 },
         J6J9_2:          { a: "J6J9Bend1", b: "J9", r: 483.5 },
-        yard5_1:         { a: "J9", b: "yard5Bend1", r: -190 },
+        yard5_1:         { a: "J9", b: "yard5Bend1", r: -306.1 },
         yard5_2:         { a: "yard5Bend1", b: "yard5End" },
-        yard6_1:         { a: "J8", b: "yard6Bend1", r: -190 },
+        yard6_1:         { a: "J8", b: "yard6Bend1", r: -445.3 },
         yard6_2:         { a: "yard6Bend1", b: "yard6End" },
-        yard4_1:         { a: "J6", b: "yard4Bend1", r: -190 },
+        yard4_1:         { a: "J6", b: "yard4Bend1", r: -152.2 },
         yard4_2:         { a: "yard4Bend1", b: "yard4End" },
         yard2_1:         { a: "J3", b: "yard2Bend1", r: -190 },
         yard2_2:         { a: "yard2Bend1", b: "yard2End" },
