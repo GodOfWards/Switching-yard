@@ -8,6 +8,13 @@ Newest first. One entry per version bump.
 - The benchmark page (`index.html?bench=<id>`) lists a problem when the id
   names no yard, instead of quietly timing the first yard (#400).
 
+## 0.44.7
+
+**Changed**
+- The simulation's step is four to eight times cheaper, so a phone
+  catching up after a stalled frame has far less to do. Nothing plays
+  differently (#392).
+
 ## 0.44.6
 
 **Changed**
