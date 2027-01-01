@@ -3,6 +3,17 @@
 Design calls Tom has made, newest first, with where they were made. The
 values these produced live in CONFIG and WORLD DATA in `index.html`.
 
+## 2027-01-01: Palmira's crude empties stand east of the station (#405)
+
+Made in the project chat ("Agreed, go ahead", to the coordinator's
+picks). Built in #386 (v0.44.1).
+
+- **The crude empties (7202) stand just east of the station**, their tail
+  at Track 2's shunting-limit board, in place of abreast it. Track 2
+  can't run on west like the mains without bringing in another switch,
+  for one train. The other through trains stand abreast the station, as
+  decided on #385.
+
 ## 2027-01-01: Derailment isn't coming back; it stays logged only (#14)
 
 Made in the project chat on 2027-01-01, when the design calls left were
