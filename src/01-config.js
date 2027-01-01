@@ -1,7 +1,7 @@
   // ==================================================
   // CONFIG
   // ==================================================
-  const GAME_CONFIG = { VERSION: "0.44.8" };
+  const GAME_CONFIG = { VERSION: "0.44.10" };
   const STEP_SECONDS = 1 / 60;          // fixed simulation step
   const MAX_STEPS_PER_FRAME = 5;        // drop time rather than spiral after a stall
   const VIEW_MARGIN = 8;                // metres of ground kept around the yard
@@ -44,6 +44,15 @@
   const DEV_PRESS_SECONDS = 1;
   const DEV_LABEL_PX = 11;
   const DEV_PROBLEMS_SECONDS = 1;
+  // The HUD's words (#393): the job chip, the Jobs button, the open sheet,
+  // the main-line chip and the car card's text are worked out again every
+  // HUD_REFRESH_SECONDS of screen time, and on the frame after any press,
+  // tap or key, so the player's own action is answered at once and what
+  // changes by itself (a car rolling to its place) shows on the first
+  // frame at or after this, so up to a frame later than it. What moves (a
+  // menu over its coupling, the engine panel's gauges) is still placed
+  // every frame. Kept at 0.2 s (Tom, 2027-01-01); retunable.
+  const HUD_REFRESH_SECONDS = 0.2;
   // Switch names in play and on the Map's yard steps (#139): SWITCH_NAME_PX
   // high in play, SWITCH_NAME_MAP_PX on the Map, where each name also
   // keeps SWITCH_NAME_MAP_GAP px clear of the names above and below it,

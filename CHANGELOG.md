@@ -2,6 +2,24 @@
 
 Newest first. One entry per version bump.
 
+## 0.44.10
+
+**Changed**
+- The buttons, chips, menus and sheets over the yard are written to the
+  page only when they change, and the words on the job chip, the Jobs
+  button, an open sheet, the main-line chip and a car's card are worked
+  out five times a second, and at once after a touch, instead of every
+  frame. Nothing looks or answers differently; a phone has less to do
+  each frame, most with a car's card, a coupling's menu or a job's sheet
+  open (#393).
+
+## 0.44.9
+
+**Fixed**
+- At Palmira, a departure with nothing in its way leaves at its time in
+  play, not a few seconds late: its road loco comes off shed 21 minutes
+  ahead, not 20, since the depot is far (#402).
+
 ## 0.44.8
 
 **Fixed**
