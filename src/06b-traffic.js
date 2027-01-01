@@ -290,7 +290,7 @@
       .sort((a, b) => onTrack(a) - onTrack(b)).slice(0, maxCars(tt));
     // An east-end departure's build must be ready for its road loco off shed.
     return addJob({ kind: "build", title: `Build ${trainName(tt)}`, short: `Build ${tt.number}`, opens: at, due: run.at,
-                    cars, run: run.id, block: tt.block, departed: null, root: buildRoot(run, cars), ...(tt.east ? { ready: run.at - LOCO_OFF_SHED } : {}) });
+                    cars, run: run.id, block: tt.block, departed: null, root: buildRoot(run, cars), ...(tt.east ? { ready: roadStartAt(tt, run.at) } : {}) });
   }
   // A departure's time has come. Built, or not taken (and so built now by
   // another crew), it leaves; taken and not reported done, it waits for

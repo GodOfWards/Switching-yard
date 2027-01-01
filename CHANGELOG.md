@@ -9,6 +9,13 @@ Newest first. One entry per version bump.
   where Palmira's took about sixty on a desktop. Nothing in play
   changes (#397).
 
+## 0.44.9
+
+**Fixed**
+- At Palmira, a departure with nothing in its way leaves at its time in
+  play, not a few seconds late: its road loco comes off shed 21 minutes
+  ahead, not 20, since the depot is far (#402).
+
 ## 0.44.8
 
 **Fixed**
