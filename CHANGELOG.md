@@ -2,7 +2,7 @@
 
 Newest first. One entry per version bump.
 
-## 0.43.3
+## 0.43.4
 
 **Fixed**
 - On the Map, track numbers no longer pile up on each other: where tracks
@@ -10,6 +10,14 @@ Newest first. One entry per version bump.
   and S4, F1 and F16) show where there's room. Switch names stacked one
   above another keep a little apart, leaving one out where there's no
   room (#355).
+
+## 0.43.3
+
+**Added**
+- Palmira's Map, at its widest step, draws the lines out of Palmira: the
+  main line west to Fray Luis Beltrán and east to José Néstor Lencinas,
+  SM-28 on to Espejo, and the wine branches SM-26 (round by Rivadavia)
+  and SM-27 (to Tres Porteñas) (#353).
 
 ## 0.43.2
 
