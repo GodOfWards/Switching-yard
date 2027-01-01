@@ -212,7 +212,7 @@
   // train: one waiting to come in or to leave, or under way, refuses it,
   // as one offered or leaving in that time does. A departure whose road
   // loco comes off shed along the running tracks (Rufino's) counts from
-  // when its loco is due, LOCO_OFF_SHED before it leaves.
+  // when its loco is due, its lead (LOCO_LEAD) before it leaves.
   function askForAuthority(a, minutes) {
     if (!AUTHORITIES[a] || state.authority[a].held || !AUTHORITY_MINUTES.includes(minutes)) return false;
     const needs = route => ROUTE_AUTHORITIES[route].includes(a);
