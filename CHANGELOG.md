@@ -9,6 +9,13 @@ Newest first. One entry per version bump.
   where Palmira's took about sixty on a desktop. Nothing in play
   changes (#397).
 
+## 0.44.7
+
+**Changed**
+- The simulation's step is four to eight times cheaper, so a phone
+  catching up after a stalled frame has far less to do. Nothing plays
+  differently (#392).
+
 ## 0.44.6
 
 **Changed**
