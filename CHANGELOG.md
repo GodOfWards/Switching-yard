@@ -13,6 +13,13 @@ Newest first. One entry per version bump.
   each frame, most with a car's card, a coupling's menu or a job's sheet
   open (#393).
 
+## 0.44.7
+
+**Changed**
+- The simulation's step is four to eight times cheaper, so a phone
+  catching up after a stalled frame has far less to do. Nothing plays
+  differently (#392).
+
 ## 0.44.6
 
 **Changed**

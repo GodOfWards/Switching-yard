@@ -4834,38 +4834,98 @@
   // (#338).
   const airLow = c => c.reservoir < AIR_LOW_SHARE;
 
-  // Charges the air at each coupling linked to a loco by connected air all
-  // the way; any other coupling's air is bled off.
-  function stepAir(t, dt) {
-    const ids = t.vehicles, linked = new Set();
-    for (const order of [ids, [...ids].reverse()]) {
-      let on = false;
-      order.forEach((id, i) => {
-        if (state.vehicles[id].controls) { on = true; return; }
-        const k = i > 0 ? pairKey(order[i - 1], id) : null;
-        on = on && k in state.air;
-        if (on) linked.add(k);
-      });
+  // What a step works on (#392): each train with what doesn't change
+  // inside a step, worked out once, not in every substep. Its vehicles
+  // head first (`vs`) with their masses; the pair key (`keys`) and free
+  // play of the coupling behind each; the game's run that drives it, if
+  // any (`run`); whether it is the player's (`mine`); and room for the
+  // step's own figures, by the vehicle's or the coupling's place in the
+  // train: the forces (vehicleForces()), how far the train brake reaches,
+  // the couplings with their air linked to a loco, and how far each
+  // vehicle has moved in the step (`travel`). The keys and the free play
+  // are kept from step to step while the train is the same vehicles in
+  // the same order; the arrays are used again, so a step builds nothing
+  // new for a train that stands as it was. Nothing here is saved, and
+  // nothing outside a step reads it.
+  const stepTrains = [], stepTrainOf = new Map();
+  function trainsForStep() {
+    const own = playerLoco().train;
+    stepTrains.length = 0;
+    for (const id in state.trains) {
+      const t = state.trains[id], ids = t.vehicles, n = ids.length;
+      let r = stepTrainOf.get(id);
+      if (!r || r.t !== t) stepTrainOf.set(id, r = { t, ids: [], vs: [], mass: [], keys: [], play: [], forces: [], reach: [], linked: [], applied: [], moved: [], travel: [], run: null, mine: false });
+      let same = r.ids.length === n;
+      for (let i = 0; same && i < n; i++) same = r.ids[i] === ids[i];
+      for (let i = 0; i < n; i++) { r.vs[i] = state.vehicles[ids[i]]; r.travel[i] = 0; }
+      if (!same) {
+        r.ids = ids.slice();
+        r.vs.length = r.mass.length = r.reach.length = r.applied.length = r.moved.length = r.travel.length = n;
+        r.keys.length = r.play.length = r.linked.length = Math.max(0, n - 1);
+        for (let i = 0; i + 1 < n; i++) { r.keys[i] = pairKey(ids[i], ids[i + 1]); r.play[i] = freePlay(r.vs[i], r.vs[i + 1]); }
+        for (let i = r.forces.length; i < n; i++) r.forces.push({ pull: 0, hold: 0, roll: 0, start: 0 });
+      }
+      r.run = drivenBy(t);
+      r.mine = id === own;
+      if (!r.run) for (let i = 0; i < n; i++) r.mass[i] = vehicleMass(r.vs[i]);
+      stepTrains.push(r);
     }
-    for (let i = 1; i < ids.length; i++) {
-      const k = pairKey(ids[i - 1], ids[i]);
-      if (k in state.air) state.air[k] = linked.has(k) ? Math.min(1, state.air[k] + dt / AIR_CHARGE_SECONDS) : 0;
+    // Trains gone since (coupled into another, off the map, another yard).
+    if (stepTrainOf.size > stepTrains.length) for (const [id, r] of stepTrainOf) if (state.trains[id] !== r.t) stepTrainOf.delete(id);
+    return stepTrains;
+  }
+
+  // Charges the air at each coupling of step train `r` linked to a loco by
+  // connected air all the way; any other coupling's air is bled off.
+  function stepAir(r, dt) {
+    const vs = r.vs, keys = r.keys, linked = r.linked, n = vs.length;
+    if (n < 2) return;
+    for (let i = 0; i + 1 < n; i++) linked[i] = false;
+    // From the head, then from the tail: on from a loco, as far as the air
+    // is connected.
+    let on = false;
+    for (let i = 0; i < n; i++) {
+      if (vs[i].controls) { on = true; continue; }
+      on = on && i > 0 && keys[i - 1] in state.air;
+      if (on) linked[i - 1] = true;
+    }
+    on = false;
+    for (let i = n - 1; i >= 0; i--) {
+      if (vs[i].controls) { on = true; continue; }
+      on = on && i + 1 < n && keys[i] in state.air;
+      if (on) linked[i] = true;
+    }
+    for (let i = 0; i + 1 < n; i++) {
+      const k = keys[i];
+      if (k in state.air) state.air[k] = linked[i] ? Math.min(1, state.air[k] + dt / AIR_CHARGE_SECONDS) : 0;
     }
   }
 
-  // How much of the train brake reaches each vehicle, by id: all of it on a
+  // How much of the train brake reaches each vehicle: all of it on a
   // loco; on a car, the weakest charge between it and a loco; 0 when the air
-  // is not connected all the way.
-  function brakeReach(t) {
-    const ids = t.vehicles, reach = {};
-    for (const order of [ids, [...ids].reverse()]) {
-      let carry = 0;
-      order.forEach((id, i) => {
-        if (state.vehicles[id].controls) carry = 1;
-        else carry = i > 0 ? Math.min(carry, state.air[pairKey(order[i - 1], id)] || 0) : 0;
-        reach[id] = Math.max(reach[id] || 0, carry);
-      });
+  // is not connected all the way. reachInto() works it out for vehicles
+  // `vs`, head first, with their couplings' pair keys, into `reach`, by
+  // place in the train; brakeReach() gives it for train `t`, by id.
+  function reachInto(vs, keys, reach) {
+    const n = vs.length;
+    let carry = 0;
+    for (let i = 0; i < n; i++) {
+      if (vs[i].controls) carry = 1;
+      else carry = i > 0 ? Math.min(carry, state.air[keys[i - 1]] || 0) : 0;
+      reach[i] = Math.max(0, carry);
     }
+    carry = 0;
+    for (let i = n - 1; i >= 0; i--) {
+      if (vs[i].controls) carry = 1;
+      else carry = i + 1 < n ? Math.min(carry, state.air[keys[i]] || 0) : 0;
+      reach[i] = Math.max(reach[i] || 0, carry);
+    }
+  }
+  function brakeReach(t) {
+    const ids = t.vehicles, vs = ids.map(id => state.vehicles[id]), keys = [], by = [], reach = {};
+    for (let i = 0; i + 1 < ids.length; i++) keys.push(pairKey(ids[i], ids[i + 1]));
+    reachInto(vs, keys, by);
+    ids.forEach((id, i) => { reach[id] = by[i]; });
     return reach;
   }
 
@@ -5117,61 +5177,65 @@
     }
   }
 
-  // The forces on each vehicle of a train this step, by id: `pull` (+
-  // toward the head), `hold` from brakes, and the resistance to rolling
-  // (`roll`) or to getting a standing vehicle moving (`start`). Curves add
-  // to both. The train brake reaches only cars with their air connected and
-  // charged; a hand brake holds its car whatever train it is in. In the
-  // player's train, while the loco pulls, a red-labelled car's locked
-  // brake (#273) skids if it moves, bringing the train to a stand
-  // (RED_SKID_SHARE), and holds it fast once it stands: the loco can't
-  // move it off (#294; Tom, 2026-12-29). A hit still shoves it, on a cut
-  // or on the player's train with the power off, as before.
-  function vehicleForces(t, out) {
-    const reach = brakeReach(t), loco = playerLoco(), own = t.id === loco.train;
+  // The forces on each vehicle of step train `r` this step, by its place
+  // in the train: `pull` (+ toward the head), `hold` from brakes, and the
+  // resistance to rolling (`roll`) or to getting a standing vehicle moving
+  // (`start`). Curves add to both. The train brake reaches only cars with
+  // their air connected and charged; a hand brake holds its car whatever
+  // train it is in. In the player's train, while the loco pulls, a
+  // red-labelled car's locked brake (#273) skids if it moves, bringing the
+  // train to a stand (RED_SKID_SHARE), and holds it fast once it stands:
+  // the loco can't move it off (#294; Tom, 2026-12-29). A hit still shoves
+  // it, on a cut or on the player's train with the power off, as before.
+  function vehicleForces(r) {
+    const vs = r.vs, n = vs.length, reach = r.reach, loco = playerLoco(), own = r.mine;
+    reachInto(vs, r.keys, reach);
     const skid = own && RED_SKID_SHARE * ADHESION.sanded * tractionOf(loco).driven * vehicleMass(loco) * G;
     let trainApplied = 0;
-    for (const id of t.vehicles) {
-      const c = state.vehicles[id].controls;
+    for (let i = 0; i < n; i++) {
+      const c = vs[i].controls;
       if (c) trainApplied = Math.max(trainApplied, c.trainApplied);
     }
-    for (const id of t.vehicles) {
-      const v = state.vehicles[id], type = vehicleType(v), c = v.controls, weight = vehicleMass(v) * G;
+    for (let i = 0; i < n; i++) {
+      const v = vs[i], type = vehicleType(v), c = v.controls, weight = r.mass[i] * G;
       let pull = 0, hold = 0;
       if (c && c.pull) pull = c.reverser * v.flip * c.pull;       // toward the head, or not
       if (c) hold += c.locoApplied * LOCO_BRAKE_RATIO * weight;
-      hold += trainApplied * TRAIN_BRAKE_RATIO * weight * reach[id];
+      hold += trainApplied * TRAIN_BRAKE_RATIO * weight * reach[i];
       if (v.handBrake) hold += HAND_BRAKE_FORCE;
-      if (own && loco.controls.pull && v.handBrake && redLabel(id)) hold = v.speed === 0 ? Infinity : hold + skid;
-      if (state.turntable && state.turntable.vehicle === id) hold = Infinity;   // held on the turning bridge (#21)
+      if (own && loco.controls.pull && v.handBrake && redLabel(v.id)) hold = v.speed === 0 ? Infinity : hold + skid;
+      if (state.turntable && state.turntable.vehicle === v.id) hold = Infinity;   // held on the turning bridge (#21)
       const radius = SHAPES[v.seg].radius;
       const curve = radius ? CURVE_RESISTANCE / radius * weight : 0;
-      out[id] = { pull, hold,
-                  roll: DAVIS_WEIGHT_SHARE * weight + type.axles * BEARING_AXLE_DRAG[type.bearing] + curve,
-                  start: STARTING_RESISTANCE[type.bearing] * weight + curve };
+      const f = r.forces[i];
+      f.pull = pull; f.hold = hold;
+      f.roll = DAVIS_WEIGHT_SHARE * weight + type.axles * BEARING_AXLE_DRAG[type.bearing] + curve;
+      f.start = STARTING_RESISTANCE[type.bearing] * weight + curve;
     }
   }
 
-  // The force in the coupling between `front` and the vehicle `back` behind
-  // it: + pulling them together (stretched), − pushing them apart (bunched),
-  // nothing while the gap is within the free play.
-  function couplerForce(front, back) {
-    const gap = state.gaps[pairKey(front.id, back.id)], play = freePlay(front, back);
+  // The force in the coupling behind vehicle `i` of step train `r`, between
+  // it (`front`) and the next (`back`): + pulling them together
+  // (stretched), − pushing them apart (bunched), nothing while the gap is
+  // within the free play.
+  function couplerForce(r, i) {
+    const gap = state.gaps[r.keys[i]], play = r.play[i];
     if (gap >= 0 && gap <= play) return 0;
+    const front = r.vs[i], back = r.vs[i + 1];
     const opening = front.speed - back.speed;                     // how fast the gap grows
-    const mF = vehicleMass(front), mB = vehicleMass(back);
+    const mF = r.mass[i], mB = r.mass[i + 1];
     const damping = 2 * DRAFT_GEAR_DAMPING * Math.sqrt(DRAFT_GEAR_STIFFNESS * mF * mB / (mF + mB));
     if (gap > 0) return Math.max(0, DRAFT_GEAR_STIFFNESS * (gap - play) + damping * opening);
     return Math.min(0, DRAFT_GEAR_STIFFNESS * gap + damping * opening);
   }
 
-  // Changes a vehicle's speed by `applied` (its pull and coupler forces, +
-  // toward the head) against its brakes and resistance, which hold back
-  // but never more than it takes to stop. A standing vehicle stays put
-  // until `applied` beats its brakes and starting resistance, so a loco
-  // takes up the slack and starts a cut one car at a time.
-  function accelerateVehicle(v, f, applied, dt) {
-    const m = vehicleMass(v);
+  // Changes a vehicle's speed, its mass `m`, by `applied` (its pull and
+  // coupler forces, + toward the head) against its brakes and resistance,
+  // which hold back but never more than it takes to stop. A standing
+  // vehicle stays put until `applied` beats its brakes and starting
+  // resistance, so a loco takes up the slack and starts a cut one car at a
+  // time.
+  function accelerateVehicle(v, f, applied, dt, m) {
     if (v.speed === 0) {
       if (Math.abs(applied) <= f.hold + f.start) return;
       v.speed = Math.sign(applied) * (Math.abs(applied) - f.hold - f.roll) / m * dt;
@@ -5189,23 +5253,29 @@
   // The limit of an authority the player doesn't hold is no obstacle: a
   // train runs past it, and that is an overrun (noteLimits()).
   function findObstacle(end, dist, selfId) {
+    // Every other train's two ends, head then tail: each one walk out from
+    // its end vehicle's middle (as trainEnds() gives them).
     const others = [];
     for (const id in state.trains) {
       if (id === selfId) continue;
-      const e = trainEnds(state.trains[id]);
-      others.push({ train: id, which: "head", ...e.head }, { train: id, which: "tail", ...e.tail });
+      const ids = state.trains[id].vehicles, first = state.vehicles[ids[0]], last = state.vehicles[ids[ids.length - 1]];
+      const head = walk(first.seg, first.s, first.dir, vehicleType(first).length / 2);
+      const tail = walk(last.seg, last.s, -last.dir, vehicleType(last).length / 2);
+      head.train = tail.train = id; head.which = "head"; tail.which = "tail";
+      others.push(head, tail);
     }
     let { seg, s, travel } = end, gone = 0;
     for (;;) {
       const len = segmentLength(seg), room = travel > 0 ? len - s : s;
       const reach = Math.min(room, dist - gone);
-      let best = null;
-      for (const o of others) {
+      let best = null, bestD = 0;
+      for (let i = 0; i < others.length; i++) {
+        const o = others[i];
         if (o.seg !== seg || o.travel !== -travel) continue;
         const d = (o.s - s) * travel;
-        if (d >= -DRAFT_GEAR_TRAVEL && d <= reach + EPS && (!best || d < best.d)) best = { ...o, d };
+        if (d >= -DRAFT_GEAR_TRAVEL && d <= reach + EPS && (!best || d < bestD)) { best = o; bestD = d; }
       }
-      if (best) return { kind: "train", train: best.train, which: best.which, gap: gone + Math.max(0, best.d) };
+      if (best) return { kind: "train", train: best.train, which: best.which, gap: gone + Math.max(0, bestD) };
       if (dist - gone <= room) return null;
       gone += room;
       const nodeId = travel > 0 ? SEGMENTS[seg].b : SEGMENTS[seg].a;
@@ -5218,8 +5288,9 @@
   }
 
   // Slack felt in the player's train (#37): the force in the coupling
-  // between `front` and `back` passing SLACK_FELT_FORCE, bunched a hard
-  // run-in, stretched a hard run-out: a notice, and a buzz of the phone.
+  // behind vehicle `i` of its step train `r` passing SLACK_FELT_FORCE,
+  // bunched a hard run-in, stretched a hard run-out: a notice, and a buzz
+  // of the phone.
   // One blow counts once: the coupling counts again only after its force
   // has stayed under half that for SLACK_SETTLE_SECONDS, so the rebound
   // after a hit isn't a second notice. It doesn't push aside another
@@ -5227,8 +5298,8 @@
   // holds the couplings still settling, by pair key, with the seconds they
   // have been calm: display feedback only, never saved.
   const slackFelt = {};
-  function noteSlack(front, back, dt) {
-    const key = pairKey(front.id, back.id), f = couplerForce(front, back), felt = slackFelt[key];
+  function noteSlack(r, i, dt) {
+    const key = r.keys[i], f = couplerForce(r, i), felt = slackFelt[key], back = r.vs[i + 1];
     if (Math.abs(f) <= SLACK_FELT_FORCE) {
       if (felt && (Math.abs(f) >= SLACK_FELT_FORCE / 2 ? (felt.calm = 0) : (felt.calm += dt)) >= SLACK_SETTLE_SECONDS) delete slackFelt[key];
       return;
@@ -5351,25 +5422,34 @@
     }
   }
 
-  // Moves each vehicle of a train by its own speed. The two end vehicles
-  // stop short at whatever they meet, then meet it; each coupling's gap
-  // changes by how far its two vehicles moved apart.
-  function advance(t, dt) {
-    const ids = t.vehicles.slice(), last = ids.length - 1, moved = {}, hits = [];
-    ids.forEach((id, i) => {
-      const v = state.vehicles[id], d = v.speed * dt;
-      const lead = i === 0 && d > 0 ? "head" : i === last && d < 0 ? "tail" : null;
-      const hit = lead && findObstacle(vehicleEnds(v)[lead], Math.abs(d), t.id);
-      moved[id] = hit ? Math.sign(d) * hit.gap : d;
-      if (stepTravel) stepTravel[id] = (stepTravel[id] || 0) + Math.abs(moved[id]);
-      moveVehicle(v, moved[id]);
-      if (hit) hits.push({ v, lead, hit, other: hit.kind === "train" && endVehicle(state.trains[hit.train], hit.which) });
-    });
-    const mine = t.id === playerLoco().train;
-    for (let i = 0; i < last; i++) {
-      state.gaps[pairKey(ids[i], ids[i + 1])] += moved[ids[i]] - moved[ids[i + 1]];
-      if (mine) noteSlack(state.vehicles[ids[i]], state.vehicles[ids[i + 1]], dt);
+  // Moves each vehicle of step train `r` by its own speed. The two end
+  // vehicles stop short at whatever they meet, then meet it; each
+  // coupling's gap changes by how far its two vehicles moved apart. A
+  // train with every vehicle standing moves nothing and meets nothing:
+  // only the slack felt in the player's settles.
+  function advance(r, dt) {
+    const t = r.t, vs = r.vs, last = vs.length - 1, moved = r.moved;
+    let standing = true;
+    for (let i = 0; standing && i <= last; i++) standing = vs[i].speed * dt === 0;
+    if (standing) {
+      if (r.mine) for (let i = 0; i < last; i++) noteSlack(r, i, dt);
+      return;
     }
+    let hits = null;
+    for (let i = 0; i <= last; i++) {
+      const v = vs[i], d = v.speed * dt;
+      const lead = i === 0 && d > 0 ? "head" : i === last && d < 0 ? "tail" : null;
+      const hit = lead && findObstacle(walk(v.seg, v.s, lead === "head" ? v.dir : -v.dir, vehicleType(v).length / 2), Math.abs(d), t.id);
+      moved[i] = hit ? Math.sign(d) * hit.gap : d;
+      r.travel[i] += Math.abs(moved[i]);
+      moveVehicle(v, moved[i]);
+      if (hit) (hits || (hits = [])).push({ v, lead, hit, other: hit.kind === "train" && endVehicle(state.trains[hit.train], hit.which) });
+    }
+    for (let i = 0; i < last; i++) {
+      state.gaps[r.keys[i]] += moved[i] - moved[i + 1];
+      if (r.mine) noteSlack(r, i, dt);
+    }
+    if (!hits) return;
     for (const { v, lead, hit, other } of hits) {
       if (hit.kind === "buffer") {
         // A buffer stop: the vehicle stops against it, and a car meeting it
@@ -5399,17 +5479,17 @@
     }
   }
 
-  // How far each vehicle has moved in the step under way, by id; null
-  // between steps. A vehicle that hasn't moved at all in a whole step
-  // stands, whatever speed the last meeting left it (#131): a cut pressed
-  // against a braked loco by its own bunched buffers meets it again every
-  // substep, and each meeting hands both a sliver of speed that the brakes
-  // take off again the next, so neither ever moves but neither reads 0.
-  let stepTravel = null;
-  function settleStanding() {
-    for (const id in state.vehicles) {
-      const v = state.vehicles[id];
-      if (v.speed && !stepTravel[id] && !drivenBy(trainOf(v))) v.speed = 0;
+  // A vehicle that hasn't moved at all in a whole step (its step train's
+  // `travel`) stands, whatever speed the last meeting left it (#131): a
+  // cut pressed against a braked loco by its own bunched buffers meets it
+  // again every substep, and each meeting hands both a sliver of speed
+  // that the brakes take off again the next, so neither ever moves but
+  // neither reads 0. A train the game drives keeps the speed it is driven
+  // at.
+  function settleStanding(trains) {
+    for (const r of trains) {
+      if (r.run) continue;
+      for (let i = 0; i < r.vs.length; i++) if (r.vs[i].speed && !r.travel[i]) r.vs[i].speed = 0;
     }
   }
 
@@ -5418,16 +5498,16 @@
   // (#277), kept up while it lasts, unless another notice is showing. A
   // standing red-labelled car holding the train while the loco pulls says
   // so instead (#294): it has to be uncoupled.
-  function noteDraggedBrakes() {
+  function noteDraggedBrakes(own) {
     const loco = playerLoco(), c = loco.controls;
-    const held = c.pull && c.reverser && trainOf(loco).vehicles.find(id => redLabel(id) && state.vehicles[id].speed === 0);
+    const held = c.pull && c.reverser && own.ids.find((id, i) => redLabel(id) && own.vs[i].speed === 0);
     if (held) {
       const text = `Held by ${carName(held)}, red label until ${clockText(state.cars[held].badOrder.fixAt)}: shut off and uncouple`;
       if (!state.notice || state.notice.text === text) setNotice(text);
       return;
     }
-    const names = trainOf(playerLoco()).vehicles.map(id => state.vehicles[id])
-      .filter(v => v.handBrake && Math.abs(v.speed) > HAND_BRAKE_DRAG_SPEED).map(v => carName(v.id));
+    const names = [];
+    for (const v of own.vs) if (v.handBrake && Math.abs(v.speed) > HAND_BRAKE_DRAG_SPEED) names.push(carName(v.id));
     if (!names.length) return;
     const text = names.length > DRAG_NAMES_MAX ? `Dragging ${names.length} cars: hand brakes on`
       : `Dragging ${names.join(", ")}: hand brake${names.length > 1 ? "s" : ""} on`;
@@ -5445,12 +5525,14 @@
   // train has been off that authority's track, or the player has held it.
   // `limitsOn` holds the authorities not held that the train stood on at
   // the last step, for the state `limitsOf`; a yard loaded or begun again
-  // is taken as it stands, with no overrun. Never saved.
+  // is taken as it stands, with no overrun. Never saved. `own` is the
+  // player's step train and `ends` its vehicles' ends (vehicleEnds()),
+  // head first, which noteBoards() reads too.
   let limitsOn = new Set(), limitsOf = null;
-  function noteLimits() {
+  function noteLimits(own, ends) {
     const loco = playerLoco(), on = new Set();
-    for (const id of trainOf(loco).vehicles) {
-      const v = state.vehicles[id], e = vehicleEnds(v);
+    for (let i = 0; i < ends.length; i++) {
+      const v = own.vs[i], e = ends[i];
       for (const p of [v, e.head, e.tail]) { const a = AUTHORITY_OF[p.seg]; if (a && !state.authority[a].held) on.add(a); }
     }
     const passed = limitsOf === state ? [...on].filter(a => !limitsOn.has(a)) : [];
@@ -5482,10 +5564,9 @@
   // `limitsOn` does. Never saved.
   const EDGE_TEXT = "The line runs on beyond the map", BOARD_AGAIN_TEXT = "Past the shunting limit: set back inside it";
   let boardsPast = new Set(), boardsOf = null;
-  function noteBoards() {
+  function noteBoards(ends) {
     const loco = playerLoco(), c = loco.controls, past = new Map();
-    for (const id of trainOf(loco).vehicles) {
-      const e = vehicleEnds(state.vehicles[id]);
+    for (const e of ends) {
       for (const [end, side] of [[e.head, 1], [e.tail, -1]]) {
         const b = pastBoard(end.seg, end.s);
         // The train's sense (+ toward its head) that heads for the edge.
@@ -5510,20 +5591,23 @@
     }
   }
 
-  // One substep: coupler forces, then speeds, then moves.
-  function substep(forces, dt) {
-    for (const id in state.trains) {
-      const ids = state.trains[id].vehicles, applied = {}, run = drivenBy(state.trains[id]);
-      if (run) { for (const vid of ids) state.vehicles[vid].speed = run.speed; continue; }   // the game drives it
-      for (const vid of ids) applied[vid] = forces[vid].pull;
-      for (let i = 0; i + 1 < ids.length; i++) {
-        const tension = couplerForce(state.vehicles[ids[i]], state.vehicles[ids[i + 1]]);
-        applied[ids[i]] -= tension;
-        applied[ids[i + 1]] += tension;
+  // One substep of the step's trains: coupler forces, then speeds, then
+  // moves. No train is made, joined or parted inside a step's substeps
+  // (meetings never couple: contact()), so the step's list holds for all
+  // of them.
+  function substep(trains, dt) {
+    for (const r of trains) {
+      const vs = r.vs, n = vs.length, applied = r.applied, forces = r.forces;
+      if (r.run) { for (let i = 0; i < n; i++) vs[i].speed = r.run.speed; continue; }   // the game drives it
+      for (let i = 0; i < n; i++) applied[i] = forces[i].pull;
+      for (let i = 0; i + 1 < n; i++) {
+        const tension = couplerForce(r, i);
+        applied[i] -= tension;
+        applied[i + 1] += tension;
       }
-      for (const vid of ids) accelerateVehicle(state.vehicles[vid], forces[vid], applied[vid], dt);
+      for (let i = 0; i < n; i++) accelerateVehicle(vs[i], forces[i], applied[i], dt, r.mass[i]);
     }
-    for (const id of Object.keys(state.trains)) if (state.trains[id]) advance(state.trains[id], dt);
+    for (const r of trains) advance(r, dt);
   }
 
   // The turntable's turn done (#21): the loco on the bridge stands turned
@@ -5545,16 +5629,15 @@
       stepBrakes(state.vehicles[id].controls, dt);
       stepTraction(state.vehicles[id], dt);
     }
-    for (const id in state.trains) stepAir(state.trains[id], dt);
-    const forces = {};
-    for (const id in state.trains) vehicleForces(state.trains[id], forces);
-    stepTravel = {};
-    for (let i = 0; i < SLACK_SUBSTEPS; i++) substep(forces, dt / SLACK_SUBSTEPS);
-    settleStanding();
-    stepTravel = null;
-    noteDraggedBrakes();
-    noteLimits();
-    noteBoards();
+    const trains = trainsForStep();
+    for (const r of trains) stepAir(r, dt);
+    for (const r of trains) if (!r.run) vehicleForces(r);       // a train the game drives feels none
+    for (let i = 0; i < SLACK_SUBSTEPS; i++) substep(trains, dt / SLACK_SUBSTEPS);
+    settleStanding(trains);
+    const own = stepTrainOf.get(playerLoco().train), ends = own.vs.map(v => vehicleEnds(v));
+    noteDraggedBrakes(own);
+    noteLimits(own, ends);
+    noteBoards(ends);
     stepWork(dt);
     stepTurntable();
     countMoves();
@@ -5824,6 +5907,7 @@
     const label = speed > RED_LABEL_SPEED ? "red" : "blue", had = labelOf(id);
     if (had === "red" || (had === "blue" && label === "blue")) return null;
     c.badOrder = { label, why: `Damaged in a hit at ${(speed * 3.6).toFixed(0)} km/h`, fixAt: label === "red" ? state.clock + RED_FIX_TIME : null, shop: null };
+    if (label === "red") redFixFrom = Math.min(redFixFrom, c.badOrder.fixAt);
     if (label === "red" && state.vehicles[id]) state.vehicles[id].handBrake = true;
     logCar(id, `${label === "red" ? "Red" : "Blue"} label: ${c.badOrder.why}`);
     for (const j of openJobs()) if (j.taken) {
@@ -5832,13 +5916,25 @@
     }
     return label;
   }
-  // The red-labelled car fixed soonest by the clock, or null.
+  // The red-labelled car fixed soonest by the clock, or null. It is asked
+  // every step, so the cars are walked only once the clock has reached
+  // `redFixFrom` (#392): no red label in the state `redFixOf` is fixed
+  // before then. Each walk sets it again, to the soonest red label's time
+  // (none: never), and damageCar() brings it forward for a new one, the
+  // only place a red label is put on. One taken off elsewhere only leaves
+  // it early, and the walk then finds nothing due. A yard loaded or begun
+  // again is another state, and is walked. Never saved.
+  let redFixFrom = Infinity, redFixOf = null;
   function redFixDue() {
-    let due = null;
+    if (redFixOf === state && state.clock < redFixFrom) return null;
+    let due = null, soonest = Infinity;
     for (const id in state.cars) {
       const b = state.cars[id].badOrder;
-      if (b && b.label === "red" && b.fixAt <= state.clock && (!due || b.fixAt < due.at)) due = { id, at: b.fixAt };
+      if (!b || b.label !== "red") continue;
+      if (b.fixAt < soonest) soonest = b.fixAt;
+      if (b.fixAt <= state.clock && (!due || b.fixAt < due.at)) due = { id, at: b.fixAt };
     }
+    redFixFrom = soonest; redFixOf = state;
     return due;
   }
   // Red-labelled car `id` is fixed where it stands at `at`: its label is
@@ -5885,7 +5981,7 @@
   // are done at once, each at its time, and it is checked again after
   // every event in the skip.
   function runEvents(instant = false) {
-    const woke = new Set();
+    const woke = instant ? new Set() : null;
     for (;;) {
       const now = state.clock, next = [];
       const ind = industryDue(), run = runsBetween(state.timetableAt, now)[0], road = nextRoadRun();
@@ -5923,16 +6019,38 @@
   // `from` to `to`, soonest first: each a timetable entry's id, the time it
   // runs, and an id for that day's run. One that runs `everyDays` days, or
   // `onDays` of the week, is left out on the others.
+  // It is asked several times a step, nearly always for a stretch with no
+  // train in it (#392), so each table is kept by time of day (byTime())
+  // and a day's trains are read from the first one not before `from` up
+  // to `to`: none looked at, nothing sorted, when none runs. A table with
+  // a time outside the day is read whole and sorted, as any was before.
   function runsBetween(from, to, table = TIMETABLE) {
-    const out = [];
-    for (let day = Math.floor(from / DAY); day * DAY <= to; day++)
-      for (const tt of table) {
+    const out = [], sorted = byTime(table);
+    for (let day = Math.floor(from / DAY); day * DAY <= to; day++) {
+      let first = 0;
+      for (let past = sorted ? sorted.length : 0; first < past;) {
+        const mid = (first + past) >> 1;
+        if (day * DAY + sorted[mid].at < from) first = mid + 1; else past = mid;
+      }
+      for (let i = first; i < table.length; i++) {
+        const tt = sorted ? sorted[i] : table[i], at = day * DAY + tt.at;
+        if (sorted && at > to) break;
         if (tt.everyDays && day % tt.everyDays) continue;
         if (tt.onDays && !tt.onDays.includes(day % 7)) continue;
-        const at = day * DAY + tt.at;
         if (at >= from && at <= to) out.push({ id: `${tt.id}.${day}`, tt: tt.id, at });
       }
-    return out.sort((a, b) => a.at - b.at);
+    }
+    return sorted ? out : out.sort((a, b) => a.at - b.at);
+  }
+  // A timetable's entries by time of day, soonest first, those at the
+  // same time in the table's order, worked out once for each table: a
+  // day's trains in the order they run, and all before the next day's.
+  // null for a table with a time that isn't within the day, which that
+  // doesn't hold for.
+  const TABLES_BY_TIME = new Map();
+  function byTime(table) {
+    if (!TABLES_BY_TIME.has(table)) TABLES_BY_TIME.set(table, table.every(tt => tt.at >= 0 && tt.at < DAY) ? table.slice().sort((a, b) => a.at - b.at) : null);
+    return TABLES_BY_TIME.get(table);
   }
   const timetableEntry = id => TIMETABLE.find(t => t.id === id);
   // The way an `east` road train runs (ROAD_WAYS), and the station a
