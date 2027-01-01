@@ -11,8 +11,8 @@ picks). Built in #386 (v0.44.1).
 - **The crude empties (7202) stand just east of the station**, their tail
   at Track 2's shunting-limit board, in place of abreast it. Track 2
   can't run on west like the mains without bringing in another switch,
-  for one train. The other through trains stand abreast the station, as
-  decided on #385.
+  for one train. The trains on the mains stand abreast the station, as
+  decided on #385; the loaded crude stands on S4 (#381).
 
 ## 2027-01-01: Derailment isn't coming back; it stays logged only (#14)
 
@@ -45,7 +45,7 @@ the pull request for #385, in [design/yards.md](design/yards.md).
   past the rest of the slice's west cut, so a through train stopped at the
   station stands all on the map. Chosen over leaving the trains standing
   at the map's edge and over standing them east of the station, which
-  would put them in the wrong place.
+  would put them in the wrong place (except the crude empties, #405).
 - **Pulling out past the east end's starting signal with no train ahead
   is asking the station for the north main** (#381), as built: the RITO
   gives no procedure for it (`reference/fa-double-track.md`), so this is
