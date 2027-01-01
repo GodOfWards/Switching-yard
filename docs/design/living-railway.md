@@ -199,7 +199,8 @@ station side ([traffic.md](traffic.md)).
   break-up job opens. The station unlocks the ladder switches and
   padlocks the crossover again.
 - **A departure's road loco comes off the depot fan**, light, 20 minutes
-  before departure, once the build is ready (reported done, or done by
+  before departure (longer where its run to the far end of its track,
+  hooking on and the check don't fit in 20: Palmira's, 21, #402), once the build is ready (reported done, or done by
   another crew if not taken). Its route, fan to Track 7, reversing to the
   lead past J1, reversing again to Track 1, needs no main; it is accepted
   and locked as an arrival's. It couples to the east end of Track 1's cut

@@ -15,7 +15,7 @@
   // unlocked, the main's switches padlocked for the main, and its loco cuts
   // off and goes on west, off the map. A departure's road loco comes off
   // shed (Junín's fan; Rufino's depot, along the main) LOCO_OFF_SHED before
-  // it leaves, once the build is ready (another crew builds it then if it
+  // it leaves (longer where its run needs it: LOCO_LEAD), once the build is ready (another crew builds it then if it
   // isn't taken) and the loco's route is clear; it couples to the east end
   // of the block's cut, the station checks the train for DEPARTURE_CHECK,
   // and at its time, accepted as an arrival is, it pulls out on its way.
@@ -161,10 +161,15 @@
   // track's switch until off the map; its loco's run off shed, to a cut
   // halfway down its track. A skip does them at once, taking these times.
   // A way only arrivals take has no run out or loco's run, and one only
-  // departures take no run in (Palmira's, #336).
+  // departures take no run in (Palmira's, #336). And the loco's lead, how
+  // long before the train leaves it comes off shed: LOCO_OFF_SHED, or
+  // longer where its run to a cut at the far end of its track, hooking on
+  // and the check don't fit in that (Palmira's, whose depot is far: #402),
+  // rounded up to the minute, so a departure with nothing in its way
+  // leaves at its time. Taking the far end is the worst case; retunable.
   const LONGEST_DEPARTURE = ROAD_LOCO_LENGTH + Math.max(DEPARTURE_MAX_CARS, ...TIMETABLE.filter(tt => !tt.arrives).map(maxCars))
     * Math.max(...Object.values(VEHICLE_TYPES).filter(t => !t.loco && !t.coach).map(t => t.length));
-  const ROAD_IN_TIME = {}, ROAD_OUT_TIME = {}, LOCO_RUN_TIME = {};
+  const ROAD_IN_TIME = {}, ROAD_OUT_TIME = {}, LOCO_RUN_TIME = {}, LOCO_LEAD = {};
   for (const w in ROAD_WAYS) {
     const legs = id => ROAD_LEGS[ROAD_WAYS[w][id]];
     if (ROAD_WAYS[w].in) ROAD_IN_TIME[w] = nominalTime(legs("in"), 0, 0);
@@ -173,6 +178,8 @@
     ROAD_OUT_TIME[w] = nominalTime(legs("out"), LONGEST_DEPARTURE, trackFrom(legs("out")[0]));
     LOCO_RUN_TIME[w] = nominalTime(shed, ROAD_LOCO_LENGTH, SET_BACK + ROAD_LOCO_LENGTH,
                                    trackFrom(shedLast) + TRACK_GEOM[legTrack(shedLast)].length / 2);
+    const farRun = nominalTime(shed, ROAD_LOCO_LENGTH, SET_BACK + ROAD_LOCO_LENGTH, trackFrom(shedLast) + TRACK_GEOM[legTrack(shedLast)].length);
+    LOCO_LEAD[w] = Math.max(LOCO_OFF_SHED, Math.ceil((farRun + HOOK_UP_SECONDS + DEPARTURE_CHECK) / 60) * 60);
   }
   // A run's way, its route of kind `kind` (in, out or shed) and its legs,
   // and its run in.
@@ -182,8 +189,8 @@
   const inTime = r => ROAD_IN_TIME[runWay(r)];
   // How far ahead of its time a road train at the east end starts: an
   // arrival is offered, a departure's loco is due off shed.
-  const roadStartAt = (tt, at) => tt.arrives ? at - ROAD_IN_TIME[tt.east] - OFFER_LEAD_SECONDS : at - LOCO_OFF_SHED;
-  const ROAD_LEAD = Math.max(LOCO_OFF_SHED, ...Object.values(ROAD_IN_TIME).map(t => t + OFFER_LEAD_SECONDS));
+  const roadStartAt = (tt, at) => tt.arrives ? at - ROAD_IN_TIME[tt.east] - OFFER_LEAD_SECONDS : at - LOCO_LEAD[tt.east];
+  const ROAD_LEAD = Math.max(...Object.values(LOCO_LEAD), ...Object.values(ROAD_IN_TIME).map(t => t + OFFER_LEAD_SECONDS));
   // The next east-end road train still to start, with when it starts.
   function nextRoadRun() {
     const run = runsBetween(state.roadAt, state.clock + ROAD_LEAD).find(r => timetableEntry(r.tt).east);
