@@ -10,6 +10,13 @@ method ranks the sources: FA first, then other broad-gauge lines of the
 same years, then pre-1948 British company practice, and today's practice
 last. Rows from after 1993 say so.
 
+**Decided (Tom):**
+- **`FOULING_CLEARANCE` is 4.0 m between track centres** (2027-01-01,
+  #403). It was confirmed once the vehicle limit had been corrected to
+  3.90 m. Before the figure changes, the close track pairs at each yard
+  move to FA spacing and Palmira's Track S2 is lengthened (#425, #426,
+  #427).
+
 **In short:** FA's rulebook names the fouling point and its marker but
 doesn't say where the marker goes. What it does fix is the largest
 vehicle: 3.90 m wide at car-body height (RITO art. 411). So two vehicles
