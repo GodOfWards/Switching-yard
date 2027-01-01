@@ -36,9 +36,10 @@
   // the main-line chip and the car card's text are worked out again every
   // HUD_REFRESH_SECONDS of screen time, and on the frame after any press,
   // tap or key, so the player's own action is answered at once and what
-  // changes by itself (a car rolling to its place) shows within this. What
-  // moves (a menu over its coupling, the engine panel's gauges) is still
-  // placed every frame. Retunable.
+  // changes by itself (a car rolling to its place) shows on the first
+  // frame at or after this, so up to a frame later than it. What moves (a
+  // menu over its coupling, the engine panel's gauges) is still placed
+  // every frame. Retunable.
   const HUD_REFRESH_SECONDS = 0.2;
   // Switch names in play and on the Map's yard steps (#139): SWITCH_NAME_PX
   // high in play, SWITCH_NAME_MAP_PX on the Map, where each name also
