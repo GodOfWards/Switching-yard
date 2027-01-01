@@ -32,6 +32,14 @@
   const DEV_PRESS_SECONDS = 1;
   const DEV_LABEL_PX = 11;
   const DEV_PROBLEMS_SECONDS = 1;
+  // The HUD's words (#393): the job chip, the Jobs button, the open sheet,
+  // the main-line chip and the car card's text are worked out again every
+  // HUD_REFRESH_SECONDS of screen time, and on the frame after any press,
+  // tap or key, so the player's own action is answered at once and what
+  // changes by itself (a car rolling to its place) shows within this. What
+  // moves (a menu over its coupling, the engine panel's gauges) is still
+  // placed every frame. Retunable.
+  const HUD_REFRESH_SECONDS = 0.2;
   // Switch names in play and on the Map's yard steps (#139): SWITCH_NAME_PX
   // high in play, SWITCH_NAME_MAP_PX on the Map, where each name also
   // keeps SWITCH_NAME_MAP_GAP px clear of the names above and below it,
