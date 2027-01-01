@@ -8,6 +8,7 @@ The game has a benchmark page: open `index.html?bench`. It plays fixed
 scenarios on a yard of its own, never the player's save, and shows the
 timings and any problems over the game. It plays the first yard in the
 game, Junín; `index.html?bench=rufino` plays another by its id (#155).
+An id that names no yard plays Junín and lists a problem saying so (#400).
 These are the scenarios:
 
 - the start: from the page read, through the script, to the end of the

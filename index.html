@@ -12626,10 +12626,14 @@
   const benchView = name => Object.assign(camera, BENCH_VIEWS[name], { follow: true });
   // A yard with a fixed seed, so every load plays the same traffic.
   const freshYard = () => { const r = Math.random; Math.random = () => 0.5; try { newYard(); } finally { Math.random = r; } };
-  // `started` is the page's start-up in ms (below).
+  // `started` is the page's start-up in ms (below). A ?bench=<id> naming
+  // no yard plays the first, as WORLD DATA chooses, and says so among the
+  // problems, so a mistyped id doesn't read as a good run of Junín (#400).
   function runBench(started) {
     const out = { version: GAME_CONFIG.VERSION, yard: YARD_ID, yards: Object.keys(YARDS), views: Object.keys(BENCH_VIEWS),
                   problems: worldProblems(), timings: { start: [started] }, scenario: {} };
+    const asked = new URLSearchParams(location.search).get("bench");
+    if (asked && asked !== YARD_ID) out.problems.push(`no yard "${asked}": played ${YARD_ID} instead (the yards are ${out.yards.join(", ")})`);
     const gc = () => { if (window.gc) window.gc(); };
     // `runs` runs of `f`, each the mean of the `per` calls `f` makes.
     const timed = (f, runs, per = 1) => {
