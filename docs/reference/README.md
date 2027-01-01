@@ -57,6 +57,7 @@ game builds on them are in [../design/](../design/README.md).
 | [rufino-industries.md](rufino-industries.md) | Rufino's FA-era industries and yard engine: the Minetti flour mill (1916–1996) by the east end, what S1/S2 and La Cesira are known to have been, track since removed, which engine switched it |
 | [rufino-crew-changes.md](rufino-crew-changes.md) | Whether trains changed crews at Rufino in the FA era: a relay town, but Junín crews ran on to Laboulaye; how long a crew change stood |
 | [rail-network-rufino.md](rail-network-rufino.md) | The lines out of Rufino to their next junction, from OpenStreetMap |
+| [rail-network-palmira.md](rail-network-palmira.md) | The lines out of Palmira to their next junction, from OpenStreetMap, with the two lifted wine branches taken as open; `rail-network-palmira.geojson` |
 | [rail-network-junin.md](rail-network-junin.md) | The lines out of Junín to their next junction, from OpenStreetMap, and how they were extracted (`tools/rail_network.py`) |
 | [rail-network-fa-era.md](rail-network-fa-era.md) | Which lines around Junín were open in 1977, the second ring of lines, SM-B's real next junction, FA's ramal codes, SM-8's unsettled closing date; `rail-network-fa-era.json` |
 | [rail-network-next-ring.md](rail-network-next-ring.md) | The next ring of lines beyond Junín's and Rufino's, to their next junctions: lengths, stations, FA's 1985 codes, which were open in 1977, FA's 1988 inspection stations there; `rail-network-next-ring.geojson` |
