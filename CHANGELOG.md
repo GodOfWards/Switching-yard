@@ -2,6 +2,15 @@
 
 Newest first. One entry per version bump.
 
+## 0.44.1
+
+**Fixed**
+- At Palmira, through trains stopped at the station stand all on the
+  map: the two mains run on 250 m further west, and a train from the west
+  runs in to its stand instead of appearing there. The crude empties on
+  Track 2 stand clear of the shunting-limit board (#385). A Palmira save
+  from before this version starts a fresh yard.
+
 ## 0.44.0
 
 **Added**
