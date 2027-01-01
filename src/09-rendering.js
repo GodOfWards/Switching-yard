@@ -1251,11 +1251,24 @@
     ctx.beginPath(); ctx.arc(lc.x, lc.y, 10, 0, Math.PI * 2); ctx.stroke();
     // The title, at the left just above the Engine button, clear of it
     // (#364), with a halo in the background's colour over any line.
-    const title = `${MAP_TITLES[step]} · ${step} of ${MAP_STEPS}`, ty = Math.min(screenH - 14, engineButtonTop() - 7);
-    ctx.font = "600 12px system-ui, sans-serif"; ctx.textAlign = "start"; ctx.textBaseline = "alphabetic";
+    const title = mapTitle();
+    ctx.font = MAP_TITLE_FONT; ctx.textAlign = "start"; ctx.textBaseline = "alphabetic";
     ctx.strokeStyle = PALETTE.bg; ctx.lineWidth = 3; ctx.lineJoin = "round";
-    ctx.strokeText(title, 12, ty);
-    ctx.fillStyle = PALETTE.north; ctx.fillText(title, 12, ty);
+    ctx.strokeText(title.text, title.x0 + 2, title.base);
+    ctx.fillStyle = PALETTE.north; ctx.fillText(title.text, title.x0 + 2, title.base);
+  }
+  const MAP_TITLE_FONT = "600 12px system-ui, sans-serif";
+  // The Map's title: its text, baseline, and box 2 px round, which the
+  // track discs and switch names keep clear of. Worked out once for each
+  // view.
+  let titleMemo = { view: null, at: null };
+  function mapTitle() {
+    if (titleMemo.view === view) return titleMemo.at;
+    const step = camera.map, text = `${MAP_TITLES[step]} · ${step} of ${MAP_STEPS}`;
+    const base = Math.min(screenH - 14, engineButtonTop() - 7);
+    ctx.font = MAP_TITLE_FONT;
+    titleMemo = { view, at: { text, base, x0: 10, x1: 14 + ctx.measureText(text).width, y0: base - 14, y1: base + 5 } };
+    return titleMemo.at;
   }
   // The Engine button's top on the canvas, read again only when the
   // screen's size changes, so a frame doesn't force a layout.
@@ -1301,10 +1314,10 @@
   // it could bring it on. A disc under the buttons at the top left, the
   // Jobs button, the arrow to the loco and its distance (#231), Paused,
   // the clock, Skip, an open chip (#258), the notice while it shows, the
-  // north arrow (#333), or one cut off by the screen's top edge (#328),
-  // moves on the same way (#210), or else back toward its fouling point,
-  // and failing a clear spot is left out, so neither half hides the
-  // other. On the Map, where a yard's tracks can be a few px apart (#355),
+  // north arrow (#333), the Map's title (#364), or one cut off by the
+  // screen's top edge (#328), moves on the same way (#210), or else back
+  // toward its fouling point, and failing a clear spot is left out, so
+  // neither half hides the other. On the Map, where a yard's tracks can be a few px apart (#355),
   // a disc that finds no clear spot and would lie on another disc, or on
   // a switch's dot (#366), is left out too; and where that leaves out an end of a
   // group of tracks (S1 to S4, F1 to F16, the plain numbers), the discs
@@ -1345,7 +1358,8 @@
     // side, is off the screen and stays put (#328).
     const topEdge = { x0: 0, x1: screenW, y0: 0, y1: 0 };
     const buttons = nameButtonBoxes().map((b, i) => i === 0 ? { ...b, x0: 0 } : b)
-      .concat(clockBoxes(), openChipBoxes(), locoArrowBoxes(), pausedBox() || [], noticeBox() || [], northArrowBox(), topEdge);
+      .concat(clockBoxes(), openChipBoxes(), locoArrowBoxes(), pausedBox() || [], noticeBox() || [], northArrowBox(), topEdge,
+        camera.map ? mapTitle() : []);
     const offButtons = c => buttons.every(b => c.x + discR <= b.x0 || c.x - discR >= b.x1 || c.y + discR <= b.y0 || c.y - discR >= b.y1);
     // The targets filed in a grid of `clearance` squares, so a spot is
     // checked only against those in its own square and the eight round it,
@@ -1619,7 +1633,8 @@
   // own. A name that would cover a switch target, a track disc, a padlock,
   // a coupling, the north arrow, the arrow to the loco or another name,
   // or sit under the clock, the buttons at the top left, the Jobs
-  // button, an open chip (#173), Paused or the notice showing (#259), is
+  // button, an open chip (#173), Paused, the notice showing (#259) or the
+  // Map's title (#364), is
   // left out, so a crowded view thins itself; so is one whose switch's
   // target is wholly off the screen (#232), as it names nothing the player
   // can see.
@@ -1644,6 +1659,7 @@
     }
     for (const id in YARD_TRACKS) if (trackBadges()[id]) keep(trackBadges()[id].c, discR);
     used.push(northArrowBox());
+    if (onMap) used.push(mapTitle());   // #364
     used.push(...nameButtonBoxes(), ...openChipBoxes(), ...locoArrowBoxes());
     const pb = pausedBox(), nb = noticeBox();
     if (pb) used.push(pb);
