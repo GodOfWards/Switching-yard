@@ -2,13 +2,22 @@
 
 Newest first. One entry per version bump.
 
-## 0.44.1
+## 0.44.2
 
 **Fixed**
 - The Map's title reads whole: it sits just above the Engine button,
   lined up with it, instead of under it (#364).
 - On the Map's yard step, a track number no longer covers a switch's
   dot: where there's no clear spot for it, it's left out (#366).
+
+## 0.44.1
+
+**Fixed**
+- At Palmira, through trains stopped at the station stand all on the
+  map: the two mains run on 250 m further west, and a train from the west
+  runs in to its stand instead of appearing there. The crude empties on
+  Track 2 stand clear of the shunting-limit board (#385). A Palmira save
+  from before this version starts a fresh yard.
 
 ## 0.44.0
 
