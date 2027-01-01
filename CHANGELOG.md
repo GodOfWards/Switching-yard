@@ -2,6 +2,15 @@
 
 Newest first. One entry per version bump.
 
+## 0.43.4
+
+**Fixed**
+- On the Map, track numbers no longer pile up on each other: where tracks
+  lie too close, some are left out, and each group's first and last (S1
+  and S4, F1 and F16) show where there's room. Switch names stacked one
+  above another keep a little apart, leaving one out where there's no
+  room (#355).
+
 ## 0.43.3
 
 **Added**

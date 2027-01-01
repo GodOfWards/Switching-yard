@@ -1,7 +1,7 @@
   // ==================================================
   // CONFIG
   // ==================================================
-  const GAME_CONFIG = { VERSION: "0.43.3" };
+  const GAME_CONFIG = { VERSION: "0.43.4" };
   const STEP_SECONDS = 1 / 60;          // fixed simulation step
   const MAX_STEPS_PER_FRAME = 5;        // drop time rather than spiral after a stall
   const VIEW_MARGIN = 8;                // metres of ground kept around the yard
@@ -33,9 +33,13 @@
   const DEV_LABEL_PX = 11;
   const DEV_PROBLEMS_SECONDS = 1;
   // Switch names in play and on the Map's yard steps (#139): SWITCH_NAME_PX
-  // high in play, SWITCH_NAME_MAP_PX on the Map. Retunable.
+  // high in play, SWITCH_NAME_MAP_PX on the Map, where each name also
+  // keeps SWITCH_NAME_MAP_GAP px clear of the names above and below it,
+  // so stacked ones don't run together (#355); a name with no room for
+  // that is left out. Retunable.
   const SWITCH_NAME_PX = 12;
   const SWITCH_NAME_MAP_PX = 10;
+  const SWITCH_NAME_MAP_GAP = 2;
   const GAUGE = 1.676;                  // m, Argentine broad gauge (Junín's)
   const TIE_SPACING = 0.65;             // m between tie centres; approximate
   const TIE_LENGTH = 2.75;              // m; approximate
