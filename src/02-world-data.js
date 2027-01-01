@@ -896,13 +896,15 @@
       // Tracks 6 and 7, C's first curves and switch R4 are laid by hand over
       // the tool's output (#426): the tool's curves off the ladders brought
       // Tracks 5, 6 and 7 to 3.1–3.5 m apart, under FA's 3.90 m vehicle
-      // (RITO art. 411; docs/reference/fa-fouling-clearance.md), where OSM
-      // has about 4.1 m. Each leaves its switches along the same direction
-      // and curves onto one straight line, 4.25 m from the next, just over
-      // FA's usual 4.20 m (GVO 3064); R4 moves onto Track 7's line, 2 m
-      // south and 2 m east. Track 2 is moved 0.3 m toward Track 1 (0.1 m at
-      // its buffer), off Track 3, on a 130 m curve into R11. Rerunning the
-      // tool would undo this.
+      // (RITO art. 411; docs/reference/fa-fouling-clearance.md). Each leaves
+      // its switches along the same direction and curves onto one straight
+      // line, 4.25 m from the next, just over FA's usual 4.20 m (GVO 3064);
+      // R4 moves onto Track 7's line, 2 m north and 2 m east. Spaced off the
+      // game's Track 5, they sit about 1.5–2 m north of OSM's lines (#433).
+      // Track 2 is moved 0.3 m toward Track 1 at R11, tapering to nothing at
+      // its buffer, on a 130 m curve into R11, and Track 3 is swung 0.3 m
+      // north about R9 at its buffer, so the two are 4.2 m apart. Rerunning
+      // the tool would undo this.
       //
       // M and R20 are invented, laid by hand, not by the tool (Tom,
       // 2026-12-26, #144): the Minetti mill (Molino Iris, milling 1916–1996)
@@ -926,8 +928,8 @@
       const NORTH = { x: -0.242, y: -0.970 };  // unit vector: (−sin 14°, −cos 14°)
       const NODES = {
         depotLeadEnd:   { x: -230, y: -12.76 },
-        yard3End:       { x: -230, y: -10.12 },
-        yard2End:       { x: -230.0, y: -6.04 },
+        yard3End:       { x: -230, y: -10.42 },
+        yard2End:       { x: -230, y: -6.14 },
         yard1End:       { x: -230, y: -2.13 },
         mainWestEnd:    { x: -230, y: 2.17 },
         sm10End:        { x: -230, y: 13.04 },
@@ -940,36 +942,36 @@
         depotLeadBend5: { x: -156.86, y: -22.66 },
         yard5Bend1:     { x: -145.08, y: -22.58 },
         R3:             { x: -141.84, y: -24.86 },
+        yard6Bend1:     { x: -139.75, y: -25.18 },
+        yard6Bend2:     { x: -118.72, y: -26.92 },
         yard7Bend1:     { x: -113.82, y: -29.26 },
         yard7Bend2:     { x: -86.6, y: -31.55 },
-        yard6Bend1:     { x: -139.75, y: -25.18 },
-        yard7Bend3:     { x: -40.0, y: -32.11 },
         mainBend1:      { x: -70.31, y: 0.32 },
         mainBend2:      { x: -68.28, y: 0.3 },
+        yard7Bend3:     { x: -40.0, y: -32.11 },
         yard7Bend4:     { x: 19.0, y: -32.81 },
         R4:             { x: 22.0, y: -32.85 },
         yard7Bend6:     { x: 25.0, y: -32.88 },
         spurCBend1:     { x: 39.39, y: -34.93 },
-        yard6Bend2:     { x: -118.72, y: -26.92 },
-        spurCBend2:     { x: 102.07, y: -49.37 },
-        yard6Bend3:     { x: 226.89, y: -31.04 },
-        spurCBend3:     { x: 110.77, y: -51.52 },
         yard8End:       { x: 97.06, y: 23.9 },
-        spurCBend4:     { x: 116.96, y: -53.14 },
-        spurCBend5:     { x: 151.85, y: -64.61 },
         yard7Bend7:     { x: 100.0, y: -33.78 },
-        yard8Bend1:     { x: 205.42, y: 22.66 },
+        spurCBend2:     { x: 102.07, y: -49.37 },
+        spurCBend3:     { x: 110.77, y: -51.52 },
+        spurCBend4:     { x: 116.96, y: -53.14 },
         yard7Bend8:     { x: 150.0, y: -34.38 },
-        sidingBend1:    { x: 212.98, y: 12.94 },
+        spurCBend5:     { x: 151.85, y: -64.61 },
         yard7Bend9:     { x: 192.84, y: -34.89 },
-        sidingBend2:    { x: 220.13, y: 12.79 },
-        yard6Bend4:     { x: 247.29, y: -29.89 },
+        yard8Bend1:     { x: 205.42, y: 22.66 },
+        sidingBend1:    { x: 212.98, y: 12.94 },
         yard7Bend10:    { x: 218.46, y: -33.46 },
+        sidingBend2:    { x: 220.13, y: 12.79 },
+        yard6Bend3:     { x: 226.89, y: -31.04 },
+        yard7Bend11:    { x: 234.29, y: -31.5 },
         yard8Bend2:     { x: 237.13, y: 20.61 },
         sidingBend3:    { x: 243.62, y: 12.03 },
         yard5Bend2:     { x: 245.39, y: -25.24 },
         yard5Bend3:     { x: 245.71, y: -25.24 },
-        yard7Bend11:    { x: 234.29, y: -31.5 },
+        yard6Bend4:     { x: 247.29, y: -29.89 },
         R5:             { x: 250.13, y: -29.54 },
         yard8Bend3:     { x: 255.83, y: 18.4 },
         sm10Bend1:      { x: 257.32, y: 10.15 },
@@ -1061,8 +1063,8 @@
         sm9Bend10:      { x: 1295.84, y: -39.77 },
         R19:            { x: 1299.15, y: -39.83 },
         sm9Bend12:      { x: 1302.45, y: -39.82 },
-        sm9End:         { x: 1490, y: -37.98 },
         mainEastEnd:    { x: 1450, y: -7.16 },
+        sm9End:         { x: 1490, y: -37.98 },
       };
       const SEGMENTS = {
         yard3:       { a: "yard3End", b: "R9" },
