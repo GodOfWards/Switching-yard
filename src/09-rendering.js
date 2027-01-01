@@ -34,7 +34,9 @@
     labelRed: "#e54840",   // red: do not move; the signal's danger red
   };
   const canvas = document.getElementById("yard");
-  const ctx = canvas.getContext("2d");
+  // What is drawn on: the yard's canvas, but the track layer's own while
+  // it is being drawn (#390).
+  let ctx = canvas.getContext("2d");
   const readoutText = document.getElementById("readoutText"), fuelGauge = document.getElementById("fuelGauge");
   const versionEl = document.getElementById("version");
   versionEl.textContent = `v${GAME_CONFIG.VERSION}`;
@@ -163,11 +165,27 @@
   const CULL_PAD_PX = 60, CULL_PAD_M = 10;
   // The world box holding the screen and `px` px round it, then `m` metres
   // more, in this view: wider than the screen when the view is turned off
-  // square, never narrower.
-  function screenWorldBox(px, m) {
-    const cs = [[-px, -px], [screenW + px, -px], [-px, screenH + px], [screenW + px, screenH + px]].map(([x, y]) => view.toWorld(x, y));
+  // square, never narrower. worldBox() is the same for any box on the
+  // screen, (x0, y0) to (x1, y1).
+  function worldBox(x0, y0, x1, y1, m) {
+    const cs = [[x0, y0], [x1, y0], [x0, y1], [x1, y1]].map(([x, y]) => view.toWorld(x, y));
     const xs = cs.map(p => p.x), ys = cs.map(p => p.y);
     return { minX: Math.min(...xs) - m, maxX: Math.max(...xs) + m, minY: Math.min(...ys) - m, maxY: Math.max(...ys) + m };
+  }
+  const screenWorldBox = (px, m) => worldBox(-px, -px, screenW + px, screenH + px, m);
+  // What of a straight segment's stretch, `s0` to `s1`, lies inside world
+  // box `b`, as [from, to] along the segment, or null when none of it
+  // does; a curve's stretch is given whole. drawTrackBed() draws only
+  // the ties on that (#390): Palmira's main runs straight for kilometres.
+  function stretchInside(id, s0, s1, b) {
+    if (SHAPES[id].radius) return [s0, s1];
+    const p = pointOn(id, s0), q = pointOn(id, s1);
+    let t0 = 0, t1 = 1;
+    for (const [d, lo, hi] of [[q.x - p.x, b.minX - p.x, b.maxX - p.x], [q.y - p.y, b.minY - p.y, b.maxY - p.y]]) {
+      if (d === 0) { if (lo > 0 || hi < 0) return null; continue; }
+      t0 = Math.max(t0, Math.min(lo / d, hi / d)); t1 = Math.min(t1, Math.max(lo / d, hi / d));
+    }
+    return t0 < t1 ? [s0 + (s1 - s0) * t0, s0 + (s1 - s0) * t1] : null;
   }
   const boxesMeet = (a, b) => a.minX <= b.maxX && a.maxX >= b.minX && a.minY <= b.maxY && a.maxY >= b.minY;
   const inBox = (p, b) => p.x >= b.minX && p.x <= b.maxX && p.y >= b.minY && p.y <= b.maxY;
@@ -280,14 +298,15 @@
   const TRACK_ENDS = Object.keys(SEGMENTS).flatMap(id => [pointOn(id, 0), pointOn(id, segmentLength(id))]);
   const NETWORK_POINTS = NETWORK_LINES.concat(NEIGHBOURS.flatMap(n => n.lines)).flatMap(l => l.points.map(([x, y]) => ({ x, y })));
   const mapPoints = step => step === 2 ? TRACK_ENDS : TRACK_ENDS.concat(NETWORK_POINTS);
-  let screenW = 1, screenH = 1, view = makeView(1, 1);
+  // `pixelRatio` is the canvas's px to a CSS px, as resize() set it.
+  let screenW = 1, screenH = 1, pixelRatio = 1, view = makeView(1, 1);
 
   function resize() {
     const r = canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
     canvas.width = Math.round(r.width * dpr);
     canvas.height = Math.round(r.height * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    screenW = r.width; screenH = r.height;
+    screenW = r.width; screenH = r.height; pixelRatio = dpr;
   }
   new ResizeObserver(resize).observe(canvas);
 
@@ -612,9 +631,8 @@
 
   function render() {
     view = makeView(screenW, screenH);
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.lineCap = "round";
-    if (camera.map) drawMap(); else drawYard();
+    if (camera.map) { ctx.clearRect(0, 0, canvas.width, canvas.height); drawMap(); } else drawYard();   // drawYard() clears it itself (#390)
     if (dev.on) drawDevLabels(); else drawSwitchNames();
     drawSwitchFlash();
     placeCouplingMenu();
@@ -742,24 +760,31 @@
   // A shunting-limit board's letters show from this size in px (#268):
   // the closest two zooms. Retunable.
   const BOARD_WORDS_PX = 20;
-  // The yard in play, at the camera's zoom.
-  function drawYard() {
+  // The track in play, at the camera's zoom: the running tracks' ballast,
+  // every stretch of track as the switches lie, and the buffer stops.
+  // What lies wholly outside the world box `seen` is skipped (#352).
+  function drawTrackBed(seen) {
     const k = view.k;
     const trackWidth = Math.max(3, k);
     const detailed = k >= TRACK_DETAIL_K;
-    // What lies wholly off the screen is skipped (#352).
-    const seen = screenWorldBox(CULL_PAD_PX, CULL_PAD_M), shows = id => boxesMeet(SEGMENT_BOXES[id], seen);
+    const shows = id => boxesMeet(SEGMENT_BOXES[id], seen);
     for (const id of RUNNING) if (shows(id)) polyline(trackPoints(id, 0, segmentLength(id)), PALETTE.ballast, Math.max(trackWidth * 3, k * TIE_LENGTH * 1.6));
     // A stretch of track, `s0` to `s1` along segment `id`, zoomed in: two
-    // rails on ties.
+    // rails on ties. Only the ties inside `seen` are drawn (#390). The
+    // rails are drawn end to end, as the browser lands a line a part of a
+    // px differently when its ends move.
     function drawTrack(id, s0, s1, alpha) {
+      const r = stretchInside(id, s0, s1, seen);
+      if (!r) return;
       const pts = trackPoints(id, s0, s1);
       ctx.globalAlpha = alpha;
       const half = GAUGE / 2, len = Math.abs(s1 - s0), dir = Math.sign(s1 - s0) || 1;
+      const from = Math.abs(r[0] - s0), to = Math.abs(r[1] - s0);
       ctx.lineCap = "butt";
       ctx.strokeStyle = PALETTE.ties; ctx.lineWidth = Math.max(1.5, k * 0.25);  // ties, in one path
       ctx.beginPath();
-      for (let d = TIE_SPACING / 2; d < len; d += TIE_SPACING) {
+      for (let d = TIE_SPACING / 2; d < len && d <= to; d += TIE_SPACING) {
+        if (d < from) continue;
         const p = pointOn(id, s0 + dir * d), h = TIE_LENGTH / 2;
         const e1 = view.toScreen(p.x - p.uy * h, p.y + p.ux * h), e2 = view.toScreen(p.x + p.uy * h, p.y - p.ux * h);
         ctx.moveTo(e1.x, e1.y); ctx.lineTo(e2.x, e2.y);
@@ -815,6 +840,128 @@
       const seg = SEGMENTS_AT[id][0], p = pointOn(seg, SEGMENTS[seg].a === id ? 0 : segmentLength(seg));
       line(p.x - p.uy * 2, p.y + p.ux * 2, p.x + p.uy * 2, p.y - p.ux * 2, PALETTE.buffer, Math.max(3, k * 0.8));
     }
+  }
+  // The track is most of what a frame costs to draw and changes only when
+  // a switch is thrown, so it is kept as a picture (#390): drawTrackBed()
+  // draws it once into a canvas of its own, TRACK_LAYER_MARGIN CSS px
+  // wider than the screen all round, and each frame starts by copying
+  // that over the yard's canvas, in place of clearing it, moved by as far
+  // as the camera has moved since. A picture can only be copied sharp a
+  // whole canvas px at a time, so while the camera moves the frame's view
+  // is moved with it, by under half a canvas px (nudged()): everything
+  // else is drawn where the track is, and only the camera is off by that.
+  // When the camera has moved past the margin the picture is moved back
+  // under it and only the strips that brings in are drawn. When the
+  // camera comes to rest off a whole px the picture is drawn again whole,
+  // so at rest the view is the camera's own and the track lies where
+  // drawing it straight onto the yard would put it. A frame on which what
+  // the track looks like changed (the zoom, the view's turn, the screen's
+  // size, a switch) draws the track straight onto the yard and the
+  // picture is made on the next, so a twist by hand (#96), which changes
+  // it every frame, costs what it did. So does a screen too big for the
+  // picture: TRACK_LAYER_MAX_AREA canvas px, under the 16.7 million an
+  // iPhone allows a canvas. Display only. Implementation choices,
+  // retunable.
+  const TRACK_LAYER_MARGIN = 128, TRACK_LAYER_MAX_AREA = 16e6;
+  // `ok` while the picture shows the track as it looks now, drawn with the
+  // camera at (cx, cy); `look` is what the track looked like on the last
+  // frame, and (lastX, lastY) where the camera was then.
+  const trackLayer = { canvas: null, ctx: null, ok: false, cx: 0, cy: 0, lastX: null, lastY: null,
+                       look: { k: 0, angle: 0, w: 0, h: 0, ratio: 0, sets: {} } };
+  // Play's view `v` moved (x, y) CSS px on the screen, its centre with it.
+  function nudged(v, x, y) {
+    const c = v.toWorld(screenW / 2 - x, screenH / 2 - y);
+    return { ...v, cx: c.x, cy: c.y,
+      toScreen: (wx, wy) => { const p = v.toScreen(wx, wy); p.x += x; p.y += y; return p; },
+      toWorld: (sx, sy) => v.toWorld(sx - x, sy - y) };
+  }
+  // Whether what the track looks like changed since the last frame.
+  function trackLookChanged() {
+    const L = trackLayer.look;
+    let changed = L.k !== view.k || L.angle !== view.angle || L.w !== screenW || L.h !== screenH || L.ratio !== pixelRatio;
+    L.k = view.k; L.angle = view.angle; L.w = screenW; L.h = screenH; L.ratio = pixelRatio;
+    for (const id in SWITCHES) {
+      const set = state.switches[id].set;
+      if (L.sets[id] !== set) { L.sets[id] = set; changed = true; }
+    }
+    return changed;
+  }
+  // The track drawn into its picture in this view, over the box w by h
+  // canvas px at (x, y) of it only; `pad` is the picture's margin in
+  // canvas px.
+  function paintTrackLayer(x, y, w, h, pad) {
+    if (w <= 0 || h <= 0) return;
+    const yard = ctx, r = pixelRatio;
+    ctx = trackLayer.ctx;
+    ctx.save();
+    try {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+      ctx.clearRect(x, y, w, h);
+      ctx.setTransform(r, 0, 0, r, pad, pad);
+      ctx.lineCap = "round";
+      drawTrackBed(worldBox((x - pad) / r - CULL_PAD_PX, (y - pad) / r - CULL_PAD_PX, (x + w - pad) / r + CULL_PAD_PX, (y + h - pad) / r + CULL_PAD_PX, CULL_PAD_M));
+    } finally { ctx.restore(); ctx = yard; }
+  }
+  // A frame in play starts here: the yard's canvas cleared and the track
+  // drawn on it, from its picture where that can be. It may nudge `view`,
+  // so nothing is drawn before it.
+  function drawTrackLayer() {
+    const T = trackLayer, changed = trackLookChanged(), r = pixelRatio;
+    const pad = Math.round(TRACK_LAYER_MARGIN * r), lw = canvas.width + 2 * pad, lh = canvas.height + 2 * pad;
+    if (!T.canvas) { T.canvas = document.createElement("canvas"); T.ctx = T.canvas.getContext("2d"); }
+    if (changed || !T.ctx || lw * lh > TRACK_LAYER_MAX_AREA) {
+      T.ok = false;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      drawTrackBed(screenWorldBox(CULL_PAD_PX, CULL_PAD_M));
+      return;
+    }
+    // How far the picture has moved on the screen since it was drawn, in
+    // canvas px, and the whole px of that.
+    let dx = 0, dy = 0, x = 0, y = 0;
+    if (T.ok) {
+      const c = view.toScreen(T.cx, T.cy), still = view.cx === T.lastX && view.cy === T.lastY;
+      dx = (c.x - screenW / 2) * r; dy = (c.y - screenH / 2) * r;
+      x = Math.round(dx); y = Math.round(dy);
+      if ((still && (x !== dx || y !== dy)) || Math.abs(x) >= lw || Math.abs(y) >= lh) T.ok = false;   // at rest, or moved right off it
+    }
+    T.lastX = view.cx; T.lastY = view.cy;
+    if (!T.ok) {
+      if (T.canvas.width !== lw || T.canvas.height !== lh) { T.canvas.width = lw; T.canvas.height = lh; }
+      paintTrackLayer(0, 0, lw, lh, pad);
+      T.ok = true; T.cx = view.cx; T.cy = view.cy;
+      dx = dy = x = y = 0;
+    }
+    if (x !== dx || y !== dy) view = nudged(view, (x - dx) / r, (y - dy) / r);
+    if (Math.abs(x) > pad || Math.abs(y) > pad) {
+      // Past the margin: the picture is moved under the camera, and what
+      // that brings in at its edges is drawn.
+      const mid = view.toWorld(screenW / 2, screenH / 2);
+      T.ctx.setTransform(1, 0, 0, 1, 0, 0);
+      T.ctx.globalCompositeOperation = "copy";
+      T.ctx.drawImage(T.canvas, x, y);
+      T.ctx.globalCompositeOperation = "source-over";
+      paintTrackLayer(x > 0 ? 0 : lw + x, 0, Math.min(lw, Math.abs(x)), lh, pad);
+      paintTrackLayer(0, y > 0 ? 0 : lh + y, lw, Math.min(lh, Math.abs(y)), pad);
+      T.cx = mid.x; T.cy = mid.y;
+      x = y = 0;
+    }
+    // The picture covers the yard's canvas, so copying it clears what the
+    // last frame drew as well.
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalCompositeOperation = "copy";
+    ctx.drawImage(T.canvas, x - pad, y - pad);
+    ctx.globalCompositeOperation = "source-over";
+    ctx.setTransform(r, 0, 0, r, 0, 0);
+  }
+  // The yard in play, at the camera's zoom.
+  function drawYard() {
+    drawTrackLayer();
+    const k = view.k;
+    const trackWidth = Math.max(3, k);
+    const detailed = k >= TRACK_DETAIL_K;
+    // What lies wholly off the screen is skipped (#352).
+    const seen = screenWorldBox(CULL_PAD_PX, CULL_PAD_M);
 
     if (TURNTABLE) drawTurntable(trackWidth, detailed);
 
