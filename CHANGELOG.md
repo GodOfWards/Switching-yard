@@ -2,6 +2,12 @@
 
 Newest first. One entry per version bump.
 
+## 0.44.6
+
+**Changed**
+- The view leads the loco: while it moves, the camera eases ahead of it
+  toward where it is going, and holds when it stops (#407).
+
 ## 0.44.5
 
 **Changed**
