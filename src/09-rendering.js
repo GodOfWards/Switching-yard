@@ -1324,14 +1324,15 @@
   // north arrow (#333), the Map's title (#364), or one cut off by the
   // screen's top edge (#328), moves on the same way (#210), or else back
   // toward its fouling point, and failing a clear spot is left out, so
-  // neither half hides the other. On the Map, where a yard's tracks can be a few px apart (#355),
-  // a disc that finds no clear spot and would lie on another disc, or on
-  // a switch's dot (#366), is left out too; and where that leaves out an end of a
-  // group of tracks (S1 to S4, F1 to F16, the plain numbers), the discs
-  // are placed again with each group's ends first, kept if that shows
-  // more ends, so a crowded group shows where it starts and stops where
-  // there's room. By track id: the world point `p` and the screen point
-  // `c`, or null where it's left out. Worked out once for each view.
+  // neither half hides the other. On the Map, where a yard's tracks can be
+  // a few px apart (#355), a disc that finds no clear spot and would lie
+  // on another disc, or on a switch's dot (#366), is left out too; and
+  // where that leaves out an end of a group of tracks (S1 to S4, F1 to
+  // F16, the plain numbers), the discs are placed again with each group's
+  // ends first, kept if that shows more ends, so a crowded group shows
+  // where it starts and stops where there's room. By track id: the world
+  // point `p` and the screen point `c`, or null where it's left out.
+  // Worked out once for each view.
   const BADGE_PAST = 12;   // m; retunable
   // A group is the tracks whose numbers share the letters before their
   // digits; its ends are its lowest and highest numbers. A track numbered
