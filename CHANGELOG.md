@@ -9,6 +9,12 @@ Newest first. One entry per version bump.
   track is kept as a picture and drawn again only where a switch is
   thrown or when the view changes, not on every frame (#390).
 
+## 0.44.8
+
+**Fixed**
+- The benchmark page (`index.html?bench=<id>`) lists a problem when the id
+  names no yard, instead of quietly timing the first yard (#400).
+
 ## 0.44.7
 
 **Changed**
