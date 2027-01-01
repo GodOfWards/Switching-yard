@@ -608,13 +608,16 @@
     return out;
   }
 
-  // Whether the two vehicles `a` and `b` of a piece of the shunter's work
-  // of `kind` are settling (#410): false when both stand; true while either
-  // creeps no faster than SETTLING_SPEED, for an uncoupling only; null when
-  // either moves.
+  // Whether a piece of the shunter's work of `kind` between vehicles `a`
+  // and `b` waits for the train to settle (#410): null when `a` or `b`
+  // moves (for an uncoupling, faster than SETTLING_SPEED; he won't go in);
+  // for an uncoupling, true while any vehicle of the train still creeps,
+  // since he waits for the whole train to stand; otherwise false.
   function workSettling(a, b, kind) {
-    const top = Math.max(Math.abs(state.vehicles[a].speed), Math.abs(state.vehicles[b].speed));
-    return top === 0 ? false : kind === "unhook" && top <= SETTLING_SPEED ? true : null;
+    const pair = Math.max(Math.abs(state.vehicles[a].speed), Math.abs(state.vehicles[b].speed));
+    if (kind !== "unhook") return pair === 0 ? false : null;
+    if (pair > SETTLING_SPEED) return null;
+    return trainOf(state.vehicles[a]).vehicles.some(id => state.vehicles[id].speed !== 0);
   }
   // Whether the player's throttle is open with vehicle `id` in its train.
   const throttleOpen = id => trainOf(state.vehicles[id]).id === playerLoco().train && playerLoco().controls.throttle > 0;
@@ -628,9 +631,10 @@
   // at EASE_SPEED (#133), the shunter calling it up: moved as it stands,
   // its speed still 0, so it is no move and opening the throttle stops the
   // work (implementation choice). `dt` is the step's time, 0 in a skip.
-  // Uncoupling waits out the train settling (#410): while either vehicle
-  // creeps no faster than SETTLING_SPEED, the shunter's time starts again,
-  // so it runs from when both stand; opening the throttle calls him off.
+  // Uncoupling waits out the train settling (#410): while any vehicle of
+  // the train creeps, the shunter's time starts again, so it runs from when
+  // the whole train stands; the two he goes between moving faster than
+  // SETTLING_SPEED, or opening the throttle, calls him off.
   function stepWork(dt = 0) {
     for (const k in state.work) {
       const w = state.work[k], a = state.vehicles[w.a], b = state.vehicles[w.b];

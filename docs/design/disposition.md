@@ -46,8 +46,9 @@ formation are related but distinct processes.
     the shunter waits for the train to stand and then does his work; any
     uncoupling does, and opening the throttle calls him off (#410; Tom,
     2027-01-01, a design call; RITO art. 174 a 6: with the train stopped,
-    the couplings are eased before uncoupling). How slow counts as settling
-    is `SETTLING_SPEED`, retunable. If the car is
+    the couplings are eased before uncoupling). His time starts once every
+    vehicle of the train stands; the two he goes between moving faster than
+    `SETTLING_SPEED` calls him off (implementation choice, retunable). If the car is
     moving when it's labelled and the loco is under power, its locked
     brake skids and brings the train to a stand within metres
     (`RED_SKID_SHARE`, retunable). A hit still shoves a red car, in a cut

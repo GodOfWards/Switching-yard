@@ -294,10 +294,11 @@
   const EASE_SPEED = 0.3;               // m/s, about 1 km/h; implementation choice, retunable
   // The shunter waits for the train to stand (#410; Tom, 2027-01-01): asked
   // to uncouple with the throttle shut while the draft gear is still
-  // letting go, he takes the work and goes in once both vehicles stand,
-  // HOOK_UP_SECONDS from then. A train no faster than SETTLING_SPEED is
-  // settling: below what the speed readout shows (0.0 km/h). Faster, it is
-  // moving, and he won't go in. Implementation choice, retunable.
+  // letting go, he takes the work and goes in once every vehicle of the
+  // train stands, HOOK_UP_SECONDS from then. The two vehicles at the
+  // coupling no faster than SETTLING_SPEED are settling: below what the
+  // speed readout shows (0.0 km/h). Faster, they are moving, and he won't
+  // go in, or comes out. Implementation choice, retunable.
   const SETTLING_SPEED = 0.05 / 3.6;    // m/s
 
   // Slack. A screw coupling is tightened until the buffers touch, so it has
