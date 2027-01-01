@@ -578,7 +578,7 @@
   // ==================================================
   // CONFIG
   // ==================================================
-  const GAME_CONFIG = { VERSION: "0.44.0" };
+  const GAME_CONFIG = { VERSION: "0.44.6" };
   const STEP_SECONDS = 1 / 60;          // fixed simulation step
   const MAX_STEPS_PER_FRAME = 5;        // drop time rather than spiral after a stall
   const VIEW_MARGIN = 8;                // metres of ground kept around the yard
@@ -595,6 +595,18 @@
   const TWIST_START = 8 * Math.PI / 180;    // rad
   const TWIST_SNAP = 6 * Math.PI / 180;     // rad
   const NORTH_TAP_PX = 24;                  // CSS px: a thumb-sized target round a small arrow
+  // The camera leads the loco (#407; Tom, 2027-01-01): following, while the
+  // loco runs faster than CAMERA_LEAD_MOVING the view eases ahead of it, in
+  // the direction it moves, to CAMERA_LEAD_SHARE of the way from the middle
+  // of the screen to its edge that way, with a time constant of
+  // CAMERA_LEAD_EASE seconds of the game's clock. Standing, the lead holds.
+  // A move of more than CAMERA_LEAD_JUMP times what the loco can run in
+  // the time, or over more clock than a frame runs (MAX_STEPS_PER_FRAME),
+  // is a jump (a skip, a new yard), not a run. All retunable.
+  const CAMERA_LEAD_SHARE = 0.4;
+  const CAMERA_LEAD_EASE = 1.5;             // s
+  const CAMERA_LEAD_MOVING = 0.3;           // m/s, about 1 km/h: a coupling creep still leads
+  const CAMERA_LEAD_JUMP = 2;
   // Close switches (#23): a tap with a second switch in reach, at most
   // SWITCH_MENU_SLACK_PX farther than the nearest, opens a menu of them
   // rather than throwing the nearest. After any throw the switch's name and
@@ -2637,7 +2649,10 @@
       // The east end of Palmira yard (Mendoza), on the San Martín's main line
       // SM-D, from OpenStreetMap as re-mapped in December 2026 (#243, #336):
       // no FA-era track plan or aerial photo was found. The slice runs from
-      // 100 m west of the station to 2,450 m east (Tom, 2026-12-30, #336).
+      // 100 m west of the station to 2,450 m east (Tom, 2026-12-30, #336);
+      // the two mains run on to 350 m west, so a through train stopped at
+      // the station stands all on the map (Tom, 2027-01-01, #385). No switch
+      // lies on them there: the loop and the west crossover are further west.
       // The main is two tracks: the north `main`, on the yard's side, and the
       // `southMain`, beside the platform, joined by two crossovers (P58 to
       // P62, and P70 to P71). North of them the North Yard, today's yard (the
@@ -2699,6 +2714,8 @@
       // stands 12 m south of it.
       const NORTH = { x: -0.536, y: -0.844 };  // unit vector: (−sin 32.4°, −cos 32.4°)
       const NODES = {
+        mainWestEnd:        { x: -350.0, y: -3.81 },
+        southMainWestEnd:   { x: -350.0, y: 0.71 },
         yard14End:          { x: -100.0, y: -205.82 },
         yard13End:          { x: -100.0, y: -200.51 },
         yard12End:          { x: -100.0, y: -195.29 },
@@ -2709,8 +2726,6 @@
         westLadderEnd:      { x: -100.0, y: -29.79 },
         yard2End:           { x: -100.0, y: -13.58 },
         yard1End:           { x: -100.0, y: -9.05 },
-        mainWestEnd:        { x: -100.0, y: -3.88 },
-        southMainWestEnd:   { x: -100.0, y: 0.2 },
         westLadderBend1:    { x: -91.64, y: -31.86 },
         P1:                 { x: -87.82, y: -32.77 },
         yard4Bend1:         { x: -79.64, y: -34.43 },
@@ -2780,6 +2795,7 @@
         l1Bend4:            { x: 126.46, y: 3.98 },
         yard8Bend6:         { x: 128.22, y: -100.6 },
         yard8Bend7:         { x: 140.3, y: -100.78 },
+        southMainBend1:     { x: 143.98, y: 0.11 },
         P10:                { x: 144.36, y: 0.11 },
         yard9Bend4:         { x: 149.15, y: -112.65 },
         yard14Bend2:        { x: 153.33, y: -204.24 },
@@ -3145,7 +3161,7 @@
         l3Bend7:            { x: 1480.17, y: 9.37 },
         syApproachBend2:    { x: 1484.25, y: -12.54 },
         leadBend14:         { x: 1486.83, y: -5.64 },
-        mainBend1:          { x: 1497.69, y: -4.66 },
+        mainBend1:          { x: 1497.7, y: -4.66 },
         P57:                { x: 1498.98, y: -4.65 },
         mainBend3:          { x: 1511.48, y: -4.46 },
         syApproachBend3:    { x: 1515.84, y: -14.21 },
@@ -3170,7 +3186,7 @@
         P62:                { x: 1598.89, y: 0.41 },
         P63:                { x: 1600, y: -21.62 },
         s2Bend2:            { x: 1606.45, y: -18.72 },
-        southMainBend4:     { x: 1614.15, y: 0.42 },
+        southMainBend5:     { x: 1614.15, y: 0.42 },
         l2Bend7:            { x: 1615.49, y: 0.92 },
         s4Bend1:            { x: 1621.02, y: -25.13 },
         s3Bend1:            { x: 1621.78, y: -23.68 },
@@ -3215,11 +3231,28 @@
         southMainEastEnd:   { x: 2450.0, y: 1.79 },
       };
       const SEGMENTS = {
+        southMain_1:     { a: "southMainWestEnd", b: "southMainBend1" },
+        main_1:          { a: "mainWestEnd", b: "mainBend1" },
+        southMain_2:     { a: "southMainBend1", b: "P10", r: 190 },
+        main_2:          { a: "mainBend1", b: "P57", r: 190 },
+        southMain_3:     { a: "P10", b: "P13" },
+        main_3:          { a: "P57", b: "mainBend3", r: 679.5 },
+        southMain_4:     { a: "P13", b: "P62" },
+        main_4:          { a: "mainBend3", b: "P58", r: -811.0 },
+        southMain_5:     { a: "P62", b: "southMainBend5", r: -12237.8 },
+        main_5:          { a: "P58", b: "mainBend5", r: -190 },
+        southMain_6:     { a: "southMainBend5", b: "P64", r: 11384.7 },
+        main_6:          { a: "mainBend5", b: "P68" },
+        southMain_7:     { a: "P64", b: "P71" },
+        main_7:          { a: "P68", b: "mainBend7" },
+        southMain_8:     { a: "P71", b: "southMainEastEnd" },
+        main_8:          { a: "mainBend7", b: "P69" },
+        main_9:          { a: "P69", b: "mainBend9" },
+        main_10:         { a: "mainBend9", b: "P70" },
+        main_11:         { a: "P70", b: "mainEastEnd" },
         yard1:           { a: "yard1End", b: "P51" },
         yard12:          { a: "yard12End", b: "P12" },
-        southMain_1:     { a: "southMainWestEnd", b: "P10" },
         westLadder_1:    { a: "westLadderEnd", b: "westLadderBend1" },
-        main_1:          { a: "mainWestEnd", b: "mainBend1" },
         yard10_1:        { a: "yard10End", b: "yard10Bend1" },
         depotSpur_1:     { a: "depotSpurEnd", b: "depotSpurBend1" },
         depotLead_1:     { a: "depotLeadEnd", b: "depotLeadBend1" },
@@ -3227,9 +3260,7 @@
         yard2_1:         { a: "yard2End", b: "yard2Bend1" },
         yard13_1:        { a: "yard13End", b: "P11" },
         yard14_1:        { a: "yard14End", b: "yard14Bend1" },
-        southMain_2:     { a: "P10", b: "P13" },
         westLadder_2:    { a: "westLadderBend1", b: "P1", r: 190 },
-        main_2:          { a: "mainBend1", b: "P57", r: 190 },
         yard10_2:        { a: "yard10Bend1", b: "P4", r: -190 },
         depotSpur_2:     { a: "depotSpurBend1", b: "depotSpurBend2", r: 300.0 },
         depotLead_2:     { a: "depotLeadBend1", b: "depotLeadBend2", r: 300.0 },
@@ -3237,57 +3268,43 @@
         yard2_2:         { a: "yard2Bend1", b: "P26", r: 190 },
         yard13_2:        { a: "P11", b: "yard13Bend2" },
         yard14_2:        { a: "yard14Bend1", b: "yard14Bend2", r: 300.0 },
-        southMain_3:     { a: "P13", b: "P62" },
         westLadder_3:    { a: "P1", b: "westLadderBend3", r: -115.2 },
-        main_3:          { a: "P57", b: "mainBend3", r: 679.5 },
         yard10_3:        { a: "P4", b: "yard10Bend3", r: 190 },
         depotSpur_3:     { a: "depotSpurBend2", b: "depotSpurBend3" },
         depotLead_3:     { a: "depotLeadBend2", b: "depotLeadBend3" },
         yard11_3:        { a: "yard11Bend2", b: "yard11Bend3" },
         yard13_3:        { a: "yard13Bend2", b: "yard13Bend3", r: 300.0 },
         yard14_3:        { a: "yard14Bend2", b: "yard14Bend3" },
-        southMain_4:     { a: "P62", b: "southMainBend4", r: -12237.8 },
         westLadder_4:    { a: "westLadderBend3", b: "P2", r: 1390.3 },
-        main_4:          { a: "mainBend3", b: "P58", r: -811.0 },
         yard10_4:        { a: "yard10Bend3", b: "yard10Bend4" },
         depotSpur_4:     { a: "depotSpurBend3", b: "P4", r: 190 },
         depotLead_4:     { a: "depotLeadBend3", b: "depotLeadBend4", r: 300.0 },
         yard11_4:        { a: "yard11Bend3", b: "yard11Bend4", r: 241.6 },
         yard13_4:        { a: "yard13Bend3", b: "yard13Bend4" },
         yard14_4:        { a: "yard14Bend3", b: "P11", r: -190 },
-        southMain_5:     { a: "southMainBend4", b: "P64", r: 11384.7 },
         westLadder_5:    { a: "P2", b: "westLadderBend5", r: -292.4 },
-        main_5:          { a: "P58", b: "mainBend5", r: -190 },
         yard10_5:        { a: "yard10Bend4", b: "P8", r: 190 },
         depotLead_5:     { a: "depotLeadBend4", b: "depotLeadBend5" },
         yard11_5:        { a: "yard11Bend4", b: "yard11Bend5" },
         yard13_5:        { a: "yard13Bend4", b: "yard13Bend5", r: 300.0 },
-        southMain_6:     { a: "P64", b: "P71" },
         westLadder_6:    { a: "westLadderBend5", b: "P3", r: -885.9 },
-        main_6:          { a: "mainBend5", b: "P68" },
         yard10_6:        { a: "P8", b: "yard10Bend6", r: 190 },
         depotLead_6:     { a: "depotLeadBend5", b: "P8", r: 73.6 },
         yard11_6:        { a: "yard11Bend5", b: "yard11Bend6", r: 261.7 },
         yard13_6:        { a: "yard13Bend5", b: "yard13Bend6" },
-        southMain_7:     { a: "P71", b: "southMainEastEnd" },
         westLadder_7:    { a: "P3", b: "westLadderBend7", r: -190 },
-        main_7:          { a: "P68", b: "mainBend7" },
         yard10_7:        { a: "yard10Bend6", b: "yard10Bend7" },
         yard11_7:        { a: "yard11Bend6", b: "yard11Bend7" },
         yard13_7:        { a: "yard13Bend6", b: "P12", r: -190 },
         westLadder_8:    { a: "westLadderBend7", b: "westLadderBend8" },
-        main_8:          { a: "mainBend7", b: "P69" },
         yard10_8:        { a: "yard10Bend7", b: "yard10Bend8", r: 300.0 },
         yard11_8:        { a: "yard11Bend7", b: "yard11Bend8", r: 289.9 },
         westLadder_9:    { a: "westLadderBend8", b: "westLadderBend9", r: 300.0 },
-        main_9:          { a: "P69", b: "mainBend9" },
         yard10_9:        { a: "yard10Bend8", b: "yard10Bend9" },
         yard11_9:        { a: "yard11Bend8", b: "P18", r: 53.7 },
         westLadder_10:   { a: "westLadderBend9", b: "westLadderBend10" },
-        main_10:         { a: "mainBend9", b: "P70" },
         yard10_10:       { a: "yard10Bend9", b: "yard10Bend10", r: 250.4 },
         westLadder_11:   { a: "westLadderBend10", b: "P7", r: 190 },
-        main_11:         { a: "P70", b: "mainEastEnd" },
         yard10_11:       { a: "yard10Bend10", b: "yard10Bend11", r: 203.6 },
         yard10_12:       { a: "yard10Bend11", b: "yard10Bend12" },
         yard10_13:       { a: "yard10Bend12", b: "yard10Bend13", r: 300.0 },
@@ -3755,10 +3772,10 @@
         P7:  { trunk: "westLadder_11", legs: ["yard8_1", "yard9_1"], normal: "yard9_1" },
         P8:  { trunk: "yard10_6", legs: ["depotLead_6", "yard10_5"], normal: "yard10_5" },
         P9:  { trunk: "dock", legs: ["l1_1", "l1_2"], normal: "l1_2" },
-        P10: { trunk: "southMain_2", legs: ["southMain_1", "l1_5"], normal: "southMain_1" },
+        P10: { trunk: "southMain_3", legs: ["southMain_2", "l1_5"], normal: "southMain_2" },
         P11: { trunk: "yard13_2", legs: ["yard14_4", "yard13_1"], normal: "yard13_1" },
         P12: { trunk: "P12P18_1", legs: ["yard13_7", "yard12"], normal: "yard12" },
-        P13: { trunk: "southMain_2", legs: ["southMain_3", "P13P14_1"], normal: "southMain_3" },
+        P13: { trunk: "southMain_3", legs: ["southMain_4", "P13P14_1"], normal: "southMain_4" },
         P14: { trunk: "southLead_1", legs: ["P13P14_4", "l1_9"], normal: "P13P14_4" },
         P15: { trunk: "southLead_2", legs: ["sm26_1", "southLead_3"], normal: "southLead_3" },
         P16: { trunk: "yard4_15", legs: ["yard4_14", "yard3_7"], normal: "yard4_14" },
@@ -3807,16 +3824,16 @@
         P59: { trunk: "l2_4", legs: ["l2_3", "l3_10"], normal: "l2_3" },
         P60: { trunk: "syApproach_4", legs: ["P60P61_1", "s1_1"], normal: "s1_1" },
         P61: { trunk: "P60P61_2", legs: ["P61P63_1", "s2_1"], normal: "s2_1" },
-        P62: { trunk: "southMain_4", legs: ["southMain_3", "crossover_5"], normal: "southMain_3" },
+        P62: { trunk: "southMain_5", legs: ["southMain_4", "crossover_5"], normal: "southMain_4" },
         P63: { trunk: "P61P63_2", legs: ["s3_1", "s4_1"], normal: "s4_1" },
-        P64: { trunk: "southMain_6", legs: ["l2_8", "southMain_5"], normal: "southMain_5" },
+        P64: { trunk: "southMain_7", legs: ["l2_8", "southMain_6"], normal: "southMain_6" },
         P65: { trunk: "P65P66_1", legs: ["s3_7", "s4_5"], normal: "s4_5" },
         P66: { trunk: "P66P67_1", legs: ["s2_7", "P65P66_2"], normal: "P65P66_2" },
         P67: { trunk: "P67P68_1", legs: ["s1_4", "P66P67_2"], normal: "P66P67_2" },
         P68: { trunk: "main_7", legs: ["main_6", "P67P68_5"], normal: "main_6" },
         P69: { trunk: "main_8", legs: ["sm27_1", "main_9"], normal: "main_9" },
         P70: { trunk: "main_10", legs: ["eastCrossover_1", "main_11"], normal: "main_11" },
-        P71: { trunk: "southMain_7", legs: ["southMain_6", "eastCrossover_3"], normal: "southMain_6" },
+        P71: { trunk: "southMain_8", legs: ["southMain_7", "eastCrossover_3"], normal: "southMain_7" },
       };
       // Ends of track where the line runs on beyond the map: no buffer stop.
       const MAP_EDGES = ["mainWestEnd", "mainEastEnd", "southMainWestEnd", "southMainEastEnd", "sm26End", "sm27End", "yard2End"];
@@ -4627,28 +4644,48 @@
     const g = TRACK_GEOM[INDUSTRIES[ind].track], lo = n ? n - 1 : 0, hi = n || INDUSTRY_SPOTS;
     return { near: g.length - SET_BACK - hi * SPOT_LENGTH, far: g.length - SET_BACK - lo * SPOT_LENGTH };
   }
-  // The fouling points: the last metre near the switch where another track
-  // comes within FOULING_CLEARANCE, measured against points every metre
-  // along every other segment. A track whose far end is a switch too (a
-  // through track) has one there, `endFouling` metres short of that end,
-  // which a cut set or an arrival stopping there stands clear of (#336).
-  {
-    const samples = [];
-    for (const seg in SEGMENTS) for (let s = 0, len = segmentLength(seg); s <= len; s += 1) samples.push({ seg, p: pointOn(seg, s) });
-    for (const id in TRACK_GEOM) {
-      const g = TRACK_GEOM[id], sw = NODES[YARD_TRACKS[id].switch];
-      const near = samples.filter(o => !g.segs[o.seg] && Math.hypot(o.p.x - sw.x, o.p.y - sw.y) < 250);
-      for (let d = 0; d < Math.min(200, g.length); d += 0.5) {
-        const p = trackPoint(id, d);
-        if (near.some(o => Math.hypot(o.p.x - p.x, o.p.y - p.y) < FOULING_CLEARANCE)) g.fouling = d + 0.5;
-      }
-      if (!SWITCHES[g.end]) continue;
-      const end = NODES[g.end], far = samples.filter(o => !g.segs[o.seg] && Math.hypot(o.p.x - end.x, o.p.y - end.y) < 250);
-      for (let d = 0; d < Math.min(200, g.length); d += 0.5) {
-        const p = trackPoint(id, g.length - d);
-        if (far.some(o => Math.hypot(o.p.x - p.x, o.p.y - p.y) < FOULING_CLEARANCE)) g.endFouling = d + 0.5;
+  // A point every metre along every segment, built once from WORLD DATA
+  // and filed by the square SAMPLE_CELL wide it lies in: the track near a
+  // point is then looked for in the point's square and the eight round
+  // it, not along the whole yard (#391). A square is wider than
+  // FOULING_CLEARANCE, so those nine hold every sample within it.
+  const SAMPLE_CELL = 2 * FOULING_CLEARANCE, TRACK_SAMPLES = new Map();
+  for (const seg in SEGMENTS) for (let s = 0, len = segmentLength(seg); s <= len; s += 1) {
+    const { x, y } = pointOn(seg, s), cx = Math.floor(x / SAMPLE_CELL), cy = Math.floor(y / SAMPLE_CELL);
+    if (!TRACK_SAMPLES.has(cx)) TRACK_SAMPLES.set(cx, new Map());
+    const column = TRACK_SAMPLES.get(cx);
+    if (!column.has(cy)) column.set(cy, []);
+    column.get(cy).push({ seg, s, x, y });
+  }
+  // Whether `hit` holds for one of the samples within FOULING_CLEARANCE of
+  // the point `p`: it is called with each in turn until it does.
+  function sampleNear(p, hit) {
+    const cx = Math.floor(p.x / SAMPLE_CELL), cy = Math.floor(p.y / SAMPLE_CELL);
+    for (let i = cx - 1; i <= cx + 1; i++) {
+      const column = TRACK_SAMPLES.get(i);
+      if (!column) continue;
+      for (let j = cy - 1; j <= cy + 1; j++) {
+        const cell = column.get(j);
+        if (!cell) continue;
+        for (const o of cell) {
+          const dx = o.x - p.x, dy = o.y - p.y;
+          if (Math.abs(dx) < FOULING_CLEARANCE && Math.abs(dy) < FOULING_CLEARANCE && Math.hypot(dx, dy) < FOULING_CLEARANCE && hit(o)) return true;
+        }
       }
     }
+    return false;
+  }
+  // The fouling points: the last metre near the switch where another track
+  // comes within FOULING_CLEARANCE, looked for over the track's first
+  // 200 m and measured against the samples of every other segment. A
+  // track whose far end is a switch too (a through track) has one there,
+  // `endFouling` metres short of that end, which a cut set or an arrival
+  // stopping there stands clear of (#336).
+  for (const id in TRACK_GEOM) {
+    const g = TRACK_GEOM[id], reach = Math.min(200, g.length), offTrack = o => !g.segs[o.seg];
+    for (let d = 0; d < reach; d += 0.5) if (sampleNear(trackPoint(id, d), offTrack)) g.fouling = d + 0.5;
+    if (!SWITCHES[g.end]) continue;
+    for (let d = 0; d < reach; d += 0.5) if (sampleNear(trackPoint(id, g.length - d), offTrack)) g.endFouling = d + 0.5;
   }
   // The yard track a segment belongs to, or what PLACES calls it, by id.
   const TRACK_OF = {}, PLACE_OF = {};
@@ -6588,7 +6625,9 @@
   // head stops (`stand`), its middle abreast the station on its route's
   // stand track (the main if none), kept on that track, and on a yard
   // track clear of its fouling points at both ends (Palmira's crude on S4,
-  // #381), so it blocks no other track while it stands; the authorities
+  // #381), so it blocks no other track while it stands, and inside the
+  // shunting-limit boards where its path starts or ends at the map's edge
+  // (#385), so all of it stands on the map; the authorities
   // its whole path needs (`all`), its way in to the stand (`before`) and
   // its path on from there (`after`); its stretches of running track
   // (`running`), where it may run at line speed; and its run over the map,
@@ -6613,10 +6652,11 @@
         const outAtEnd = g && leg.nodes[g.end] >= b - EPS;
         const clearOut = g ? Math.max(ROAD_STAND_CLEAR, outAtEnd ? g.endFouling : g.fouling) : ROAD_STAND_CLEAR;
         const clearIn = g ? (outAtEnd ? g.fouling : g.endFouling) : 0;
+        const lo = Math.max(a + clearIn, MAP_EDGES.includes(leg.from) ? EDGE_BOARD_DISTANCE : -Infinity);
+        const hi = Math.min(b - clearOut, MAP_EDGES.includes(leg.end) ? leg.length - EDGE_BOARD_DISTANCE : Infinity);
         let mid = a, best = Infinity;
         for (let d = a; d <= b; d += 1) { const q = pointAt(leg, d), x = pointOn(q.seg, q.s).x; if (Math.abs(x - STATION.x) < best) { best = Math.abs(x - STATION.x); mid = d; } }
-        stand = { head: Math.max(a + clearIn + len, Math.min(b - clearOut, mid + len / 2)), seconds: standSeconds(tt), track,
-                  fits: len <= b - a - clearOut - clearIn };
+        stand = { head: Math.max(lo + len, Math.min(hi, mid + len / 2)), seconds: standSeconds(tt), track, fits: len <= hi - lo };
       }
     }
     const running = [];
@@ -6631,18 +6671,21 @@
     const path = { leg, lie, len, stand, running, all: authsOf(leg.pieces), before: authsOf(before), after: authsOf(after) };
     // Its run: in as fast as it may (throughCap()) with its head `len` in
     // from the edge, to its stand, then on until its head is `len` past the
-    // far edge.
-    const dt = 0.25;
-    let t = 0, pos = len, v = throughCap(path, len, stand ? stand.head : Infinity), stood = !stand;
+    // far edge. Where its head is and how fast it goes each whole second
+    // into its run (`timeline`, [along, speed]), and when it stops at its stand
+    // (`standFrom`), so a skip can lay it where it would be by then (#383).
+    const dt = 0.25, timeline = [];
+    let t = 0, pos = len, v = throughCap(path, len, stand ? stand.head : Infinity), stood = !stand, standFrom = null;
     for (let n = 0; n < 1e5 && pos < leg.length + len; n++) {
+      while (timeline.length <= t) timeline.push([pos, v]);
       const stop = stood ? Infinity : stand.head;
-      if (!stood && stop - pos <= 0.02) { stood = true; t += stand.seconds; v = 0; continue; }
+      if (!stood && stop - pos <= 0.02) { stood = true; standFrom = t; t += stand.seconds; v = 0; continue; }
       const cap = throughCap(path, pos, stop);
       v = v < cap ? Math.min(cap, v + THROUGH_ACCEL * dt) : cap;
       pos += v * dt;
       t += dt;
     }
-    THROUGH_PATHS[tt.id] = { ...path, time: t };
+    THROUGH_PATHS[tt.id] = { ...path, time: t, timeline, standFrom };
   }
   // The fastest a through train may go with its head `pos` along its path
   // `p`, to stop by `stopAt`: THROUGH_SPEED with all of it on running
@@ -6794,7 +6837,8 @@
   // next), or while one running would be held before it is through; this
   // gives the notice that says so, naming the train and why ("7103
   // waiting: way not clear", "7103 coming in: …" for one still running
-  // in, "… leaving: …" for one gone on from its stand), or null. A train
+  // in held on its way in, "… leaving: …" for one gone on from its stand
+  // or held only on its way on from there, #384), or null. A train
   // waiting on what the player can't clear doesn't refuse it (#292): it
   // stays held through the skip, its whole wait the yard's, and the skip
   // stops when the player can clear it (throughHeldDue()). So does one
@@ -6823,7 +6867,8 @@
       if (unclearable.has(r)) continue;
       const b = yardBlockAhead(r);
       if (!b) continue;
-      const how = !running ? "waiting" : r.stood ? "leaving" : "coming in";
+      // Running in with its way in clear, what holds it is its way on (#384).
+      const how = !running ? "waiting" : r.stood || !yardBlocks(throughBlock(r)) ? "leaving" : "coming in";
       return `${throughEntry(r.tt).number} ${how}: ${heldCause(b).replace(/^./, c => c.toLowerCase())}`;
     }
     return null;
@@ -6872,8 +6917,7 @@
         r.status = "refused";
         r.cause = `Held at ${waitsAt(tt)} by night`;
         setNotice(`${tt.number} held at ${waitsAt(tt)}: night`);
-      } else setNotice(b.authority ? `Clear the ${AUTHORITIES[b.authority].name} for ${throughName(tt)}` : b.way ? `Clear the way for ${throughName(tt)}`
-        : `${throughName(tt)} held for ${roadName(b.road)}`);
+      } else setNotice(clearNotice(tt, b));
     }
     for (const r of state.through) {
       const tt = throughEntry(r.tt), p = pathOf(r);
@@ -6889,6 +6933,7 @@
       if (r.status === "offered" && r.enters <= state.clock) {
         const b = throughBlock(r);
         if (b) holdThrough(r, b);
+        else if (state.clock - r.enters >= 1 && state.clock - r.enters < p.time) runThroughFrom(r, state.clock - r.enters);
         else if (state.clock - r.enters < p.time) runThrough(r, THROUGH_SPEED);
         else { r.status = "gone"; registerThrough(r); }  // passed while the clock skipped
       }
@@ -6899,7 +6944,9 @@
         if (r.heldBy === "through") r.waitOther += wait; else r.waitYard += wait;
         r.checkedAt = state.clock;
         const b = throughBlock(r);
-        if (b) noteHeld(r, b); else goOn(r, tt);
+        if (!b) goOn(r, tt);
+        else if (r.status === "standing") holdAtStand(r, b);
+        else noteHeld(r, b);
       }
     }
     state.through = state.through.filter(r => r.status !== "gone");
@@ -6912,6 +6959,19 @@
     r.heldBy = b.through ? "through" : b.road ? "road" : b.way ? "way" : "authority";
     if (b.through && r.cause) return;
     r.cause = heldCause(b);
+  }
+  // The notice that the yard holds a through train, from its block `b`:
+  // what to clear for it, or the road train it waits for.
+  function clearNotice(tt, b) {
+    return b.authority ? `Clear the ${AUTHORITIES[b.authority].name} for ${throughName(tt)}` : b.way ? `Clear the way for ${throughName(tt)}`
+      : `${throughName(tt)} held for ${roadName(b.road)}`;
+  }
+  // Notes what holds a through train at its stand on its way on, telling
+  // the player when the yard starts holding it, as at its offer (#384).
+  function holdAtStand(r, b) {
+    const was = r.heldBy;
+    noteHeld(r, b);
+    if (yardBlocks(b) && (!was || was === "through")) setNotice(clearNotice(throughEntry(r.tt), b));
   }
   // A through train's way is clear: one held goes on, from the home
   // signal or in at its edge, and one at the station sets off; its wait on
@@ -6950,8 +7010,43 @@
     layThrough(r, inFromEdge(tt.enters, len));
     lockThrough(r);
   }
-  function layThrough(r, at) {
-    const ids = throughIds(r);
+  // A through train that reached its edge `into` seconds ago, over a skip,
+  // with nothing in its way, is laid where its run would have it by now
+  // (#383): running at its speed there, or standing its time at its stand,
+  // so the skip makes it no later than it would have been in play. One past
+  // its stand whose way on isn't clear now stands there, held; the time
+  // skipped since the end of its stand isn't put down to the yard.
+  function runThroughFrom(r, into) {
+    const p = pathOf(r), standTo = p.stand ? p.standFrom + p.stand.seconds : null;
+    let [head, speed] = p.timeline[Math.min(p.timeline.length - 1, Math.floor(into))];
+    const stands = !!p.stand && into >= p.standFrom && (into < standTo || !!throughBlock({ ...r, status: "standing" }));
+    if (stands) { head = p.stand.head; speed = 0; }
+    Object.assign(r, { status: "running", speed, stood: !!p.stand && !stands && into >= p.standFrom });
+    // Its switches are set before it is laid, as at its edge; then it
+    // keeps those ahead of its tail, up to its stand until it has stood.
+    lockThrough(r);
+    // Its head past the far edge, the vehicles wholly beyond it are gone.
+    let ids = throughIds(r);
+    while (ids.length > 1 && head - throughVehicleLength(ids[0]) >= p.leg.length) { head -= throughVehicleLength(ids[0]); ids = ids.slice(1); }
+    const q = pointAt(p.leg, Math.min(head, p.leg.length));
+    layThrough(r, { seg: q.seg, s: q.s, dir: q.travel }, ids);
+    lockThrough(r);
+    if (!stands) return;
+    Object.assign(r, { status: "standing", until: r.enters + standTo, checkedAt: r.enters + standTo });
+    if (r.until > state.clock) return;
+    // Held at its stand since its time, over the skip: what holds it now
+    // (a road train or another through train; the skip stops at its edge
+    // time for one of the player's) may have come after that, so the time
+    // skipped since is noted as a wait that isn't the yard's, and only its
+    // wait from now goes to what holds it.
+    const skipped = state.clock - r.until;
+    r.waited += skipped;
+    r.waitOther += skipped;
+    r.checkedAt = state.clock;
+    holdAtStand(r, throughBlock(r));
+  }
+  const throughVehicleLength = id => VEHICLE_TYPES[throughType(id)].length;
+  function layThrough(r, at, ids = throughIds(r)) {
     for (const id of ids) { addVehicle(id, throughType(id)); state.vehicles[id].run = r.id; }
     layTrain(at.seg, at.s, at.dir, ids);
     r.vehicles = ids;
@@ -7134,21 +7229,21 @@
       seg = sw ? (seg === sw.trunk ? spec.set[node] || null : sw.trunk) : SEGMENTS_AT[node].find(id => id !== seg) || null;
     }
     leg.end = node;
-    const CELL = 8, grid = {};
+    // What fouls it: the samples off it near each metre of it
+    // (sampleNear(), #391), each with the least `along` it was found
+    // from, by segment in SEGMENTS' order.
+    const found = {};
+    let along = 0;
+    const note = o => {
+      if (leg.index[o.seg]) return;
+      const z = found[o.seg] = found[o.seg] || {};
+      if (!(z[o.s] <= along)) z[o.s] = along;
+    };
     for (const p of leg.pieces) for (let d = 0, len = segmentLength(p.seg); d <= len; d += 1) {
-      const q = pointOn(p.seg, p.sense > 0 ? d : len - d), k = `${Math.floor(q.x / CELL)},${Math.floor(q.y / CELL)}`;
-      (grid[k] = grid[k] || []).push({ x: q.x, y: q.y, along: p.from + d });
+      along = p.from + d;
+      sampleNear(pointOn(p.seg, p.sense > 0 ? d : len - d), note);
     }
-    for (const seg in SEGMENTS) {
-      if (leg.index[seg]) continue;
-      for (let s = 0, len = segmentLength(seg); s <= len; s += 1) {
-        const q = pointOn(seg, s), cx = Math.floor(q.x / CELL), cy = Math.floor(q.y / CELL);
-        let best = null;
-        for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const o of grid[`${cx + i},${cy + j}`] || [])
-          if (Math.hypot(o.x - q.x, o.y - q.y) < FOULING_CLEARANCE && (best === null || o.along < best)) best = o.along;
-        if (best !== null) (leg.zone[seg] = leg.zone[seg] || {})[Math.round(s)] = best;
-      }
-    }
+    for (const seg in SEGMENTS) if (found[seg]) leg.zone[seg] = found[seg];
     return leg;
   }
   // How far along `leg` the point `s` on `seg` is (the segment on it), and
@@ -8676,7 +8771,10 @@
   // clockwise on screen, on top of the automatic quarter turn; a two-finger
   // twist sets it and a tap on the north arrow puts it back to 0. It isn't
   // saved, so each session starts from the automatic turn.
-  const camera = { zoom: START_ZOOM, follow: true, cx: 0, cy: 0, map: 0, twist: 0 };
+  // `lead` is how far the view runs ahead of the loco it follows (#407): a
+  // world vector, at most 1 long, in the direction the loco last ran, eased
+  // on the game's clock; `at` is the loco's point and the clock it was taken at.
+  const camera = { zoom: START_ZOOM, follow: true, cx: 0, cy: 0, map: 0, twist: 0, lead: { x: 0, y: 0, at: null } };
   // The north arrow, in the top right corner: its centre from the right
   // and the top, and its size, in CSS px. The switch names, the dev labels
   // and the track discs (#333) keep clear of northArrowBox(), the arrow
@@ -8704,18 +8802,45 @@
   const makeView = (w, h) => camera.map ? makeMapView(w, h) : makePlayView(w, h);
   // Play: the view centres on the camera's point, which stays inside
   // BOUNDS, so the track never leaves the screen. Following, that point is
-  // the loco, in the middle of the screen wherever it stands (#136). The
-  // view turns by `angle`, clockwise on screen: the automatic quarter turn
-  // (−90°, so +x runs up the screen) and the player's twist (#96).
+  // the loco, led toward where it runs (#407): standing, the view holds
+  // where the last run left it. The view turns by `angle`, clockwise on
+  // screen: the automatic quarter turn (−90°, so +x runs up the screen) and
+  // the player's twist (#96).
   function makePlayView(w, h) {
     const turned = yardTurned(w, h), k = ZOOM_LEVELS[camera.zoom];
-    let cx = camera.cx, cy = camera.cy;
-    if (camera.follow) { const p = pointOn(playerLoco().seg, playerLoco().s); cx = p.x; cy = p.y; }
-    cx = Math.max(BOUNDS.minX, Math.min(BOUNDS.maxX, cx));
-    cy = Math.max(BOUNDS.minY, Math.min(BOUNDS.maxY, cy));
     const angle = (turned ? -Math.PI / 2 : 0) + camera.twist;
     // Rounded, so the automatic turns map exactly as before.
     const cos = Math.round(Math.cos(angle) * 1e12) / 1e12, sin = Math.round(Math.sin(angle) * 1e12) / 1e12;
+    const loco = playerLoco(), p = pointOn(loco.seg, loco.s), lead = camera.lead, now = state.clock;
+    // The lead eases toward the way the loco moved since the last view,
+    // while it runs; a jump leaves it be. Worked out in play, followed or
+    // not, so ◎ finds it current. Timed on the game's clock, which moves
+    // only by the fixed steps, so the ease and the move always cover the
+    // same steps whatever the screen's refresh rate, and a pause, a stall
+    // or a hidden tab doesn't move it (#408 review).
+    if (lead.at && now > lead.at.t) {
+      const dt = now - lead.at.t, mx = p.x - lead.at.x, my = p.y - lead.at.y, moved = Math.hypot(mx, my);
+      // More clock than a frame runs (a skip, a load) is a jump too.
+      const run = dt <= STEP_SECONDS * (MAX_STEPS_PER_FRAME + 0.5) && moved <= LOCO_MAX_SPEED * dt * CAMERA_LEAD_JUMP;
+      if (moved > 0 && Math.abs(loco.speed) > CAMERA_LEAD_MOVING && run) {
+        const a = 1 - Math.exp(-dt / CAMERA_LEAD_EASE);
+        lead.x += (mx / moved - lead.x) * a;
+        lead.y += (my / moved - lead.y) * a;
+      }
+    }
+    if (!lead.at || now !== lead.at.t) lead.at = { x: p.x, y: p.y, t: now };
+    let cx = camera.cx, cy = camera.cy;
+    if (camera.follow) {
+      // On screen the lead runs (ux, uy); it reaches CAMERA_LEAD_SHARE of
+      // the way to the screen's edge that way, at any zoom or turn.
+      const ux = lead.x * cos - lead.y * sin, uy = lead.x * sin + lead.y * cos, len = Math.hypot(ux, uy);
+      const edge = len ? Math.min(Math.abs(ux) > 1e-9 ? w / 2 / Math.abs(ux / len) : Infinity,
+                                  Math.abs(uy) > 1e-9 ? h / 2 / Math.abs(uy / len) : Infinity) : 0;
+      const far = CAMERA_LEAD_SHARE * edge / k;
+      cx = p.x + lead.x * far; cy = p.y + lead.y * far;
+    }
+    cx = Math.max(BOUNDS.minX, Math.min(BOUNDS.maxX, cx));
+    cy = Math.max(BOUNDS.minY, Math.min(BOUNDS.maxY, cy));
     return {
       k, turned, angle, cx, cy,
       toScreen: (x, y) => ({ x: w / 2 + ((x - cx) * cos - (y - cy) * sin) * k, y: h / 2 + ((x - cx) * sin + (y - cy) * cos) * k }),
@@ -8726,8 +8851,11 @@
     };
   }
   // The Map, kept clear of the buttons and the clock: MAP_INSET is the room
-  // left at the top, right, bottom and left, in CSS px.
-  const MAP_INSET = { top: 56, right: 16, bottom: 52, left: 52 };
+  // left at the top, right, bottom and left, in CSS px. At the bottom that
+  // is the row of the Engine and Jobs buttons, 52, and the Map's title
+  // above it, MAP_TITLE_LINE (#364).
+  const MAP_TITLE_LINE = 18;   // px; retunable
+  const MAP_INSET = { top: 56, right: 16, bottom: 52 + MAP_TITLE_LINE, left: 52 };
   // Step 3 leaves more room at the sides for the names at the lines' ends.
   const MAP_LABEL_ROOM = 48;
   // Step 3's labels keep off lines: what a px of line under a label costs,
@@ -9765,6 +9893,8 @@
       const j = S(station[0], station[1]);
       // The station's name, and the knot of lines leaving it, are kept clear.
       const placed = [{ x0: j.x - 36, x1: j.x + 36, y0: j.y - 24, y1: j.y + 24, weight: 1 }];
+      // The Map's title is kept clear as an end's dot is (#364).
+      placed.push({ ...mapTitle(), weight: 20 });
       const ends = NETWORK_LINES.map(l => { const [ex, ey] = l.points[l.points.length - 1]; return S(ex, ey); });
       const otherLines = NEIGHBOURS.flatMap(n => n.lines);
       const otherEnds = otherLines.map(l => { const [ex, ey] = l.points[l.points.length - 1]; return S(ex, ey); });
@@ -9877,9 +10007,42 @@
     const lp = pointOn(playerLoco().seg, playerLoco().s), lc = S(lp.x, lp.y);
     ctx.strokeStyle = PALETTE.light; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.arc(lc.x, lc.y, 10, 0, Math.PI * 2); ctx.stroke();
-    ctx.fillStyle = PALETTE.north; ctx.font = "600 12px system-ui, sans-serif";
-    ctx.textAlign = "start"; ctx.textBaseline = "alphabetic";
-    ctx.fillText(`${MAP_TITLES[step]} · ${step} of ${MAP_STEPS}`, 12, screenH - 14);
+    // The title, at the left just above the Engine button, clear of it
+    // (#364), with a halo in the background's colour over any line.
+    // Lined up with the button's left edge, it stays clear of the column
+    // of buttons down the left at any height.
+    const title = mapTitle();
+    ctx.font = MAP_TITLE_FONT; ctx.textAlign = "start"; ctx.textBaseline = "alphabetic";
+    ctx.strokeStyle = PALETTE.bg; ctx.lineWidth = 3; ctx.lineJoin = "round";
+    ctx.strokeText(title.text, title.x0 + 2, title.base);
+    ctx.fillStyle = PALETTE.north; ctx.fillText(title.text, title.x0 + 2, title.base);
+  }
+  const MAP_TITLE_FONT = "600 12px system-ui, sans-serif";
+  // The Map's title: its text, baseline, and box 2 px round, which the
+  // track discs and switch names keep clear of. Worked out once for each
+  // view. Leaves the font as it was.
+  let titleMemo = { view: null, at: null };
+  function mapTitle() {
+    if (titleMemo.view === view) return titleMemo.at;
+    const step = camera.map, text = `${MAP_TITLES[step]} · ${step} of ${MAP_STEPS}`;
+    const eb = engineButtonBox(), base = Math.min(screenH - 14, eb.y0 - 7), font = ctx.font;
+    ctx.font = MAP_TITLE_FONT;
+    const w = ctx.measureText(text).width;
+    ctx.font = font;
+    titleMemo = { view, at: { text, base, x0: eb.x0 - 2, x1: eb.x0 + 2 + w, y0: base - 14, y1: base + 5 } };
+    return titleMemo.at;
+  }
+  // The Engine button's left edge and top on the canvas, read again only
+  // when the screen's size changes, so a frame doesn't force a layout.
+  // Hidden, it is taken as standing below the screen at the left inset.
+  let engineBoxMemo = { key: null, box: null };
+  function engineButtonBox() {
+    const key = `${screenW}x${screenH}`;
+    if (engineBoxMemo.key !== key) {
+      const q = document.getElementById("engineBtn").getBoundingClientRect(), cr = canvas.getBoundingClientRect();
+      engineBoxMemo = { key, box: q.height ? { x0: q.left - cr.left, y0: q.top - cr.top } : { x0: MAP_INSET.left, y0: screenH } };
+    }
+    return engineBoxMemo.box;
   }
 
   // Where a segment leaves switch `id`, as a screen unit vector: 6 m along
@@ -9914,17 +10077,18 @@
   // it could bring it on. A disc under the buttons at the top left, the
   // Jobs button, the arrow to the loco and its distance (#231), Paused,
   // the clock, Skip, an open chip (#258), the notice while it shows, the
-  // north arrow (#333), or one cut off by the screen's top edge (#328),
-  // moves on the same way (#210), or else back toward its fouling point,
-  // and failing a clear spot is left out, so neither half hides the
-  // other. On the Map, where a yard's tracks can be a few px apart (#355),
-  // a disc that finds no spot clear of the discs placed so far is left out
-  // too, rather than lying on one; and where that leaves out an end of a
-  // group of tracks (S1 to S4, F1 to F16, the plain numbers), the discs
-  // are placed again with each group's ends first, kept if that shows
-  // more ends, so a crowded group shows where it starts and stops where
-  // there's room. By track id: the world point `p` and the screen point
-  // `c`, or null where it's left out. Worked out once for each view.
+  // north arrow (#333), the Map's title (#364), or one cut off by the
+  // screen's top edge (#328), moves on the same way (#210), or else back
+  // toward its fouling point, and failing a clear spot is left out, so
+  // neither half hides the other. On the Map, where a yard's tracks can be
+  // a few px apart (#355), a disc that finds no clear spot and would lie
+  // on another disc, or on a switch's dot (#366), is left out too; and
+  // where that leaves out an end of a group of tracks (S1 to S4, F1 to
+  // F16, the plain numbers), the discs are placed again with each group's
+  // ends first, kept if that shows more ends, so a crowded group shows
+  // where it starts and stops where there's room. By track id: the world
+  // point `p` and the screen point `c`, or null where it's left out.
+  // Worked out once for each view.
   const BADGE_PAST = 12;   // m; retunable
   // A group is the tracks whose numbers share the letters before their
   // digits; its ends are its lowest and highest numbers. A track numbered
@@ -9958,7 +10122,8 @@
     // side, is off the screen and stays put (#328).
     const topEdge = { x0: 0, x1: screenW, y0: 0, y1: 0 };
     const buttons = nameButtonBoxes().map((b, i) => i === 0 ? { ...b, x0: 0 } : b)
-      .concat(clockBoxes(), openChipBoxes(), locoArrowBoxes(), pausedBox() || [], noticeBox() || [], northArrowBox(), topEdge);
+      .concat(clockBoxes(), openChipBoxes(), locoArrowBoxes(), pausedBox() || [], noticeBox() || [], northArrowBox(), topEdge,
+        camera.map ? mapTitle() : []);
     const offButtons = c => buttons.every(b => c.x + discR <= b.x0 || c.x - discR >= b.x1 || c.y + discR <= b.y0 || c.y - discR >= b.y1);
     // The targets filed in a grid of `clearance` squares, so a spot is
     // checked only against those in its own square and the eight round it,
@@ -9969,12 +10134,15 @@
       if (!near.has(key)) near.set(key, []);
       near.get(key).push(t);
     }
-    const offTargets = c => {
+    // Clear of them by `room`, which is at most `clearance`; a disc lies
+    // on a target nearer than their two radii.
+    const offTargets = (c, room = clearance) => {
       const i = cell(c.x), j = cell(c.y);
       for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++)
-        for (const t of near.get(a * 1e6 + b) || []) if (Math.hypot(t.x - c.x, t.y - c.y) < clearance) return false;
+        for (const t of near.get(a * 1e6 + b) || []) if (Math.hypot(t.x - c.x, t.y - c.y) < room) return false;
       return true;
     };
+    const onTarget = c => !offTargets(c, switchTargetR() + discR);
     const offScreen = c => c.x + discR < 0 || c.x - discR > screenW || c.y + discR < 0 || c.y - discR > screenH;
     const apart = discR * 2 + 4, pcell = v => Math.floor(v / apart);
     // The discs placed in the order given (#355).
@@ -10013,7 +10181,7 @@
           const p = trackPoint(id, s), c = view.toScreen(p.x, p.y);
           if (fits(c)) { at[id] = { p, c }; found = true; }
         }
-        if (!found && (under || (camera.map && !offPlaced(at[id].c)))) at[id] = null;
+        if (!found && (under || (camera.map && (!offPlaced(at[id].c) || onTarget(at[id].c))))) at[id] = null;
         else file(at[id].c);
       }
       return at;
@@ -10229,10 +10397,10 @@
   // own. A name that would cover a switch target, a track disc, a padlock,
   // a coupling, the north arrow, the arrow to the loco or another name,
   // or sit under the clock, the buttons at the top left, the Jobs
-  // button, an open chip (#173), Paused or the notice showing (#259), is
-  // left out, so a crowded view thins itself; so is one whose switch's
-  // target is wholly off the screen (#232), as it names nothing the player
-  // can see.
+  // button, an open chip (#173), Paused, the notice showing (#259) or the
+  // Map's title (#364), is left out, so a crowded view thins itself; so
+  // is one whose switch's target is wholly off the screen (#232), as it
+  // names nothing the player can see.
   // A taken job's run-round switch is placed first, so it shows if it can.
   function drawSwitchNames() {
     if (camera.map === 3) return;
@@ -10254,6 +10422,7 @@
     }
     for (const id in YARD_TRACKS) if (trackBadges()[id]) keep(trackBadges()[id].c, discR);
     used.push(northArrowBox());
+    if (onMap) used.push(mapTitle());   // #364
     used.push(...nameButtonBoxes(), ...openChipBoxes(), ...locoArrowBoxes());
     const pb = pausedBox(), nb = noticeBox();
     if (pb) used.push(pb);
@@ -12447,18 +12616,25 @@
 
   // The benchmark (index.html?bench, or ?bench=<yard id> for a yard other
   // than the first: #155): fixed scenarios, timed, on a yard of its own.
-  // It plays a fresh yard standing and with the loco under power,
-  // then ages a fresh yard BENCH_DAYS by skipping from event to event,
-  // checking after each skip that the saved cars match STATE (a change
-  // that forgot carsChanged() shows here) and every BENCH_CHECK_EVERY
-  // skips that STATE has no problems, and times the aged yard. Its
+  // It plays a fresh yard standing, drawn at each of BENCH_VIEWS, and with
+  // the loco under power, then ages a fresh yard BENCH_DAYS by skipping
+  // from event to event, checking after each skip that the saved cars
+  // match STATE (a change that forgot carsChanged() shows here) and every
+  // BENCH_CHECK_EVERY skips that STATE has no problems, and times the aged
+  // yard; last, a fresh yard with a through train running (#395). Its
   // result is left on window.switchingBenchResults for
   // .github/scripts/perf_check.py, which holds the budgets and tolerances.
-  // Each timing is a list of runs in ms; a step's is per step. The result
+  // Each timing is a list of runs in ms, each run the mean of the calls
+  // it makes: the page's clock ticks in 0.1 ms, so nothing is timed a call
+  // at a time (#395). `start` is the page's start-up, once. The result
   // names the yard played and every yard in YARDS, so the check can load
-  // the page again for each of the others.
+  // the page again for each of the others, and the views
+  // window.switchingBenchView() can show, so the check can time the real
+  // frame loop on them.
   const BENCH_DAYS = 30;                // about when the cars' histories are full
   const BENCH_CHECK_EVERY = 20;
+  const BENCH_RENDERS = 20;             // render() calls in one timed run
+  const BENCH_THROUGH_DAYS = 2;         // how long the benchmark waits for a through train to run
   // Where the aging yard's loco is parked, by yard: on a short track, clear
   // of the trains that run as the yard ages. At Junín, clear of Retiro's
   // road trains' routes (#78); at Rufino, off the SM-9 lead every train
@@ -12470,34 +12646,54 @@
     rufino: { segment: "yard8_1", s: 20, dir: 1 },
     palmira: { segment: "e4_4", s: 40, dir: 1 },
   };
-  function runBench() {
-    const out = { version: GAME_CONFIG.VERSION, yard: YARD_ID, yards: Object.keys(YARDS),
-                  problems: worldProblems(), timings: {}, scenario: {} };
+  // The views timed, by name, each following the loco: every zoom, and the
+  // Map's first step, the yard (#395). The start view is `zoom${START_ZOOM}`.
+  const BENCH_VIEWS = { ...Object.fromEntries(ZOOM_LEVELS.map((k, zoom) => [`zoom${zoom}`, { zoom, map: 0 }])), map1: { zoom: START_ZOOM, map: 1 } };
+  const benchView = name => Object.assign(camera, BENCH_VIEWS[name], { follow: true });
+  // A yard with a fixed seed, so every load plays the same traffic.
+  const freshYard = () => { const r = Math.random; Math.random = () => 0.5; try { newYard(); } finally { Math.random = r; } };
+  // `started` is the page's start-up in ms (below).
+  function runBench(started) {
+    const out = { version: GAME_CONFIG.VERSION, yard: YARD_ID, yards: Object.keys(YARDS), views: Object.keys(BENCH_VIEWS),
+                  problems: worldProblems(), timings: { start: [started] }, scenario: {} };
     const gc = () => { if (window.gc) window.gc(); };
+    // `runs` runs of `f`, each the mean of the `per` calls `f` makes.
     const timed = (f, runs, per = 1) => {
       const out = [];
       gc();
       for (let i = 0; i < runs; i++) { const t = performance.now(); f(); out.push((performance.now() - t) / per); }
       return out;
     };
-    const steps = n => () => { for (let i = 0; i < n; i++) step(STEP_SECONDS); };
-    // A yard with a fixed seed, so every load plays the same traffic.
-    const freshYard = () => { const r = Math.random; Math.random = () => 0.5; try { newYard(); } finally { Math.random = r; } };
+    const each = (f, n) => () => { for (let i = 0; i < n; i++) f(); };
+    const steps = n => each(() => step(STEP_SECONDS), n);
+    const renders = () => (render(), timed(each(render, BENCH_RENDERS), 10, BENCH_RENDERS));
+    // A fresh yard with its loco parked clear of the trains that run.
+    const parkedYard = () => {
+      freshYard();
+      const park = BENCH_PARKING[YARD_ID];
+      if (park && !Object.prototype.hasOwnProperty.call(SEGMENTS, park.segment)) out.problems.push(`parking segment ${park.segment} doesn't exist`);
+      else if (park) layTrain(park.segment, park.s, park.dir, (detach(PLAYER_LOCO), [PLAYER_LOCO]));
+    };
     try {
       paused = true;
       freshYard();
       out.problems.push(...stateProblems().map(p => `fresh yard: ${p}`));
       out.timings.step = timed(steps(60), 20, 60);
-      out.timings.render = timed(render, 30);
+      out.timings.render = renders();
+      // Every other view: zoomed out costs more than the start view, and
+      // the Map draws the yard its own way.
+      for (const name in BENCH_VIEWS) {
+        if (name === `zoom${START_ZOOM}`) continue;
+        benchView(name);
+        out.timings["render" + name[0].toUpperCase() + name.slice(1)] = renders();
+      }
+      benchView(`zoom${START_ZOOM}`);
       release(); moveReverser(1); moveThrottle(THROTTLE_NOTCHES);
       out.timings.stepMoving = timed(steps(60), 10, 60);
       out.scenario.locoSpeed = +playerLoco().speed.toFixed(2);
       if (!playerLoco().speed) out.problems.push("the loco didn't move under power");
 
-      freshYard();
-      const park = BENCH_PARKING[YARD_ID];
-      if (park && !Object.prototype.hasOwnProperty.call(SEGMENTS, park.segment)) out.problems.push(`aging: parking segment ${park.segment} doesn't exist`);
-      else if (park) layTrain(park.segment, park.s, park.dir, (detach(PLAYER_LOCO), [PLAYER_LOCO]));
+      parkedYard();
       const start = state.clock;
       let skips = 0, skipMs = 0;
       while (state.clock < start + BENCH_DAYS * DAY) {
@@ -12512,12 +12708,39 @@
       }
       out.problems.push(...stateProblems().map(p => `aged yard: ${p}`));
       out.timings.skip = [skipMs / skips];
-      out.timings.save = timed(saveYard, 30);
-      out.timings.saveAll = timed(() => saveYard(true), 10);
-      out.timings.renderAged = timed(render, 30);
+      out.timings.save = timed(each(saveYard, 20), 10, 20);
+      out.timings.saveAll = timed(each(() => saveYard(true), 5), 6, 5);
+      out.timings.renderAged = renders();
       out.scenario.skips = skips;
       out.scenario.cars = Object.keys(state.cars).length + Object.keys(state.pool).length;
       out.scenario.savedKB = Math.round(((localStorage.getItem(SAVE_KEY) || "").length + (localStorage.getItem(CARS_KEY) || "").length) / 1024);
+
+      // A through train running, in a yard that has them: a fresh yard
+      // skipped from event to event to the first one offered with its way
+      // clear, on to the last ten-minute mark before it reaches the map,
+      // then stepped until it is laid and runs. A skip to that mark refused
+      // costs only the steps in its place.
+      if (THROUGH_TIMETABLE.length) {
+        parkedYard();
+        const until = state.clock + BENCH_THROUGH_DAYS * DAY;
+        let r, refused = false;
+        while (!(r = state.through.find(r => r.status === "offered" && !throughBlock(r))) && state.clock < until) {
+          const e = eventsAhead()[0];
+          if (!e || !skipTo(e.at)) { refused = true; out.problems.push(`through train: the skip at day ${(state.clock / DAY).toFixed(2)} was refused`); break; }
+        }
+        if (r) {
+          const mark = Math.floor(r.enters / SKIP_MARK_SECONDS) * SKIP_MARK_SECONDS;
+          if (mark > state.clock) skipTo(mark);
+          for (let n = Math.ceil((r.enters - state.clock) / STEP_SECONDS) + 1; n > 0 && r.status === "offered"; n--) step(STEP_SECONDS);
+        }
+        if (refused) { /* said above */ }
+        else if (!r || r.status !== "running") out.problems.push(`through train: none ran within ${BENCH_THROUGH_DAYS} days`);
+        else {
+          out.scenario.throughVehicles = r.vehicles.length;
+          out.timings.stepThrough = timed(steps(60), 20, 60);
+          if (r.status !== "running") out.problems.push(`through train: ${throughEntry(r.tt).number} didn't keep running while timed`);
+        }
+      }
     } catch (e) {
       out.error = String(e && e.stack || e);
     } finally {
@@ -12526,13 +12749,35 @@
     window.switchingBenchResults = out;
     const med = a => [...a].sort((x, y) => x - y)[a.length >> 1];
     const pre = document.createElement("pre");
-    pre.style.cssText = "position:fixed;inset:0;margin:0;padding:16px;overflow:auto;white-space:pre-wrap;background:#000d;color:#ecebe7;font:12px/1.4 monospace;z-index:9";
+    pre.style.cssText = "position:fixed;inset:0;margin:0;padding:16px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:#000d;color:#ecebe7;font:12px/1.4 monospace;z-index:9";
     pre.textContent = [`Benchmark, v${out.version}, ${YARD_NAME}`, out.error ? `Failed: ${out.error}` : "",
       ...Object.entries(out.timings).map(([k, v]) => `${k.padEnd(12)} ${med(v).toFixed(3)} ms (median of ${v.length})`),
       `scenario     ${JSON.stringify(out.scenario)}`, `problems     ${out.problems.length}`, ...out.problems].join("\n");
     document.body.appendChild(pre);
+    // For the check's frame timings (#395): the game as it plays, a fresh
+    // yard running on the real loop at one of BENCH_VIEWS, with the result
+    // taken off the screen. The check times the frames from outside, where
+    // the browser's style, layout and drawing count as well as the script.
+    window.switchingBenchView = name => {
+      if (!Object.prototype.hasOwnProperty.call(BENCH_VIEWS, name)) return false;
+      pre.remove();
+      freshYard();
+      benchView(name);
+      paused = false;
+      return true;
+    };
   }
-  if (BENCH) setTimeout(runBench, 0);
+  // The benchmark starts after the first frame drawn at the screen's size
+  // (the canvas has none until the first layout), so on a page that is
+  // showing. The page's start-up is timed to there (#395): from the page
+  // read, through the script, to the end of that frame's script; this
+  // callback runs after the loop's own.
+  function benchAtFirstFrame() {
+    if (screenW <= 1) { requestAnimationFrame(benchAtFirstFrame); return; }
+    const nav = performance.getEntriesByType("navigation")[0], started = performance.now() - (nav ? nav.responseEnd : 0);
+    setTimeout(() => runBench(started), 0);
+  }
+  if (BENCH) requestAnimationFrame(benchAtFirstFrame);
 
   // Exposed for testing in a browser console or headless check.
   // The traffic plan as it stands, for checking by hand (#50): each

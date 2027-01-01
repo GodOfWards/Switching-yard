@@ -197,7 +197,10 @@
   // clockwise on screen, on top of the automatic quarter turn; a two-finger
   // twist sets it and a tap on the north arrow puts it back to 0. It isn't
   // saved, so each session starts from the automatic turn.
-  const camera = { zoom: START_ZOOM, follow: true, cx: 0, cy: 0, map: 0, twist: 0 };
+  // `lead` is how far the view runs ahead of the loco it follows (#407): a
+  // world vector, at most 1 long, in the direction the loco last ran, eased
+  // on the game's clock; `at` is the loco's point and the clock it was taken at.
+  const camera = { zoom: START_ZOOM, follow: true, cx: 0, cy: 0, map: 0, twist: 0, lead: { x: 0, y: 0, at: null } };
   // The north arrow, in the top right corner: its centre from the right
   // and the top, and its size, in CSS px. The switch names, the dev labels
   // and the track discs (#333) keep clear of northArrowBox(), the arrow
@@ -225,18 +228,45 @@
   const makeView = (w, h) => camera.map ? makeMapView(w, h) : makePlayView(w, h);
   // Play: the view centres on the camera's point, which stays inside
   // BOUNDS, so the track never leaves the screen. Following, that point is
-  // the loco, in the middle of the screen wherever it stands (#136). The
-  // view turns by `angle`, clockwise on screen: the automatic quarter turn
-  // (−90°, so +x runs up the screen) and the player's twist (#96).
+  // the loco, led toward where it runs (#407): standing, the view holds
+  // where the last run left it. The view turns by `angle`, clockwise on
+  // screen: the automatic quarter turn (−90°, so +x runs up the screen) and
+  // the player's twist (#96).
   function makePlayView(w, h) {
     const turned = yardTurned(w, h), k = ZOOM_LEVELS[camera.zoom];
-    let cx = camera.cx, cy = camera.cy;
-    if (camera.follow) { const p = pointOn(playerLoco().seg, playerLoco().s); cx = p.x; cy = p.y; }
-    cx = Math.max(BOUNDS.minX, Math.min(BOUNDS.maxX, cx));
-    cy = Math.max(BOUNDS.minY, Math.min(BOUNDS.maxY, cy));
     const angle = (turned ? -Math.PI / 2 : 0) + camera.twist;
     // Rounded, so the automatic turns map exactly as before.
     const cos = Math.round(Math.cos(angle) * 1e12) / 1e12, sin = Math.round(Math.sin(angle) * 1e12) / 1e12;
+    const loco = playerLoco(), p = pointOn(loco.seg, loco.s), lead = camera.lead, now = state.clock;
+    // The lead eases toward the way the loco moved since the last view,
+    // while it runs; a jump leaves it be. Worked out in play, followed or
+    // not, so ◎ finds it current. Timed on the game's clock, which moves
+    // only by the fixed steps, so the ease and the move always cover the
+    // same steps whatever the screen's refresh rate, and a pause, a stall
+    // or a hidden tab doesn't move it (#408 review).
+    if (lead.at && now > lead.at.t) {
+      const dt = now - lead.at.t, mx = p.x - lead.at.x, my = p.y - lead.at.y, moved = Math.hypot(mx, my);
+      // More clock than a frame runs (a skip, a load) is a jump too.
+      const run = dt <= STEP_SECONDS * (MAX_STEPS_PER_FRAME + 0.5) && moved <= LOCO_MAX_SPEED * dt * CAMERA_LEAD_JUMP;
+      if (moved > 0 && Math.abs(loco.speed) > CAMERA_LEAD_MOVING && run) {
+        const a = 1 - Math.exp(-dt / CAMERA_LEAD_EASE);
+        lead.x += (mx / moved - lead.x) * a;
+        lead.y += (my / moved - lead.y) * a;
+      }
+    }
+    if (!lead.at || now !== lead.at.t) lead.at = { x: p.x, y: p.y, t: now };
+    let cx = camera.cx, cy = camera.cy;
+    if (camera.follow) {
+      // On screen the lead runs (ux, uy); it reaches CAMERA_LEAD_SHARE of
+      // the way to the screen's edge that way, at any zoom or turn.
+      const ux = lead.x * cos - lead.y * sin, uy = lead.x * sin + lead.y * cos, len = Math.hypot(ux, uy);
+      const edge = len ? Math.min(Math.abs(ux) > 1e-9 ? w / 2 / Math.abs(ux / len) : Infinity,
+                                  Math.abs(uy) > 1e-9 ? h / 2 / Math.abs(uy / len) : Infinity) : 0;
+      const far = CAMERA_LEAD_SHARE * edge / k;
+      cx = p.x + lead.x * far; cy = p.y + lead.y * far;
+    }
+    cx = Math.max(BOUNDS.minX, Math.min(BOUNDS.maxX, cx));
+    cy = Math.max(BOUNDS.minY, Math.min(BOUNDS.maxY, cy));
     return {
       k, turned, angle, cx, cy,
       toScreen: (x, y) => ({ x: w / 2 + ((x - cx) * cos - (y - cy) * sin) * k, y: h / 2 + ((x - cx) * sin + (y - cy) * cos) * k }),
@@ -247,8 +277,11 @@
     };
   }
   // The Map, kept clear of the buttons and the clock: MAP_INSET is the room
-  // left at the top, right, bottom and left, in CSS px.
-  const MAP_INSET = { top: 56, right: 16, bottom: 52, left: 52 };
+  // left at the top, right, bottom and left, in CSS px. At the bottom that
+  // is the row of the Engine and Jobs buttons, 52, and the Map's title
+  // above it, MAP_TITLE_LINE (#364).
+  const MAP_TITLE_LINE = 18;   // px; retunable
+  const MAP_INSET = { top: 56, right: 16, bottom: 52 + MAP_TITLE_LINE, left: 52 };
   // Step 3 leaves more room at the sides for the names at the lines' ends.
   const MAP_LABEL_ROOM = 48;
   // Step 3's labels keep off lines: what a px of line under a label costs,
@@ -1286,6 +1319,8 @@
       const j = S(station[0], station[1]);
       // The station's name, and the knot of lines leaving it, are kept clear.
       const placed = [{ x0: j.x - 36, x1: j.x + 36, y0: j.y - 24, y1: j.y + 24, weight: 1 }];
+      // The Map's title is kept clear as an end's dot is (#364).
+      placed.push({ ...mapTitle(), weight: 20 });
       const ends = NETWORK_LINES.map(l => { const [ex, ey] = l.points[l.points.length - 1]; return S(ex, ey); });
       const otherLines = NEIGHBOURS.flatMap(n => n.lines);
       const otherEnds = otherLines.map(l => { const [ex, ey] = l.points[l.points.length - 1]; return S(ex, ey); });
@@ -1398,9 +1433,42 @@
     const lp = pointOn(playerLoco().seg, playerLoco().s), lc = S(lp.x, lp.y);
     ctx.strokeStyle = PALETTE.light; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.arc(lc.x, lc.y, 10, 0, Math.PI * 2); ctx.stroke();
-    ctx.fillStyle = PALETTE.north; ctx.font = "600 12px system-ui, sans-serif";
-    ctx.textAlign = "start"; ctx.textBaseline = "alphabetic";
-    ctx.fillText(`${MAP_TITLES[step]} · ${step} of ${MAP_STEPS}`, 12, screenH - 14);
+    // The title, at the left just above the Engine button, clear of it
+    // (#364), with a halo in the background's colour over any line.
+    // Lined up with the button's left edge, it stays clear of the column
+    // of buttons down the left at any height.
+    const title = mapTitle();
+    ctx.font = MAP_TITLE_FONT; ctx.textAlign = "start"; ctx.textBaseline = "alphabetic";
+    ctx.strokeStyle = PALETTE.bg; ctx.lineWidth = 3; ctx.lineJoin = "round";
+    ctx.strokeText(title.text, title.x0 + 2, title.base);
+    ctx.fillStyle = PALETTE.north; ctx.fillText(title.text, title.x0 + 2, title.base);
+  }
+  const MAP_TITLE_FONT = "600 12px system-ui, sans-serif";
+  // The Map's title: its text, baseline, and box 2 px round, which the
+  // track discs and switch names keep clear of. Worked out once for each
+  // view. Leaves the font as it was.
+  let titleMemo = { view: null, at: null };
+  function mapTitle() {
+    if (titleMemo.view === view) return titleMemo.at;
+    const step = camera.map, text = `${MAP_TITLES[step]} · ${step} of ${MAP_STEPS}`;
+    const eb = engineButtonBox(), base = Math.min(screenH - 14, eb.y0 - 7), font = ctx.font;
+    ctx.font = MAP_TITLE_FONT;
+    const w = ctx.measureText(text).width;
+    ctx.font = font;
+    titleMemo = { view, at: { text, base, x0: eb.x0 - 2, x1: eb.x0 + 2 + w, y0: base - 14, y1: base + 5 } };
+    return titleMemo.at;
+  }
+  // The Engine button's left edge and top on the canvas, read again only
+  // when the screen's size changes, so a frame doesn't force a layout.
+  // Hidden, it is taken as standing below the screen at the left inset.
+  let engineBoxMemo = { key: null, box: null };
+  function engineButtonBox() {
+    const key = `${screenW}x${screenH}`;
+    if (engineBoxMemo.key !== key) {
+      const q = document.getElementById("engineBtn").getBoundingClientRect(), cr = canvas.getBoundingClientRect();
+      engineBoxMemo = { key, box: q.height ? { x0: q.left - cr.left, y0: q.top - cr.top } : { x0: MAP_INSET.left, y0: screenH } };
+    }
+    return engineBoxMemo.box;
   }
 
   // Where a segment leaves switch `id`, as a screen unit vector: 6 m along
@@ -1435,17 +1503,18 @@
   // it could bring it on. A disc under the buttons at the top left, the
   // Jobs button, the arrow to the loco and its distance (#231), Paused,
   // the clock, Skip, an open chip (#258), the notice while it shows, the
-  // north arrow (#333), or one cut off by the screen's top edge (#328),
-  // moves on the same way (#210), or else back toward its fouling point,
-  // and failing a clear spot is left out, so neither half hides the
-  // other. On the Map, where a yard's tracks can be a few px apart (#355),
-  // a disc that finds no spot clear of the discs placed so far is left out
-  // too, rather than lying on one; and where that leaves out an end of a
-  // group of tracks (S1 to S4, F1 to F16, the plain numbers), the discs
-  // are placed again with each group's ends first, kept if that shows
-  // more ends, so a crowded group shows where it starts and stops where
-  // there's room. By track id: the world point `p` and the screen point
-  // `c`, or null where it's left out. Worked out once for each view.
+  // north arrow (#333), the Map's title (#364), or one cut off by the
+  // screen's top edge (#328), moves on the same way (#210), or else back
+  // toward its fouling point, and failing a clear spot is left out, so
+  // neither half hides the other. On the Map, where a yard's tracks can be
+  // a few px apart (#355), a disc that finds no clear spot and would lie
+  // on another disc, or on a switch's dot (#366), is left out too; and
+  // where that leaves out an end of a group of tracks (S1 to S4, F1 to
+  // F16, the plain numbers), the discs are placed again with each group's
+  // ends first, kept if that shows more ends, so a crowded group shows
+  // where it starts and stops where there's room. By track id: the world
+  // point `p` and the screen point `c`, or null where it's left out.
+  // Worked out once for each view.
   const BADGE_PAST = 12;   // m; retunable
   // A group is the tracks whose numbers share the letters before their
   // digits; its ends are its lowest and highest numbers. A track numbered
@@ -1479,7 +1548,8 @@
     // side, is off the screen and stays put (#328).
     const topEdge = { x0: 0, x1: screenW, y0: 0, y1: 0 };
     const buttons = nameButtonBoxes().map((b, i) => i === 0 ? { ...b, x0: 0 } : b)
-      .concat(clockBoxes(), openChipBoxes(), locoArrowBoxes(), pausedBox() || [], noticeBox() || [], northArrowBox(), topEdge);
+      .concat(clockBoxes(), openChipBoxes(), locoArrowBoxes(), pausedBox() || [], noticeBox() || [], northArrowBox(), topEdge,
+        camera.map ? mapTitle() : []);
     const offButtons = c => buttons.every(b => c.x + discR <= b.x0 || c.x - discR >= b.x1 || c.y + discR <= b.y0 || c.y - discR >= b.y1);
     // The targets filed in a grid of `clearance` squares, so a spot is
     // checked only against those in its own square and the eight round it,
@@ -1490,12 +1560,15 @@
       if (!near.has(key)) near.set(key, []);
       near.get(key).push(t);
     }
-    const offTargets = c => {
+    // Clear of them by `room`, which is at most `clearance`; a disc lies
+    // on a target nearer than their two radii.
+    const offTargets = (c, room = clearance) => {
       const i = cell(c.x), j = cell(c.y);
       for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++)
-        for (const t of near.get(a * 1e6 + b) || []) if (Math.hypot(t.x - c.x, t.y - c.y) < clearance) return false;
+        for (const t of near.get(a * 1e6 + b) || []) if (Math.hypot(t.x - c.x, t.y - c.y) < room) return false;
       return true;
     };
+    const onTarget = c => !offTargets(c, switchTargetR() + discR);
     const offScreen = c => c.x + discR < 0 || c.x - discR > screenW || c.y + discR < 0 || c.y - discR > screenH;
     const apart = discR * 2 + 4, pcell = v => Math.floor(v / apart);
     // The discs placed in the order given (#355).
@@ -1534,7 +1607,7 @@
           const p = trackPoint(id, s), c = view.toScreen(p.x, p.y);
           if (fits(c)) { at[id] = { p, c }; found = true; }
         }
-        if (!found && (under || (camera.map && !offPlaced(at[id].c)))) at[id] = null;
+        if (!found && (under || (camera.map && (!offPlaced(at[id].c) || onTarget(at[id].c))))) at[id] = null;
         else file(at[id].c);
       }
       return at;
@@ -1750,10 +1823,10 @@
   // own. A name that would cover a switch target, a track disc, a padlock,
   // a coupling, the north arrow, the arrow to the loco or another name,
   // or sit under the clock, the buttons at the top left, the Jobs
-  // button, an open chip (#173), Paused or the notice showing (#259), is
-  // left out, so a crowded view thins itself; so is one whose switch's
-  // target is wholly off the screen (#232), as it names nothing the player
-  // can see.
+  // button, an open chip (#173), Paused, the notice showing (#259) or the
+  // Map's title (#364), is left out, so a crowded view thins itself; so
+  // is one whose switch's target is wholly off the screen (#232), as it
+  // names nothing the player can see.
   // A taken job's run-round switch is placed first, so it shows if it can.
   function drawSwitchNames() {
     if (camera.map === 3) return;
@@ -1775,6 +1848,7 @@
     }
     for (const id in YARD_TRACKS) if (trackBadges()[id]) keep(trackBadges()[id].c, discR);
     used.push(northArrowBox());
+    if (onMap) used.push(mapTitle());   // #364
     used.push(...nameButtonBoxes(), ...openChipBoxes(), ...locoArrowBoxes());
     const pb = pausedBox(), nb = noticeBox();
     if (pb) used.push(pb);
