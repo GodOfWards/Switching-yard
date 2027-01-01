@@ -133,7 +133,7 @@ FRAME_COMPARED = "frameTask"
 # a count for the last two. Set for #395 a little above v0.44.0's dearest
 # yard, like the budgets above, to come down as #390 and #393 land: the
 # HUD's writes are the one style recalculation and one layout a frame.
-FRAME_BUDGET = {"frameTask": 16, "frameScript": 6, "frameStyle": 1, "frameLayout": 1,
+FRAME_BUDGET = {"frameTask": 16, "frameScript": 5, "frameStyle": 0.3, "frameLayout": 0.6,
                 "frameRecalcs": 1.1, "frameLayouts": 1.1}
 
 # The benchmark's timings, in report order, with what each times. A family

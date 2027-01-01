@@ -351,7 +351,7 @@
     window.switchingBenchResults = out;
     const med = a => [...a].sort((x, y) => x - y)[a.length >> 1];
     const pre = document.createElement("pre");
-    pre.style.cssText = "position:fixed;inset:0;margin:0;padding:16px;overflow:auto;white-space:pre-wrap;background:#000d;color:#ecebe7;font:12px/1.4 monospace;z-index:9";
+    pre.style.cssText = "position:fixed;inset:0;margin:0;padding:16px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:#000d;color:#ecebe7;font:12px/1.4 monospace;z-index:9";
     pre.textContent = [`Benchmark, v${out.version}, ${YARD_NAME}`, out.error ? `Failed: ${out.error}` : "",
       ...Object.entries(out.timings).map(([k, v]) => `${k.padEnd(12)} ${med(v).toFixed(3)} ms (median of ${v.length})`),
       `scenario     ${JSON.stringify(out.scenario)}`, `problems     ${out.problems.length}`, ...out.problems].join("\n");
