@@ -9,6 +9,14 @@ Newest first. One entry per version bump.
   of work before its first frame where it took nearly four, on a desktop;
   a phone is several times slower. Nothing in play changes (#391).
 
+## 0.44.2
+
+**Fixed**
+- The Map's title reads whole: it sits just above the Engine button,
+  lined up with it, instead of under it (#364).
+- On the Map's yard step, a track number no longer covers a switch's
+  dot: where there's no clear spot for it, it's left out (#366).
+
 ## 0.44.1
 
 **Fixed**
