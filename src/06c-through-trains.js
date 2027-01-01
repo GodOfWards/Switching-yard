@@ -463,8 +463,8 @@
   // with nothing in its way, is laid where its run would have it by now
   // (#383): running at its speed there, or standing its time at its stand,
   // so the skip makes it no later than it would have been in play. One past
-  // its stand whose way on isn't clear stands there, held from the end of
-  // its time, as it would have been.
+  // its stand whose way on isn't clear now stands there, held; the time
+  // skipped since the end of its stand isn't put down to the yard.
   function runThroughFrom(r, into) {
     const p = pathOf(r), standTo = p.stand ? p.standFrom + p.stand.seconds : null;
     let [head, speed] = p.timeline[Math.min(p.timeline.length - 1, Math.floor(into))];
@@ -482,7 +482,17 @@
     lockThrough(r);
     if (!stands) return;
     Object.assign(r, { status: "standing", until: r.enters + standTo, checkedAt: r.enters + standTo });
-    if (r.until <= state.clock) holdAtStand(r, throughBlock(r));   // its wait since then goes to what holds it
+    if (r.until > state.clock) return;
+    // Held at its stand since its time, over the skip: what holds it now
+    // (a road train or another through train; the skip stops at its edge
+    // time for one of the player's) may have come after that, so the time
+    // skipped since is noted as a wait that isn't the yard's, and only its
+    // wait from now goes to what holds it.
+    const skipped = state.clock - r.until;
+    r.waited += skipped;
+    r.waitOther += skipped;
+    r.checkedAt = state.clock;
+    holdAtStand(r, throughBlock(r));
   }
   const throughVehicleLength = id => VEHICLE_TYPES[throughType(id)].length;
   function layThrough(r, at, ids = throughIds(r)) {
