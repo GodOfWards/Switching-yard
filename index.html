@@ -9458,21 +9458,26 @@
   // is moved with it, by under half a canvas px (nudged()): everything
   // else is drawn where the track is, and only the camera is off by that.
   // When the camera has moved past the margin the picture is moved back
-  // under it and only the strips that brings in are drawn. When the
-  // camera has been at rest off a whole px for TRACK_LAYER_REST_FRAMES
-  // frames the picture is drawn again whole, so at rest the view is the
-  // camera's own and the track lies where drawing it straight onto the
-  // yard would put it. Not on the first frame at rest: a screen faster
-  // than the 60 Hz step has frames between steps, three of them at
-  // 240 Hz, on which a camera following the engine hasn't moved. A frame
-  // on which what the track looks like changed (the zoom, the view's
-  // turn, the screen's size, a switch) draws the track straight onto the
-  // yard and the picture is made on the next, so a twist by hand (#96),
-  // which changes it every frame, costs what it did. So does a screen too
-  // big for the picture: TRACK_LAYER_MAX_AREA canvas px, under the 16.7
-  // million an iPhone allows a canvas. Display only. Implementation
-  // choices, retunable.
+  // under it and only the strips that brings in are drawn. A switch
+  // thrown has only the part of the picture it changes drawn again
+  // (thrownBox()); more than TRACK_LAYER_MAX_THROWN at once, as a skip or
+  // a new yard sets them, and the picture is drawn again whole. Where a
+  // canvas px is wider than 1 / TRACK_LAYER_REST_RATIO of a CSS px, so
+  // that half of one can be seen, a camera that has been at rest off a
+  // whole px for TRACK_LAYER_REST_FRAMES frames has the picture drawn
+  // again whole, so at rest the view is the camera's own and the track
+  // lies where drawing it straight onto the yard would put it. Not on the
+  // first frame at rest: a screen faster than the 60 Hz step has frames
+  // between steps, three of them at 240 Hz, on which a camera following
+  // the engine hasn't moved. A frame on which the view's look changed
+  // (the zoom, its turn, the screen's size) draws the track straight onto
+  // the yard and the picture is made on the next, so a twist by hand
+  // (#96), which changes it every frame, costs what it did. So does a
+  // screen too big for the picture: TRACK_LAYER_MAX_AREA canvas px, under
+  // the 16.7 million an iPhone allows a canvas. Display only.
+  // Implementation choices, retunable.
   const TRACK_LAYER_MARGIN = 128, TRACK_LAYER_MAX_AREA = 16e6, TRACK_LAYER_REST_FRAMES = 8;
+  const TRACK_LAYER_REST_RATIO = 2, TRACK_LAYER_MAX_THROWN = 6;
   // `ok` while the picture shows the track as it looks now, drawn with the
   // camera at (cx, cy); `look` is what the track looked like on the last
   // frame, (lastX, lastY) where the camera was then, and `rest` how many
@@ -9486,16 +9491,37 @@
       toScreen: (wx, wy) => { const p = v.toScreen(wx, wy); p.x += x; p.y += y; return p; },
       toWorld: (sx, sy) => v.toWorld(sx - x, sy - y) };
   }
-  // Whether what the track looks like changed since the last frame.
+  // What of the track's look changed since the last frame: true when the
+  // view's did (its zoom or turn, the screen's size), else the switches
+  // thrown since, by id.
   function trackLookChanged() {
-    const L = trackLayer.look;
-    let changed = L.k !== view.k || L.angle !== view.angle || L.w !== screenW || L.h !== screenH || L.ratio !== pixelRatio;
+    const L = trackLayer.look, thrown = [];
+    const all = L.k !== view.k || L.angle !== view.angle || L.w !== screenW || L.h !== screenH || L.ratio !== pixelRatio;
     L.k = view.k; L.angle = view.angle; L.w = screenW; L.h = screenH; L.ratio = pixelRatio;
     for (const id in SWITCHES) {
       const set = state.switches[id].set;
-      if (L.sets[id] !== set) { L.sets[id] = set; changed = true; }
+      if (L.sets[id] !== set) { L.sets[id] = set; thrown.push(id); }
     }
-    return changed;
+    return all || thrown;
+  }
+  // The box of the picture, as [x, y, w, h] in canvas px, that throwing
+  // switch `id` changes the look of, in this view: close in, its legs'
+  // segments whole and a tie's length round them, as a leg's ties are
+  // laid from where its fade ends, so they all move; zoomed out, the
+  // segments it colours (LEG_REACH). `pad`, `lw` and `lh` are the
+  // picture's margin and size.
+  function thrownBox(id, pad, lw, lh) {
+    const close = view.k >= TRACK_DETAIL_K, m = close ? TIE_LENGTH : 0, n = NODES[id];
+    const b = { minX: n.x, maxX: n.x, minY: n.y, maxY: n.y };
+    for (const leg of SWITCHES[id].legs) for (const { seg } of close ? [{ seg: leg }] : LEG_REACH[id][leg].segs) {
+      const s = SEGMENT_BOXES[seg];
+      b.minX = Math.min(b.minX, s.minX - m); b.maxX = Math.max(b.maxX, s.maxX + m); b.minY = Math.min(b.minY, s.minY - m); b.maxY = Math.max(b.maxY, s.maxY + m);
+    }
+    const cs = [[b.minX, b.minY], [b.maxX, b.minY], [b.minX, b.maxY], [b.maxX, b.maxY]].map(([x, y]) => view.toScreen(x, y));
+    const xs = cs.map(p => p.x), ys = cs.map(p => p.y), w = Math.max(3, view.k) + 2;   // the line's width, and its soft edge
+    const px = (v, max) => Math.max(0, Math.min(max, Math.round(v * pixelRatio) + pad));
+    const x0 = px(Math.min(...xs) - w, lw), x1 = px(Math.max(...xs) + w, lw), y0 = px(Math.min(...ys) - w, lh), y1 = px(Math.max(...ys) + w, lh);
+    return [x0, y0, x1 - x0, y1 - y0];
   }
   // The track drawn into its picture in this view, over the box w by h
   // canvas px at (x, y) of it only; `pad` is the picture's margin in
@@ -9518,10 +9544,10 @@
   // drawn on it, from its picture where that can be. It may nudge `view`,
   // so nothing is drawn before it.
   function drawTrackLayer() {
-    const T = trackLayer, changed = trackLookChanged(), r = pixelRatio;
+    const T = trackLayer, thrown = trackLookChanged(), r = pixelRatio;
     const pad = Math.round(TRACK_LAYER_MARGIN * r), lw = canvas.width + 2 * pad, lh = canvas.height + 2 * pad;
     if (!T.canvas) { T.canvas = document.createElement("canvas"); T.ctx = T.canvas.getContext("2d"); }
-    if (changed || !T.ctx || lw * lh > TRACK_LAYER_MAX_AREA) {
+    if (thrown === true || !T.ctx || lw * lh > TRACK_LAYER_MAX_AREA) {
       T.ok = false;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       drawTrackBed(screenWorldBox(CULL_PAD_PX, CULL_PAD_M));
@@ -9532,12 +9558,13 @@
     let dx = 0, dy = 0, x = 0, y = 0;
     T.rest = view.cx === T.lastX && view.cy === T.lastY ? T.rest + 1 : 0;
     if (T.ok) {
-      const c = view.toScreen(T.cx, T.cy), still = T.rest >= TRACK_LAYER_REST_FRAMES;
+      const c = view.toScreen(T.cx, T.cy), still = r < TRACK_LAYER_REST_RATIO && T.rest >= TRACK_LAYER_REST_FRAMES;
       dx = (c.x - screenW / 2) * r; dy = (c.y - screenH / 2) * r;
       x = Math.round(dx); y = Math.round(dy);
-      if ((still && (x !== dx || y !== dy)) || Math.abs(x) >= lw || Math.abs(y) >= lh) T.ok = false;   // at rest, or moved right off it
+      if ((still && (x !== dx || y !== dy)) || Math.abs(x) >= lw || Math.abs(y) >= lh || thrown.length > TRACK_LAYER_MAX_THROWN) T.ok = false;   // at rest, moved right off it, or too much thrown
     }
     T.lastX = view.cx; T.lastY = view.cy;
+    const whole = !T.ok;
     if (!T.ok) {
       if (T.canvas.width !== lw || T.canvas.height !== lh) { T.canvas.width = lw; T.canvas.height = lh; }
       paintTrackLayer(0, 0, lw, lh, pad);
@@ -9557,6 +9584,14 @@
       paintTrackLayer(0, y > 0 ? 0 : lh + y, lw, Math.min(lh, Math.abs(y)), pad);
       T.cx = mid.x; T.cy = mid.y;
       x = y = 0;
+    }
+    if (!whole && thrown.length) {
+      // Drawn in the view the picture is in: this one, moved back by as
+      // far as the picture is copied off its place.
+      const live = view;
+      if (x || y) view = nudged(view, -x / r, -y / r);
+      for (const id of thrown) paintTrackLayer(...thrownBox(id, pad, lw, lh), pad);
+      view = live;
     }
     // The picture covers the yard's canvas, so copying it clears what the
     // last frame drew as well.
