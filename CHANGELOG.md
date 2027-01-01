@@ -2,6 +2,18 @@
 
 Newest first. One entry per version bump.
 
+## 0.44.13
+
+**Changed**
+- Junín's Tracks 4, 5 and 6 run 4.25 m apart, just over FA's usual
+  4.20 m, instead of closing to 3.2 m near their switches (#425).
+
+## 0.44.8
+
+**Fixed**
+- The benchmark page (`index.html?bench=<id>`) lists a problem when the id
+  names no yard, instead of quietly timing the first yard (#400).
+
 ## 0.44.7
 
 **Changed**
