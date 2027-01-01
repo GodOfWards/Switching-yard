@@ -304,14 +304,6 @@
       ready: { text: `${name} · ${late && r.why ? `waits: ${waitText(r)}` : `ready, leaves ${clockText(r.at)}`}`, warn: late && !!yard },
       running: { text: `${name} · ${stopped ? stop : "leaving"}`, warn: stopped } }[r.status];
   }
-  // How the chip says a through train stands, by why it stops, and its
-  // run in to its stand (#143; Palmira's inspections, #381).
-  const STAND_TEXT = {
-    passengers: { at: "at the platform", in: "in to the platform" },
-    crew: { at: "changing crews", in: "in to change crews" },
-    inspection: { at: "at inspection", in: "in for inspection" },
-    crewAndInspection: { at: "crew change and inspection", in: "in for a crew change" },
-  };
   // What the chip says, and whether it warns. `short` names trains by
   // their number alone, for a chip too narrow for their full names (#167).
   function mainChipText(short) {
@@ -337,12 +329,15 @@
       const c = roadChip(road, short) || { text: short ? timetableEntry(road.tt).number : roadName(road) };
       html = c.text; warn = !!c.warn;
     } else if (r) {
-      const at = STAND_TEXT[tt.stand].at;
+      // How it stands (STANDS): only a train that stops gets as far as
+      // standing or running in to its stand; a freight running through
+      // has no stand.
+      const stand = STANDS[tt.stand] || {};
       const toStand = r.status === "running" && THROUGH_PATHS[r.tt].stand && !r.stood;
       html = `${r.status === "standing" || toStand || short ? tt.number : throughName(tt)} · ${r.status === "offered" ? `due ${clockText(r.enters)}` : r.status === "refused" ? `held at ${waitsAt(tt)}`
         : r.status === "held" ? (r.cause || "held").replace(/^H/, "h") : r.status === "standing"
-        ? (state.clock < r.until ? `${at} until ${clockText(r.until)}` : (r.cause || "waiting").replace(/^H/, "h"))
-        : toStand ? STAND_TEXT[tt.stand].in : "passing"}`;
+        ? (state.clock < r.until ? `${stand.at} until ${clockText(r.until)}` : (r.cause || "waiting").replace(/^H/, "h"))
+        : toStand ? stand.in : "passing"}`;
     }
     return { html, warn };
   }

@@ -942,8 +942,9 @@
   // THROUGH_SPEED; held, it stands at the east home signal, HOME_SIGNAL_IN
   // metres in from the map's east edge, or waits off the map at the station
   // behind (always, where a switch stands closer to the edge than that, as
-  // at Palmira: there's no room on the map to stand outside it). The player asks for the main, or a yard's other authority (the
-  // branch at Rufino, #143), for one of AUTHORITY_MINUTES.
+  // at Palmira: there's no room on the map to stand outside it). The
+  // player asks for the main, or a yard's other authority (the branch at
+  // Rufino, #143; each main at Palmira, #381), for one of AUTHORITY_MINUTES.
   // A passenger train gets a conditional line clear only by day (#104;
   // RITO art. 64 d 3): offered outside DAYLIGHT_FROM to DAYLIGHT_TO with the
   // main not clear, it is refused line clear (art. 65) and waits at the
@@ -2645,8 +2646,9 @@
       // Tracks 1, 2 and 10 to 14 really run on west toward the depot; here
       // they end at a buffer where the map is cut, as do the depot lead and
       // spur, all but Track 2, which runs on off the map, as the main does,
-      // for the crude trains that come and go by it (#381). Tracks 3 to 9 keep their west switches, on the west ladder. North of the lead, the spurs' lead
-      // carries the east-end spurs, D1 and D2 (the repair siding, desvío 583,
+      // for the crude trains that come and go by it (#381). Tracks 3 to 9
+      // keep their west switches, on the west ladder. North of the lead, the
+      // spurs' lead carries the east-end spurs, D1 and D2 (the repair siding, desvío 583,
       // its place invented) and E1 to E6. South of the mains, Track L1 runs
       // beside the south main from P10 to P13; the south lead runs on from it
       // to the stub fan F1 to F16, entered from the west, and to the loops L2
@@ -6568,11 +6570,16 @@
   const throughIds = r => throughKinds(throughEntry(r.tt)).map((_, i) => `${r.id}/${i}`);
   const throughType = id => { const [run, i] = id.split("/"); return throughKinds(throughEntry(run.split(".")[0]))[Number(i)]; };
   const throughLength = tt => throughKinds(tt).reduce((sum, type) => sum + VEHICLE_TYPES[type].length, 0);
-  // How long a through train stands, by why it stops (`stand`): for its
-  // passengers, a new crew, inspection (Palmira, #381), or both of those.
-  const STAND_SECONDS = { passengers: PASSENGER_STAND, crew: CREW_CHANGE_STAND, inspection: INSPECTION_STAND,
-                          crewAndInspection: CREW_AND_INSPECTION_STAND };
-  const standSeconds = tt => STAND_SECONDS[tt.stand] || 0;
+  // Why a through train stops (`stand`): for its passengers, a new crew,
+  // inspection (Palmira, #381), or both of those. How long it stands, and
+  // how the main chip says it stands (`at`) and runs in to its stand (`in`).
+  const STANDS = {
+    passengers: { seconds: PASSENGER_STAND, at: "at the platform", in: "in to the platform" },
+    crew: { seconds: CREW_CHANGE_STAND, at: "changing crews", in: "in to change crews" },
+    inspection: { seconds: INSPECTION_STAND, at: "at inspection", in: "in for inspection" },
+    crewAndInspection: { seconds: CREW_AND_INSPECTION_STAND, at: "crew change and inspection", in: "in for a crew change" },
+  };
+  const standSeconds = tt => STANDS[tt.stand] ? STANDS[tt.stand].seconds : 0;
 
   // Each through train's path, by timetable entry, built once from WORLD
   // DATA: its leg (buildLeg()) from its edge, facing switches set as its
@@ -11289,14 +11296,6 @@
       ready: { text: `${name} · ${late && r.why ? `waits: ${waitText(r)}` : `ready, leaves ${clockText(r.at)}`}`, warn: late && !!yard },
       running: { text: `${name} · ${stopped ? stop : "leaving"}`, warn: stopped } }[r.status];
   }
-  // How the chip says a through train stands, by why it stops, and its
-  // run in to its stand (#143; Palmira's inspections, #381).
-  const STAND_TEXT = {
-    passengers: { at: "at the platform", in: "in to the platform" },
-    crew: { at: "changing crews", in: "in to change crews" },
-    inspection: { at: "at inspection", in: "in for inspection" },
-    crewAndInspection: { at: "crew change and inspection", in: "in for a crew change" },
-  };
   // What the chip says, and whether it warns. `short` names trains by
   // their number alone, for a chip too narrow for their full names (#167).
   function mainChipText(short) {
@@ -11322,12 +11321,15 @@
       const c = roadChip(road, short) || { text: short ? timetableEntry(road.tt).number : roadName(road) };
       html = c.text; warn = !!c.warn;
     } else if (r) {
-      const at = STAND_TEXT[tt.stand].at;
+      // How it stands (STANDS): only a train that stops gets as far as
+      // standing or running in to its stand; a freight running through
+      // has no stand.
+      const stand = STANDS[tt.stand] || {};
       const toStand = r.status === "running" && THROUGH_PATHS[r.tt].stand && !r.stood;
       html = `${r.status === "standing" || toStand || short ? tt.number : throughName(tt)} · ${r.status === "offered" ? `due ${clockText(r.enters)}` : r.status === "refused" ? `held at ${waitsAt(tt)}`
         : r.status === "held" ? (r.cause || "held").replace(/^H/, "h") : r.status === "standing"
-        ? (state.clock < r.until ? `${at} until ${clockText(r.until)}` : (r.cause || "waiting").replace(/^H/, "h"))
-        : toStand ? STAND_TEXT[tt.stand].in : "passing"}`;
+        ? (state.clock < r.until ? `${stand.at} until ${clockText(r.until)}` : (r.cause || "waiting").replace(/^H/, "h"))
+        : toStand ? stand.in : "passing"}`;
     }
     return { html, warn };
   }
@@ -12226,7 +12228,7 @@
     for (const tt of THROUGH_TIMETABLE) {
       const name = `through train ${tt.number}`, route = tt.route && THROUGH_ROUTES[tt.route], p = THROUGH_PATHS[tt.id];
       need(!tt.route || route, `${name}: route ${tt.route} doesn't exist`);
-      need(!tt.stand || has(STAND_SECONDS, tt.stand), `${name}: stand ${tt.stand} isn't one of ${Object.keys(STAND_SECONDS).join(", ")}`);
+      need(!tt.stand || has(STANDS, tt.stand), `${name}: stand ${tt.stand} isn't one of ${Object.keys(STANDS).join(", ")}`);
       need(!tt.onDays || tt.onDays.every(d => Number.isInteger(d) && d >= 0 && d < 7), `${name}: onDays aren't days of the week`);
       if (!p) continue;
       need(MAP_EDGES.includes(p.leg.end) && p.leg.end !== THROUGH_EDGES[tt.enters].node, `${name}: its path doesn't reach another edge of the map`);

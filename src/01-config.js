@@ -365,8 +365,9 @@
   // THROUGH_SPEED; held, it stands at the east home signal, HOME_SIGNAL_IN
   // metres in from the map's east edge, or waits off the map at the station
   // behind (always, where a switch stands closer to the edge than that, as
-  // at Palmira: there's no room on the map to stand outside it). The player asks for the main, or a yard's other authority (the
-  // branch at Rufino, #143), for one of AUTHORITY_MINUTES.
+  // at Palmira: there's no room on the map to stand outside it). The
+  // player asks for the main, or a yard's other authority (the branch at
+  // Rufino, #143; each main at Palmira, #381), for one of AUTHORITY_MINUTES.
   // A passenger train gets a conditional line clear only by day (#104;
   // RITO art. 64 d 3): offered outside DAYLIGHT_FROM to DAYLIGHT_TO with the
   // main not clear, it is refused line clear (art. 65) and waits at the

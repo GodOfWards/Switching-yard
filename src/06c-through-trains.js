@@ -59,11 +59,16 @@
   const throughIds = r => throughKinds(throughEntry(r.tt)).map((_, i) => `${r.id}/${i}`);
   const throughType = id => { const [run, i] = id.split("/"); return throughKinds(throughEntry(run.split(".")[0]))[Number(i)]; };
   const throughLength = tt => throughKinds(tt).reduce((sum, type) => sum + VEHICLE_TYPES[type].length, 0);
-  // How long a through train stands, by why it stops (`stand`): for its
-  // passengers, a new crew, inspection (Palmira, #381), or both of those.
-  const STAND_SECONDS = { passengers: PASSENGER_STAND, crew: CREW_CHANGE_STAND, inspection: INSPECTION_STAND,
-                          crewAndInspection: CREW_AND_INSPECTION_STAND };
-  const standSeconds = tt => STAND_SECONDS[tt.stand] || 0;
+  // Why a through train stops (`stand`): for its passengers, a new crew,
+  // inspection (Palmira, #381), or both of those. How long it stands, and
+  // how the main chip says it stands (`at`) and runs in to its stand (`in`).
+  const STANDS = {
+    passengers: { seconds: PASSENGER_STAND, at: "at the platform", in: "in to the platform" },
+    crew: { seconds: CREW_CHANGE_STAND, at: "changing crews", in: "in to change crews" },
+    inspection: { seconds: INSPECTION_STAND, at: "at inspection", in: "in for inspection" },
+    crewAndInspection: { seconds: CREW_AND_INSPECTION_STAND, at: "crew change and inspection", in: "in for a crew change" },
+  };
+  const standSeconds = tt => STANDS[tt.stand] ? STANDS[tt.stand].seconds : 0;
 
   // Each through train's path, by timetable entry, built once from WORLD
   // DATA: its leg (buildLeg()) from its edge, facing switches set as its

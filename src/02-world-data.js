@@ -1594,8 +1594,9 @@
       // Tracks 1, 2 and 10 to 14 really run on west toward the depot; here
       // they end at a buffer where the map is cut, as do the depot lead and
       // spur, all but Track 2, which runs on off the map, as the main does,
-      // for the crude trains that come and go by it (#381). Tracks 3 to 9 keep their west switches, on the west ladder. North of the lead, the spurs' lead
-      // carries the east-end spurs, D1 and D2 (the repair siding, desvío 583,
+      // for the crude trains that come and go by it (#381). Tracks 3 to 9
+      // keep their west switches, on the west ladder. North of the lead, the
+      // spurs' lead carries the east-end spurs, D1 and D2 (the repair siding, desvío 583,
       // its place invented) and E1 to E6. South of the mains, Track L1 runs
       // beside the south main from P10 to P13; the south lead runs on from it
       // to the stub fan F1 to F16, entered from the west, and to the loops L2

@@ -153,7 +153,7 @@
     for (const tt of THROUGH_TIMETABLE) {
       const name = `through train ${tt.number}`, route = tt.route && THROUGH_ROUTES[tt.route], p = THROUGH_PATHS[tt.id];
       need(!tt.route || route, `${name}: route ${tt.route} doesn't exist`);
-      need(!tt.stand || has(STAND_SECONDS, tt.stand), `${name}: stand ${tt.stand} isn't one of ${Object.keys(STAND_SECONDS).join(", ")}`);
+      need(!tt.stand || has(STANDS, tt.stand), `${name}: stand ${tt.stand} isn't one of ${Object.keys(STANDS).join(", ")}`);
       need(!tt.onDays || tt.onDays.every(d => Number.isInteger(d) && d >= 0 && d < 7), `${name}: onDays aren't days of the week`);
       if (!p) continue;
       need(MAP_EDGES.includes(p.leg.end) && p.leg.end !== THROUGH_EDGES[tt.enters].node, `${name}: its path doesn't reach another edge of the map`);
