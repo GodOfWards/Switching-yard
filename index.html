@@ -8708,8 +8708,11 @@
     };
   }
   // The Map, kept clear of the buttons and the clock: MAP_INSET is the room
-  // left at the top, right, bottom and left, in CSS px.
-  const MAP_INSET = { top: 56, right: 16, bottom: 52, left: 52 };
+  // left at the top, right, bottom and left, in CSS px. At the bottom that
+  // is the row of the Engine and Jobs buttons, 52, and the Map's title
+  // above it, MAP_TITLE_LINE (#364).
+  const MAP_TITLE_LINE = 18;   // px; retunable
+  const MAP_INSET = { top: 56, right: 16, bottom: 52 + MAP_TITLE_LINE, left: 52 };
   // Step 3 leaves more room at the sides for the names at the lines' ends.
   const MAP_LABEL_ROOM = 48;
   // Step 3's labels keep off lines: what a px of line under a label costs,
@@ -9725,9 +9728,24 @@
     const lp = pointOn(playerLoco().seg, playerLoco().s), lc = S(lp.x, lp.y);
     ctx.strokeStyle = PALETTE.light; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.arc(lc.x, lc.y, 10, 0, Math.PI * 2); ctx.stroke();
-    ctx.fillStyle = PALETTE.north; ctx.font = "600 12px system-ui, sans-serif";
-    ctx.textAlign = "start"; ctx.textBaseline = "alphabetic";
-    ctx.fillText(`${MAP_TITLES[step]} · ${step} of ${MAP_STEPS}`, 12, screenH - 14);
+    // The title, at the left just above the Engine button, clear of it
+    // (#364), with a halo in the background's colour over any line.
+    const title = `${MAP_TITLES[step]} · ${step} of ${MAP_STEPS}`, ty = Math.min(screenH - 14, engineButtonTop() - 7);
+    ctx.font = "600 12px system-ui, sans-serif"; ctx.textAlign = "start"; ctx.textBaseline = "alphabetic";
+    ctx.strokeStyle = PALETTE.bg; ctx.lineWidth = 3; ctx.lineJoin = "round";
+    ctx.strokeText(title, 12, ty);
+    ctx.fillStyle = PALETTE.north; ctx.fillText(title, 12, ty);
+  }
+  // The Engine button's top on the canvas, read again only when the
+  // screen's size changes, so a frame doesn't force a layout.
+  let engineTopMemo = { key: null, y: 0 };
+  function engineButtonTop() {
+    const key = `${screenW}x${screenH}`;
+    if (engineTopMemo.key !== key) {
+      const q = document.getElementById("engineBtn").getBoundingClientRect();
+      engineTopMemo = { key, y: q.height ? q.top - canvas.getBoundingClientRect().top : screenH };   // hidden: none
+    }
+    return engineTopMemo.y;
   }
 
   // Where a segment leaves switch `id`, as a screen unit vector: 6 m along
@@ -9766,8 +9784,8 @@
   // moves on the same way (#210), or else back toward its fouling point,
   // and failing a clear spot is left out, so neither half hides the
   // other. On the Map, where a yard's tracks can be a few px apart (#355),
-  // a disc that finds no spot clear of the discs placed so far is left out
-  // too, rather than lying on one; and where that leaves out an end of a
+  // a disc that finds no clear spot and would lie on another disc, or on
+  // a switch's dot (#366), is left out too; and where that leaves out an end of a
   // group of tracks (S1 to S4, F1 to F16, the plain numbers), the discs
   // are placed again with each group's ends first, kept if that shows
   // more ends, so a crowded group shows where it starts and stops where
@@ -9817,12 +9835,15 @@
       if (!near.has(key)) near.set(key, []);
       near.get(key).push(t);
     }
-    const offTargets = c => {
+    // Clear of them by `room`, which is at most `clearance`; a disc lies
+    // on a target nearer than their two radii.
+    const offTargets = (c, room = clearance) => {
       const i = cell(c.x), j = cell(c.y);
       for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++)
-        for (const t of near.get(a * 1e6 + b) || []) if (Math.hypot(t.x - c.x, t.y - c.y) < clearance) return false;
+        for (const t of near.get(a * 1e6 + b) || []) if (Math.hypot(t.x - c.x, t.y - c.y) < room) return false;
       return true;
     };
+    const onTarget = c => !offTargets(c, switchTargetR() + discR);
     const offScreen = c => c.x + discR < 0 || c.x - discR > screenW || c.y + discR < 0 || c.y - discR > screenH;
     const apart = discR * 2 + 4, pcell = v => Math.floor(v / apart);
     // The discs placed in the order given (#355).
@@ -9861,7 +9882,7 @@
           const p = trackPoint(id, s), c = view.toScreen(p.x, p.y);
           if (fits(c)) { at[id] = { p, c }; found = true; }
         }
-        if (!found && (under || (camera.map && !offPlaced(at[id].c)))) at[id] = null;
+        if (!found && (under || (camera.map && (!offPlaced(at[id].c) || onTarget(at[id].c))))) at[id] = null;
         else file(at[id].c);
       }
       return at;
