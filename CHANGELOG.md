@@ -2,6 +2,20 @@
 
 Newest first. One entry per version bump.
 
+## 0.44.12
+
+**Changed**
+- The yard draws faster, most of all Rufino and Palmira zoomed in: the
+  track is kept as a picture and drawn again only where a switch is
+  thrown or when the view changes, not on every frame (#390).
+
+## 0.44.7
+
+**Changed**
+- The simulation's step is four to eight times cheaper, so a phone
+  catching up after a stalled frame has far less to do. Nothing plays
+  differently (#392).
+
 ## 0.44.6
 
 **Changed**
