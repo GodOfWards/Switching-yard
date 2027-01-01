@@ -852,21 +852,25 @@
   // else is drawn where the track is, and only the camera is off by that.
   // When the camera has moved past the margin the picture is moved back
   // under it and only the strips that brings in are drawn. When the
-  // camera comes to rest off a whole px the picture is drawn again whole,
-  // so at rest the view is the camera's own and the track lies where
-  // drawing it straight onto the yard would put it. A frame on which what
-  // the track looks like changed (the zoom, the view's turn, the screen's
-  // size, a switch) draws the track straight onto the yard and the
-  // picture is made on the next, so a twist by hand (#96), which changes
-  // it every frame, costs what it did. So does a screen too big for the
-  // picture: TRACK_LAYER_MAX_AREA canvas px, under the 16.7 million an
-  // iPhone allows a canvas. Display only. Implementation choices,
-  // retunable.
-  const TRACK_LAYER_MARGIN = 128, TRACK_LAYER_MAX_AREA = 16e6;
+  // camera has been at rest off a whole px for TRACK_LAYER_REST_FRAMES
+  // frames the picture is drawn again whole, so at rest the view is the
+  // camera's own and the track lies where drawing it straight onto the
+  // yard would put it. Not on the first frame at rest: a screen faster
+  // than the 60 Hz step has frames between steps, three of them at
+  // 240 Hz, on which a camera following the engine hasn't moved. A frame
+  // on which what the track looks like changed (the zoom, the view's
+  // turn, the screen's size, a switch) draws the track straight onto the
+  // yard and the picture is made on the next, so a twist by hand (#96),
+  // which changes it every frame, costs what it did. So does a screen too
+  // big for the picture: TRACK_LAYER_MAX_AREA canvas px, under the 16.7
+  // million an iPhone allows a canvas. Display only. Implementation
+  // choices, retunable.
+  const TRACK_LAYER_MARGIN = 128, TRACK_LAYER_MAX_AREA = 16e6, TRACK_LAYER_REST_FRAMES = 8;
   // `ok` while the picture shows the track as it looks now, drawn with the
   // camera at (cx, cy); `look` is what the track looked like on the last
-  // frame, and (lastX, lastY) where the camera was then.
-  const trackLayer = { canvas: null, ctx: null, ok: false, cx: 0, cy: 0, lastX: null, lastY: null,
+  // frame, (lastX, lastY) where the camera was then, and `rest` how many
+  // frames it has been there since.
+  const trackLayer = { canvas: null, ctx: null, ok: false, cx: 0, cy: 0, lastX: null, lastY: null, rest: 0,
                        look: { k: 0, angle: 0, w: 0, h: 0, ratio: 0, sets: {} } };
   // Play's view `v` moved (x, y) CSS px on the screen, its centre with it.
   function nudged(v, x, y) {
@@ -919,8 +923,9 @@
     // How far the picture has moved on the screen since it was drawn, in
     // canvas px, and the whole px of that.
     let dx = 0, dy = 0, x = 0, y = 0;
+    T.rest = view.cx === T.lastX && view.cy === T.lastY ? T.rest + 1 : 0;
     if (T.ok) {
-      const c = view.toScreen(T.cx, T.cy), still = view.cx === T.lastX && view.cy === T.lastY;
+      const c = view.toScreen(T.cx, T.cy), still = T.rest >= TRACK_LAYER_REST_FRAMES;
       dx = (c.x - screenW / 2) * r; dy = (c.y - screenH / 2) * r;
       x = Math.round(dx); y = Math.round(dy);
       if ((still && (x !== dx || y !== dy)) || Math.abs(x) >= lw || Math.abs(y) >= lh) T.ok = false;   // at rest, or moved right off it
