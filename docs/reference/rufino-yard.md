@@ -231,6 +231,14 @@ ODbL), and prints WORLD DATA's track. It lays track with
     R11's trunk.
   - **Track 3** swings 0.3 m north about R9 at its buffer. Track 4 is
     5.3 m or more away. Tracks 2 and 3 are now 4.21–4.28 m apart.
+  - **The main** west of R12 (2027-01-02, #435) ran 3.6–4.0 m from
+    Track 1 between x = −160 and +80, where the tool's line bent at
+    x = −70 from OSM's west end onto its line through the station. It
+    now runs straight from its west edge, at the same point, to a
+    5610 m curve that joins R12 along the same direction. That moves it
+    up to 0.8 m south, at x = −70, and Track 1 is 4.3 m or more away.
+    Track 1 can't move north instead: Track 2 is 4.0 m from it at the
+    buffer.
 
   **Off OSM.** Tracks 6 and 7 are spaced off the game's Track 5, which
   leaves R2 on the tool's 190 m curve and runs up to 1.76 m north of OSM's
@@ -241,8 +249,8 @@ ODbL), and prints WORLD DATA's track. It lays track with
 
   The 4.25 m spacing is **invented**, drawn to FA's usual 4.20 m (GVO
   3064, **sourced**) with 0.05 m of margin. The 150, 190 and 130 m
-  curves, the one straight per track, R4's move, Track 2's 0.3 m shift
-  and Track 3's swing are **invented** too. Every joint and switch leg
+  curves, the one straight per track, R4's move, Track 2's 0.3 m shift,
+  Track 3's swing and the main's straight are **invented** too. Every joint and switch leg
   stays tangent. Rerunning `tools/rufino_east.py` would undo all of
   this.
 

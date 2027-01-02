@@ -908,8 +908,12 @@
       // game's Track 5, they sit about 1.5–2 m north of OSM's lines (#433).
       // Track 2 is moved 0.3 m toward Track 1 at R11, tapering to nothing at
       // its buffer, on a 130 m curve into R11, and Track 3 is swung 0.3 m
-      // north about R9 at its buffer, so the two are 4.2 m apart. Rerunning
-      // the tool would undo this.
+      // north about R9 at its buffer, so the two are 4.2 m apart. The main
+      // west of R12 runs straight from its west edge to a 5610 m curve into
+      // R12 (#435), not bending at x = −70 as OSM and the tool have it, so
+      // it is 4.3 m or more from Track 1; mainBend1 and mainBend2 stay at
+      // their old x, so a saved vehicle on main_1 to main_3 keeps its place.
+      // Rerunning the tool would undo this.
       //
       // M and R20 are invented, laid by hand, not by the tool (Tom,
       // 2026-12-26, #144): the Minetti mill (Molino Iris, milling 1916–1996)
@@ -928,8 +932,8 @@
       //
       // The yard is turned 14° from east (a bearing of 104°) so the main line
       // lies along x; NORTH is true north on these axes. Coordinates are metres
-      // from the main line abreast of the station building, which stands 32 m
-      // south of it.
+      // from where the main line ran abreast of the station building, which
+      // stands 32 m south of it (the main now crosses x = 0 at y = 0.67, #435).
       const NORTH = { x: -0.242, y: -0.970 };  // unit vector: (−sin 14°, −cos 14°)
       const NODES = {
         depotLeadEnd:   { x: -230, y: -12.76 },
@@ -951,8 +955,8 @@
         yard6Bend2:     { x: -118.72, y: -26.92 },
         yard7Bend1:     { x: -113.82, y: -29.26 },
         yard7Bend2:     { x: -86.6, y: -31.55 },
-        mainBend1:      { x: -70.31, y: 0.32 },
-        mainBend2:      { x: -68.28, y: 0.3 },
+        mainBend1:      { x: -70.31, y: 1.127 },
+        mainBend2:      { x: -68.28, y: 1.114 },
         yard7Bend3:     { x: -40.0, y: -32.11 },
         yard7Bend4:     { x: 19.0, y: -32.81 },
         R4:             { x: 22.0, y: -32.85 },
@@ -1009,12 +1013,12 @@
         R10R11Bend3:    { x: 382.07, y: -14.9 },
         sm10Bend8:      { x: 394.87, y: 2.23 },
         R10R11Bend4:    { x: 397.25, y: -13.38 },
+        mainBend3:      { x: 409.08, y: -2.0 },
         yard2Bend3:     { x: 410.83, y: -10.88 },
         R10R11Bend5:    { x: 422.29, y: -10.23 },
         R11:            { x: 424.01, y: -10.02 },
         sm10Bend9:      { x: 426.17, y: -0.88 },
         R11R13Bend1:    { x: 437.64, y: -8.14 },
-        mainBend3:      { x: 438.63, y: -2.12 },
         R12:            { x: 439.08, y: -2.12 },
         mainBend5:      { x: 440.83, y: -2.12 },
         yard1Bend1:     { x: 450.46, y: -7.08 },
@@ -1079,7 +1083,7 @@
         siding_1:    { a: "sidingEnd", b: "sidingBend1" },
         yard2_1:     { a: "yard2End", b: "yard2Bend1" },
         yard1_1:     { a: "yard1End", b: "yard1Bend1" },
-        main_2:      { a: "mainBend1", b: "mainBend2", r: 300.0 },
+        main_2:      { a: "mainBend1", b: "mainBend2" },
         sm10_2:      { a: "sm10Bend1", b: "R6", r: -190 },
         depotLead_2: { a: "depotLeadBend1", b: "R1", r: -190 },
         siding_2:    { a: "sidingBend1", b: "sidingBend2", r: -300.0 },
@@ -1090,7 +1094,7 @@
         depotLead_3: { a: "R1", b: "depotLeadBend3", r: -451.3 },
         siding_3:    { a: "sidingBend2", b: "sidingBend3" },
         yard2_3:     { a: "yard2Bend2", b: "yard2Bend3" },
-        main_4:      { a: "mainBend3", b: "R12", r: -190 },
+        main_4:      { a: "mainBend3", b: "R12", r: 5610 },
         sm10_4:      { a: "sm10Bend3", b: "R8", r: 284.0 },
         depotLead_4: { a: "depotLeadBend3", b: "R2", r: 930.2 },
         siding_4:    { a: "sidingBend3", b: "sidingBend4", r: -300.0 },
