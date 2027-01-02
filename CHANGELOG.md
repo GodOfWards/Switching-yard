@@ -2,6 +2,12 @@
 
 Newest first. One entry per version bump.
 
+## 0.44.18
+
+**Changed**
+- Junín: Tracks 2 and 3 are 4.28 m or more apart, as FA laid tracks,
+  instead of 3.86 m at their buffers (#429).
+
 ## 0.44.17
 
 **Fixed**
