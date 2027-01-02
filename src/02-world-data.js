@@ -144,6 +144,11 @@
       // side, fan tracks from the turntable side; the numbers and names are the
       // game's, not the railway's. A segment named name_1, name_2... is one of
       // the pieces of that track, numbered from the end nearer the lead.
+      // Tracks 4, 5 and 6 are laid by hand over the tool's output (#425): each
+      // keeps its switch and the direction it leaves on, and curves onto a
+      // line parallel to the main, 4.25 m from the next, just over FA's usual
+      // 4.20 m (GVO 3064). The tool had Tracks 4 and 5 closing to 3.2 m, under
+      // FA's 3.90 m vehicle (RITO art. 411; docs/reference/fa-fouling-clearance.md).
       //
       // The yard is turned 20.6° from east so the main line lies along x; NORTH
       // is true north on these axes. Coordinates are metres from where yard
@@ -204,9 +209,9 @@
         mainEastEnd:        { x: 1800, y: 15.36 },
         mainWestEnd:        { x: -10, y: 6.33 },
         leadEnd:            { x: 800, y: 6.74 },
-        yard5End:           { x: 0, y: -20.18 },
-        yard6End:           { x: 0, y: -24.73 },
-        yard4End:           { x: 0, y: -15.53 },
+        yard5End:           { x: 0, y: -20.25 },
+        yard6End:           { x: 0, y: -24.5 },
+        yard4End:           { x: 0, y: -16.0 },
         yard2End:           { x: 0, y: -7.32 },
         stub2Bend1:         { x: 257.23, y: -29.21 },
         stub2Bend2:         { x: 273.3, y: -30.84 },
@@ -305,9 +310,9 @@
         crossoverBend1:     { x: 741.46, y: 8.64 },
         J8J9Bend1:          { x: 319.57, y: -20.86 },
         J6J9Bend1:          { x: 364.19, y: -16.53 },
-        yard5Bend1:         { x: 324.28, y: -19.51 },
-        yard6Bend1:         { x: 279.1, y: -23.65 },
-        yard4Bend1:         { x: 356.08, y: -16.37 },
+        yard5Bend1:         { x: 310.77, y: -20.25 },
+        yard6Bend1:         { x: 257.55, y: -24.5 },
+        yard4Bend1:         { x: 361.83, y: -16.0 },
         yard2Bend1:         { x: 432.11, y: -6.14 },
         turntableFar:       { x: 340.57, y: -191.73 },
       };
@@ -451,11 +456,11 @@
         J8J9_2:          { a: "J8J9Bend1", b: "J9", r: 957.7 },
         J6J9_1:          { a: "J6", b: "J6J9Bend1", r: -285.1 },
         J6J9_2:          { a: "J6J9Bend1", b: "J9", r: 483.5 },
-        yard5_1:         { a: "J9", b: "yard5Bend1", r: -190 },
+        yard5_1:         { a: "J9", b: "yard5Bend1", r: -306.1 },
         yard5_2:         { a: "yard5Bend1", b: "yard5End" },
-        yard6_1:         { a: "J8", b: "yard6Bend1", r: -190 },
+        yard6_1:         { a: "J8", b: "yard6Bend1", r: -445.3 },
         yard6_2:         { a: "yard6Bend1", b: "yard6End" },
-        yard4_1:         { a: "J6", b: "yard4Bend1", r: -190 },
+        yard4_1:         { a: "J6", b: "yard4Bend1", r: -152.2 },
         yard4_2:         { a: "yard4Bend1", b: "yard4End" },
         yard2_1:         { a: "J3", b: "yard2Bend1", r: -190 },
         yard2_2:         { a: "yard2Bend1", b: "yard2End" },
@@ -551,9 +556,9 @@
         { segment: "lead_10", s: 50, dir: -1, vehicles: [{ id: "loco1", type: "rsd35" }] },
         { segment: "yard1_2", s: 430, dir: 1, vehicles: [{ id: "car1" }, { id: "car2" }] },
         { segment: "yard2_2", s: 370, dir: 1, vehicles: [{ id: "car9" }, { id: "car12" }, { id: "car6" }] },
-        { segment: "yard4_2", s: 290, dir: 1, vehicles: [{ id: "car3" }, { id: "car7" }, { id: "car8" }, { id: "car15" }, { id: "car13" }] },
-        { segment: "yard5_2", s: 260, dir: 1, vehicles: [{ id: "car14" }, { id: "car16" }, { id: "car11" }] },
-        { segment: "yard6_2", s: 220, dir: 1, vehicles: [{ id: "car4" }, { id: "car5" }, { id: "car10" }] },
+        { segment: "yard4_2", s: 295.75, dir: 1, vehicles: [{ id: "car3" }, { id: "car7" }, { id: "car8" }, { id: "car15" }, { id: "car13" }] },
+        { segment: "yard5_2", s: 246.5, dir: 1, vehicles: [{ id: "car14" }, { id: "car16" }, { id: "car11" }] },
+        { segment: "yard6_2", s: 198.45, dir: 1, vehicles: [{ id: "car4" }, { id: "car5" }, { id: "car10" }] },
       ];
       const PLAYER_LOCO = "loco1";
       // Where locos take fuel (#117): beside the turntable, where Junín's
@@ -893,6 +898,19 @@
       // name_2... is one of the pieces of that track, numbered from west to
       // east.
       //
+      // Tracks 6 and 7, C's first curves and switch R4 are laid by hand over
+      // the tool's output (#426): the tool's curves off the ladders brought
+      // Tracks 5, 6 and 7 to 3.1–3.5 m apart, under FA's 3.90 m vehicle
+      // (RITO art. 411; docs/reference/fa-fouling-clearance.md). Each leaves
+      // its switches along the same direction and curves onto one straight
+      // line, 4.25 m from the next, just over FA's usual 4.20 m (GVO 3064);
+      // R4 moves onto Track 7's line, 2 m north and 2 m east. Spaced off the
+      // game's Track 5, they sit about 1.5–2 m north of OSM's lines (#433).
+      // Track 2 is moved 0.3 m toward Track 1 at R11, tapering to nothing at
+      // its buffer, on a 130 m curve into R11, and Track 3 is swung 0.3 m
+      // north about R9 at its buffer, so the two are 4.2 m apart. Rerunning
+      // the tool would undo this.
+      //
       // M and R20 are invented, laid by hand, not by the tool (Tom,
       // 2026-12-26, #144): the Minetti mill (Molino Iris, milling 1916–1996)
       // stood south of the main at about +395 to +595 m, but no track to it
@@ -915,7 +933,7 @@
       const NORTH = { x: -0.242, y: -0.970 };  // unit vector: (−sin 14°, −cos 14°)
       const NODES = {
         depotLeadEnd:   { x: -230, y: -12.76 },
-        yard3End:       { x: -230, y: -10.12 },
+        yard3End:       { x: -230, y: -10.42 },
         yard2End:       { x: -230, y: -6.14 },
         yard1End:       { x: -230, y: -2.13 },
         mainWestEnd:    { x: -230, y: 2.17 },
@@ -929,36 +947,36 @@
         depotLeadBend5: { x: -156.86, y: -22.66 },
         yard5Bend1:     { x: -145.08, y: -22.58 },
         R3:             { x: -141.84, y: -24.86 },
-        yard7Bend1:     { x: -140.23, y: -25.12 },
-        yard7Bend2:     { x: -135.77, y: -25.84 },
-        yard6Bend1:     { x: -113.07, y: -27.07 },
-        yard7Bend3:     { x: -90.64, y: -29.72 },
+        yard6Bend1:     { x: -139.75, y: -25.18 },
+        yard6Bend2:     { x: -118.72, y: -26.92 },
+        yard7Bend1:     { x: -113.82, y: -29.26 },
+        yard7Bend2:     { x: -86.6, y: -31.55 },
         mainBend1:      { x: -70.31, y: 0.32 },
         mainBend2:      { x: -68.28, y: 0.3 },
-        yard7Bend4:     { x: 19.57, y: -30.86 },
-        R4:             { x: 19.98, y: -30.86 },
-        yard7Bend6:     { x: 20.39, y: -30.87 },
-        spurCBend1:     { x: 37.36, y: -32.95 },
-        yard6Bend2:     { x: 50.9, y: -27.2 },
-        spurCBend2:     { x: 54.63, y: -36.93 },
-        yard6Bend3:     { x: 57.39, y: -27.27 },
-        spurCBend3:     { x: 63.21, y: -39.05 },
+        yard7Bend3:     { x: -40.0, y: -32.11 },
+        yard7Bend4:     { x: 19.0, y: -32.81 },
+        R4:             { x: 22.0, y: -32.85 },
+        yard7Bend6:     { x: 25.0, y: -32.88 },
+        spurCBend1:     { x: 39.39, y: -34.93 },
         yard8End:       { x: 97.06, y: 23.9 },
+        yard7Bend7:     { x: 100.0, y: -33.78 },
+        spurCBend2:     { x: 102.07, y: -49.37 },
+        spurCBend3:     { x: 110.77, y: -51.52 },
         spurCBend4:     { x: 116.96, y: -53.14 },
+        yard7Bend8:     { x: 150.0, y: -34.38 },
         spurCBend5:     { x: 151.85, y: -64.61 },
-        yard7Bend7:     { x: 197.42, y: -33.45 },
+        yard7Bend9:     { x: 192.84, y: -34.89 },
         yard8Bend1:     { x: 205.42, y: 22.66 },
-        yard7Bend8:     { x: 208.15, y: -33.41 },
         sidingBend1:    { x: 212.98, y: 12.94 },
-        yard7Bend9:     { x: 213.53, y: -33.3 },
+        yard7Bend10:    { x: 218.46, y: -33.46 },
         sidingBend2:    { x: 220.13, y: 12.79 },
-        yard6Bend4:     { x: 222.25, y: -30.96 },
-        yard7Bend10:    { x: 234.91, y: -31.61 },
+        yard6Bend3:     { x: 226.89, y: -31.04 },
+        yard7Bend11:    { x: 234.29, y: -31.5 },
         yard8Bend2:     { x: 237.13, y: 20.61 },
         sidingBend3:    { x: 243.62, y: 12.03 },
         yard5Bend2:     { x: 245.39, y: -25.24 },
         yard5Bend3:     { x: 245.71, y: -25.24 },
-        yard7Bend11:    { x: 247.97, y: -29.82 },
+        yard6Bend4:     { x: 247.29, y: -29.89 },
         R5:             { x: 250.13, y: -29.54 },
         yard8Bend3:     { x: 255.83, y: 18.4 },
         sm10Bend1:      { x: 257.32, y: 10.15 },
@@ -984,14 +1002,14 @@
         R10:            { x: 345.47, y: -15.68 },
         sm10Bend6:      { x: 347.82, y: 3.15 },
         R10R11Bend1:    { x: 349.42, y: -15.83 },
-        yard2Bend1:     { x: 357.84, y: -11.87 },
+        yard2Bend1:     { x: 357.84, y: -11.57 },
         sm10Bend7:      { x: 359.74, y: 2.74 },
-        yard2Bend2:     { x: 365.16, y: -11.85 },
+        yard2Bend2:     { x: 365.16, y: -11.55 },
         R10R11Bend2:    { x: 373.68, y: -15.52 },
         R10R11Bend3:    { x: 382.07, y: -14.9 },
         sm10Bend8:      { x: 394.87, y: 2.23 },
         R10R11Bend4:    { x: 397.25, y: -13.38 },
-        yard2Bend3:     { x: 404.81, y: -11.27 },
+        yard2Bend3:     { x: 410.83, y: -10.88 },
         R10R11Bend5:    { x: 422.29, y: -10.23 },
         R11:            { x: 424.01, y: -10.02 },
         sm10Bend9:      { x: 426.17, y: -0.88 },
@@ -1050,8 +1068,8 @@
         sm9Bend10:      { x: 1295.84, y: -39.77 },
         R19:            { x: 1299.15, y: -39.83 },
         sm9Bend12:      { x: 1302.45, y: -39.82 },
-        sm9End:         { x: 1490, y: -37.98 },
         mainEastEnd:    { x: 1450, y: -7.16 },
+        sm9End:         { x: 1490, y: -37.98 },
       };
       const SEGMENTS = {
         yard3:       { a: "yard3End", b: "R9" },
@@ -1076,7 +1094,7 @@
         sm10_4:      { a: "sm10Bend3", b: "R8", r: 284.0 },
         depotLead_4: { a: "depotLeadBend3", b: "R2", r: 930.2 },
         siding_4:    { a: "sidingBend3", b: "sidingBend4", r: -300.0 },
-        yard2_4:     { a: "yard2Bend3", b: "R11", r: 190 },
+        yard2_4:     { a: "yard2Bend3", b: "R11", r: 129.9 },
         main_5:      { a: "R12", b: "mainBend5", r: 190 },
         sm10_5:      { a: "R8", b: "sm10Bend5", r: 190 },
         depotLead_5: { a: "R2", b: "depotLeadBend5", r: 1481.8 },
@@ -1108,23 +1126,23 @@
         yard5_3:     { a: "yard5Bend2", b: "yard5Bend3", r: 300.0 },
         yard5_4:     { a: "yard5Bend3", b: "yard5Bend4" },
         yard5_5:     { a: "yard5Bend4", b: "R7", r: 124.7 },
-        yard7_1:     { a: "R3", b: "yard7Bend1", r: -190 },
-        yard6_1:     { a: "R3", b: "yard6Bend1", r: 190 },
-        yard7_2:     { a: "yard7Bend1", b: "yard7Bend2" },
-        yard6_2:     { a: "yard6Bend1", b: "yard6Bend2" },
-        yard7_3:     { a: "yard7Bend2", b: "yard7Bend3", r: 300.0 },
-        yard6_3:     { a: "yard6Bend2", b: "yard6Bend3", r: -300.0 },
+        yard7_1:     { a: "R3", b: "yard7Bend1" },
+        yard6_1:     { a: "R3", b: "yard6Bend1" },
+        yard7_2:     { a: "yard7Bend1", b: "yard7Bend2", r: 190 },
+        yard6_2:     { a: "yard6Bend1", b: "yard6Bend2", r: 150 },
+        yard7_3:     { a: "yard7Bend2", b: "yard7Bend3" },
+        yard6_3:     { a: "yard6Bend2", b: "yard6Bend3" },
         yard7_4:     { a: "yard7Bend3", b: "yard7Bend4" },
-        yard6_4:     { a: "yard6Bend3", b: "yard6Bend4" },
-        yard7_5:     { a: "yard7Bend4", b: "R4", r: -190 },
-        yard6_5:     { a: "yard6Bend4", b: "R5", r: 190 },
-        yard7_6:     { a: "R4", b: "yard7Bend6", r: -190 },
+        yard6_4:     { a: "yard6Bend3", b: "yard6Bend4", r: 150 },
+        yard7_5:     { a: "yard7Bend4", b: "R4" },
+        yard6_5:     { a: "yard6Bend4", b: "R5" },
+        yard7_6:     { a: "R4", b: "yard7Bend6" },
         yard7_7:     { a: "yard7Bend6", b: "yard7Bend7" },
-        yard7_8:     { a: "yard7Bend7", b: "yard7Bend8", r: 300.0 },
+        yard7_8:     { a: "yard7Bend7", b: "yard7Bend8" },
         yard7_9:     { a: "yard7Bend8", b: "yard7Bend9" },
-        yard7_10:    { a: "yard7Bend9", b: "yard7Bend10", r: 186.7 },
+        yard7_10:    { a: "yard7Bend9", b: "yard7Bend10", r: 190 },
         yard7_11:    { a: "yard7Bend10", b: "yard7Bend11" },
-        yard7_12:    { a: "yard7Bend11", b: "R5", r: -190 },
+        yard7_12:    { a: "yard7Bend11", b: "R5" },
         spurC_1:     { a: "R4", b: "spurCBend1", r: -81.8 },
         spurC_2:     { a: "spurCBend1", b: "spurCBend2" },
         spurC_3:     { a: "spurCBend2", b: "spurCBend3", r: -300.0 },
@@ -1261,7 +1279,7 @@
         { segment: "yard3", s: 2, dir: -1, vehicles: [{ id: "car1" }, { id: "car2" }, { id: "car3" }, { id: "car4" }] },
         { segment: "yard4_2", s: 120, dir: -1, vehicles: [{ id: "car8" }, { id: "car9" }, { id: "car10" }, { id: "car18" }] },
         { segment: "yard5_2", s: 150, dir: -1, vehicles: [{ id: "car11" }, { id: "car12" }, { id: "car13" }, { id: "car19" }] },
-        { segment: "yard7_7", s: 30, dir: -1, vehicles: [{ id: "car14" }, { id: "car15" }, { id: "car16" }, { id: "car17" }] },
+        { segment: "yard7_7", s: 25.4, dir: -1, vehicles: [{ id: "car14" }, { id: "car15" }, { id: "car16" }, { id: "car17" }] },
       ];
       const PLAYER_LOCO = "loco1";
       // No fuel point: fuel is brought out to the yard engine wherever it
@@ -1641,8 +1659,24 @@
       // apart. Its west end leaves the lead at P55, short of the lead's own
       // junction with the main, so cuts move between the two yards off the
       // main; its east end joins the main at P68, 32 m short of SM-27's
-      // junction. S1 is 530 m between its switches, S2 470 m, S3 and S4
-      // about 410 m.
+      // junction. S1 is 552 m between its switches, S2 492 m, S3 and S4
+      // about 432 m: the west ladder stands 22 m further west than the tool
+      // put it, so S2 holds train 5503 (407 m) clear of its fouling points
+      // at the 4.0 m clearance (#427).
+      //
+      // Tracks 1 and 3 and the lead from P27 to P51 are laid by hand over
+      // the tool's output (#427). OSM, and so the tool, had Track 3 3.3–3.4 m
+      // from Track 4, Track 1 closing from 4.5 to 3.8 m on Track 2 and to
+      // 3.3 m on the lead, and the lead 3.7 m from D1: under or near FA's
+      // 3.90 m vehicle (RITO art. 411; docs/reference/
+      // fa-fouling-clearance.md). Track 3 now leaves P6 and P16 along the
+      // same directions, on 138 m and 272 m curves, onto a straight 4.25 m
+      // south of Track 4's, just over FA's usual 4.20 m (GVO 3064). Track 1
+      // runs straight at y = −8.8 m, at least 4.25 m from Track 2, the lead
+      // and the main, then curves onto its old line into P51. The lead runs
+      // flatter from P27, between Track 1 and D1, into P51 as before.
+      // Rerunning the tool would undo this, and put the South Yard's west
+      // ladder back 22 m east (#437).
       //
       // The yard is turned 32.4° from east (a bearing of 122.4°) so the main
       // line lies along x; NORTH is true north on these axes. Coordinates are
@@ -1661,7 +1695,11 @@
         depotLeadEnd:       { x: -100.0, y: -72.03 },
         westLadderEnd:      { x: -100.0, y: -29.79 },
         yard2End:           { x: -100.0, y: -13.58 },
-        yard1End:           { x: -100.0, y: -9.05 },
+        yard1End:           { x: -100.0, y: -8.8 },
+        yard1Bend1:         { x: 1233.48, y: -8.8 },
+        yard1Bend2:         { x: 1245.48, y: -8.98 },
+        yard1Bend3:         { x: 1279.31, y: -9.99 },
+        yard1Bend4:         { x: 1290.98, y: -10.17 },
         westLadderBend1:    { x: -91.64, y: -31.86 },
         P1:                 { x: -87.82, y: -32.77 },
         yard4Bend1:         { x: -79.64, y: -34.43 },
@@ -1697,7 +1735,8 @@
         yard9Bend1:         { x: 42.27, y: -88.32 },
         yard6Bend3:         { x: 46.44, y: -81.83 },
         dockEnd:            { x: 47.38, y: 13.0 },
-        yard3Bend1:         { x: 50.0, y: -50.97 },
+        yard3Bend1:         { x: 48.0, y: -50.6 },
+        yard3Bend2:         { x: 460.19, y: -52.29 },
         depotLeadBend5:     { x: 51.28, y: -117.07 },
         yard8Bend1:         { x: 54.45, y: -91.54 },
         yard7Bend2:         { x: 57.98, y: -87.02 },
@@ -1709,8 +1748,6 @@
         yard5Bend4:         { x: 67.0, y: -68.83 },
         P8:                 { x: 67.11, y: -118.84 },
         yard10Bend6:        { x: 68.57, y: -118.84 },
-        yard3Bend2:         { x: 71.5, y: -51.56 },
-        yard3Bend3:         { x: 78.69, y: -51.67 },
         yard9Bend2:         { x: 79.06, y: -100.94 },
         yard7Bend3:         { x: 79.09, y: -92.25 },
         yard6Bend5:         { x: 85.44, y: -88.78 },
@@ -1755,13 +1792,11 @@
         l1Bend7:            { x: 426.56, y: 5.18 },
         yard4Bend9:         { x: 426.7, y: -56.4 },
         P13P14Bend2:        { x: 427.6, y: 2.93 },
-        yard3Bend4:         { x: 432.69, y: -53.0 },
         yard11Bend1:        { x: 433.95, y: -144.64 },
         P13P14Bend3:        { x: 435.58, y: 3.78 },
         P12P18Bend3:        { x: 441.31, y: -190.54 },
         yard5Bend10:        { x: 442.14, y: -61.29 },
         P12P18Bend4:        { x: 442.86, y: -190.24 },
-        yard3Bend5:         { x: 446.73, y: -52.72 },
         yard5Bend11:        { x: 447.28, y: -60.56 },
         l1Bend8:            { x: 451.1, y: 5.71 },
         yard4Bend10:        { x: 451.89, y: -55.45 },
@@ -1772,7 +1807,6 @@
         yard11Bend2:        { x: 468.63, y: -142.64 },
         southLeadBend1:     { x: 477.11, y: 7.69 },
         yard6Bend7:         { x: 479.34, y: -89.42 },
-        yard3Bend6:         { x: 481.57, y: -51.22 },
         yard4Bend12:        { x: 483.12, y: -52.14 },
         yard6Bend8:         { x: 485.74, y: -89.34 },
         P12P18Bend7:        { x: 485.89, y: -175.63 },
@@ -1882,7 +1916,7 @@
         P25P27Bend5:        { x: 821.0, y: -13.54 },
         P25P27Bend6:        { x: 821.64, y: -13.49 },
         P27:                { x: 833.13, y: -13.06 },
-        leadBend3:          { x: 834.48, y: -13.06 },
+        leadBend3:          { x: 840.26, y: -13.05 },
         sm26Bend7:          { x: 862.55, y: 16.86 },
         f1Bend2:            { x: 864.42, y: 11.68 },
         southLeadBend11:    { x: 878.75, y: 4.42 },
@@ -2027,13 +2061,13 @@
         d2Bend4:            { x: 1200.64, y: -27.04 },
         P48P49Bend1:        { x: 1201.78, y: 57.77 },
         f7Bend1:            { x: 1208.63, y: 57.06 },
-        leadBend4:          { x: 1214.56, y: -14.28 },
+        leadBend4:          { x: 1227.65, y: -13.52 },
         e6Bend5:            { x: 1215.99, y: -152.97 },
         P49:                { x: 1220.9, y: 59.67 },
         d2Bend5:            { x: 1224.08, y: -34.87 },
         d2Bend6:            { x: 1225.9, y: -35.59 },
         f4Bend2:            { x: 1226.44, y: 37.29 },
-        leadBend5:          { x: 1233.86, y: -13.72 },
+        leadBend5:          { x: 1246.34, y: -12.96 },
         f8Bend1:            { x: 1236.38, y: 60.64 },
         P49P50Bend1:        { x: 1243.26, y: 61.95 },
         d2Bend7:            { x: 1251.64, y: -48.06 },
@@ -2043,7 +2077,7 @@
         P50:                { x: 1265.61, y: 64.28 },
         f8Bend3:            { x: 1270.45, y: 61.19 },
         f9Bend1:            { x: 1284.66, y: 65.36 },
-        leadBend6:          { x: 1285.82, y: -10.54 },
+        leadBend6:          { x: 1285.9, y: -10.53 },
         P50P52Bend1:        { x: 1289.15, y: 66.77 },
         P51:                { x: 1297.59, y: -10.18 },
         leadBend8:          { x: 1298.91, y: -10.18 },
@@ -2109,28 +2143,28 @@
         crossoverBend1:     { x: 1535.89, y: -3.76 },
         P59:                { x: 1536.0, y: 5.01 },
         l2Bend4:            { x: 1538.36, y: 4.99 },
-        P60:                { x: 1540, y: -14.21 },
-        P60P61Bend1:        { x: 1555.01, y: -15.16 },
+        P60:                { x: 1518.0, y: -14.21 },
+        P60P61Bend1:        { x: 1533.01, y: -15.16 },
         l2Bend5:            { x: 1557.11, y: 4.68 },
         crossoverBend2:     { x: 1560.75, y: -1.97 },
         crossoverBend3:     { x: 1562.11, y: -1.87 },
-        P61:                { x: 1570, y: -16.62 },
-        s2Bend1:            { x: 1572.23, y: -16.76 },
+        P61:                { x: 1548.0, y: -16.62 },
+        s2Bend1:            { x: 1550.23, y: -16.76 },
         l2Bend6:            { x: 1573.83, y: 3.94 },
         crossoverBend4:     { x: 1584.51, y: -0.15 },
-        P61P63Bend1:        { x: 1585.04, y: -18.76 },
+        P61P63Bend1:        { x: 1563.04, y: -18.76 },
         P62:                { x: 1598.89, y: 0.41 },
-        P63:                { x: 1600, y: -21.62 },
-        s2Bend2:            { x: 1606.45, y: -18.72 },
+        P63:                { x: 1578.0, y: -21.62 },
+        s2Bend2:            { x: 1584.45, y: -18.72 },
         southMainBend5:     { x: 1614.15, y: 0.42 },
         l2Bend7:            { x: 1615.49, y: 0.92 },
-        s4Bend1:            { x: 1621.02, y: -25.13 },
-        s3Bend1:            { x: 1621.78, y: -23.68 },
-        s2Bend3:            { x: 1623.57, y: -19.21 },
+        s4Bend1:            { x: 1599.02, y: -25.13 },
+        s3Bend1:            { x: 1599.78, y: -23.68 },
+        s2Bend3:            { x: 1601.57, y: -19.21 },
         P64:                { x: 1629.4, y: 0.42 },
-        s3Bend2:            { x: 1641.57, y: -24.13 },
-        s3Bend3:            { x: 1648.43, y: -24.21 },
-        s4Bend2:            { x: 1670.34, y: -29.21 },
+        s3Bend2:            { x: 1619.57, y: -24.13 },
+        s3Bend3:            { x: 1626.43, y: -24.21 },
+        s4Bend2:            { x: 1648.34, y: -29.21 },
         s4Bend3:            { x: 1939.66, y: -29.21 },
         s3Bend4:            { x: 1961.57, y: -24.21 },
         s3Bend5:            { x: 1968.43, y: -24.13 },
@@ -2186,7 +2220,11 @@
         main_9:          { a: "P69", b: "mainBend9" },
         main_10:         { a: "mainBend9", b: "P70" },
         main_11:         { a: "P70", b: "mainEastEnd" },
-        yard1:           { a: "yard1End", b: "P51" },
+        yard1_1:         { a: "yard1End", b: "yard1Bend1" },
+        yard1_2:         { a: "yard1Bend1", b: "yard1Bend2", r: -400 },
+        yard1_3:         { a: "yard1Bend2", b: "yard1Bend3" },
+        yard1_4:         { a: "yard1Bend3", b: "yard1Bend4", r: 400 },
+        yard1_5:         { a: "yard1Bend4", b: "P51" },
         yard12:          { a: "yard12End", b: "P12" },
         westLadder_1:    { a: "westLadderEnd", b: "westLadderBend1" },
         yard10_1:        { a: "yard10End", b: "yard10Bend1" },
@@ -2307,13 +2345,9 @@
         yard7_11:        { a: "yard7Bend10", b: "yard7Bend11", r: 300.0 },
         yard7_12:        { a: "yard7Bend11", b: "yard7Bend12" },
         yard7_13:        { a: "yard7Bend12", b: "P21", r: 190 },
-        yard3_1:         { a: "P6", b: "yard3Bend1", r: 190 },
+        yard3_1:         { a: "P6", b: "yard3Bend1", r: 138.4 },
         yard3_2:         { a: "yard3Bend1", b: "yard3Bend2" },
-        yard3_3:         { a: "yard3Bend2", b: "yard3Bend3", r: 300.0 },
-        yard3_4:         { a: "yard3Bend3", b: "yard3Bend4" },
-        yard3_5:         { a: "yard3Bend4", b: "yard3Bend5", r: 300.0 },
-        yard3_6:         { a: "yard3Bend5", b: "yard3Bend6" },
-        yard3_7:         { a: "yard3Bend6", b: "P16", r: 190 },
+        yard3_3:         { a: "yard3Bend2", b: "P16", r: 272.0 },
         yard8_1:         { a: "P7", b: "yard8Bend1", r: 124.7 },
         yard9_1:         { a: "P7", b: "yard9Bend1", r: 190 },
         yard8_2:         { a: "yard8Bend1", b: "yard8Bend2" },
@@ -2454,9 +2488,9 @@
         spurLead_13:     { a: "spurLeadBend12", b: "P47", r: -190 },
         lead_1:          { a: "P26", b: "leadBend1", r: 1842.4 },
         lead_2:          { a: "leadBend1", b: "P27", r: -1474.6 },
-        lead_3:          { a: "P27", b: "leadBend3", r: -190 },
+        lead_3:          { a: "P27", b: "leadBend3", r: -1500 },
         lead_4:          { a: "leadBend3", b: "leadBend4" },
-        lead_5:          { a: "leadBend4", b: "leadBend5", r: 300.0 },
+        lead_5:          { a: "leadBend4", b: "leadBend5", r: 300 },
         lead_6:          { a: "leadBend5", b: "leadBend6" },
         lead_7:          { a: "leadBend6", b: "P51", r: -190 },
         lead_8:          { a: "P51", b: "leadBend8", r: 190 },
@@ -2714,7 +2748,7 @@
         P13: { trunk: "southMain_3", legs: ["southMain_4", "P13P14_1"], normal: "southMain_4" },
         P14: { trunk: "southLead_1", legs: ["P13P14_4", "l1_9"], normal: "P13P14_4" },
         P15: { trunk: "southLead_2", legs: ["sm26_1", "southLead_3"], normal: "southLead_3" },
-        P16: { trunk: "yard4_15", legs: ["yard4_14", "yard3_7"], normal: "yard4_14" },
+        P16: { trunk: "yard4_15", legs: ["yard4_14", "yard3_3"], normal: "yard4_14" },
         P17: { trunk: "southLead_7", legs: ["southLead_8", "f1_1"], normal: "f1_1" },
         P18: { trunk: "P18P20_1", legs: ["P12P18_11", "yard11_9"], normal: "P12P18_11" },
         P19: { trunk: "P19P26_1", legs: ["yard4_19", "yard5_13"], normal: "yard5_13" },
@@ -2749,7 +2783,7 @@
         P48: { trunk: "P46P48_2", legs: ["f7_1", "P48P49_1"], normal: "P48P49_1" },
         P49: { trunk: "P48P49_2", legs: ["P49P50_1", "f8_1"], normal: "P49P50_1" },
         P50: { trunk: "P49P50_2", legs: ["P50P52_1", "f9_1"], normal: "P50P52_1" },
-        P51: { trunk: "lead_8", legs: ["yard1", "lead_7"], normal: "yard1" },
+        P51: { trunk: "lead_8", legs: ["yard1_5", "lead_7"], normal: "yard1_5" },
         P52: { trunk: "P50P52_2", legs: ["f10_1", "f11_1"], normal: "f11_1" },
         P53: { trunk: "l5_5", legs: ["l5_6", "f2_1"], normal: "f2_1" },
         P54: { trunk: "l5_8", legs: ["l5_7", "l4_7"], normal: "l5_7" },
@@ -2824,7 +2858,7 @@
         { segment: "yard5_6", s: 80, dir: -1, vehicles: [{ id: "car1" }, { id: "car2" }, { id: "car3" }, { id: "car4" }] },
         { segment: "yard9_5", s: 120, dir: -1, vehicles: [{ id: "car9" }, { id: "car10" }, { id: "car11" }, { id: "car12" }] },
         { segment: "yard11_1", s: 2, dir: -1, vehicles: [{ id: "car13" }, { id: "car14" }, { id: "car15" }, { id: "car16" }] },
-        { segment: "s2_4", s: 100, dir: -1, vehicles: [{ id: "car17" }, { id: "car18" }, { id: "car19" }, { id: "car20" },
+        { segment: "s2_4", s: 122, dir: -1, vehicles: [{ id: "car17" }, { id: "car18" }, { id: "car19" }, { id: "car20" },
           { id: "car21" }] },
         { segment: "f6_2", s: 273, dir: 1, vehicles: [{ id: "car22" }, { id: "car23" }, { id: "car24" }] },
       ];
@@ -2855,10 +2889,10 @@
       // tracks. L1 ends at P9, where the dock and the link to the south main
       // leave it.
       const YARD_TRACKS = {
-        yard1:  { name: "Track 1", number: 1, switch: "P51", segments: ["yard1"], block: null },
+        yard1:  { name: "Track 1", number: 1, switch: "P51", segments: ["yard1_5", "yard1_4", "yard1_3", "yard1_2", "yard1_1"], block: null },
         yard2:  { name: "Track 2", number: 2, switch: "P26", segments: ["yard2_2", "yard2_1"], block: null },
-        yard3:  { name: "Track 3", number: 3, switch: "P16", segments: ["yard3_7", "yard3_6", "yard3_5", "yard3_4", "yard3_3", "yard3_2",
-          "yard3_1"], block: "mendoza" },
+        yard3:  { name: "Track 3", number: 3, switch: "P16", segments: ["yard3_3", "yard3_2", "yard3_1"],
+          block: "mendoza" },
         yard4:  { name: "Track 4", number: 4, switch: "P19", segments: ["yard4_19", "yard4_18", "yard4_17", "yard4_16", "yard4_15",
           "yard4_14", "yard4_13", "yard4_12", "yard4_11", "yard4_10", "yard4_9", "yard4_8", "yard4_7", "yard4_6", "yard4_5", "yard4_4",
           "yard4_3", "yard4_2", "yard4_1"], block: "storage" },

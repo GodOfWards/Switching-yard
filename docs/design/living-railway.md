@@ -71,7 +71,10 @@ move).
 - **Through freights** pass on the main without working the yard, two
   each way a day, as real trains the game drives. Each is offered 10
   minutes before it reaches the map. If the main is clear, it runs
-  through.
+  through. One due at the map inside the first 10 minutes of a new yard
+  (from 06:00, day 1) is already on its way when play starts: it is
+  offered at once and reaches the map at its booked time, as Rufino's
+  7102 does at 06:00 (#409; Tom, 2027-01-01).
 - **A train finding the main not clear is held**: it stands at the east
   home signal, or waits at the station side, until the player reports
   clear. A train offered while the player holds the main calls them off.
