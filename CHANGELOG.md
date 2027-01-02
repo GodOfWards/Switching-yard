@@ -8,6 +8,13 @@ Newest first. One entry per version bump.
 - Junín's Tracks 4, 5 and 6 run 4.25 m apart, just over FA's usual
   4.20 m, instead of closing to 3.2 m near their switches (#425).
 
+## 0.44.11
+
+**Changed**
+- A yard starts faster again: seeding its cars takes a few milliseconds
+  where Palmira's took about sixty on a desktop. Nothing in play
+  changes (#397).
+
 ## 0.44.10
 
 **Changed**
