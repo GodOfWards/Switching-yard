@@ -927,10 +927,11 @@
   const trackLayer = { canvas: null, ctx: null, ok: false, cx: 0, cy: 0, lastX: null, lastY: null, rest: 0,
                        nudge: { of: null, x: 0, y: 0, view: null },
                        look: { k: 0, angle: 0, w: 0, h: 0, ratio: 0, sets: {} } };
-  // Play's view `v` moved (x, y) CSS px on the screen, its centre with it.
+  // Play's view `v` moved (x, y) CSS px on the screen, its centre with it,
+  // and its key its own, as it maps its own way (#394).
   function nudged(v, x, y) {
     const c = v.toWorld(screenW / 2 - x, screenH / 2 - y);
-    return { ...v, cx: c.x, cy: c.y,
+    return { ...v, cx: c.x, cy: c.y, key: `${v.key} +${x},${y}`,
       toScreen: (wx, wy) => { const p = v.toScreen(wx, wy); p.x += x; p.y += y; return p; },
       toWorld: (sx, sy) => v.toWorld(sx - x, sy - y) };
   }
