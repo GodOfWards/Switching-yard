@@ -1067,11 +1067,14 @@
   const HAND_BRAKE_DRAG_SPEED = 2 / 3.6;  // m/s; retunable
   const DRAG_NAMES_MAX = 2;             // retunable
   // A car stands clear of the ladder where its yard track is this far from
-  // any other track, centre to centre: about a car's width. Each track's
-  // fouling point is worked out from it. Tracks 4 and 5 run as little as
-  // 3.2 m apart in the game's layout, so it can't be more. Unconfirmed;
-  // retunable.
-  const FOULING_CLEARANCE = 3;          // m
+  // any other track, centre to centre. Each track's fouling point is worked
+  // out from it. Tom's figure (2027-01-01, #403): FA's largest vehicle is
+  // 3.90 m wide (RITO art. 411) and FA laid tracks 4.20 m apart (GVO 3064),
+  // so a car clear at 4.0 m isn't drawn touching a train passing on the
+  // other track; the 0.1 m over the vehicle is invented. Every yard's close
+  // pairs were laid 4.2 m or more apart first (#425, #426, #427).
+  // docs/reference/fa-fouling-clearance.md; retunable.
+  const FOULING_CLEARANCE = 4.0;        // m
   const SET_BACK = 1;                   // m off the buffer that cars set by another crew stand
   const HISTORY_KEPT = 20;              // entries a car's history keeps
   const JOBS_KEPT = 8;                  // finished jobs the board keeps
