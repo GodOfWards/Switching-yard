@@ -4450,8 +4450,12 @@
       } else startTrip(id);
     }
     // Each flow's share of cars that the starting ones don't fill join
-    // now, already on their trips.
-    for (const f in FLOWS) while (flowCars(f) < flowShare(f)) startTrip(newCar(FLOWS[f].type, serviceOf(FLOWS[f].type, f)), f);
+    // now, already on their trips. Each new car adds one to its flow's
+    // cars, so they are counted once, and the numbers taken are kept in
+    // one set, not gathered again for each car (#397).
+    const used = usedNumbers();
+    for (const f in FLOWS)
+      for (let n = flowCars(f), share = flowShare(f); n < share; n++) startTrip(newCar(FLOWS[f].type, serviceOf(FLOWS[f].type, f), used), f);
     for (const side of new Set(TIMETABLE.filter(tt => tt.arrives).map(tt => tt.side))) dueForFirstArrival(side);
     runEvents();                          // the first shift's jobs open
     return st;
@@ -6280,15 +6284,19 @@
     for (const f of fits) { if (r < flowShare(f)) return FLOWS[f].load; r -= flowShare(f); }
     return fits.length ? FLOWS[fits[fits.length - 1]].load : null;
   }
+  // The numbers the cars in the yard's traffic and the pool carry.
+  const usedNumbers = () => new Set([...Object.values(state.cars), ...Object.values(state.pool)].map(c => c.number));
   // A car new to the game, of kind `type` and service `service` (null for
   // one picked by pickService()), away: an unused number in its kind's
-  // band, and now and then the San Martín's own initials.
-  function newCar(type, service = null) {
+  // band, and now and then the San Martín's own initials. `used` is the
+  // numbers taken (usedNumbers()); a caller adding many cars passes one
+  // set for them all, which gains each new car's number (#397).
+  function newCar(type, service = null, used = usedNumbers()) {
     carsChanged();
     const id = "p" + state.nextCar++, [lo, hi] = CAR_NUMBERS[type];
-    const used = new Set([...Object.values(state.cars), ...Object.values(state.pool)].map(c => c.number));
     let number;
     do number = String(lo + Math.floor(random() * (hi - lo + 1))); while (used.has(number));
+    used.add(number);
     state.cars[id] = { type, number, line: random() < POOL_LINE_SHARE ? POOL_LINE : null, loaded: false,
                        service: service || pickService(type), flow: null,
                        waybill: null, spot: null, badOrder: null, away: state.clock, trip: null, history: [] };

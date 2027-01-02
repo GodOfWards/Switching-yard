@@ -10,6 +10,13 @@ Newest first. One entry per version bump.
   moves 2 m onto Track 7's line, and Tracks 2 and 3 are 4.2 m apart
   (#426).
 
+## 0.44.11
+
+**Changed**
+- A yard starts faster again: seeding its cars takes a few milliseconds
+  where Palmira's took about sixty on a desktop. Nothing in play
+  changes (#397).
+
 ## 0.44.10
 
 **Changed**

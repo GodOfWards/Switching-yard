@@ -82,8 +82,12 @@
       } else startTrip(id);
     }
     // Each flow's share of cars that the starting ones don't fill join
-    // now, already on their trips.
-    for (const f in FLOWS) while (flowCars(f) < flowShare(f)) startTrip(newCar(FLOWS[f].type, serviceOf(FLOWS[f].type, f)), f);
+    // now, already on their trips. Each new car adds one to its flow's
+    // cars, so they are counted once, and the numbers taken are kept in
+    // one set, not gathered again for each car (#397).
+    const used = usedNumbers();
+    for (const f in FLOWS)
+      for (let n = flowCars(f), share = flowShare(f); n < share; n++) startTrip(newCar(FLOWS[f].type, serviceOf(FLOWS[f].type, f), used), f);
     for (const side of new Set(TIMETABLE.filter(tt => tt.arrives).map(tt => tt.side))) dueForFirstArrival(side);
     runEvents();                          // the first shift's jobs open
     return st;
