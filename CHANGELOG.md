@@ -2,6 +2,12 @@
 
 Newest first. One entry per version bump.
 
+## 0.44.19
+
+**Changed**
+- Rufino: the main west of the station runs 4.3 m or more from Track 1,
+  as FA laid tracks, instead of coming within 3.6 m of it (#435).
+
 ## 0.44.17
 
 **Fixed**
