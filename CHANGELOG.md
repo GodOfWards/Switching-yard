@@ -2,6 +2,13 @@
 
 Newest first. One entry per version bump.
 
+## 0.44.17
+
+**Fixed**
+- Rufino's 7102 from San Lorenzo, booked at 06:00, runs on the first day:
+  it's already on its way when a new yard starts, and reaches the map on
+  time, instead of not running until day 2 (#409).
+
 ## 0.44.16
 
 **Changed**
