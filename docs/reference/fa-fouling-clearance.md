@@ -13,9 +13,9 @@ last. Rows from after 1993 say so.
 **Decided (Tom):**
 - **`FOULING_CLEARANCE` is 4.0 m between track centres** (2027-01-01,
   #403). It was confirmed once the vehicle limit had been corrected to
-  3.90 m. Before the figure changes, the close track pairs at each yard
-  move to FA spacing and Palmira's Track S2 is lengthened (#425, #426,
-  #427).
+  3.90 m. The close track pairs at each yard were first moved to FA
+  spacing and Palmira's Track S2 lengthened (#425, #426, #427; v0.44.13,
+  v0.44.15, v0.44.16). The figure was then set in CONFIG (#403).
 
 **In short:** FA's rulebook names the fouling point and its marker but
 doesn't say where the marker goes. What it does fix is the largest
