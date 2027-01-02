@@ -11,6 +11,13 @@ Newest first. One entry per version bump.
   uncouples. Opening the throttle calls him off, and the "held by" notice
   no longer comes back once the throttle is shut (#410).
 
+## 0.44.11
+
+**Changed**
+- A yard starts faster again: seeding its cars takes a few milliseconds
+  where Palmira's took about sixty on a desktop. Nothing in play
+  changes (#397).
+
 ## 0.44.10
 
 **Changed**
