@@ -10,6 +10,12 @@ Newest first. One entry per version bump.
   moves 2 m onto Track 7's line, and Tracks 2 and 3 are 4.2 m apart
   (#426).
 
+## 0.44.13
+
+**Changed**
+- Junín's Tracks 4, 5 and 6 run 4.25 m apart, just over FA's usual
+  4.20 m, instead of closing to 3.2 m near their switches (#425).
+
 ## 0.44.12
 
 **Changed**

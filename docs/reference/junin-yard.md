@@ -109,6 +109,19 @@ track. What it does:
 - **How close it stays** (measured from the game's track to OSM's lines):
   half the pieces stay within 0.35 m; near switches up to about 2 m; at
   most 3.6 m, on fan track 1, beyond two of the moved switches.
+- **Tracks 4, 5 and 6 are laid by hand** (2027-01-01, #425). OSM's lines
+  for Tracks 4 and 5 already narrow, from 4.65 m apart at the cut to
+  4.24 m at x = 150 and about 3.7 m near their switches. The tool's 190 m
+  curves then close them to 3.2 m. Both figures are under FA's 3.90 m
+  vehicle ([fa-fouling-clearance.md](fa-fouling-clearance.md)), so the
+  narrowing in OSM is likely tracing error (Unconfirmed). Each track now
+  keeps its switch and the direction it leaves on, and its curve's
+  radius is chosen so it runs onto a line parallel to the main: Track 4
+  at y = −16.0 m (a 152 m curve), Track 5 at −20.25 m (306 m) and Track 6
+  at −24.5 m (445 m). The 4.25 m spacing is **invented**, drawn to FA's
+  usual 4.20 m (GVO 3064, **sourced**) with 0.05 m more as the game's
+  margin. The new lines stay within 1.8 m of OSM's (medians 0.9, 0.9 and
+  0.5 m). Rerunning `tools/junin_east.py` would undo this.
 - Every joint is smooth (checked in the game: no kink over 0.5°). The
   tightest curves are in the fan's throat and its second lead, 26 to
   55 m, where OSM's switches stand closest.
