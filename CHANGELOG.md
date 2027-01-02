@@ -8,6 +8,13 @@ Newest first. One entry per version bump.
 - Junín's Tracks 4, 5 and 6 run 4.25 m apart, just over FA's usual
   4.20 m, instead of closing to 3.2 m near their switches (#425).
 
+## 0.44.12
+
+**Changed**
+- The yard draws faster, most of all Rufino and Palmira zoomed in: the
+  track is kept as a picture and drawn again only where a switch is
+  thrown or when the view changes, not on every frame (#390).
+
 ## 0.44.11
 
 **Changed**

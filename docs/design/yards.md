@@ -176,7 +176,8 @@ retunable:
   the shunting-limit boards, and one from the west runs in to its stand.
   No switch lies on them there. Any through train standing where its path
   starts or ends at the map's edge stands inside the boards: the crude
-  empties on Track 2 stand about 115 m east of the station for it.
+  empties on Track 2 stand about 115 m east of the station for it (kept
+  by Tom, 2027-01-01, #405).
 - **No home signal at the east end**: the first switch in from the east,
   P71, is 160 m from the edge, too close for a train to stand outside it,
   so a train held from the east waits off the map at Alto Verde. From the
