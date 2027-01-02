@@ -10,6 +10,13 @@ Newest first. One entry per version bump.
   tracks are 22 m longer, so S2 still holds the 407 m train from Buenos
   Aires. A Palmira yard in progress starts fresh (#427).
 
+## 0.44.12
+
+**Changed**
+- The yard draws faster, most of all Rufino and Palmira zoomed in: the
+  track is kept as a picture and drawn again only where a switch is
+  thrown or when the view changes, not on every frame (#390).
+
 ## 0.44.11
 
 **Changed**

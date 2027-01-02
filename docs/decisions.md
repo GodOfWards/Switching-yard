@@ -3,6 +3,17 @@
 Design calls Tom has made, newest first, with where they were made. The
 values these produced live in CONFIG and WORLD DATA in `index.html`.
 
+## 2027-01-01: Palmira's crude empties stand east of the station (#405)
+
+Made in the project chat ("Agreed, go ahead", to the coordinator's
+picks). Built in #386 (v0.44.1).
+
+- **The crude empties (7202) stand just east of the station**, their tail
+  at Track 2's shunting-limit board, in place of abreast it. Track 2
+  can't run on west like the mains without bringing in another switch,
+  for one train. The trains on the mains stand abreast the station, as
+  decided on #385; the loaded crude stands on S4 (#381).
+
 ## 2027-01-01: Derailment isn't coming back; it stays logged only (#14)
 
 Made in the project chat on 2027-01-01, when the design calls left were
@@ -14,6 +25,19 @@ as logs for now". Confirms the 2026-12-30 call below.
   of design calls to bring back; the damage and derailment rule in
   [design/results.md](design/results.md) stays written down, unbuilt.
 
+## 2027-01-01: The camera's lead holds standing and is the same at any speed (#407)
+
+Made in the project chat ("Agreed, go ahead", to the coordinator's
+picks). Built as shipped in 0.44.6 (PR #408), in
+[design/view.md](design/view.md).
+
+- **Standing, the view holds where the run left it**, rather than drifting
+  back to the middle, so a switch or car doesn't move under the player's
+  finger.
+- **The lead is the same at any speed above a creep**, rather than growing
+  with speed: yard speeds are low, and a fixed lead is easier to read. How
+  far it leads, how fast it eases and the creep speed stay retunable.
+
 ## 2027-01-01: The camera leads the loco (#407)
 
 Made in the project chat ("a new camera, that offsets the view towards
@@ -22,8 +46,9 @@ the direction of movement"). Built in the pull request for #407, in
 
 - **Following, the view runs ahead of the loco in the direction it
   moves**, in place of keeping it in the middle of the screen (#136). How
-  far, how fast it eases, and that it holds standing rather than drifting
-  back to the middle are Claude's choices, retunable, asked on #407.
+  far, how fast it eases and the creep speed are Claude's choices,
+  retunable; holding standing and a fixed lead were Tom's calls, in the
+  entry above.
 
 ## 2027-01-01: Palmira's mains run on further west; pulling past the starting signal is asking for the main (#385, #381)
 
@@ -34,7 +59,7 @@ the pull request for #385, in [design/yards.md](design/yards.md).
   past the rest of the slice's west cut, so a through train stopped at the
   station stands all on the map. Chosen over leaving the trains standing
   at the map's edge and over standing them east of the station, which
-  would put them in the wrong place.
+  would put them in the wrong place (except the crude empties, #405).
 - **Pulling out past the east end's starting signal with no train ahead
   is asking the station for the north main** (#381), as built: the RITO
   gives no procedure for it (`reference/fa-double-track.md`), so this is
