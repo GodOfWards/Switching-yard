@@ -10,6 +10,13 @@ Newest first. One entry per version bump.
   moves 2 m onto Track 7's line, and Tracks 2 and 3 are 4.2 m apart
   (#426).
 
+## 0.44.12
+
+**Changed**
+- The yard draws faster, most of all Rufino and Palmira zoomed in: the
+  track is kept as a picture and drawn again only where a switch is
+  thrown or when the view changes, not on every frame (#390).
+
 ## 0.44.11
 
 **Changed**
