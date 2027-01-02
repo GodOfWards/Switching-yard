@@ -2,6 +2,14 @@
 
 Newest first. One entry per version bump.
 
+## 0.44.16
+
+**Changed**
+- Palmira's Track 3 runs 4.25 m from Track 4 instead of 3.3 m, and
+  Track 1 stays 4.25 m clear of Track 2 and the lead. The South Yard's
+  tracks are 22 m longer, so S2 still holds the 407 m train from Buenos
+  Aires. A Palmira yard in progress starts fresh (#427).
+
 ## 0.44.11
 
 **Changed**
