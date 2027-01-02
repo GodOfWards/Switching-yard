@@ -162,12 +162,17 @@
   // Coupling is a shunter's work, HOOK_UP_SECONDS with both vehicles
   // standing (#33; stepWork() finishes it). Hook up joins two trains whose
   // ends meet (meetings()), by the pair key of the meeting; Uncouple parts a
-  // train behind its vehicle `vehicleId`.
+  // train behind its vehicle `vehicleId`. Uncouple is taken with the train
+  // still settling, the throttle shut (#410): the shunter waits for it to
+  // stand (stepWork()).
   function startWork(kind, a, b, first = 0) {
     const k = pairKey(a, b);
     if (state.work[k]) return false;
-    if (state.vehicles[a].speed !== 0 || state.vehicles[b].speed !== 0) { setNotice("Stop before the shunter goes in"); return false; }
+    if (kind === "unhook" && throttleOpen(a)) { setNotice("Shut off before the shunter goes in"); return false; }
+    const settle = workSettling(a, b, kind);
+    if (settle === null) { setNotice("Stop before the shunter goes in"); return false; }
     state.work[k] = { kind, a, b, done: state.clock + first + HOOK_UP_SECONDS };
+    if (settle) setNotice("The shunter waits for the train to stand");
     return true;
   }
   // Past HOOK_REACH, the shunter calls the loco up first (#133;

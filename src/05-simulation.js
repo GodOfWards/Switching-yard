@@ -608,6 +608,20 @@
     return out;
   }
 
+  // Whether a piece of the shunter's work of `kind` between vehicles `a`
+  // and `b` waits for the train to settle (#410): null when `a` or `b`
+  // moves (for an uncoupling, faster than SETTLING_SPEED; he won't go in);
+  // for an uncoupling, true while any vehicle of the train still creeps,
+  // since he waits for the whole train to stand; otherwise false.
+  function workSettling(a, b, kind) {
+    const pair = Math.max(Math.abs(state.vehicles[a].speed), Math.abs(state.vehicles[b].speed));
+    if (kind !== "unhook") return pair === 0 ? false : null;
+    if (pair > SETTLING_SPEED) return null;
+    return trainOf(state.vehicles[a]).vehicles.some(id => state.vehicles[id].speed !== 0);
+  }
+  // Whether the player's throttle is open with vehicle `id` in its train.
+  const throttleOpen = id => trainOf(state.vehicles[id]).id === playerLoco().train && playerLoco().controls.throttle > 0;
+
   // The shunter's work at couplings (#33): each piece done once its time
   // comes, or dropped, with a notice, if a vehicle moved or the coupling or
   // meeting is gone. Hooking up closes the gap and joins the two trains;
@@ -617,12 +631,19 @@
   // at EASE_SPEED (#133), the shunter calling it up: moved as it stands,
   // its speed still 0, so it is no move and opening the throttle stops the
   // work (implementation choice). `dt` is the step's time, 0 in a skip.
+  // Uncoupling waits out the train settling (#410): while any vehicle of
+  // the train creeps, the shunter's time starts again, so it runs from when
+  // the whole train stands; the two he goes between moving faster than
+  // SETTLING_SPEED, or opening the throttle, calls him off.
   function stepWork(dt = 0) {
     for (const k in state.work) {
       const w = state.work[k], a = state.vehicles[w.a], b = state.vehicles[w.b];
       const what = w.kind === "hook" ? "Hook-up" : "Uncoupling";
       if (!a || !b) { delete state.work[k]; continue; }
-      if (a.speed !== 0 || b.speed !== 0) { delete state.work[k]; setNotice(`${what} stopped: the cars moved`); continue; }
+      if (w.kind === "unhook" && throttleOpen(w.a)) { delete state.work[k]; setNotice(`${what} stopped: the throttle was opened`); continue; }
+      const settle = workSettling(w.a, w.b, w.kind);
+      if (settle === null) { delete state.work[k]; setNotice(`${what} stopped: the cars moved`); continue; }
+      if (settle) { w.done = state.clock + HOOK_UP_SECONDS; continue; }
       const due = state.clock >= w.done;
       if (w.kind === "unhook") { if (due) { delete state.work[k]; splitBehind(w.a, w.b); cue("uncouple", pointOn(a.seg, a.s), 1, k); } continue; }
       const m = meetings().find(m => m.key === k);
@@ -717,10 +738,12 @@
   // dragged (#134): a notice names it, or counts them past DRAG_NAMES_MAX
   // (#277), kept up while it lasts, unless another notice is showing. A
   // standing red-labelled car holding the train while the loco pulls says
-  // so instead (#294): it has to be uncoupled.
+  // so instead (#294): it has to be uncoupled. Only with the throttle open:
+  // shut off, the pull takes a few seconds to die away, and the notice
+  // would tell the player to do what they've done (#410).
   function noteDraggedBrakes(own) {
     const loco = playerLoco(), c = loco.controls;
-    const held = c.pull && c.reverser && own.ids.find((id, i) => redLabel(id) && own.vs[i].speed === 0);
+    const held = c.throttle && c.pull && c.reverser && own.ids.find((id, i) => redLabel(id) && own.vs[i].speed === 0);
     if (held) {
       const text = `Held by ${carName(held)}, red label until ${clockText(state.cars[held].badOrder.fixAt)}: shut off and uncouple`;
       if (!state.notice || state.notice.text === text) setNotice(text);
