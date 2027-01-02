@@ -6,11 +6,7 @@ the main README shows. Every other screenshot (browser checks, reviews,
 sketches) lives in the project files under `screenshots/<topic>/`, not here
 (#198).
 
-<<<<<<< HEAD
 Shown: **v0.44.15**.
-=======
-Shown: **v0.44.15**.
->>>>>>> origin/main
 
 | Yard | Portrait | Landscape |
 |---|---|---|
