@@ -126,11 +126,13 @@ track. What it does:
   Tracks 2 and 3 3.86 m apart at the cut, widening eastward, which is
   under FA's 3.90 m vehicle (likely tracing error, Unconfirmed). Track 2
   can't move south: Track 1 is 4.17 m from it at the cut. So Track 3's
-  straight swings 0.42 m north at the cut, from y = −11.18 to −11.6 m,
-  and meets its curve where it did. Its 190 m curve off J4 is
-  unchanged and only starts 0.2 m further west. Tracks 2 and 3 are now
-  4.28 m or more apart, and Track 4 is 4.4 m or more from Track 3. The
-  swing is **invented**, drawn to FA's usual 4.20 m.
+  straight swings 0.42 m north at the cut, from y = −11.18 to −11.6 m.
+  Its 190 m curve off J4 keeps its radius and the direction it leaves J4
+  on, and ends 0.21 m sooner, at x = 384.98, where the straight now
+  meets it (at the same y, −11.2 m). Tracks 2 and 3 are now 4.28 m or
+  more apart, and Track 4 is 4.4 m or more from Track 3 west of J6's
+  throat (inside it, 3.68 m at x = 380, as before, within J6's fouling
+  point). The swing is **invented**, drawn to FA's usual 4.20 m.
 - Every joint is smooth (checked in the game: no kink over 0.5°). The
   tightest curves are in the fan's throat and its second lead, 26 to
   55 m, where OSM's switches stand closest.
