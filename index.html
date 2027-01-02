@@ -1989,8 +1989,12 @@
       // game's Track 5, they sit about 1.5–2 m north of OSM's lines (#433).
       // Track 2 is moved 0.3 m toward Track 1 at R11, tapering to nothing at
       // its buffer, on a 130 m curve into R11, and Track 3 is swung 0.3 m
-      // north about R9 at its buffer, so the two are 4.2 m apart. Rerunning
-      // the tool would undo this.
+      // north about R9 at its buffer, so the two are 4.2 m apart. The main
+      // west of R12 runs straight from its west edge to a 5610 m curve into
+      // R12 (#435), not bending at x = −70 as OSM and the tool have it, so
+      // it is 4.3 m or more from Track 1; mainBend1 and mainBend2 stay at
+      // their old x, so a saved vehicle on main_1 to main_3 keeps its place.
+      // Rerunning the tool would undo this.
       //
       // M and R20 are invented, laid by hand, not by the tool (Tom,
       // 2026-12-26, #144): the Minetti mill (Molino Iris, milling 1916–1996)
@@ -2009,8 +2013,8 @@
       //
       // The yard is turned 14° from east (a bearing of 104°) so the main line
       // lies along x; NORTH is true north on these axes. Coordinates are metres
-      // from the main line abreast of the station building, which stands 32 m
-      // south of it.
+      // from where the main line ran abreast of the station building, which
+      // stands 32 m south of it (the main now crosses x = 0 at y = 0.67, #435).
       const NORTH = { x: -0.242, y: -0.970 };  // unit vector: (−sin 14°, −cos 14°)
       const NODES = {
         depotLeadEnd:   { x: -230, y: -12.76 },
@@ -2032,7 +2036,8 @@
         yard6Bend2:     { x: -118.72, y: -26.92 },
         yard7Bend1:     { x: -113.82, y: -29.26 },
         yard7Bend2:     { x: -86.6, y: -31.55 },
-        mainBend1:      { x: -80, y: 1.19 },
+        mainBend1:      { x: -70.31, y: 1.127 },
+        mainBend2:      { x: -68.28, y: 1.114 },
         yard7Bend3:     { x: -40.0, y: -32.11 },
         yard7Bend4:     { x: 19.0, y: -32.81 },
         R4:             { x: 22.0, y: -32.85 },
@@ -2045,7 +2050,6 @@
         spurCBend4:     { x: 116.96, y: -53.14 },
         yard7Bend8:     { x: 150.0, y: -34.38 },
         spurCBend5:     { x: 151.85, y: -64.61 },
-        mainBend2:      { x: 165, y: -0.41 },
         yard7Bend9:     { x: 192.84, y: -34.89 },
         yard8Bend1:     { x: 205.42, y: 22.66 },
         sidingBend1:    { x: 212.98, y: 12.94 },
