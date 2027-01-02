@@ -206,6 +206,45 @@ ODbL), and prints WORLD DATA's track. It lays track with
   switches, a piece is named for its two switches, as R5R7.
 - **Against the 2026-12-14 reading** the design was drawn on: all 19
   switches stand where it had them, to 0.1 m.
+- **Tracks 2, 3, 6 and 7 are laid by hand** (2027-01-01, #426). In the
+  game, Tracks 5, 6 and 7 came to 3.1–3.5 m apart near their switches.
+  That came from the tool's curves off the ladders, not from OSM, which
+  has the three about 4.1 m apart but draws Track 6 as one straight from
+  R3 to R5. Those gaps are under FA's 3.90 m vehicle
+  ([fa-fouling-clearance.md](fa-fouling-clearance.md)). Tracks 2 and 3
+  ran 3.93–3.98 m apart along their whole length, as OSM draws them
+  (Unconfirmed: OSM can't settle differences under a metre). That is over
+  the vehicle but under FA's usual 4.20 m spacing. Now:
+  - **Track 6** leaves R3 and R5 along the same directions, on 150 m
+    curves, onto one straight 4.25 m from Track 5 at its west end. The
+    straight widens to 5.7 m at R5. It can't run closer there: leaving R5
+    along the ladder, a track reaches its line at least 1.4 m north of the
+    switch.
+  - **Track 7** leaves R3 and R5 on 190 m curves onto one straight 4.25 m
+    north of Track 6's.
+  - **R4**, La Cesira's switch, moves onto Track 7's line, from (20.0,
+    −30.9) to (22.0, −32.9). Track C keeps its 81.8 m first curve, and its
+    300 m curve onto its next straight is re-solved.
+  - **Track 2** moves 0.3 m toward Track 1 at R11, tapering to nothing at
+    its buffer, where Track 1 is 4.0 m away, as on OSM. Its curve into R11
+    tightens from 190 m to 130 m, so it still leaves the switch along
+    R11's trunk.
+  - **Track 3** swings 0.3 m north about R9 at its buffer. Track 4 is
+    5.3 m or more away. Tracks 2 and 3 are now 4.21–4.28 m apart.
+
+  **Off OSM.** Tracks 6 and 7 are spaced off the game's Track 5, which
+  leaves R2 on the tool's 190 m curve and runs up to 1.76 m north of OSM's
+  Track 5 at its west end. So Track 6's straight runs 1.78 m north of
+  OSM's Track 6, Track 7 runs 1.55–1.96 m north of OSM's Track 7, and R4
+  stands 2.8 m from OSM's switch node. **Invented**. Laying Track 5's west
+  end on OSM's line would let them move back (#433).
+
+  The 4.25 m spacing is **invented**, drawn to FA's usual 4.20 m (GVO
+  3064, **sourced**) with 0.05 m of margin. The 150, 190 and 130 m
+  curves, the one straight per track, R4's move, Track 2's 0.3 m shift
+  and Track 3's swing are **invented** too. Every joint and switch leg
+  stays tangent. Rerunning `tools/rufino_east.py` would undo all of
+  this.
 
 The lines out of Rufino, for the Map's outermost step, are in
 [rail-network-rufino.md](rail-network-rufino.md).

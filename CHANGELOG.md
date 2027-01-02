@@ -2,6 +2,14 @@
 
 Newest first. One entry per version bump.
 
+## 0.44.15
+
+**Changed**
+- Rufino's Tracks 6 and 7 run 4.25 m apart, just over FA's usual 4.20 m,
+  instead of closing to 3.1 m near their switches. La Cesira's switch
+  moves 2 m onto Track 7's line, and Tracks 2 and 3 are 4.2 m apart
+  (#426).
+
 ## 0.44.14
 
 **Fixed**
