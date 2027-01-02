@@ -2,6 +2,14 @@
 
 Newest first. One entry per version bump.
 
+## 0.44.18
+
+**Changed**
+- A frame with the camera standing takes less work: the track numbers,
+  padlocks and switch names are placed once and kept until something
+  they keep clear of changes, not placed again on every frame. Most on
+  Palmira zoomed out and on the Map (#394).
+
 ## 0.44.17
 
 **Fixed**
