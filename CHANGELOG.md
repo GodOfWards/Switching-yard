@@ -9,6 +9,13 @@ Newest first. One entry per version bump.
   track is kept as a picture and drawn again only where a switch is
   thrown or when the view changes, not on every frame (#390).
 
+## 0.44.11
+
+**Changed**
+- A yard starts faster again: seeding its cars takes a few milliseconds
+  where Palmira's took about sixty on a desktop. Nothing in play
+  changes (#397).
+
 ## 0.44.10
 
 **Changed**
