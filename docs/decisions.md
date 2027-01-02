@@ -3,6 +3,34 @@
 Design calls Tom has made, newest first, with where they were made. The
 values these produced live in CONFIG and WORLD DATA in `index.html`.
 
+## 2027-01-01: The shunter waits for the train to settle (#410)
+
+Made in this project thread, on a decision card: option A of three. Built
+in #431 (v0.44.14), in [design/disposition.md](design/disposition.md).
+
+- **Asked to uncouple straight after shutting off, the shunter waits**
+  for the train to stand, then does his work, rather than the player being
+  refused and told to wait, or having to ease back onto the buffers. His
+  seconds start once every vehicle of the train stands; opening the
+  throttle calls him off. The game's own notice says "shut off and
+  uncouple", and RITO 1993 art. 174 a 6 has the couplings eased with the
+  train stopped before uncoupling (sourced; art. 401 b 1, the shunter not
+  going between coaches until they're fully stopped, applied to freight
+  is analogue). How slow counts as settling (`SETTLING_SPEED`) is
+  retunable.
+
+## 2027-01-01: A through train due at the start is already on its way (#409)
+
+Made in this project thread, on a decision card: option A of three.
+
+- **A through train due at the map inside the offer lead of a new yard's
+  start (06:00, day 1) is already on its way**: it is offered at once and
+  reaches the map at its booked time, rather than not running until day 2
+  or its time being moved. Rufino's 7102, booked 06:00, is the case. A
+  real railway doesn't start at 06:00; a train due at the map's edge then
+  has been running for hours (invented: the day-1 start is the game's).
+  Rule in [design/living-railway.md](design/living-railway.md).
+
 ## 2027-01-01: Palmira's crude empties stand east of the station (#405)
 
 Made in the project chat ("Agreed, go ahead", to the coordinator's

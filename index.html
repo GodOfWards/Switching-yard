@@ -578,7 +578,7 @@
   // ==================================================
   // CONFIG
   // ==================================================
-  const GAME_CONFIG = { VERSION: "0.44.16" };
+  const GAME_CONFIG = { VERSION: "0.44.17" };
   const STEP_SECONDS = 1 / 60;          // fixed simulation step
   const MAX_STEPS_PER_FRAME = 5;        // drop time rather than spiral after a stall
   const VIEW_MARGIN = 8;                // metres of ground kept around the yard
@@ -4444,7 +4444,9 @@
     // `road` those started: offered, refused, coming in, a road loco off
     // shed, standing for the station's check, or leaving, each with its
     // vehicles on the map, its speed and its waits by cause. `throughAt` is
-    // the time from which through trains are still to be offered;
+    // the time from which through trains are still to be offered, from
+    // OFFER_LEAD_SECONDS before the start: one due at the map inside that
+    // lead is already on its way, offered at once and on time (#409);
     // `through` lists those offered, held, running or standing at the
     // station, each with its vehicles on the map, its speed and the
     // switches it holds locked. `authority` says, for each of AUTHORITIES
@@ -4454,7 +4456,7 @@
     // game's choices of traffic.
     const st = { clock: START_CLOCK, switches: {}, vehicles: {}, trains: {}, air: {}, gaps: {}, work: {}, nextTrain: 1,
                  cars: {}, jobs: [], nextJob: 1, moves: 0, locoSense: 0, lastJob: null, looseMoves: 0, register: [], nextShiftAt: START_CLOCK,
-                 timetableAt: START_CLOCK, held: [], roadAt: START_CLOCK, road: [], throughAt: START_CLOCK, through: [],
+                 timetableAt: START_CLOCK, held: [], roadAt: START_CLOCK, road: [], throughAt: START_CLOCK - OFFER_LEAD_SECONDS, through: [],
                  authority: Object.fromEntries(Object.keys(AUTHORITIES).map(a => [a, { held: false, until: null }])),
                  pool: {}, nextCar: 1, poolCount: { joined: 0, left: 0 }, poolSince: START_CLOCK, industries: {},
                  turntable: null, seed: Math.floor(Math.random() * 2 ** 31), notice: null };
