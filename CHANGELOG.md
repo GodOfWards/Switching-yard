@@ -2,6 +2,13 @@
 
 Newest first. One entry per version bump.
 
+## 0.44.20
+
+**Changed**
+- Palmira: Track L1 runs 4.28 m or more from the south main, as FA laid
+  tracks, instead of coming within 3.87 m of it. A Palmira yard saved
+  with a car on most of L1 starts fresh (#448).
+
 ## 0.44.17
 
 **Fixed**
