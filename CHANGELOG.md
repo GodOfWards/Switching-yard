@@ -2,6 +2,15 @@
 
 Newest first. One entry per version bump.
 
+## 0.44.14
+
+**Fixed**
+- Uncoupling straight after shutting off, as the notice for a red-labelled
+  car holding the train says to, isn't refused or dropped as "the cars
+  moved" any more: the shunter waits for the train to settle, then
+  uncouples. Opening the throttle calls him off, and the "held by" notice
+  no longer comes back once the throttle is shut (#410).
+
 ## 0.44.13
 
 **Changed**

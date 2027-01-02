@@ -1,7 +1,7 @@
   // ==================================================
   // CONFIG
   // ==================================================
-  const GAME_CONFIG = { VERSION: "0.44.13" };
+  const GAME_CONFIG = { VERSION: "0.44.14" };
   const STEP_SECONDS = 1 / 60;          // fixed simulation step
   const MAX_STEPS_PER_FRAME = 5;        // drop time rather than spiral after a stall
   const VIEW_MARGIN = 8;                // metres of ground kept around the yard
@@ -301,6 +301,14 @@
   // it onto the buffers at EASE_SPEED first, then the hook-up's own time.
   const CALL_UP_REACH = 1.5;            // m; retunable
   const EASE_SPEED = 0.3;               // m/s, about 1 km/h; implementation choice, retunable
+  // The shunter waits for the train to stand (#410; Tom, 2027-01-01): asked
+  // to uncouple with the throttle shut while the draft gear is still
+  // letting go, he takes the work and goes in once every vehicle of the
+  // train stands, HOOK_UP_SECONDS from then. The two vehicles at the
+  // coupling no faster than SETTLING_SPEED are settling: below what the
+  // speed readout shows (0.0 km/h). Faster, they are moving, and he won't
+  // go in, or comes out. Implementation choice, retunable.
+  const SETTLING_SPEED = 0.05 / 3.6;    // m/s
 
   // Slack. A screw coupling is tightened until the buffers touch, so it has
   // SCREW_FREE_PLAY; a two-axle car's chain link is left slack (RITO art.
