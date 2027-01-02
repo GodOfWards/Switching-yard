@@ -224,7 +224,8 @@
     return (h > w) === (YARD_BOUNDS.maxX - YARD_BOUNDS.minX > YARD_BOUNDS.maxY - YARD_BOUNDS.minY);
   }
   // The world↔screen mappings for a canvas of w×h CSS px: toScreen(x, y)
-  // and its inverse toWorld(sx, sy).
+  // and its inverse toWorld(sx, sy). `key` is all a view maps by, as text:
+  // two views with the same key map the same (#394).
   const makeView = (w, h) => camera.map ? makeMapView(w, h) : makePlayView(w, h);
   // Play: the view centres on the camera's point, which stays inside
   // BOUNDS, so the track never leaves the screen. Following, that point is
@@ -268,7 +269,7 @@
     cx = Math.max(BOUNDS.minX, Math.min(BOUNDS.maxX, cx));
     cy = Math.max(BOUNDS.minY, Math.min(BOUNDS.maxY, cy));
     return {
-      k, turned, angle, cx, cy,
+      k, turned, angle, cx, cy, key: `${w}x${h} ${k} ${angle} ${cx} ${cy}`,
       toScreen: (x, y) => ({ x: w / 2 + ((x - cx) * cos - (y - cy) * sin) * k, y: h / 2 + ((x - cx) * sin + (y - cy) * cos) * k }),
       toWorld: (sx, sy) => {
         const dx = (sx - w / 2) / k, dy = (sy - h / 2) / k;
@@ -303,7 +304,7 @@
       const oa = (turned ? M.top : M.left) + (roomAlong - along * k) / 2;
       const oc = (turned ? M.left : M.top) + (roomAcross - across * ka) / 2;
       return {
-        k, ka, turned,
+        k, ka, turned, key: `map1 ${w}x${h}`,
         toScreen: turned
           ? (x, y) => ({ x: oc + (y - B.minY) * ka, y: oa + (B.maxX - x) * k })
           : (x, y) => ({ x: oa + (x - B.minX) * k, y: oc + (y - B.minY) * ka }),
@@ -319,7 +320,7 @@
     const k = Math.min(aw / (e1 - e0), ah / (n1 - n0));
     const ox = M.left + (aw - (e1 - e0) * k) / 2, oy = M.top + (ah - (n1 - n0) * k) / 2;
     return {
-      k, turned: false,
+      k, turned: false, key: `map${camera.map} ${w}x${h}`,
       toScreen: (x, y) => { const q = en({ x, y }); return { x: ox + (q.e - e0) * k, y: oy + (n1 - q.n) * k }; },
       toWorld: (sx, sy) => { const e = e0 + (sx - ox) / k, n = n1 - (sy - oy) / k; return { x: e * E.x + n * NORTH.x, y: e * E.y + n * NORTH.y }; },
     };
@@ -333,6 +334,12 @@
   const mapPoints = step => step === 2 ? TRACK_ENDS : TRACK_ENDS.concat(NETWORK_POINTS);
   // `pixelRatio` is the canvas's px to a CSS px, as resize() set it.
   let screenW = 1, screenH = 1, pixelRatio = 1, view = makeView(1, 1);
+  // The view as makeView() last made it, kept while a frame's is the same
+  // (render()), and the frames drawn so far: what is worked out once for
+  // each view or once a frame is kept by them (#394).
+  let madeView = view, frameNo = 0;
+  // Whether two lists of screen boxes are the same boxes in the same order.
+  const sameBoxes = (a, b) => a.length === b.length && a.every((p, i) => p.x0 === b[i].x0 && p.x1 === b[i].x1 && p.y0 === b[i].y0 && p.y1 === b[i].y1);
 
   function resize() {
     const r = canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
@@ -663,7 +670,16 @@
   }
 
   function render() {
-    view = makeView(screenW, screenH);
+    // A frame whose view maps as the last one's did keeps the last one's
+    // object, so what is worked out once for each view (trackInside()'s
+    // grid, the track discs, the padlocks, the switch names) holds from
+    // frame to frame while the camera stands, and isn't worked out again
+    // on every frame (#394). makeView() still runs each frame: it eases
+    // the camera's lead.
+    frameNo++;
+    const made = makeView(screenW, screenH);
+    if (made.key !== madeView.key) madeView = made;
+    view = madeView;
     ctx.lineCap = "round";
     if (camera.map) { ctx.clearRect(0, 0, canvas.width, canvas.height); drawMap(); } else drawYard();   // drawYard() clears it itself (#390)
     if (dev.on) drawDevLabels(); else drawSwitchNames();
@@ -909,6 +925,7 @@
   // frame, (lastX, lastY) where the camera was then, and `rest` how many
   // frames it has been there since.
   const trackLayer = { canvas: null, ctx: null, ok: false, cx: 0, cy: 0, lastX: null, lastY: null, rest: 0,
+                       nudge: { of: null, x: 0, y: 0, view: null },
                        look: { k: 0, angle: 0, w: 0, h: 0, ratio: 0, sets: {} } };
   // Play's view `v` moved (x, y) CSS px on the screen, its centre with it.
   function nudged(v, x, y) {
@@ -997,7 +1014,14 @@
       T.ok = true; T.cx = view.cx; T.cy = view.cy;
       dx = dy = x = y = 0;
     }
-    if (x !== dx || y !== dy) view = nudged(view, (x - dx) / r, (y - dy) / r);
+    if (x !== dx || y !== dy) {
+      // The same view nudged the same way is the same object, so what is
+      // kept for each view holds with the camera at rest off a whole px
+      // (#394).
+      const nx = (x - dx) / r, ny = (y - dy) / r;
+      if (T.nudge.of !== view || T.nudge.x !== nx || T.nudge.y !== ny) T.nudge = { of: view, x: nx, y: ny, view: nudged(view, nx, ny) };
+      view = T.nudge.view;
+    }
     if (Math.abs(x) > pad || Math.abs(y) > pad) {
       // Past the margin: the picture is moved under the camera, and what
       // that brings in at its edges is drawn.
@@ -1568,11 +1592,11 @@
     });
   })();
   const DISC_ENDS_FIRST = DISC_ENDS.concat(Object.keys(YARD_TRACKS).filter(id => !DISC_ENDS.includes(id)));
-  let badgeMemo = { view: null, at: null };
+  // Kept while the view and what stands over the yard (`buttons`) are what
+  // they were, looked at once a frame (#394).
+  let badgeMemo = { view: null, frame: 0, buttons: [], at: null };
   function trackBadges() {
-    if (badgeMemo.view === view) return badgeMemo.at;
-    const discR = trackDiscR(), clearance = switchTargetR() + discR + 2, ds = Math.max(1, 4 / view.k);   // a step of 4 px
-    const targets = Object.keys(SWITCHES).map(id => view.toScreen(NODES[id].x, NODES[id].y));
+    if (badgeMemo.view === view && badgeMemo.frame === frameNo) return badgeMemo.at;
     // The column of buttons reaches to the screen's left edge, so a disc
     // moved out from under it never stops as a sliver in the gap; one
     // wholly off the screen isn't under it and stays off.
@@ -1585,6 +1609,9 @@
     const buttons = nameButtonBoxes().map((b, i) => i === 0 ? { ...b, x0: 0 } : b)
       .concat(clockBoxes(), openChipBoxes(), locoArrowBoxes(), pausedBox() || [], noticeBox() || [], northArrowBox(), topEdge,
         camera.map ? mapTitle() : []);
+    if (badgeMemo.view === view && sameBoxes(badgeMemo.buttons, buttons)) { badgeMemo.frame = frameNo; return badgeMemo.at; }
+    const discR = trackDiscR(), clearance = switchTargetR() + discR + 2, ds = Math.max(1, 4 / view.k);   // a step of 4 px
+    const targets = Object.keys(SWITCHES).map(id => view.toScreen(NODES[id].x, NODES[id].y));
     const offButtons = c => buttons.every(b => c.x + discR <= b.x0 || c.x - discR >= b.x1 || c.y + discR <= b.y0 || c.y - discR >= b.y1);
     // The targets filed in a grid of `clearance` squares, so a spot is
     // checked only against those in its own square and the eight round it,
@@ -1653,7 +1680,7 @@
       const again = placeAll(DISC_ENDS_FIRST);
       if (ends(again) > ends(at)) at = again;
     }
-    badgeMemo = { view, at };
+    badgeMemo = { view, frame: frameNo, buttons, at };
     return at;
   }
 
@@ -1863,6 +1890,10 @@
   // is one whose switch's target is wholly off the screen (#232), as it
   // names nothing the player can see.
   // A taken job's run-round switch is placed first, so it shows if it can.
+  // The names' places are kept (`namesMemo`) while the view, what they
+  // keep clear of, the order they are placed in and the switch flashing
+  // are what they were, and only drawn (#394).
+  let namesMemo = { view: null, used: [], order: "", flash: null, placed: [] };
   function drawSwitchNames() {
     if (camera.map === 3) return;
     const k = view.k, onMap = camera.map > 0, px = onMap ? SWITCH_NAME_MAP_PX : SWITCH_NAME_PX, h = px + 2, used = [];
@@ -1910,7 +1941,10 @@
     const halfTrack = onMap ? 1 : k >= TRACK_DETAIL_K ? k * TIE_LENGTH / 2 : Math.max(3, k) / 2;
     ctx.font = `600 ${px}px system-ui, sans-serif`;
     ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
-    for (const id of order) {
+    const orderKey = order.join(), flashId = flash ? flash.id : null, M = namesMemo;
+    const kept = M.view === view && M.order === orderKey && M.flash === flashId && sameBoxes(M.used, used);
+    const placed = kept ? M.placed : [];
+    if (!kept) for (const id of order) {
       if (flash && flash.id === id) continue;   // its flash stands in for its name
       const c = view.toScreen(NODES[id].x, NODES[id].y);
       if (c.x + r < 0 || c.x - r > screenW || c.y + r < 0 || c.y - r > screenH) continue;   // its target is off the screen
@@ -1942,8 +1976,12 @@
       }
       if (!best) continue;
       names.push(best.b);
-      ctx.strokeStyle = PALETTE.bg; ctx.lineWidth = 3; ctx.strokeText(id, best.x, best.y + 0.5);
-      ctx.fillStyle = PALETTE.light; ctx.fillText(id, best.x, best.y + 0.5);
+      placed.push({ id, x: best.x, y: best.y });
+    }
+    if (!kept) namesMemo = { view, used: used.slice(), order: orderKey, flash: flashId, placed };
+    for (const { id, x, y } of placed) {
+      ctx.strokeStyle = PALETTE.bg; ctx.lineWidth = 3; ctx.strokeText(id, x, y + 0.5);
+      ctx.fillStyle = PALETTE.light; ctx.fillText(id, x, y + 0.5);
     }
     ctx.textAlign = "start"; ctx.textBaseline = "alphabetic";
   }
