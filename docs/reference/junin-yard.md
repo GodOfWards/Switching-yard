@@ -122,6 +122,15 @@ track. What it does:
   usual 4.20 m (GVO 3064, **sourced**) with 0.05 m more as the game's
   margin. The new lines stay within 1.8 m of OSM's (medians 0.9, 0.9 and
   0.5 m). Rerunning `tools/junin_east.py` would undo this.
+- **Track 3 swings north at its buffer** (2027-01-02, #429). OSM has
+  Tracks 2 and 3 3.86 m apart at the cut, widening eastward, which is
+  under FA's 3.90 m vehicle (likely tracing error, Unconfirmed). Track 2
+  can't move south: Track 1 is 4.17 m from it at the cut. So Track 3's
+  straight swings 0.42 m north at the cut, from y = −11.18 to −11.6 m,
+  and meets its curve where it did. Its 190 m curve off J4 is
+  unchanged and only starts 0.2 m further west. Tracks 2 and 3 are now
+  4.28 m or more apart, and Track 4 is 4.4 m or more from Track 3. The
+  swing is **invented**, drawn to FA's usual 4.20 m.
 - Every joint is smooth (checked in the game: no kink over 0.5°). The
   tightest curves are in the fan's throat and its second lead, 26 to
   55 m, where OSM's switches stand closest.
